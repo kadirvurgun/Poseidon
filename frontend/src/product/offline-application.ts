@@ -1,5 +1,5 @@
 import { ApiError, request, session } from './api'
-import { i18n, isLocale } from '../i18n'
+import { preferredLocale } from '../i18n'
 import { rememberOfflineLocale } from '../i18n/offline-locale'
 import { isGuid } from './identifiers'
 import { openOfflineRecord, sealOfflineRecord, type OfflineCipherContext } from './offline-cipher'
@@ -33,7 +33,7 @@ export async function prepareOfflineShell(signal: AbortSignal) {
   const registration = await navigator.serviceWorker.register('/offline-shell.js', { scope: '/app/', updateViaCache: 'none' })
   if (signal.aborted) throw new Error('authorization_withdrawn')
   // OFFLINE-LOCALE-01: the selected language is cached next to the shell as soon as a worker is active.
-  const announce = () => { const current = i18n.resolvedLanguage ?? i18n.language; if (isLocale(current)) rememberOfflineLocale(current) }
+  const announce = () => rememberOfflineLocale(preferredLocale())
   if (registration.active) { announce(); return }
   await new Promise<void>((resolve, reject) => {
     const worker = registration.installing ?? registration.waiting

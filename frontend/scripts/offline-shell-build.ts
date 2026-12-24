@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { Plugin, ResolvedConfig } from 'vite'
+import { locales } from '../src/i18n/locales.ts'
 
 // locale: a lazily loaded language chunk (catalogs and help guide) of one non-base language. It stays in the
 // manifest (integrity-checked, served cache-first) but is not precached on install: the worker caches only the
@@ -19,7 +20,9 @@ const digest = (bytes: string | Uint8Array) => createHash('sha256').update(bytes
 export const offlineShellTotalBudget = 32 * 1024 * 1024
 export const offlineLocaleBudget = 8 * 1024 * 1024
 export const baseLocales = ['tr', 'en'] as const
-const localeCode = /^[a-z]{2}(?:-[A-Z][A-Za-z]{1,3})?$/
+// Only the offered UI languages (src/i18n/locales.ts) count; an unknown folder name never becomes a language chunk.
+const knownLocale = (code: string) => (locales as readonly string[]).includes(code)
+const localeCode = { test: (code: string) => knownLocale(code) }
 // A chunk belongs to one language when every module in it is a per-language catalog file (src/i18n/<namespace>/<locale>.json)
 // or a per-language help guide file (src/help/content/<locale>/...). Mixed or shared chunks stay in the precached shell.
 export function localeOfChunk(moduleIds: readonly string[]): string | null {

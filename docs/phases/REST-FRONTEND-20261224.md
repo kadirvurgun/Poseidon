@@ -1,0 +1,33 @@
+# REST-FRONTEND-20261224 — dile göre çevrimdışı önbellek ve TR/EN kullanım kılavuzu
+
+Durum: **AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED** (24.12.2026). Dal `feature/rest-frontend-20261224` (taban `origin/main` 33ac042f). PR yok, merge yok. Türetilmiş iş; canonical iş/SP değişmez.
+
+Kaynak: koordinatör görevi (UAT-BUNDLE-20261224 açık maddesi "Follow-up: precache only the selected language catalog", `docs/phases/UAT-BUNDLE-20261224.md`); `docs/phases/HELP-MANUAL-DOWNLOAD-01.md` (kılavuz üretim/yayın yolu). İzlenebilirlik: OFFLINE-LOCALE-01, HELP-MANUAL-DOWNLOAD-01.
+
+## 1 — Çevrimdışı kabukta yalnız seçili dil (OFFLINE-LOCALE-01)
+
+- **Derleme** (`frontend/scripts/offline-shell-build.ts`): `localeOfChunk(moduleIds)` bir parçanın bütün modülleri tek bir dilin katalog dosyası (`src/i18n/<ad alanı>/<dil>.json`) veya yardım rehberi (`src/help/content/<dil>/…`) ise o dili döndürür; TR/EN, karışık veya paylaşılan parçalar kabukta kalır. Dil parçaları manifestte (sha256 + boyut) `locale` etiketiyle durur ama kuruluşta önbelleğe alınmaz. Bütçe: kabuk toplamı **32 MiB** (UAT 24.12'deki 40 MiB geri alındı), dosya başına 8 MiB, dil başına 8 MiB; temel dil etiketi veya geçersiz dil kodu reddedilir. Hiç dil parçası tanınmazsa derleme `offline_shell_locale_chunks_missing` ile durur (dillerin sessizce kabuğa dönmesine karşı).
+- **Service worker** (`frontend/public/offline-shell.js`): kurulumda kabuk + kayıtlı dilin parçaları birlikte doğrulanıp yazılır. Sayfa her dil değişikliğinde (ve açılışta) `{type:'poseidon.offline.locale', locale}` gönderir (etkin, bekleyen ve kurulan worker'a); worker mesajları sırayla işler, o dilin eksik parçalarını aynı bütünlük denetimiyle sürüm önbelleğine yazar, kayıtlı tercihi yazmadan ve temizlemeden önce yeniden okur (son seçilen dil kalır), diğer dillerin parçalarını siler, sonucu (`cached`/`superseded`/`unavailable`) bildirir. Fetch yolu seçili olmayan bir dilin parçasını sunar ama önbelleğe yazmaz. Derlemede yalnız `src/i18n/locales.ts`'deki diller dil parçası sayılır. Dil tercihi yalnız dil kodu olarak ayrı `poseidon.offline.preference` önbelleğinde tutulur; sonraki derleme kurulurken aynı dili önceden önbelleğe alır. Dil parçaları sürümlü derleme önbelleğinde olduğundan güncellemede eski önbellekle birlikte silinir. skipWaiting/claim yok; yabancı köken ve biçimsiz mesaj yok sayılır.
+- **Sayfa** (`frontend/src/i18n/index.ts`, `offline-locale.ts`): başarılı dil değişikliğinden sonra worker'a (kontrol eden worker veya `/app/` kaydı) yalnız dil kodu gönderilir; `prepareOfflineShell` worker etkinleşince geçerli dili bildirir. Seçili dil çevrimdışıyken (veya açılışta) yüklenemezse arayüz **İngilizce** gösterilir ve tüm sayfalarda görünen bir not (`LanguageFallbackNotice`, `common:languageOfflineFallback`, 17 dil) çıkar; kişinin seçimi kaydedilir (çevrimdışı yapılan seçim de), worker'a İngilizce değil bekleyen dil bildirilir (`preferredLocale`) ve cihaz çevrimiçi olunca en son bekleyen dil yeniden denenir. Çevrimiçi bir değişiklik başarısız olursa önceki seçim korunur (eski davranış).
+- **Ölçüm** (`npm run build`, 24.12.2026): manifest 40 giriş; önbelleğe alınan kabuk **11,36 MiB** (önce tüm diller 32,85 MiB); 15 dil parçası grubu, en büyüğü 2,43 MiB (hi).
+
+## 2 — TR/EN PDF kullanım kılavuzu (HELP-MANUAL-DOWNLOAD-01)
+
+- Üretim: `tests/Poseidon.Browser.Tests/manual/build-manual.ts` kılavuzu commit'li sayfa rehberlerinden (`frontend/src/help/content/{tr,en}/*.md`) ve commit'li ekran görüntülerinden üretir; PDF'ler `frontend/src/help/manual/` altına `provenance.json` ile commit'lenir.
+- İçerik denetimi: yeni ekranlar/yardım kılavuz kaynağında var (Gelen kutum, parametreler, NP-04 aylık dinlenme kaydı, NP-08 API anahtarları, NP-10 zamanlanmış raporlar, NP-15 AIS haritası, VDR faz 2/3, onay kutusu). Eksik bulunan: `integration-hub` rehberi eski "yalnız okur" sayfasını anlatıyordu; UXF-05 entegrasyon profili tablosunu ve NP-08 ERP eşleme şablonlarını (SAP S/4HANA, D365 BC, Logo; "Doğrulanmadı") anlatacak şekilde TR/EN yeniden yazıldı (8 sabit bölüm, 8 adım).
+- QA bulgusu üzerine rehber düzeltildi: olaylar formun Eşleştirme bölümünde (yalnız giden profil) seçilir, Olaylar sekmesi teslim geçmişidir; yönetme yetkisi olmadan görüntüleme salt okunur; şirket ağı adresleri, izinli adres listesi ve örnek kaydın etkinleştirilemeyişi eklendi.
+- Yerel HTML üretimi (`build-manual.ts --out`, PDF'siz) başarılı: TR/EN 13,4 MB; yeni başlıklar HTML'de bulundu.
+- **PDF yeniden üretimi DEFERRED.** Neden: `.github/workflows/help-screenshots.yml` `workflow_dispatch` tetikleyicisi içermez; yalnız `screenshots/**` dalına push ile çalışır (iş akışı başlığındaki not: workflow_dispatch varsayılan olmayan dalı hedefleyemez). Görev "workflow_dispatch ile tetiklenemiyorsa kaynağı güncelle ve DEFERRED yaz" dediği için ayrı bir `screenshots/**` dalı açılmadı. Sonraki adım: bu dal main'e alındıktan sonra `screenshots/manual-20261224` dalı push edilir, `help-screenshots-and-manual` artefaktındaki PNG'ler + `.runtime/user-manual/poseidon-user-manual-{tr,en}.pdf` alınır, `frontend/src/help/manual/` altına konup `provenance.json` (sha256, bayt, üreteç commit'i, run id, tarih, `reviewed:false`) güncellenir. Mevcut commit'li PDF'ler 22.11.2026 üretimidir (run 45075963418).
+
+## Doğrulama (yerel, 24.12.2026)
+- tsc -b: exit 0. eslint (değişen dosyalar): exit 0.
+- vitest hedefli (QA düzeltmeleri sonrası): offline-shell-build 37/37, offline-shell-locale (service worker birim testi) 9/9, offline-shell-push 3/3, i18n offline-locale 5/5, index/LanguageSelector/locales/messages geçti, help-coverage 1044/1044, help-page-title 18/18, çevrimdışı uygulama testleri (5 dosya) 68/68.
+- npm run build: exit 0 (kabuk 11,36 / 32 MiB).
+- Playwright `specs/offline-locale.spec.ts` yerelde gerçek derleme + gerçek service worker + `context.setOffline` ile (API kapalı, yalnız preview) chromium ve mobile-chromium'da 2/2 geçti: de çevrimiçi seçildi → çevrimdışı yeniden yükleme Almanca; hiç seçilmemiş fr → İngilizce + not.
+- node --test manual.test.ts: 14/14.
+- Bağımsız QA (c1a1e5e4): ACCEPT_WITH_FIXES, blocker yok. MAJOR 1 (iki hızlı dil değişikliğinde yanlış dilin önbellekte kalması) ve MINOR 2–10 (geri dönüşte İngilizcenin bildirilmesi, yalnız ilk dilin yeniden denenmesi, çevrimdışı seçimin kaydedilmemesi, bekleyen worker'a bildirim, bilinmeyen klasörün dil sayılması, seçili olmayan dilin fetch ile önbelleğe girmesi, rehberdeki üç olgu hatası) aynı push'ta düzeltildi ve testlendi.
+- CI: bkz. aşağı.
+
+## Açık
+- PDF kılavuz yeniden üretimi DEFERRED (yukarıdaki neden).
+- Kılavuz ve rehberler `reviewed:false`; UG-REV-01 insan SME/UX onayı yerine geçmez.

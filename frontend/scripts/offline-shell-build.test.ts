@@ -238,7 +238,7 @@ describe('public offline shell build and safe update lifecycle', () => {
     expect(localeOfChunk(['/r/frontend/src/i18n/messages/en-GB.json'])).toBe('en-GB')
     for (const ids of [['/r/frontend/src/i18n/messages/tr.json'], ['/r/frontend/src/i18n/messages/en.json', '/r/frontend/src/help/content/en/help-en.ts'],
       ['/r/frontend/src/i18n/messages/de.json', '/r/frontend/src/i18n/messages/fr.json'], ['/r/frontend/src/i18n/messages/de.json', '/r/frontend/src/App.tsx'],
-      ['/r/node_modules/i18next/dist/esm/i18next.js'], [], ['/r/frontend/src/i18n/messages/../../secret.json']]) expect(localeOfChunk(ids), ids.join()).toBeNull()
+      ['/r/node_modules/i18next/dist/esm/i18next.js'], [], ['/r/frontend/src/i18n/messages/xx.json'], ['/r/frontend/src/help/content/xx/help-xx.ts'], ['/r/frontend/src/i18n/messages/../../secret.json']]) expect(localeOfChunk(ids), ids.join()).toBeNull()
   })
   it('keeps language chunks in the integrity manifest but out of the precache budget, and refuses base or oversized languages', () => {
     const big = (locale: string, n: number) => ({ fileName: `assets/${locale}-${n}.js`, bytes: new Uint8Array(7 * 1024 * 1024), locale })

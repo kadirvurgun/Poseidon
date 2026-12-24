@@ -28,11 +28,14 @@ let status: LanguageStatus = { locale: defaultLocale, pending: null, failed: fal
 const fallbackLocale: Locale = 'en'
 let retryOnline: (() => void) | undefined
 const browserOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
-function scheduleOnlineRetry(locale: Locale) {
+// One listener; when the device is online again it retries whichever language is still waiting (the latest choice).
+function scheduleOnlineRetry() {
   if (typeof window === 'undefined' || retryOnline) return
-  retryOnline = () => { retryOnline = undefined; if (status.fallbackFrom === locale) void changeAppLanguage(locale, false) }
+  retryOnline = () => { retryOnline = undefined; if (status.fallbackFrom) void changeAppLanguage(status.fallbackFrom, false) }
   window.addEventListener('online', retryOnline, { once: true })
 }
+/** The language the person chose: during the English fallback, the waiting language, not English. */
+export function preferredLocale(): Locale { return status.fallbackFrom ?? status.locale }
 const listeners = new Set<() => void>()
 const loaders = new Set<(locale: Locale) => Promise<void>>()
 let requestGeneration = 0
@@ -83,8 +86,10 @@ export async function changeAppLanguage(locale: Locale, persist = true): Promise
     if (locale !== fallbackLocale && (browserOffline() || !persist)) {
       await i18n.changeLanguage(fallbackLocale)
       if (generation !== requestGeneration) return
+      // A choice the person made offline is kept, so it loads on the next start or when the device is online again.
+      if (persist) persistLocale(locale)
       emit({ locale: fallbackLocale, pending: null, failed: false, fallbackFrom: locale })
-      scheduleOnlineRetry(locale)
+      scheduleOnlineRetry()
       return
     }
     emit({ ...status, pending: null, failed: true })

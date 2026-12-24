@@ -78,6 +78,20 @@ describe('offline shell worker: only the selected language is cached (OFFLINE-LO
     expect(w.cached()).toContain('/assets/fr-f6.js'); expect(w.cached()).not.toContain('/assets/de-d4.js'); expect(w.cached()).not.toContain('/assets/help-de-e5.js')
     expect(w.cached()).toContain('/assets/messages-base-b2.js')
   })
+  it('handles quick successive changes in order, so only the last language stays cached', async () => {
+    const w = worker(); await w.lifecycle('install')
+    const [first, second] = await Promise.all([w.message({ type: 'poseidon.offline.locale', locale: 'de' }), w.message({ type: 'poseidon.offline.locale', locale: 'fr' })])
+    expect(first.replies).toEqual([{ type: 'poseidon.offline.locale', locale: 'de', result: 'cached' }])
+    expect(second.replies).toEqual([{ type: 'poseidon.offline.locale', locale: 'fr', result: 'cached' }])
+    expect(w.cached().filter(path => /\/(?:help-)?(?:de|fr)-/.test(path))).toEqual(['/assets/fr-f6.js'])
+    expect(await (await w.stores.get(preference)!.get('/__poseidon_offline_locale__')!.clone()).text()).toBe('fr')
+  })
+  it('serves another language online without keeping it in the cache', async () => {
+    const w = worker(); await w.lifecycle('install'); await w.message({ type: 'poseidon.offline.locale', locale: 'de' })
+    expect(await (await w.request('/assets/fr-f6.js'))!.text()).toBe('export default { fr: 1 }')
+    expect(w.cached()).not.toContain('/assets/fr-f6.js')
+    expect(w.cached()).toContain('/assets/de-d4.js')
+  })
   it('serves a cached language chunk cache-first while disconnected', async () => {
     const w = worker(); await w.lifecycle('install'); await w.message({ type: 'poseidon.offline.locale', locale: 'de' })
     w.network.clear()
