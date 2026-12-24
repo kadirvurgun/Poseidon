@@ -4,6 +4,7 @@ import type { ResourceLanguage, TOptions } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { commonMessages } from './common'
 import { defaultLocale, isLocale, localeDirection, locales, persistLocale, readSavedLocale } from './locales'
+import { rememberOfflineLocale } from './offline-locale'
 import type { Locale } from './locales'
 
 export { defaultLocale, isLocale, localeDirection, locales, localeStorageKey, nativeLocaleNames, readSavedLocale } from './locales'
@@ -20,8 +21,18 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false }, react: { useSuspense: false },
 })
 
-type LanguageStatus = { locale: Locale; pending: Locale | null; failed: boolean }
-let status: LanguageStatus = { locale: defaultLocale, pending: null, failed: false }
+// fallbackFrom: the selected language could not be loaded while offline (its chunks are not cached on this device), so English is
+// shown with a visible notice instead of blank strings; the saved choice is kept and retried when the device is online again.
+type LanguageStatus = { locale: Locale; pending: Locale | null; failed: boolean; fallbackFrom: Locale | null }
+let status: LanguageStatus = { locale: defaultLocale, pending: null, failed: false, fallbackFrom: null }
+const fallbackLocale: Locale = 'en'
+let retryOnline: (() => void) | undefined
+const browserOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+function scheduleOnlineRetry(locale: Locale) {
+  if (typeof window === 'undefined' || retryOnline) return
+  retryOnline = () => { retryOnline = undefined; if (status.fallbackFrom === locale) void changeAppLanguage(locale, false) }
+  window.addEventListener('online', retryOnline, { once: true })
+}
 const listeners = new Set<() => void>()
 const loaders = new Set<(locale: Locale) => Promise<void>>()
 let requestGeneration = 0
@@ -63,9 +74,20 @@ export async function changeAppLanguage(locale: Locale, persist = true): Promise
     await i18n.changeLanguage(locale)
     if (generation !== requestGeneration) return
     if (persist) persistLocale(locale)
-    emit({ locale, pending: null, failed: false })
+    emit({ locale, pending: null, failed: false, fallbackFrom: null })
+    rememberOfflineLocale(locale)
   } catch {
-    if (generation === requestGeneration) emit({ ...status, pending: null, failed: true })
+    if (generation !== requestGeneration) return
+    // Offline, or the saved language at start-up: show English (always bundled) with a notice rather than keeping a
+    // language the person did not choose. An online change that fails keeps the previous selection as before.
+    if (locale !== fallbackLocale && (browserOffline() || !persist)) {
+      await i18n.changeLanguage(fallbackLocale)
+      if (generation !== requestGeneration) return
+      emit({ locale: fallbackLocale, pending: null, failed: false, fallbackFrom: locale })
+      scheduleOnlineRetry(locale)
+      return
+    }
+    emit({ ...status, pending: null, failed: true })
   }
 }
 export function initializeAppLanguage(): Promise<void> {

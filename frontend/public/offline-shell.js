@@ -6,6 +6,21 @@ const shellCache = `poseidon.offline.static.${build}`
 const publicMetadata = '/__poseidon_offline_public_builds__'
 const ownedCache = name => /^poseidon\.offline\.static\.(?:v1|[a-f0-9]{64})$/.test(name)
 const inventory = Array.isArray(manifest) ? new Map(manifest.map(x => [x.path, x])) : new Map()
+// REST-FRONTEND-20261224 (OFFLINE-LOCALE-01): non-base language chunks carry a locale. Install precaches the shell (with TR + EN)
+// and only the language the person selected; that choice is a public UI preference (a locale code, nothing else) kept in its own
+// cache so a later build can precache the same language. Language chunks live in the versioned build cache and go with it on update.
+const preferenceCache = 'poseidon.offline.preference'
+const localeKey = '/__poseidon_offline_locale__'
+const localeCode = /^[a-z]{2}(?:-[A-Z][A-Za-z]{1,3})?$/
+const shellEntries = () => [...inventory.values()].filter(entry => !entry.locale)
+const localeEntries = locale => [...inventory.values()].filter(entry => entry.locale === locale)
+async function selectedLocale() {
+  try {
+    const response = await (await caches.open(preferenceCache)).match(localeKey)
+    const value = response ? (await response.text()).trim() : ''
+    return localeCode.test(value) ? value : null
+  } catch { return null }
+}
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const crewPath = new RegExp(`^/app/crew-roster/${uuid}(?:/crew-profile/${uuid})?$`)
 const tugPath = new RegExp(`^/app/tug-job-detail/${uuid}$`)
@@ -52,7 +67,9 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   if (predecessors.length > 256) throw new Error('static_shell_cache_inventory_unavailable')
   // Validate the entire exact public build before writing any cache entry.
   // A deployment race or sign-in fallback must never replace a valid shell.
-  const responses = await Promise.all([...inventory.values()].map(async entry => [entry.path, await publicArtifact(entry)]))
+  const locale = await selectedLocale()
+  const wanted = [...shellEntries(), ...(locale ? localeEntries(locale) : [])]
+  const responses = await Promise.all(wanted.map(async entry => [entry.path, await publicArtifact(entry)]))
   const cache = await caches.open(shellCache)
   await Promise.all(responses.map(([path, response]) => cache.put(path, response)))
   // Public cache names only; persist across worker termination while waiting.
@@ -71,6 +88,28 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   // Cache collection is optional maintenance and cannot break a valid upgrade.
   await Promise.all(predecessors.map(name => caches.delete(name).catch(() => false)))
 })()))
+// The page reports the selected language (on start and on every change). The chunks of that language are fetched with the same
+// integrity check and cached cache-first in this build's cache; other languages' chunks leave the cache. Only a locale code is kept.
+async function cacheLocale(locale) {
+  const prefs = await caches.open(preferenceCache)
+  await prefs.put(localeKey, new Response(locale, { headers: { 'Content-Type': 'text/plain' } }))
+  const cache = await caches.open(shellCache)
+  const missing = []
+  for (const entry of localeEntries(locale)) if (!await cache.match(entry.path)) missing.push(entry)
+  const responses = await Promise.all(missing.map(async entry => [entry.path, await publicArtifact(entry)]))
+  await Promise.all(responses.map(([path, response]) => cache.put(path, response)))
+  await Promise.all([...inventory.values()].filter(entry => entry.locale && entry.locale !== locale)
+    .map(entry => cache.delete(entry.path).catch(() => false)))
+  return 'cached'
+}
+self.addEventListener('message', event => {
+  const data = event.data
+  if (!data || data.type !== 'poseidon.offline.locale' || typeof data.locale !== 'string' || !localeCode.test(data.locale)) return
+  if (event.origin && event.origin !== self.location.origin) return
+  const port = event.ports && event.ports[0]
+  event.waitUntil(cacheLocale(data.locale).then(result => result, () => 'unavailable')
+    .then(result => { if (port) port.postMessage({ type: 'poseidon.offline.locale', locale: data.locale, result }) }))
+})
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url)
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return

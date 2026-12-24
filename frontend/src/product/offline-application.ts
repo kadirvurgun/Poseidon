@@ -1,4 +1,6 @@
 import { ApiError, request, session } from './api'
+import { i18n, isLocale } from '../i18n'
+import { rememberOfflineLocale } from '../i18n/offline-locale'
 import { isGuid } from './identifiers'
 import { openOfflineRecord, sealOfflineRecord, type OfflineCipherContext } from './offline-cipher'
 import { OfflineEncryptedRecordStore } from './offline-record-store'
@@ -30,12 +32,14 @@ export async function prepareOfflineShell(signal: AbortSignal) {
   if (!('serviceWorker' in navigator)) throw new Error('offline_restart_unavailable')
   const registration = await navigator.serviceWorker.register('/offline-shell.js', { scope: '/app/', updateViaCache: 'none' })
   if (signal.aborted) throw new Error('authorization_withdrawn')
-  if (registration.active) return
+  // OFFLINE-LOCALE-01: the selected language is cached next to the shell as soon as a worker is active.
+  const announce = () => { const current = i18n.resolvedLanguage ?? i18n.language; if (isLocale(current)) rememberOfflineLocale(current) }
+  if (registration.active) { announce(); return }
   await new Promise<void>((resolve, reject) => {
     const worker = registration.installing ?? registration.waiting
     if (!worker) { reject(new Error('offline_restart_unavailable')); return }
     const finish = () => {
-      if (worker.state === 'activated') { cleanup(); resolve() }
+      if (worker.state === 'activated') { cleanup(); announce(); resolve() }
       else if (worker.state === 'redundant' || signal.aborted) { cleanup(); reject(new Error('offline_restart_unavailable')) }
     }
     const timeout = setTimeout(() => { cleanup(); reject(new Error('offline_restart_unavailable')) }, 15000)
