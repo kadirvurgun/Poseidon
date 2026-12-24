@@ -29,6 +29,11 @@ describe('selected language for the offline shell', () => {
     expect(getRegistration).toHaveBeenCalledWith('/app/')
     expect(() => rememberOfflineLocale('fr', { controller: null, getRegistration: vi.fn(async () => undefined) } as never)).not.toThrow()
     expect(() => rememberOfflineLocale('fr', null)).not.toThrow()
+    // A worker container without getRegistration (older browser, test double) still reaches the controller and never throws.
+    const only = { postMessage: vi.fn() }
+    expect(() => rememberOfflineLocale('fr', { controller: only } as never)).not.toThrow()
+    expect(only.postMessage).toHaveBeenCalledOnce()
+    expect(() => rememberOfflineLocale('fr', { controller: null, getRegistration: () => { throw new Error('denied') } } as never)).not.toThrow()
   })
   it('falls back to English with a visible notice when the selected language is not cached offline, saving the choice', async () => {
     localStorage.setItem('poseidon.locale', 'tr')

@@ -26,7 +26,7 @@ Kaynak: koordinatör görevi (UAT-BUNDLE-20261224 açık maddesi "Follow-up: pre
 - Playwright `specs/offline-locale.spec.ts` yerelde gerçek derleme + gerçek service worker + `context.setOffline` ile (API kapalı, yalnız preview) chromium ve mobile-chromium'da 2/2 geçti: de çevrimiçi seçildi → çevrimdışı yeniden yükleme Almanca; hiç seçilmemiş fr → İngilizce + not.
 - node --test manual.test.ts: 14/14.
 - Bağımsız QA (c1a1e5e4): ACCEPT_WITH_FIXES, blocker yok. MAJOR 1 (iki hızlı dil değişikliğinde yanlış dilin önbellekte kalması) ve MINOR 2–10 (geri dönüşte İngilizcenin bildirilmesi, yalnız ilk dilin yeniden denenmesi, çevrimdışı seçimin kaydedilmemesi, bekleyen worker'a bildirim, bilinmeyen klasörün dil sayılması, seçili olmayan dilin fetch ile önbelleğe girmesi, rehberdeki üç olgu hatası) aynı push'ta düzeltildi ve testlendi.
-- CI: bkz. aşağı.
+- CI run 51529767762 (f8ce95b2): frontend-and-browser "Component tests" kırmızı, 4 dosya / 18 test: (1) `rememberOfflineLocale` test çiftlerindeki `navigator.serviceWorker` taklidinde `getRegistration` yoktu → `TypeError: workers.getRegistration is not a function` (frontend/src/i18n/offline-locale.ts; risk-assessment-offline, RiskAssessmentOffline, work-order-completion-offline); (2) `hardcoded-colors.test.ts`: `components/LanguageSelector.css:13 rgb(0`. Düzeltme: `getRegistration` yoksa/atarsa yalnız controller'a gönder (hiç atmaz), gölge `var(--shadow-popover)` token'ı. Dört dosya yerelde 51/51 geçti. Düzeltme push'u: aşağı.
 
 ## Açık
 - PDF kılavuz yeniden üretimi DEFERRED (yukarıdaki neden).

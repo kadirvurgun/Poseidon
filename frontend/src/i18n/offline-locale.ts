@@ -15,8 +15,12 @@ export function rememberOfflineLocale(locale: Locale, container?: WorkerContaine
     try { worker.postMessage({ type: offlineLocaleMessage, locale }) } catch { /* best effort */ }
   }
   send(workers.controller)
-  // A page outside the worker scope (for example the sign-in page) still reaches the registered /app/ worker.
-  void workers.getRegistration('/app/').then(registration => {
-    send(registration?.active); send(registration?.waiting); send(registration?.installing)
-  }, () => undefined)
+  // A page outside the worker scope (for example the sign-in page) still reaches the registered /app/ worker. Best effort: a
+  // browser or test double without getRegistration only reaches the controller.
+  if (typeof workers.getRegistration !== 'function') return
+  try {
+    void Promise.resolve(workers.getRegistration('/app/')).then(registration => {
+      send(registration?.active); send(registration?.waiting); send(registration?.installing)
+    }, () => undefined)
+  } catch { /* best effort */ }
 }
