@@ -3,6 +3,7 @@
   "chooseLanguage": "Escolher idioma",
   "languageLoading": "Carregando idioma…",
   "languageLoadFailed": "Não foi possível carregar o idioma. Sua seleção anterior foi mantida.",
+  "languageOfflineFallback": "{{language}} ainda não está disponível offline neste dispositivo. O inglês é exibido até que o dispositivo volte a ficar online.",
   "skipToContent": "Ir para o conteúdo principal",
   "save": "Salvar",
   "cancel": "Cancelar",

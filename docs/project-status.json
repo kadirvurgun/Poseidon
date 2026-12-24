@@ -25,6 +25,29 @@
     "accepted_tasks_added": 0,
     "accepted_story_points_added": 0
   },
+  "rest_frontend_20261224": {
+    "state": "AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
+    "branch": "feature/rest-frontend-20261224",
+    "base": "origin/main@33ac042f",
+    "report": "docs/phases/REST-FRONTEND-20261224.md",
+    "traceability": [
+      "OFFLINE-LOCALE-01",
+      "HELP-MANUAL-DOWNLOAD-01"
+    ],
+    "verification": {
+      "tsc": "PASS_EXIT_0",
+      "eslint_changed": "PASS_EXIT_0",
+      "vitest_targeted": "PASS",
+      "build": "PASS_EXIT_0_SHELL_11_36_OF_32_MIB",
+      "playwright_offline_locale": "PASS_2_OF_2_LOCAL_PREVIEW_ONLY",
+      "manual_test": "PASS_14_OF_14",
+      "manual_pdf_regeneration": "DEFERRED_NO_WORKFLOW_DISPATCH_SCREENSHOTS_BRANCH_PUSH_ONLY",
+      "independent_qa": "ACCEPT_WITH_FIXES_FIXED",
+      "ci": "PENDING"
+    },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "x": {
     "state": "INTEGRATED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
     "branch": "integration/uat-20261224",

@@ -34,7 +34,7 @@ describe('controlled UI locale registry and preference', () => {
   it.each(locales)('provides the complete common message contract for %s', locale => {
     const messages = commonMessages[locale]
     expect(Object.keys(messages).sort()).toEqual(Object.keys(commonMessages.en).sort())
-    expect(Object.keys(messages)).toHaveLength(38)
+    expect(Object.keys(messages)).toHaveLength(39)
     for (const value of Object.values(messages)) {
       expect(value.trim()).not.toBe('')
       expect(value).not.toMatch(/TODO|TRANSLATE_ME|\[missing\]/)

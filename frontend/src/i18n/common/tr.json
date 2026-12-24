@@ -3,6 +3,7 @@
   "chooseLanguage": "Dil seçin",
   "languageLoading": "Dil yükleniyor…",
   "languageLoadFailed": "Dil yüklenemedi. Önceki seçiminiz korundu.",
+  "languageOfflineFallback": "{{language}} bu cihazda henüz çevrimdışı kullanılamıyor. Cihaz yeniden çevrimiçi olana kadar İngilizce gösteriliyor.",
   "skipToContent": "Ana içeriğe geç",
   "save": "Kaydet",
   "cancel": "Vazgeç",

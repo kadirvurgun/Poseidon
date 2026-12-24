@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { PilotTelemetryHost } from './product/PilotTelemetryHost'
 import { SessionExpiredNotice } from './product/SessionExpiredNotice'
+import { LanguageFallbackNotice } from './components/LanguageFallbackNotice'
 import { installSessionKeeper } from './product/session-keeper'
 import './i18n/presentation'
 import './styles.css'
@@ -25,7 +26,7 @@ if (import.meta.hot) import.meta.hot.dispose(disposeAppearance)
 if (window.location.pathname.startsWith('/app')) loadTenantBranding()
 
 // Product modules register their local catalog loaders while App is imported.
-// Resolve a stored locale before first paint; a failed catalog keeps Turkish.
+// Resolve a stored locale before first paint; a catalog that cannot load (offline, not cached) shows English with a notice.
 void initializeAppLanguage().then(() => {
-  createRoot(document.getElementById('root')!).render(<StrictMode><App /><PilotTelemetryHost /><SessionExpiredNotice /></StrictMode>)
+  createRoot(document.getElementById('root')!).render(<StrictMode><App /><PilotTelemetryHost /><SessionExpiredNotice /><LanguageFallbackNotice /></StrictMode>)
 })
