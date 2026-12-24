@@ -3,6 +3,7 @@
   "chooseLanguage": "Valitse kieli",
   "languageLoading": "Kieltä ladataan…",
   "languageLoadFailed": "Kieltä ei voitu ladata. Aiempi valintasi säilytettiin.",
+  "languageOfflineFallback": "{{language}} ei ole vielä käytettävissä offline-tilassa tällä laitteella. Englanti näytetään, kunnes laite on taas verkossa.",
   "skipToContent": "Siirry pääsisältöön",
   "save": "Tallenna",
   "cancel": "Peruuta",

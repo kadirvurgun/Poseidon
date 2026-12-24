@@ -3,6 +3,7 @@
   "chooseLanguage": "Choose language",
   "languageLoading": "Loading language…",
   "languageLoadFailed": "The language could not be loaded. Your previous selection is unchanged.",
+  "languageOfflineFallback": "{{language}} is not yet available offline on this device. English is shown until the device is online again.",
   "skipToContent": "Skip to main content",
   "save": "Save",
   "cancel": "Cancel",

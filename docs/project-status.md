@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## REST-FRONTEND-20261224 — çevrimdışı kabukta yalnız seçili dil + kılavuz kaynağı (24.12.2026)
+- Çevrimdışı önbellek TR/EN kabuğu (11,36 MiB) ve yalnız kişinin seçtiği dili tutar; kabuk bütçesi 40 → 32 MiB geri alındı. Önbellekte olmayan dil çevrimdışıyken İngilizce + görünür not; çevrimiçi olunca yeniden denenir. integration-hub rehberi (TR/EN) entegrasyon profili ve ERP şablonlarını anlatacak şekilde güncellendi. PDF kılavuz yeniden üretimi DEFERRED (help-screenshots iş akışında workflow_dispatch yok, yalnız `screenshots/**` push). Yerel: tsc 0, eslint 0, hedefli vitest geçti, build 0, Playwright offline spec 2/2, manual.test 14/14. Bağımsız QA ACCEPT_WITH_FIXES, düzeltildi. Dal `feature/rest-frontend-20261224`, PR yok. Kabul değildir. Ayrıntı: `docs/phases/REST-FRONTEND-20261224.md`.
+
 ## I18N-REST-20261224 — 14 dilde kalan İngilizce arayüz metinleri; yerel alt paket (24.12.2026)
 - Bileşen kopyaları, menü/sayfa etiketleri (`pairs.m_*`) ve hata kodu mesajları (`problem.codes.*`) dahil EN ile aynı kalan ~2.600 benzersiz metin/dil 14 dile çevrildi; dört katalog için EN-kopyası koruma testi + yorumlu izin listesi. Yerel: python 6/6, vitest 6004/6004, tsc 0, build 0 (32,84/40 MiB). Bağımsız QA 13 PASS + ar 1 major, tüm bulgular düzeltildi. Kabul değildir. Ayrıntı: `docs/phases/I18N-REST-20261224.md`.
 

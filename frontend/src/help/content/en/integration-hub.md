@@ -8,39 +8,47 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page lists the data that came in from other systems and waits for a person. It also shows e-mail and notification problems, and the definitions of connectors and field mappings. It also lists the runs of approved connections.
+This is where you define your company's connections to outside systems (ERP, webhook, REST API, SFTP, e-mail) as **integration profiles**. Profiles are listed in a grid; from here you create, view, edit, test, enable, disable or delete a profile. The connector catalog, field mappings and transfer runs open from **Advanced integration tools**.
 
 ## Who uses it
-- **Tenant Admin and Support / Engineering:** to find failed e-mails and a late notification service.
-- **Regulatory / Assurance:** to find inspection imports that wait for review.
+- **Tenant Admin and Support / Engineering:** define, test and enable profiles.
+- **Regulatory / Assurance:** follow imports and runs that wait for review in the advanced tools.
 
 ## Before you start
-- You need the read permission of at least one of these sources: data reconciliation, inspections, system health or connector definitions.
-- The page shows only records that you may already read in the module that owns them.
+- Without the permission to manage integrations you can view the grid and the profiles, but New, Edit, Test, Enable, Disable and Delete are not available to you.
+- Have the outside system's (https) address and the name of the entry in the operator's secret store ready. Passwords, tokens or keys are never typed on this page.
+- For an ERP connection, know whether the outside system is SAP S/4HANA, Microsoft Dynamics 365 Business Central or Logo.
 
 ## Step by step
-1. Open the page. Choose a vessel, or leave the list on all vessels.
-2. In **Reconciliation reports that wait for sign-off**, start with the oldest report.
-3. In **Inspection imports that wait for review**, open the inspection.
-4. In **Invitation e-mails that were not sent**, read the error code if the list is on your page.
-5. In **Connector definitions** and **Field mapping definitions**, see which text is a draft and which one waits for review.
-6. In **Connection runs that wait for a person**, open the run and review it, or correct a failed run.
-7. Press the name of a record to open the screen that owns it, and do the work there.
-8. Come back to the page and press **Refresh**.
+1. Open the page. Search the grid; narrow the list with the status, type and direction filters.
+2. Press **New**. In the **General** part of the form choose the name, company, connection type, direction and schedule.
+3. In the **Connection** part enter the address, the authentication method and the name of the secret entry. **Save** stores the profile as a draft; missing fields are listed.
+4. If the type is **ERP system**, choose the **ERP system**. The profile's **Mapping** tab shows that system's **ERP mapping template**: for supplier, purchase order, purchase order line and purchase invoice it lists the POSEIDON field, the ERP field, whether it is required and the direction (POSEIDON → ERP or ERP → POSEIDON).
+5. For an outbound profile, tick the **Events to send** in the **Mapping** part of the form (inbound profiles have no events). In the profile's view, the **Events** tab lists what was delivered.
+6. Press **Test connection**. The server sends a real request; the result appears in the **Last connection test** column.
+7. Switch on a complete profile whose current version passed the test with **Enable**. To change or delete it, press **Disable** first.
+8. For advanced mapping or run review, open **Connector catalog**, **Field mappings** or **Transfer runs and events** under **Advanced integration tools**.
 
 ## What the states mean
-- **Awaiting sign-off:** the data owner has not signed the report.
-- **Awaiting review:** another person must accept or reject the import.
-- **Text approved:** a second person agreed with the text of a definition. Another person must still put it into use.
-- **The source of this information is not configured:** the product has no record for this information. The state is unknown.
+- **Draft:** the profile is saved but not enabled yet; it may have missing fields.
+- **Enabled:** the selected events are sent to the outside system.
+- **Disabled:** sending stopped; the profile can be edited again.
+- **Not verified (ERP mapping template):** the template was not tested against a real customer system. Verify the field names on the customer's version; a successful connection test does not make the template verified either.
+- **Profile changed since, test again:** the last test belongs to an earlier version.
 
 ## What you cannot do / caution
-- The lists of runs need `integration.run.read` and access to all vessels of the company. A successful run does not prove that the next one works.
-- The page only reads. It changes no record and gives no authority.
+- An enabled profile cannot be changed or deleted; disable it first.
+- Only https and public internet addresses are accepted, unless the operator also allows company network addresses; redirects are not followed, and no answer within 10 seconds counts as a timeout.
+- A connection test that signs in and enabling work only with addresses on the list the server administrator allowed; the **Allowed address list** field shows whether the address is on it.
+- A sample (fictional) record cannot be enabled.
+- A connection test is available only for HTTPS connections for now.
+- Deleting is permanent; the profile's delivery history is deleted too.
+- The company of a profile cannot be changed after saving.
 
 ## If something goes wrong
-- **The data could not be read:** check your connection and press **Try again**.
-- **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
-- **A record you expect is not in the list:** each list shows at most 25 records. Look for it on the screen that owns it.
+- **The profile changed while you were viewing it:** the current version was loaded; enter your change again.
+- **Run a successful connection test of this version:** if you changed the profile, run the test again.
+- **The mapping templates could not be loaded:** check your connection and refresh the page.
+- **Another profile in this company has the same name:** choose a different name.
 
 ## Related pages

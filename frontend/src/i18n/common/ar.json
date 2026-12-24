@@ -3,6 +3,7 @@
   "chooseLanguage": "اختر اللغة",
   "languageLoading": "جارٍ تحميل اللغة…",
   "languageLoadFailed": "تعذّر تحميل اللغة. تم الاحتفاظ باختيارك السابق.",
+  "languageOfflineFallback": "{{language}} غير متاحة بعد دون اتصال على هذا الجهاز. تُعرض الإنجليزية حتى يعود الجهاز متصلًا.",
   "skipToContent": "الانتقال إلى المحتوى الرئيسي",
   "save": "حفظ",
   "cancel": "إلغاء",

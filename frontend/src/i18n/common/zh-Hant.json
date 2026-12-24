@@ -3,6 +3,7 @@
   "chooseLanguage": "選擇語言",
   "languageLoading": "正在載入語言…",
   "languageLoadFailed": "無法載入語言。已保留您先前的選擇。",
+  "languageOfflineFallback": "{{language}} 在此裝置上尚無法離線使用。在裝置重新連線之前將顯示英文。",
   "skipToContent": "跳至主要內容",
   "save": "儲存",
   "cancel": "取消",
