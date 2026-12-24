@@ -3,7 +3,6 @@ import { localizedCopy } from '../i18n/messages'
 import type { Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { TabletSwitch } from '../components/manage'
 import { ApiError, session as readSession, type Session } from './api'
 import { EnterpriseSearchField } from './EnterprisePatterns'
 import { CurrentValue, editable, filterGrid, uxCopy, type GridQuery } from './ParameterGrid'
@@ -172,8 +171,8 @@ export function ParameterSettings({ t, lang, inventory: initial, definitions, qu
   return <div className="parameter-settings" data-testid="parameter-settings">
     <nav className="parameter-settings__groups" aria-label={c.groups}>
       <ul>
-        <li><button type="button" aria-current={owner === '' ? 'true' : undefined} onClick={() => setOwner('')}>{u.allGroups} <span>{pool.length}</span></button></li>
-        {groups.map(g => <li key={g.id}><button type="button" data-group={g.id} aria-current={owner === g.id ? 'true' : undefined} onClick={() => setOwner(g.id)}>{g.label} <span>{g.count}</span></button></li>)}
+        <li><button type="button" aria-current={owner === '' ? 'true' : undefined} onClick={() => setOwner('')}><span className="parameter-settings__label">{u.allGroups}</span> <span className="parameter-settings__count">{pool.length}</span></button></li>
+        {groups.map(g => <li key={g.id}><button type="button" data-group={g.id} aria-current={owner === g.id ? 'true' : undefined} title={g.label} onClick={() => setOwner(g.id)}><span className="parameter-settings__label">{g.label}</span> <span className="parameter-settings__count">{g.count}</span></button></li>)}
       </ul>
     </nav>
     <section className="parameter-settings__main" aria-labelledby="pm-settings-title">
@@ -231,11 +230,19 @@ function SettingRow({ item, inventory, c, u, t, lang, raw, outcome, disabled, on
       {description && <p>{description}</p>}
     </div>
     <div className="parameter-setting__control">
-      {inline && item.valueType === 'BOOLEAN' && <TabletSwitch label={<><span className="sr-only">{name}: </span>{value === 'true' ? u.switchOn : u.switchOff}</>}
-        description={item.sourceDefault !== null ? `${u.default}: ${formatDefault(item.sourceDefault, null, lang, words)}` : u.noDefault}
-        checked={value === 'true'} disabled={disabled} onChange={on => onChange(on ? 'true' : 'false')}/>}
+      {/* PO UAT 24.12.2026: the switch is inline at the height of a number field (no card); the default is the same small hint as a range. */}
+      {inline && item.valueType === 'BOOLEAN' && <>
+        <span className="parameter-setting__field">
+          <button type="button" role="switch" className="parameter-setting__switch" aria-checked={value === 'true'} aria-describedby={`${id}-range`} disabled={disabled}
+            onClick={() => onChange(value === 'true' ? 'false' : 'true')}>
+            <span className="parameter-setting__track" aria-hidden="true"><span className="parameter-setting__knob"/></span>
+            <span><span className="sr-only">{name}: </span>{value === 'true' ? u.switchOn : u.switchOff}</span>
+          </button>
+        </span>
+        <small id={`${id}-range`}>{item.sourceDefault !== null ? `${u.default}: ${formatDefault(item.sourceDefault, null, lang, words)}` : u.noDefault}</small>
+      </>}
       {inline && item.valueType === 'INTEGER' && <>
-        <span className="parameter-setting__number">
+        <span className="parameter-setting__field parameter-setting__number">
           <input id={id} inputMode="numeric" autoComplete="off" maxLength={17} value={value} disabled={disabled} aria-invalid={wrong || undefined}
             aria-describedby={`${id}-range${wrong ? ` ${id}-error` : ''}`} placeholder={item.sourceDefault ?? undefined} onChange={e => onChange(e.target.value.trim())}/>
           {unit && <span aria-hidden="true">{unit}</span>}
