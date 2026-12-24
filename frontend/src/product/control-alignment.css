@@ -46,3 +46,14 @@
 .analytics-tile > ul.technical-note { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); }
 .analytics-tile-foot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-block-start: auto; padding-block-start: var(--space-2); }
 .analytics-tile-foot > .technical-note { margin: 0; }
+
+/* ---- Search field outside a list toolbar (PO UAT 24.12.2026: the magnifier floated above the field on the parameter page). The icon sits
+   inside the field on its centre line and the field has the shared control height; a list toolbar keeps its own compact 30 px form.
+   :is(label, #d7) outranks the shell-wide input rules, which otherwise give the inner input its own border and height. ---- */
+.enterprise-shell .enterprise-search-field:is(label, #d7):not(.enterprise-toolbar *) { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; min-inline-size: 0;
+  block-size: var(--control-height); min-block-size: var(--control-height); margin: 0; padding-block: 0; padding-inline: var(--space-3) var(--space-1); border: 1px solid var(--input);
+  border-radius: var(--radius-field, max(0px, calc(7px + var(--radius-delta, 0px)))); background: var(--card); color: var(--muted-foreground); cursor: text; }
+.enterprise-shell .enterprise-search-field:is(label, #d7):not(.enterprise-toolbar *):focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent); }
+.enterprise-shell .enterprise-search-field:is(label, #d7):not(.enterprise-toolbar *) > svg { flex: none; inline-size: 16px; block-size: 16px; }
+.enterprise-shell .enterprise-search-field:is(label, #d7):not(.enterprise-toolbar *) > input { flex: 1 1 auto; inline-size: auto; min-inline-size: 0; max-inline-size: none; block-size: 100%;
+  min-block-size: 0; margin: 0; padding: 0 var(--space-2) 0 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none; color: var(--foreground); font-size: 13px; }
