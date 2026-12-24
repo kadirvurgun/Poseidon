@@ -306,7 +306,12 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.True(body.GetProperty("canDraft").GetBoolean());
         JsonElement Item(string key) => Assert.Single(items, x => x.GetProperty("key").GetString() == key);
         var implemented = items.Where(x => x.GetProperty("status").GetString() == "IMPLEMENTED").Select(x => x.GetProperty("key").GetString()!).ToHashSet();
-        Assert.True(implemented.SetEquals(ParameterRegistry.Definitions.Select(x => x.Key)));
+        // PO6-B: account.invite_hours is registered but owned by the user administration screen; it is never IMPLEMENTED here,
+        // and managedAt appears only together with OWNER_SCREEN (the client contract rejects any other combination).
+        Assert.True(implemented.SetEquals(ParameterRegistry.Definitions.Select(x => x.Key).Where(k => k != "account.invite_hours")));
+        Assert.All(items, x => Assert.Equal(x.GetProperty("status").GetString() == "OWNER_SCREEN", x.GetProperty("managedAt").ValueKind != JsonValueKind.Null));
+        Assert.False(Item("account.invite_hours").GetProperty("writable").GetBoolean());
+        Assert.NotEqual("IMPLEMENTED", Item("account.invite_hours").GetProperty("status").GetString());
         Assert.All(items.Where(x => !implemented.Contains(x.GetProperty("key").GetString()!)), x =>
         {
             Assert.False(x.GetProperty("writable").GetBoolean()); Assert.Equal(JsonValueKind.Null, x.GetProperty("effective").ValueKind);

@@ -159,3 +159,15 @@ describe('stored exchange records on the command pages', () => {
     expect(factText('en', 'ImportBatch', { key: 'row_count', value: '3' })).toEqual({ label: 'Number of rows', value: '3' })
   })
 })
+
+// PO6-D (PO UAT 23.12.2026 "Filtre düğmesi yok"): the definition columns carry filters, so both screens show the grid's Filter button.
+describe('PO6-D definition filters', () => {
+  it.each(['connector-catalog', 'integration-mapping'] as const)('shows the Filter button on %s', async screenId => {
+    open(screenId, screenId === 'connector-catalog' ? connector() : mapping())
+    await screen.findByTestId(screenId)
+    const toggle = await screen.findByRole('button', { name: /^Filter/ })
+    expect(toggle.classList.contains('entity-grid__filter-toggle')).toBe(true)
+    await userEvent.setup().click(toggle)
+    expect(screen.getByRole('combobox', { name: 'Status filter' })).toBeInTheDocument()
+  })
+})

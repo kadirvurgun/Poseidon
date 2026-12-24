@@ -73,6 +73,48 @@ public sealed class CrewDutyLedgerRevision : ITenantEntity
     public DateTimeOffset SavedAt { get; set; }
 }
 
+// NP-04: a signature of one content revision of a monthly rest record. Append-only: a later revision is signed again.
+public sealed class CrewRestSignature : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid LedgerId { get; set; }
+    public long ContentRevision { get; set; }
+    public string Role { get; set; } = CrewRestRecordPolicy.Seafarer;
+    public Guid ActorId { get; set; }
+    // The person the signing account is linked to (approved HR link) at the moment of signing.
+    public Guid SignerPersonId { get; set; }
+    // MASTER only (MLC A2.3.12): the appointment of the signer at the moment of signing, a current Master appointment for this vessel
+    // (CrewAuthorityResolver, server-provisioned). A later end of the appointment leaves the signature as it was; the reference shows which appointment signed.
+    public Guid? AuthorityId { get; set; }
+    public Guid? AuthorityRoleId { get; set; }
+    public string? AuthorityHash { get; set; }
+    public DateTimeOffset SignedAt { get; set; }
+}
+
+// NP-04: an exception under MLC A2.3.14 for one person and period; a second person decides it.
+public sealed class CrewRestException : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid AssignmentId { get; set; }
+    public Guid PersonId { get; set; }
+    public DateTimeOffset PeriodStart { get; set; }
+    public DateTimeOffset PeriodEnd { get; set; }
+    public string Basis { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public string State { get; set; } = CrewRestRecordPolicy.Requested;
+    public Guid RequestedBy { get; set; }
+    public DateTimeOffset RequestedAt { get; set; }
+    public Guid? DecidedBy { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+    public string? DecisionReason { get; set; }
+    public long Revision { get; set; } = 1;
+    public uint Version { get; set; }
+}
+
 // 61.02 paragraph:198: one planned emergency duty (muster slot) with a primary and a substitute assignment.
 public sealed class CrewEmergencyDuty : ITenantEntity
 {
@@ -204,6 +246,26 @@ internal static class CrewPlanningStorage
                 .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.SegmentsJson).HasColumnType("text"); b.Property(x => x.Origin).HasMaxLength(16);
             b.Property(x => x.SourceReference).HasMaxLength(200); b.Property(x => x.Reason).HasMaxLength(1000);
+        });
+        model.Entity<CrewRestSignature>(b => {
+            b.ToTable("RestSignatures", "crew", t => t.HasCheckConstraint("CK_CrewRestSignature_Values", In("Role", CrewRestRecordPolicy.SignatureRoles) + " AND \"ContentRevision\">0"));
+            b.HasKey(x => new { x.TenantId, x.Id });
+            b.HasIndex(x => new { x.TenantId, x.LedgerId, x.ContentRevision, x.Role }).IsUnique();
+            b.HasOne<CrewDutyLedger>().WithMany().HasForeignKey(x => new { x.TenantId, x.LedgerId, x.VesselId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.Role).HasMaxLength(16); b.Property(x => x.AuthorityHash).HasMaxLength(64);
+        });
+        model.Entity<CrewRestException>(b => {
+            b.ToTable("RestExceptions", "crew", t => t.HasCheckConstraint("CK_CrewRestException_Values", In("State", CrewRestRecordPolicy.ExceptionStates) + " AND " + In("Basis", CrewRestRecordPolicy.ExceptionBases) +
+                " AND \"Revision\">0 AND \"PeriodEnd\">\"PeriodStart\" AND \"PeriodEnd\"<=\"PeriodStart\"+interval '168 hours'" +
+                " AND ((\"State\"='REQUESTED' AND \"DecidedBy\" IS NULL AND \"DecidedAt\" IS NULL) OR (\"State\"<>'REQUESTED' AND \"DecidedBy\" IS NOT NULL AND \"DecidedAt\" IS NOT NULL AND \"DecidedBy\"<>\"RequestedBy\"))"));
+            b.HasKey(x => new { x.TenantId, x.Id });
+            b.HasIndex(x => new { x.TenantId, x.VesselId, x.PeriodStart });
+            b.HasIndex(x => new { x.TenantId, x.PersonId, x.PeriodStart });
+            b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.AssignmentId, x.VesselId, x.PersonId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId, x.PersonId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Basis).HasMaxLength(32); b.Property(x => x.Reason).HasMaxLength(1000); b.Property(x => x.DecisionReason).HasMaxLength(1000);
+            b.Property(x => x.Version).IsRowVersion();
         });
         model.Entity<CrewEmergencyDuty>(b => {
             b.ToTable("EmergencyDuties", "crew", t => t.HasCheckConstraint("CK_CrewEmergencyDuty_Values", In("Status", EmergencyRolePolicy.Statuses) +

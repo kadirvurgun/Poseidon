@@ -3,7 +3,8 @@ import { type Locale as AppLocale } from '../i18n'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
-import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns'
+import { RecordFormActions, usePatternText } from '../components/patterns'
+import { EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns'
 import { openField, useFormRules, useSavedSteps } from './form-rules'
 import { ApiError, session, type Session } from './api'
 import { isGuid } from './identifiers'
@@ -55,7 +56,7 @@ export function RenewalStateBadge({ state, language }: { state: RenewalState; la
 }
 
 export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, unsaved = false, language, onDirty, onApplied, first }: Props) {
-  const t = (key: string) => localizedText(language, key), id = useId(), steps = useSavedSteps(unsaved, language)
+  const t = (key: string) => localizedText(language, key), id = useId(), steps = useSavedSteps(unsaved, language), pt = usePatternText(language)
   const [online, setOnline] = useState(() => navigator.onLine)
   const [owner, setOwner] = useState<string | null>(null), [action, setAction] = useState<RenewalTransition | ''>(first && record.allowedTransitions.includes(first) ? first : '')
   const [decision, setDecision] = useState<RenewalDecision>(emptyRenewalDecision), [replacement, setReplacement] = useState<CertificateReplacementPin | null>(null)
@@ -80,10 +81,13 @@ export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, unsav
   const business = failure?.status === 409 && !pending && !sodRefused && !conflict
   const allowed = record.allowedTransitions, may = enabled && !unsaved && online && !!owner && !stale && !busy && !pending && !conflict
   const check = useFormRules(pending ? [] : [!action ? openField(`${id}-action`, t(RENEWAL_TEXT.step), 'required', language) : action === 'RECORD_ISSUED_CANDIDATE' && !replacement && openField(`${id}-replacement`, t(RENEWAL_ACTIONS[action]), 'required', language)], language)
+  // UXF-10: Cancel also withdraws the named fields until the next press of the step.
+  const [named, setNamed] = useState(true)
   const choose = (next: RenewalTransition | '') => { if (!may) return; setAction(next); setDecision(emptyRenewalDecision()); setReplacement(null); setFailure(null); setRecorded(false) }
   const patch = (value: Partial<RenewalDecision>) => { if (may) setDecision(previous => ({ ...previous, ...value })) }
 
   async function submit() {
+    setNamed(true)
     if (!owner || busy || !online || !enabled || unsaved || !check.pass()) return
     const c = new AbortController(); writer.current = c
     const timer = setTimeout(() => c.abort(), 20000)
@@ -120,10 +124,10 @@ export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, unsav
 
   const select = (key: string, label: string, value: string | null, options: Record<string, string>, onChange: (value: string | null) => void) =>
     <EnterpriseField key={key} htmlFor={`${id}-${key}`} label={t(label)}>
-      <select id={`${id}-${key}`} {...check.field(`${id}-${key}`)} value={value ?? ''} disabled={!may} onChange={event => onChange(event.target.value || null)}>
+      <select id={`${id}-${key}`} {...(named ? check.field(`${id}-${key}`) : {})} value={value ?? ''} disabled={!may} onChange={event => onChange(event.target.value || null)}>
         <option value="">{t(RENEWAL_TEXT.choose)}</option>
         {Object.entries(options).map(([option, text]) => <option key={option} value={option}>{t(text)}</option>)}
-      </select>{check.error(`${id}-${key}`)}
+      </select>{named && check.error(`${id}-${key}`)}
     </EnterpriseField>
 
   return <section className="certificate-metadata-form" aria-label={t(RENEWAL_TEXT.heading)} aria-busy={busy}>
@@ -136,7 +140,7 @@ export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, unsav
     {stale && <p role="alert">{t(RENEWAL_TEXT.stale)}</p>}
     {recorded && !failure && <p role="status">{t(RENEWAL_TEXT.recorded)}</p>}
     {failure && <p role="alert">{pending ? t(RENEWAL_TEXT.unknown) : sodRefused ? t(RENEWAL_TEXT.sodRefused) : conflict ? t(RENEWAL_TEXT.conflict) : business ? businessProblemMessage(failure.code, language) : t(RENEWAL_TEXT.failed)}{failure.code && !business && <> · <SystemValue value={failure.code} language={language}/></>}</p>}
-    {!allowed.length ? <p>{t(RENEWAL_TEXT.noSteps)}</p> : <form className="form-sheet" noValidate aria-label={t(RENEWAL_TEXT.next)} onSubmit={event => { event.preventDefault(); void submit() }}>{check.summary}
+    {!allowed.length ? <p>{t(RENEWAL_TEXT.noSteps)}</p> : <form className="form-sheet" noValidate aria-label={t(RENEWAL_TEXT.next)} onSubmit={event => { event.preventDefault(); void submit() }}>{named && check.summary}
       <EnterpriseFormGrid columns disabled={!may}><legend>{t(RENEWAL_TEXT.next)}</legend>
         {select('action', RENEWAL_TEXT.step, action || null, Object.fromEntries(allowed.map(a => [a, RENEWAL_ACTIONS[a]])), value => choose((value ?? '') as RenewalTransition | ''))}
         {action === 'VALIDATE' && REQUIREMENT_FIELDS.map(([key, label]) => select(key, label, decision[key], STATUS, value => patch({ [key]: value as RenewalRequirementStatus | null })))}
@@ -148,12 +152,14 @@ export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, unsav
         {action === 'COMPLETE' && <p className="form-section__note">{t(RENEWAL_TEXT.sod)}</p>}
       </EnterpriseFormGrid>
       {action === 'RECORD_ISSUED_CANDIDATE' && <div id={`${id}-replacement`} tabIndex={-1}><CertificateReplacementPicker vessel={vessel} owner={owner ?? ''} originalId={record.certificateId} value={replacement} language={language} disabled={!may} onChange={setReplacement}/>
-        {!replacement && <p className="certificate-field-hint">{t(RENEWAL_TEXT.replacementMissing)}</p>}{check.error(`${id}-replacement`)}</div>}
+        {!replacement && <p className="certificate-field-hint">{t(RENEWAL_TEXT.replacementMissing)}</p>}{named && check.error(`${id}-replacement`)}</div>}
       {action === 'REJECT' && <><p>{t(RENEWAL_TEXT.evidence)}</p><CertificateDocumentPicker vessel={vessel} owner={owner ?? ''} value={decision.evidence} language={language} disabled={!may} onChange={evidence => patch({ evidence })}/></>}
-      <EnterpriseActions layout="form" aria-label={t(RENEWAL_TEXT.next)}>{steps.reason}
-        {conflict && <Button variant="outline" type="button" disabled={busy} onClick={() => { setFailure(null); setAction(''); onApplied(record) }}>{t(RENEWAL_TEXT.reload)}</Button>}
-        <Button type="submit" disabled={busy || !online || !enabled || !owner || stale || conflict} {...steps.step()}>{pending ? t(RENEWAL_TEXT.retrySame) : t(RENEWAL_TEXT.submit)}</Button>
-      </EnterpriseActions>
+      {/* UXF-10: the shared action row: cancel (clears the chosen step, sends nothing) first, the step last. Record stays open while the step
+          is incomplete (useFormRules names what is missing); the session, online, stale and conflict rules that close it are unchanged. */}
+      <RecordFormActions label={t(RENEWAL_TEXT.next)} start={<>{steps.reason}
+        <Button variant="outline" type="button" disabled={!may || !action} onClick={() => { choose(''); setNamed(false) }}>{pt('entity.cancel')}</Button>
+        {conflict && <Button variant="outline" type="button" disabled={busy} onClick={() => { setFailure(null); setAction(''); onApplied(record) }}>{t(RENEWAL_TEXT.reload)}</Button>}</>}
+        submit={<Button type="submit" disabled={busy || !online || !enabled || !owner || stale || conflict} {...steps.step()}>{pending ? t(RENEWAL_TEXT.retrySame) : t(RENEWAL_TEXT.submit)}</Button>}/>
     </form>}
   </section>
 }

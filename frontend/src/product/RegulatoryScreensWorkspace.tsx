@@ -14,7 +14,8 @@ import { ListGrid } from './ListGrid'
 import { ContextLine, firstSentence, shortNotice } from './ContextLine'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
-import { DiffColumns, MatrixLegend } from '../components/insights'
+import { planTopic as seedPlanTopic } from '../lib/seed-text'
+import { DiffColumns } from '../components/insights'
 
 // SCREENS-COMPLIANCE-1: the 13.05 compliance, code library and change screens over one server read. A code library is the
 // same view filtered by its instrument. No state here is green: a verification is shown in words, never as "compliant".
@@ -143,20 +144,47 @@ function SummaryPanel({ summary: s, ...view }: View & { summary: Summary }) {
     </dl></section>
 }
 
+// PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Mevzuat tabloları"): the coverage map is a record list, so it is the standard grid
+// (search, sort, column filters, paging, row view). A clause without a record stays the unknown "No requirement recorded", never covered.
+// The planned topic is shown in the reader's language when it is still the work plan's own wording; the planned control, evidence and
+// decision cells are the verbatim cells of the work plan and stay as written there (side panel, labelled as such).
+const planTopicCopy = localizedCopy('RegulatoryPlanTopics_copy')
+export function planTopic(language: Locale, item: { id: string; topic: string }): string {
+  const own = (planTopicCopy.en as Record<string, string>)[item.id]
+  // PO6-C keeps its own regPlan catalogue (lib/seed-text): a topic this catalogue does not know is read there before it is shown as stored.
+  return own !== undefined && own === item.topic ? (planTopicCopy[language] as Record<string, string>)[item.id] ?? seedPlanTopic(item.id, item.topic, language) : seedPlanTopic(item.id, item.topic, language)
+}
+const coverageKey = (r: Coverage) => r.family + '|' + (r.clause ?? '')
 function CoverageTable({ rows, ...view }: View & { rows: Coverage[] }) {
-  const { c, language } = view
-  return <section className="technical-panel" aria-labelledby="regulatory-coverage"><h2 id="regulatory-coverage">{c.planned}</h2><p className="technical-note">{c.planNote}</p>
-    {/* DESIGN-D5-20261206 (Matris.dc.html): sticky header row and first column; a clause without a record is a dashed unknown cell. */}
-    {!rows.length ? <p role="status">{c.empty}</p> : <><MatrixLegend states={['unknown']}/><div className="analytics-table matrix-sticky" tabIndex={0} role="region" aria-labelledby="regulatory-coverage"><table>
-      <thead><tr><th scope="col">{c.clause}</th><th scope="col">{c.planned}</th><th scope="col">{c.recorded}</th><th scope="col">{say(language, 'APPLICABILITY')}</th></tr></thead>
-      <tbody>{rows.map(r => <tr key={r.family + (r.clause ?? '')} data-family={r.family}>
-        <th scope="row">{familyText(c, r.family)} {r.clause ?? (r.family === 'OTHER' || r.family === 'UNDECLARED' ? '' : `· ${c.clauseUnknown}`)}</th>
-        <td>{!r.planned.length ? c.noPlan : r.planned.map(p => <details key={p.id}><summary>{p.id} · {p.topic}</summary>
-          <dl><dt>{c.planControl}</dt><dd>{p.control}</dd><dt>{c.planEvidence}</dt><dd>{p.evidence}</dd><dt>{c.planGate}</dt><dd>{p.gate}</dd></dl><p className="technical-note"><SystemValue value={p.locator}/></p></details>)}</td>
-        <td data-state={r.recorded ? 'VALUE' : 'UNKNOWN'}>{!r.recorded ? c.noneRecorded : <><strong>{r.recorded}</strong><ul className="technical-note">{r.lifecycle.map(x => <li key={x.key}>{lifecycleText(language, x.key)}: {x.count}</li>)}</ul></>}</td>
-        <td data-state={r.applicability?.length ? 'VALUE' : 'UNKNOWN'}>{r.applicability === null ? stateText(view, view.data.assessment.state) : !r.applicability.length ? '—' :
-          <ul className="technical-note">{[...r.applicability, ...r.binding ?? []].map(x => <li key={x.key}>{stateText(view, x.key)}: {x.count}</li>)}</ul>}</td>
-      </tr>)}</tbody></table></div></>}</section>
+  const { c, t, language, data } = view, [open, setOpen] = useState<string | null>(null), picked = rows.find(r => coverageKey(r) === open)
+  const clauseText = (r: Coverage) => `${familyText(c, r.family)} ${r.clause ?? (r.family === 'OTHER' || r.family === 'UNDECLARED' ? '' : '· ' + c.clauseUnknown)}`.trim()
+  const lifecycle = (r: Coverage) => r.lifecycle.map(x => `${lifecycleText(language, x.key)}: ${x.count}`).join(' · ')
+  const applicability = (r: Coverage) => r.applicability === null ? stateText(view, data.assessment.state) : !r.applicability.length ? '—' : [...r.applicability, ...r.binding ?? []].map(x => `${stateText(view, x.key)}: ${x.count}`).join(' · ')
+  const families = [...new Set(rows.map(r => r.family))]
+  const columns: GridColumn<Coverage>[] = [
+    { key: 'clause', header: c.clause, value: clauseText, sortable: true, keep: true },
+    ...(families.length > 1 ? [{ key: 'family', header: c.family, value: (r: Coverage) => r.family, cell: (r: Coverage) => familyText(c, r.family), text: (r: Coverage) => familyText(c, r.family), sortable: true,
+      filter: { kind: 'select' as const, options: families.map(f => ({ value: f, label: familyText(c, f) })) } }] : []),
+    { key: 'planned', header: c.planned, value: r => r.planned.length ? r.planned.map(p => planTopic(language, p)).join('; ') : c.noPlan, sortable: true, filter: { kind: 'text' } },
+    { key: 'recorded', header: c.recorded, value: r => r.recorded, align: 'end', sortable: true, keep: true,
+      cell: r => <span data-state={r.recorded ? 'VALUE' : 'UNKNOWN'}>{r.recorded ? r.recorded : c.noneRecorded}</span>, text: r => r.recorded ? String(r.recorded) : c.noneRecorded },
+    { key: 'lifecycle', header: c.lifecycle, value: r => lifecycle(r) || null },
+    { key: 'applicability', header: say(language, 'APPLICABILITY'), value: applicability, sortable: true,
+      cell: r => <span data-state={r.applicability?.length ? 'VALUE' : 'UNKNOWN'}>{applicability(r)}</span>, text: applicability },
+  ]
+  return <section className="technical-panel" aria-labelledby="regulatory-coverage" data-testid="regulatory-coverage"><h2 id="regulatory-coverage">{c.planned}</h2><p className="technical-note">{c.planNote}</p>
+    <ListGrid id="regulatory-coverage-grid" label={c.planned} language={language} rows={rows} columns={columns} rowKey={coverageKey} rowLabel={clauseText} emptyText={c.empty}
+      exportName="regulatory-coverage" onOpen={r => setOpen(coverageKey(r))} openOnClick activeKey={open}
+      panel={picked ? <DefinitionPanel key={open} title={clauseText(picked)} eyebrow={c.planned} language={language} onClose={() => setOpen(null)} testId="regulatory-coverage-record">
+        {!picked.planned.length ? <p>{c.noPlan}</p> : <><p className="technical-note">{c.planCellNote}</p><ul className="technical-list">{picked.planned.map(p => <li key={p.id} data-plan={p.id}>
+          <strong>{planTopic(language, p)}</strong>
+          <dl className="command-facts"><div><dt>{c.planControl}</dt><dd lang="en">{p.control}</dd></div><div><dt>{c.planEvidence}</dt><dd lang="en">{p.evidence}</dd></div><div><dt>{c.planGate}</dt><dd lang="en">{p.gate}</dd></div></dl>
+          <p className="technical-note"><SystemValue value={p.locator}/></p></li>)}</ul></>}
+        <dl className="command-facts"><div><dt>{c.recorded}</dt><dd data-state={picked.recorded ? 'VALUE' : 'UNKNOWN'}>{picked.recorded || c.noneRecorded}</dd></div>
+          <div><dt>{c.lifecycle}</dt><dd>{lifecycle(picked) || '—'}</dd></div><div><dt>{say(language, 'APPLICABILITY')}</dt><dd>{applicability(picked)}</dd></div></dl>
+        <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/></p>
+      </DefinitionPanel> : null}/>
+  </section>
 }
 
 // UX-LIST-GRID: one read-only grid for every list of these pages; a row opens the whole record beside it. search and sort
@@ -400,11 +428,26 @@ function RuleItem({ row: x, ...view }: View & { row: RuleRow }) {
   </li>
 }
 
+// PO6-D: the common regulatory schema as the standard grid. A field the product does not store, or reads per requirement, is not counted.
 function SchemaTable({ rows, c, t, language }: View & { rows: SchemaField[] }) {
+  const [open, setOpen] = useState<string | null>(null), picked = rows.find(f => f.key === open)
   const owner = (key: string) => pick(c, 'own_' + key) ?? (key === 'VESSEL_PROFILE' ? c.profile : sharedOr(language, key)) ?? key
-  return <section className="technical-panel" aria-labelledby="regulatory-schema"><h2 id="regulatory-schema">{say(language, 'field')}</h2>
-    <div className="analytics-table" tabIndex={0} role="region" aria-labelledby="regulatory-schema"><table>
-      <thead><tr><th scope="col">{say(language, 'field')}</th><th scope="col">{c.owner}</th><th scope="col">{c.declared}</th><th scope="col">{t.unknown}</th><th scope="col">{say(language, 'missing')}</th></tr></thead>
-      <tbody>{rows.map(f => <tr key={f.key} data-owner={f.owner}><th scope="row"><SystemValue value={f.key}/></th><td>{owner(f.owner)}</td>
-        {f.known === null ? <td colSpan={3} data-state="UNKNOWN">{f.owner === 'NOT_STORED' ? c.own_NOT_STORED : c.perRecord}</td> : <><td>{f.known}</td><td>{f.unknown}</td><td>{f.missing}</td></>}</tr>)}</tbody></table></div></section>
+  const fieldName = (f: SchemaField) => sharedOr(language, f.key) ?? f.key
+  const counted = (f: SchemaField) => f.known !== null
+  const notCounted = (f: SchemaField) => f.owner === 'NOT_STORED' ? c.own_NOT_STORED : c.perRecord
+  const count = (key: 'known' | 'unknown' | 'missing', header: string): GridColumn<SchemaField> => ({ key, header, align: 'end', sortable: true, value: f => f[key],
+    cell: f => counted(f) ? f[key] : <span data-state="UNKNOWN">{notCounted(f)}</span>, text: f => counted(f) ? String(f[key]) : notCounted(f) })
+  const owners = [...new Set(rows.map(f => f.owner))]
+  const columns: GridColumn<SchemaField>[] = [
+    { key: 'field', header: say(language, 'field'), value: fieldName, sortable: true, keep: true, cell: f => <>{fieldName(f)}{fieldName(f) !== f.key && <span className="definition-grid__meta"><SystemValue value={f.key}/></span>}</> },
+    { key: 'owner', header: c.owner, value: f => f.owner, cell: f => owner(f.owner), text: f => owner(f.owner), sortable: true, filter: { kind: 'select', options: owners.map(o => ({ value: o, label: owner(o) })) } },
+    count('known', c.declared), count('unknown', t.unknown), count('missing', say(language, 'missing'))]
+  return <section className="technical-panel" aria-labelledby="regulatory-schema" data-testid="regulatory-schema"><h2 id="regulatory-schema">{say(language, 'field')}</h2>
+    <ListGrid id="regulatory-schema-grid" label={say(language, 'field')} language={language} rows={rows} columns={columns} rowKey={f => f.key} rowLabel={fieldName} emptyText={c.empty}
+      exportName="regulatory-schema" onOpen={f => setOpen(f.key)} openOnClick activeKey={open}
+      panel={picked ? <DefinitionPanel key={open} title={fieldName(picked)} eyebrow={say(language, 'field')} language={language} onClose={() => setOpen(null)} testId="regulatory-schema-record">
+        <dl className="command-facts"><div><dt>{say(language, 'field')}</dt><dd><SystemValue value={picked.key}/></dd></div><div><dt>{c.owner}</dt><dd>{owner(picked.owner)}</dd></div>
+          {counted(picked) ? <><div><dt>{c.declared}</dt><dd>{picked.known}</dd></div><div><dt>{t.unknown}</dt><dd>{picked.unknown}</dd></div><div><dt>{say(language, 'missing')}</dt><dd>{picked.missing}</dd></div></>
+            : <div><dt>{c.declared}</dt><dd data-state="UNKNOWN">{notCounted(picked)}</dd></div>}</dl>
+      </DefinitionPanel> : null}/></section>
 }

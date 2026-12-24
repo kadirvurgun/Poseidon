@@ -217,10 +217,15 @@ function ArrivalRecord({ ctx }: { ctx: View }) {
   const back = <RecordHead language={ctx.language} nav={nav} title={fresh ? v.assess : ''}/>
   if (!data) return <>{back}<HrState t={v} loading={view.loading} error={view.error} retry={ctx.refresh}/></>
   const d = departure[ctx.language], row = data.voyages[0], open = data.canAssess ? data.voyages.filter(x => x.refusal === null) : []
-  // A new assessment belongs to one voyage of the ship, so the voyage is chosen first.
+  // A new assessment belongs to one voyage of the ship, so the voyage is chosen first. PO6-A: every voyage of the list is shown; one that
+  // cannot be assessed (a draft, an arrived voyage) says why instead of the page claiming that the ship has no voyage.
+  const route = (x: ArrivalRow) => <><bdi>{x.voyage.content.code}</bdi> · <bdi>{x.voyage.content.fromPort ?? v.notRecorded} – {x.voyage.content.toPort ?? v.notRecorded}</bdi></>
   if (fresh) return <>{back}<p className="technical-note">{v.arrivalNote}</p>{data.truncated && <p className="technical-note">{v.truncated}</p>}
-    {open.length === 0 ? <p role="status" data-state="empty">{v.noVoyage}</p> : <ul className="hr-list">{open.map(x => <li key={x.voyage.id} data-voyage={x.voyage.id}><Button type="button" variant="link" onClick={() => nav.go(nav.href(x.voyage.id))}>
-      <bdi>{x.voyage.content.code}</bdi> · <bdi>{x.voyage.content.fromPort ?? v.notRecorded} – {x.voyage.content.toPort ?? v.notRecorded}</bdi></Button> <RecordState t={v} state={x.voyage.state}/></li>)}</ul>}</>
+    {data.voyages.length === 0 ? <p role="status" data-state="empty">{v.noVoyage}</p> : <>
+      {!data.canAssess ? <p role="status" data-state="denied">{v.noAssessRight}</p> : open.length === 0 && <p role="status" data-state="none-open">{v.noPlannedVoyage}</p>}
+      <ul className="hr-list">{data.voyages.map(x => <li key={x.voyage.id} data-voyage={x.voyage.id} data-open={open.includes(x) || undefined}>
+        {open.includes(x) ? <Button type="button" variant="link" onClick={() => nav.go(nav.href(x.voyage.id))}>{route(x)}</Button> : <span>{route(x)}</span>} <RecordState t={v} state={x.voyage.state}/>
+        {x.refusal && <span className="technical-note"> · {v[`code_${x.refusal}`]}</span>}</li>)}</ul></>}</>
   if (!row || row.voyage.id.toLowerCase() !== nav.record) return <>{back}<p role="alert">{v.notFound}</p></>
   return <section aria-label={row.voyage.content.code} data-record={row.voyage.id}>
     <RecordHead language={ctx.language} nav={nav} title={<><bdi>{row.voyage.content.code}</bdi> · <bdi>{row.voyage.content.fromPort ?? v.notRecorded} – {row.voyage.content.toPort ?? v.notRecorded}</bdi></>}

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { MasterSmsReviewWorkspace } from './MasterSmsReviewWorkspace'
+import { standardBar } from '../test/form-action-bar'
 
 // NP-11 A, ISM Code 5.1.5. Mocked API only; synthetic ids and FICTIONAL names.
 const ship = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222', rec = '33333333-3333-4333-8333-333333333333', me = '44444444-4444-4444-8444-444444444444', owner = '66666666-6666-4666-8666-666666666666'
@@ -66,7 +67,7 @@ describe('the Master\'s SMS review', () => {
     const user = userEvent.setup(); open(recordAddress + '&mode=edit')
     await user.type(await screen.findByLabelText('Conclusion of the Master'), 'FICTIONAL conclusion')
     await user.click(await screen.findByRole('checkbox', { name: 'Inspection: FICTIONAL inspection' }))
-    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ method: 'PUT', body: { expectedVersion: 4, content: { conclusion: 'FICTIONAL conclusion', evidence: [{ kind: 'DRILL', id: rec }, { kind: 'INSPECTION', id: owner }] } } })
   })
@@ -74,7 +75,7 @@ describe('the Master\'s SMS review', () => {
     record = review({ state: 'ACKNOWLEDGED', missing: [], steps: [], canSave: false, actions: [answer()] })
     const user = userEvent.setup(); open(recordAddress + '&mode=edit')
     const form = await screen.findByRole('form', { name: 'Accept' , hidden: true })
-    expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull(); expect(screen.queryByLabelText('Conclusion of the Master')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull(); expect(screen.queryByLabelText('Conclusion of the Master')).toBeNull()
     await user.click(form.closest('details')!.querySelector('summary')!)
     await user.type(within(form).getByLabelText('Reason'), 'FICTIONAL reason of the office')
     expect(within(form).getByRole('button', { name: 'Accept' })).toBeDisabled()
@@ -101,10 +102,20 @@ describe('the Master\'s SMS review', () => {
   })
   it('explains that only the appointed Master can write', async () => {
     refusal = json({ code: 'master_appointment_required' }, 403); const user = userEvent.setup(); open(recordAddress + '&mode=edit')
-    await user.click(await screen.findByRole('button', { name: 'Save draft' }))
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
     expect(await screen.findByText(/Only the person who is currently appointed as Master/)).toBeInTheDocument()
   })
   it('refuses a foreign address', async () => {
     open('/app/master-sms-review?vessel=nothing'); expect(await screen.findByText('The record was not found or is not visible to you.')).toBeInTheDocument()
+  })
+})
+
+describe('PO6-D form action standard', () => {
+  it('ends the review form with Cancel · Save fixed to the bottom, and Cancel drops the text and opens the review again', async () => {
+    const user = userEvent.setup(); open(recordAddress + '&mode=edit')
+    await user.type(await screen.findByLabelText('Conclusion of the Master'), 'FICTIONAL unsaved')
+    const shown = standardBar(); expect(shown.order).toEqual(['Cancel', 'Save']); expect(shown.inForm).toBe(true)
+    await user.click(within(shown.bar).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(window.location.search).not.toContain('mode=edit')); expect(window.location.search).toContain(`record=${id}`); expect(sent).toHaveLength(0)
   })
 })

@@ -9,6 +9,7 @@ import { RuleLine } from './CompanyRuleParts'
 import { useHrData } from './hr-shared'
 import { isReferenceToken, recordReferenceApi, referenceNameKey, type ReferenceDepends, type ReferenceKind, type ReferenceName } from './record-reference-api'
 import { navigateTo } from './app-navigation';
+import { readablePositions } from '../lib/position-label';
 
 // Choosing and showing the links of a record. A person sees names, never a technical id; a link nobody may read stays a link without a name.
 const copy = localizedCopy('RecordReferences_tsx_copy')
@@ -31,7 +32,9 @@ export function ReferenceNames({ vessel, kind, records, children }: { vessel: st
 function nameText(names: ReadonlyMap<string, ReferenceName> | null, field: string, value: string, language: Locale) {
   if (!names) return '…'
   const name = names.get(referenceNameKey(field, value))
-  return !name || name.label === null ? copy[language].notVisible : name.state === 'CURRENT' ? name.label : `${name.label} (${name.state === 'CHANGED' ? copy[language].changed : name.state === 'NOT_ASSIGNED_NOW' ? copy[language].notAssigned : copy[language].review})`
+  // PO6-D: a position code in the label is shown by its readable name.
+  const label = name?.label == null ? null : readablePositions(name.label, language)
+  return !name || label === null ? copy[language].notVisible : name.state === 'CURRENT' ? label : `${label} (${name.state === 'CHANGED' ? copy[language].changed : name.state === 'NOT_ASSIGNED_NOW' ? copy[language].notAssigned : copy[language].review})`
 }
 export function ReferenceText({ field, value }: { field: string; value: string }) {
   const names = useContext(Names), [language] = useAppLanguage()
@@ -78,8 +81,8 @@ function Choice({ id, vessel, kind, field, label, value, depends = {}, known: ma
   return <div className="record-reference" data-reference-field={field} onFocus={want} onPointerDown={want}>
     <input type="search" maxLength={100} aria-label={fill(t.search, { field: label })} placeholder={fill(t.search, { field: label })} value={text} onChange={e => setText(e.target.value)}/>
     <select id={id} value={value ?? ''} aria-invalid={invalid} aria-busy={wanted && loading} aria-describedby={[describedBy, note ? id + '-note' : ''].filter(Boolean).join(' ') || undefined}
-      onChange={e => { const next = data?.items.find(i => i.token === e.target.value); if (next) setChosen({ token: next.token, label: next.label }); onChange(e.target.value) }}>
-      <option value="">{t.choose}</option>{value && !listed && <option value={value}>{selected}</option>}{data?.items.map(i => <option key={i.token} value={i.token}>{i.label}</option>)}</select>
+      onChange={e => { const next = data?.items.find(i => i.token === e.target.value); if (next) setChosen({ token: next.token, label: readablePositions(next.label, language) }); onChange(e.target.value) }}>
+      <option value="">{t.choose}</option>{value && !listed && <option value={value}>{selected}</option>}{data?.items.map(i => <option key={i.token} value={i.token}>{readablePositions(i.label, language)}</option>)}</select>
     {note && <p id={id + '-note'} role="status" className="technical-note">{note}</p>}
     {wanted && !loading && !data && <p role="alert">{t.failed} <Button type="button" variant="outline" size="sm" onClick={() => setAttempt(n => n + 1)}>{t.retry}</Button></p>}
     {data?.state === 'LIST_NOT_APPROVED' && <RuleLine rule={null} kind={data.companyList!} language={language} go={href => navigateTo(href)}/>}

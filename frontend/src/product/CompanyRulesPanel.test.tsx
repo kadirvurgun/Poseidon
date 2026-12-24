@@ -50,7 +50,11 @@ it('enters required evidence with the title of its control and no area', async (
 })
 it('enters a port list with codes and names only and refuses a repeated or malformed code', async () => {
   const { sent } = await serve(); const form = await newRule('Port list'), all = (name: RegExp) => within(form).getAllByLabelText(name)
-  const save = within(form).getByRole('button', { name: 'Save draft' }), add = within(form).getByRole('button', { name: 'Add entry' })
+  const save = within(form).getByRole('button', { name: 'Save' }), add = within(form).getByRole('button', { name: 'Add entry' })
+  // PO6-D form action standard: Cancel · Save side by side, fixed to the window, a direct child of the form.
+  const bar = save.closest('[role="group"]') as HTMLElement
+  expect(bar).toHaveClass('record-form-actions--sticky'); expect(bar.parentElement).toBe(form)
+  expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
   expect(within(form).queryByLabelText(/Required/)).toBeNull()
   fireEvent.click(add); fireEvent.click(add); fireEvent.change(all(/^Code/)[0], { target: { value: 'fic-north' } }); fireEvent.change(all(/^Name/)[0], { target: { value: 'FICTIONAL port North' } })
   fireEvent.change(all(/^Code/)[1], { target: { value: 'FIC-NORTH' } }); expect(save).toBeDisabled(); expect(form.querySelector('[data-state="form-invalid"]')).toHaveTextContent(/Correct the marked fields/)
@@ -171,7 +175,7 @@ it('marks a model of an approved rule that the server no longer offers and does 
   const detail = await screen.findByTestId('company-rule-detail'); expect(within(detail).getAllByText('no longer offered by the server')[0].closest('[data-state]')).toHaveAttribute('data-state', 'model-unavailable')
   fireEvent.click(within(detail).getByRole('button', { name: 'Prepare a new revision' }))
   const form = within(await screen.findByTestId('company-rule-form')).getByRole('form'), select = within(form).getByLabelText('Model of the answer service') as HTMLSelectElement
-  expect(select.value).toBe('claude-haiku-5-5'); expect(select).toHaveAttribute('aria-invalid', 'true'); expect(within(form).getByRole('button', { name: 'Save draft' })).toBeDisabled()
+  expect(select.value).toBe('claude-haiku-5-5'); expect(select).toHaveAttribute('aria-invalid', 'true'); expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled()
   fireEvent.change(select, { target: { value: '' } }); fireEvent.submit(form); await waitFor(() => expect(sent).toHaveLength(1)); expect((sent[0].body.content as Record<string, unknown>).model).toBeNull()
 })
 it('refuses a list without the catalogue of the answer service', async () => {
@@ -190,4 +194,11 @@ it('asks how the 24 hours of the rest rule are counted, with nothing chosen in a
   add(); fireEvent.change(last(/^Area/), { target: { value: 'REST_SHORTEST_PERIOD_HOURS' } }); expect(last(/^Shortest period that counts as rest/)).toHaveValue(''); expect(last(/^Shortest period that counts as rest/)).toHaveAccessibleDescription(/your company's choice, not a quoted legal value/); fireEvent.change(last(/^Shortest period that counts as rest/), { target: { value: '1.5' } })
   fireEvent.submit(form)
   await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'CREW_REST_RULE', content: { items: [{ area: 'REST_COUNT_METHOD', text: 'FROM_DUTY' }, { area: 'REST_COUNT_REFERENCE', text: 'FICTIONAL guidance' }, { area: 'REST_SHORTEST_PERIOD_HOURS', text: '1.5' }] } }))
+})
+
+// PO6-D (UAT 23.12.2026): the rule pages carry the class whose rules keep them from scrolling sideways.
+it('marks the rule pages so that their columns shrink to the page', async () => {
+  await serve()
+  await screen.findAllByRole('button', { name: 'New rule' })
+  expect(screen.getByTestId('company-rules')).toHaveClass('company-rules')
 })

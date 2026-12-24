@@ -8,6 +8,8 @@ import { EntityWorkspace } from './EntityWorkspace'
 import { frame, supplyApi, supplyPath, type Choice, type ExchangeRate, type Offer, type Requisition, type Rfq, type Rfqs } from './purchasing-api'
 import { choice, choiceText, endCommand, Picker, SupplyGrid, useLinkedChoice, useSupplyPage } from './purchasing-list'
 import { Amount, Check, CommandNote, currencyOptions, dayText, editText, Facts, forbiddenText, FormActions, HistoryPanel, Link, PageTop, Quantity, ReadGate, Section, SelectField, StateBadge, StepPanel, Table, TextField, textOrNull, usePurchasingLanguage, useSupplyCommand, useSupplyList, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
+import { openField } from './form-rules'
 
 // NP-12 request for quotation: the buyer records what each supplier answered and chooses line by line. A price is shown in the currency the supplier wrote;
 // it is compared only in one currency or with an exchange rate somebody recorded. The page marks the lowest comparable price and chooses nothing itself.
@@ -60,7 +62,7 @@ function RfqForm({ data, row, requisition, session, go, reload, setDirty }: { da
   const choices = (requisition?.lines ?? row?.lines ?? []).map(l => ({ no: l.lineNo, text: ('itemName' in l && l.itemName ? `${l.itemCode} · ${l.itemName}` : l.description) ?? '—', quantity: l.quantity, unit: l.unit }))
   const [lines, setLines] = useState<number[]>(() => choices.map(l => l.no)), [suppliers, setSuppliers] = useState<Choice[]>(() => row?.suppliers.map(s => choice(s.id, s.code, s.name)) ?? []), [due, setDue] = useState(row?.dueOn ?? ''), [currency, setCurrency] = useState(row?.comparisonCurrency ?? ''), [notes, setNotes] = useState(row?.notes ?? '')
   const vessel = requisition?.vesselId ?? row!.vesselId, fixed = row !== null && row.state !== 'DRAFT'; if (row && !row.canEdit) return <p role="alert">{forbiddenText(language)}</p>
-  return <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/rfqs/${id}`, vessel), { expectedVersion: row?.version ?? 0, requisitionId: requisition?.id ?? row!.requisitionId, lines: [...lines].sort((a, b) => a - b), suppliers: suppliers.map(s => s.id), dueOn: due || null, comparisonCurrency: currency || null, notes: textOrNull(notes) },
+  return <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/rfqs/${id}`, vessel), { expectedVersion: row?.version ?? 0, requisitionId: requisition?.id ?? row!.requisitionId, lines: [...lines].sort((a, b) => a - b), suppliers: suppliers.map(s => s.id), dueOn: due || null, comparisonCurrency: currency || null, notes: textOrNull(notes) },
     () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
     <CommandNote command={command} c={c} language={language}/>
     <fieldset className="purchasing-form__line" disabled={fixed}><legend>{c.lines}</legend>{choices.map(l => <Check key={l.no} label={`${l.no}. ${l.text} · ${l.quantity ?? ''} ${l.unit ?? ''}`} checked={lines.includes(l.no)} onChange={on => { setLines(all => on ? [...all, l.no] : all.filter(x => x !== l.no)); setDirty(true) }}/>)}</fieldset>
@@ -69,7 +71,7 @@ function RfqForm({ data, row, requisition, session, go, reload, setDirty }: { da
       <Picker id="rq-supplier" label={c.addSupplier} kind="suppliers" value={null} disabled={fixed} exclude={suppliers.map(s => s.id)} onChange={s => { if (s) { setSuppliers(all => [...all, s]); setDirty(true) } }}/></fieldset>
     <div className="purchasing-form__row"><TextField id="rq-due" label={c.answerBy} type="date" value={due} onChange={v => { setDue(v); setDirty(true) }}/><SelectField id="rq-currency" label={c.compareIn} value={currency} empty={c.none} options={currencyOptions(data.currencies, language)} onChange={v => { setCurrency(v); setDirty(true) }}/></div>
     <TextField id="rq-notes" label={c.notes} value={notes} max={2000} multiline onChange={v => { setNotes(v); setDirty(true) }}/>
-    <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(row ? `${base}/${row.id}` : base) }}/></form>
+    <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(row ? `${base}/${row.id}` : base) }}/></CheckedForm>
 }
 
 function RfqRecord({ data, row, cancel, session, go, reload }: RecordProps & { cancel: boolean }) {
@@ -101,18 +103,19 @@ function Comparison({ row }: { row: Rfq }) {
 function AwardForm({ row, session, reload }: { row: Rfq; session: Session | null; reload: () => void }) {
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), open = row.lines.filter(l => !l.award && l.offers.some(o => o.state !== 'EXPIRED')), [picked, setPicked] = useState<Record<number, string>>({}), [reasons, setReasons] = useState<Record<number, string>>({})
   const chosen = open.filter(l => picked[l.lineNo])
-  return <form className="vessel-registry__section purchasing-form" aria-labelledby="aw-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/rfqs/${row.id}/awards`, row.vesselId), { expectedVersion: row.version, awards: chosen.map(l => ({ lineNo: l.lineNo, quotationId: picked[l.lineNo], reason: textOrNull(reasons[l.lineNo] ?? '') })) }, reload) }}>
+  // UXF-10: Award stays open; without a chosen offer it names the first line instead of sending.
+  return <CheckedForm language={language} extra={[chosen.length === 0 && open[0] && openField(`aw-${open[0].lineNo}`, `${open[0].lineNo}. ${open[0].description}`, 'required', language)]} className="vessel-registry__section purchasing-form" aria-labelledby="aw-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/rfqs/${row.id}/awards`, row.vesselId), { expectedVersion: row.version, awards: chosen.map(l => ({ lineNo: l.lineNo, quotationId: picked[l.lineNo], reason: textOrNull(reasons[l.lineNo] ?? '') })) }, reload) }}>
     <h2 id="aw-title">{c.awardTitle}</h2><CommandNote command={command} c={c} language={language}/>
     {open.map(l => { const offer = l.offers.find(o => o.quotationId === picked[l.lineNo]), needsReason = offer !== undefined && (!offer.lowest || !l.complete)
       return <div className="purchasing-form__row" key={l.lineNo}><SelectField id={`aw-${l.lineNo}`} label={`${l.lineNo}. ${l.description}`} value={picked[l.lineNo] ?? ''} empty={c.choose} options={l.offers.filter(o => o.state !== 'EXPIRED').map(o => [o.quotationId, `${row.suppliers.find(s => s.id === o.supplierId)?.name ?? ''} · ${o.price} ${o.currency}`])} onChange={v => setPicked(p => ({ ...p, [l.lineNo]: v }))}/>
         <TextField id={`aw-why-${l.lineNo}`} label={c.reason} value={reasons[l.lineNo] ?? ''} max={2000} required={needsReason} onChange={v => setReasons(r => ({ ...r, [l.lineNo]: v }))}/></div> })}
-    <div className="vessel-registry__actions"><Button type="submit" disabled={command.busy || chosen.length === 0}>{c.award}</Button></div></form>
+    <div className="vessel-registry__actions"><Button type="submit" disabled={command.busy}>{c.award}</Button></div></CheckedForm>
 }
 type PriceDraft = { price: string; days: string; remarks: string }
 function QuotationForm({ data, row, session, reload }: { data: Rfqs; row: Rfq; session: Session | null; reload: () => void }) {
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), [supplier, setSupplier] = useState(''), [reference, setReference] = useState(''), [currency, setCurrency] = useState(''), [until, setUntil] = useState(''), [remarks, setRemarks] = useState('')
   const [prices, setPrices] = useState<Record<number, PriceDraft>>({}), of = (no: number) => prices[no] ?? { price: '', days: '', remarks: '' }, set = (no: number, change: Partial<PriceDraft>) => setPrices(p => ({ ...p, [no]: { ...of(no), ...change } }))
-  return <form className="vessel-registry__section purchasing-form" aria-labelledby="qu-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/rfqs/${row.id}/quotations`, row.vesselId), { expectedVersion: row.version, supplierId: supplier, reference: reference.trim(), currency, validUntil: until, remarks: textOrNull(remarks),
+  return <CheckedForm language={language} className="vessel-registry__section purchasing-form" aria-labelledby="qu-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/rfqs/${row.id}/quotations`, row.vesselId), { expectedVersion: row.version, supplierId: supplier, reference: reference.trim(), currency, validUntil: until, remarks: textOrNull(remarks),
     lines: row.lines.filter(l => of(l.lineNo).price.trim()).map(l => ({ lineNo: l.lineNo, unitPrice: of(l.lineNo).price.trim(), leadTimeDays: /^\d+$/.test(of(l.lineNo).days) ? Number(of(l.lineNo).days) : null, remarks: textOrNull(of(l.lineNo).remarks) })) }, reload) }}>
     <h2 id="qu-title">{c.recordQuote}</h2><CommandNote command={command} c={c} language={language}/>
     <div className="purchasing-form__row"><SelectField id="qu-supplier" label={c.supplier} value={supplier} empty={c.choose} required options={row.suppliers.map(s => [s.id, `${s.code} · ${s.name}`])} onChange={v => { setSupplier(v); setCurrency(x => x || (row.suppliers.find(s => s.id === v)?.currency ?? '')) }}/><TextField id="qu-reference" label={c.reference} value={reference} max={100} required onChange={setReference}/>
@@ -120,7 +123,7 @@ function QuotationForm({ data, row, session, reload }: { data: Rfqs; row: Rfq; s
     {row.lines.map((l, i) => <fieldset key={l.lineNo} className="purchasing-form__line"><legend>{l.lineNo}. {l.description}</legend><div className="purchasing-form__row"><TextField id={`qu-price-${l.lineNo}`} label={`${c.unitPrice} / ${l.unit}`} value={of(l.lineNo).price} max={24} decimal hint={i === 0 ? c.decimalHint : undefined} onChange={price => set(l.lineNo, { price })}/>
       <TextField id={`qu-days-${l.lineNo}`} label={c.leadTime} type="number" value={of(l.lineNo).days} onChange={days => set(l.lineNo, { days })}/><TextField id={`qu-remarks-${l.lineNo}`} label={c.remarks} value={of(l.lineNo).remarks} max={500} onChange={v => set(l.lineNo, { remarks: v })}/></div></fieldset>)}
     <TextField id="qu-remarks" label={c.remarks} value={remarks} max={1000} multiline onChange={setRemarks}/>
-    <FormActions c={c} language={language} busy={command.busy}/></form>
+    <FormActions c={c} language={language} busy={command.busy}/></CheckedForm>
 }
 // A rate is never changed. A wrong one is replaced by a new one with the reason; the old one stays in the list and is not used any more.
 function Rates({ data, row, session, reload }: { data: Rfqs; row: Rfq; session: Session | null; reload: () => void }) {
@@ -134,11 +137,11 @@ function Rates({ data, row, session, reload }: { data: Rfqs; row: Rfq; session: 
       <td>{r.replacedById ? c.replaced : row.canQuote ? <Button type="button" size="sm" variant="outline" aria-label={`${c.correct}: ${r.fromCurrency} ${r.toCurrency} ${r.rate}`} onClick={() => correct(r)}>{c.correct}</Button> : '—'}</td></tr>)}</Table>
     {list.data!.total > shown.length && <p role="note">{c.rangeOf.replace('{{from}}', '1').replace('{{to}}', String(shown.length)).replace('{{count}}', String(list.data!.total))}</p>}</>}
     <CommandNote command={command} c={c} language={language}/>
-    {row.canQuote && <form className="purchasing-form" aria-label={wrong ? c.correct : c.rates} onSubmit={e => { e.preventDefault(); void command.send('POST', 'purchasing/exchange-rates', { id, fromCurrency: from, toCurrency: to, rate: rate.trim(), rateOn: on, source: source.trim(), replacesId: wrong?.id ?? null, reason: wrong ? textOrNull(reason) : null },
+    {row.canQuote && <CheckedForm language={language} className="purchasing-form" aria-label={wrong ? c.correct : c.rates} onSubmit={e => { e.preventDefault(); void command.send('POST', 'purchasing/exchange-rates', { id, fromCurrency: from, toCurrency: to, rate: rate.trim(), rateOn: on, source: source.trim(), replacesId: wrong?.id ?? null, reason: wrong ? textOrNull(reason) : null },
       () => { setId(crypto.randomUUID()); setWrong(null); setRate(''); setReason(''); list.retry(); reload() }) }}>
       {wrong && <p role="note">{c.correctNote.replace('{{rate}}', `${wrong.fromCurrency} → ${wrong.toCurrency} ${wrong.rate}`)}</p>}
       <div className="purchasing-form__row"><SelectField id="ra-from" label={c.from} value={from} disabled={wrong !== null} empty={c.choose} required options={currencyOptions(data.currencies, language)} onChange={setFrom}/><SelectField id="ra-to" label={c.to} value={to} disabled={wrong !== null} empty={c.choose} required options={currencyOptions(data.currencies, language)} onChange={setTo}/>
         <TextField id="ra-rate" label={c.rate} value={rate} max={24} decimal required hint={c.rateHint.replace('{{from}}', from || c.from).replace('{{to}}', to || c.to)} onChange={setRate}/><TextField id="ra-on" label={c.date} type="date" value={on} required onChange={setOn}/><TextField id="ra-source" label={c.source} value={source} required onChange={setSource}/></div>
       {wrong && <TextField id="ra-reason" label={c.reason} value={reason} max={500} required onChange={setReason}/>}
-      <FormActions c={c} language={language} busy={command.busy} onCancel={wrong ? () => { setWrong(null); setRate(''); setReason('') } : undefined}/></form>}</Section>
+      <FormActions c={c} language={language} busy={command.busy} onCancel={wrong ? () => { setWrong(null); setRate(''); setReason('') } : undefined}/></CheckedForm>}</Section>
 }

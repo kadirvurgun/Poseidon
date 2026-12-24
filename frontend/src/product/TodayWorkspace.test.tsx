@@ -119,14 +119,14 @@ it('pages the authorized vessel selector and navigates only to a selected Today 
   vi.stubGlobal('fetch', fetch)
   const navigate = vi.fn(); const user = userEvent.setup()
   render(<TodayWorkspace id={null} language="en" offline={false} onNavigate={navigate} />)
-  await user.click(await screen.findByRole('button', { name: /T1 · Synthetic Tug/ }))
+  await user.click(await screen.findByRole('button', { name: 'Open workspace T1 · Synthetic Tug' }))
   expect(navigate).toHaveBeenCalledWith(`/app/today/${id}`)
   await user.click(screen.getByRole('button', { name: 'Next vessels' }))
   expect(await screen.findByText(/No returned items/)).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Previous vessels' }))
-  expect(await screen.findByRole('button', { name: /T1 · Synthetic Tug/ })).toBeVisible()
+  expect(await screen.findByRole('button', { name: 'Open workspace T1 · Synthetic Tug' })).toBeVisible()
 })
-it.each(['tr', 'ar'] as const)('keeps the full long vessel identity and keyboard action after card reflow in %s', async language => {
+it.each(['tr', 'ar'] as const)('keeps the full long vessel identity and keyboard action in the vessel grid in %s', async language => {
   await act(async () => { await changeAppLanguage(language, false) })
   expect(document.documentElement.dir).toBe(language === 'ar' ? 'rtl' : 'ltr')
   const code = `SYNTHETIC-${'X'.repeat(54)}`
@@ -135,17 +135,35 @@ it.each(['tr', 'ar'] as const)('keeps the full long vessel identity and keyboard
   const navigate = vi.fn(); const user = userEvent.setup()
   render(<TodayWorkspace id={null} language={language} offline={false} onNavigate={navigate} />)
   const identity = `${code} · ${name}`
-  const card = await screen.findByRole('group', { name: identity })
-  expect(within(card).getByRole('heading', { name: code })).toHaveAttribute('title', code)
-  expect(within(card).getByText(name, { exact: true })).toHaveAttribute('title', name)
-  const open = within(card).getByRole('button', { name: (accessible: string) => accessible.endsWith(' ' + identity) })
+  const row = await screen.findByRole('row', { name: identity })
+  expect(within(row).getByText(code, { exact: true })).toBeVisible()
+  expect(within(row).getByText(name, { exact: true })).toBeVisible()
+  expect(row.querySelector(`[title="${identity}"]`)).not.toBeNull()
+  const open = within(row).getAllByRole('button', { name: (accessible: string) => accessible.endsWith(' ' + identity) }).find(b => !b.hasAttribute('aria-label'))!
   // WCAG 2.5.3 label-in-name: the accessible name is the visible label followed by the hidden vessel identity.
   const visibleLabel = open.querySelector('span')?.firstChild?.textContent ?? ''
   expect(visibleLabel.trim()).not.toBe('')
   expect(open).toHaveAccessibleName(`${visibleLabel} ${identity}`)
   open.focus(); await user.keyboard('{Enter}')
   expect(navigate).toHaveBeenCalledExactlyOnceWith(`/app/today/${id}`)
-  expect(within(card).queryByText('Ready', { exact: true })).not.toBeInTheDocument()
+  expect(within(row).queryByText('Ready', { exact: true })).not.toBeInTheDocument()
+})
+// PO 23.12.2026 "grid olmayan sayfalar": the vessels of Bugün are searchable, sortable and filterable on the standard grid.
+it('lists the vessels of Today on the standard grid with search, sort and a row that opens the vessel', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ items: [{ ...vessel, id, code: 'T2', name: 'Synthetic Tug B' }, { ...vessel, id: '10000000-0000-0000-0000-000000000009', code: 'S1', name: 'Synthetic Ship', kind: 'Ship' }], offset: 0, limit: 25, hasMore: false })))
+  await act(async () => { await changeAppLanguage('en', false) })
+  const navigate = vi.fn(); const user = userEvent.setup()
+  render(<TodayWorkspace id={null} language="en" offline={false} onNavigate={navigate} />)
+  const table = await screen.findByRole('table')
+  expect(screen.getByRole('searchbox')).toBeInTheDocument()
+  const sort = screen.getByRole('button', { name: 'Vessel' })
+  await user.click(sort)
+  expect(sort.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+  expect(within(table).getAllByRole('row').slice(1).map(r => r.getAttribute('aria-label'))).toEqual(['S1 · Synthetic Ship', 'T2 · Synthetic Tug B'])
+  await user.type(screen.getByRole('searchbox'), 'Tug B')
+  await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(2))
+  await user.dblClick(screen.getByRole('row', { name: 'T2 · Synthetic Tug B' }))
+  expect(navigate).toHaveBeenCalledWith(`/app/today/${id}`)
 })
 it.each(['2026-02-30T00:00:00Z', '2026-11-01', '2026-11-01T00:00:00+15:00', '2026-11-01T25:00:00Z'])('rejects ambiguous or invalid source timestamps %s', timestamp => {
   expect(() => decodeToday({ ...data, readAt: timestamp }, id)).toThrow()

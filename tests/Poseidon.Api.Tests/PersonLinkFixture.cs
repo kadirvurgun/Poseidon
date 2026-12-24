@@ -29,7 +29,7 @@ internal sealed class PersonLinkFixture(Func<string> connection)
     // Routes that compare persons both ways since QA5.
     private static readonly Regex Deciders = new(@"^POST /api/v1/(tug-weather/[^/]+/review|tug-weather/[^/]+/withdraw/decision|tug-tow-equipment/[^/]+/verifications|tug-assignments/[^/]+/respond|" +
         @"towage-plans/[^/]+/decisions|hse/risk-assessments/[^/]+/review|tug-readiness/decisions|defects/[^/]+/lifecycle/assess|maintenance-plan/[^/]+/[^/]+/postponements/[^/]+/decision|" +
-        @"company-rules/[^/]+/decision|tenant-definitions/[^/]+/decision|vessels/[^/]+/crew/work-rest/ledgers/[^/]+/state|safety-records/[^/]+/steps|safety-events/[^/]+/close|" +
+        @"company-rules/[^/]+/decision|tenant-definitions/[^/]+/decision|vessels/[^/]+/crew/work-rest/ledgers/[^/]+/state|vessels/[^/]+/crew/work-rest/ledgers/[^/]+/signatures|vessels/[^/]+/crew/work-rest/exceptions/[^/]+/decision|safety-records/[^/]+/steps|safety-events/[^/]+/close|" +
         // Safety QA6: verification of evidence, defect verification/effectiveness/closure, investigation review and action steps, the IN_FORCE qualification step.
         @"verifications/[^/]+/events|defects/[^/]+/lifecycle/(verify|effectiveness|close)|safety-events/[^/]+/investigation/review|safety-events/[^/]+/actions/[^/]+/steps|" +
         @"regulatory-source-governance/[^/]+/events)$", RegexOptions.CultureInvariant);

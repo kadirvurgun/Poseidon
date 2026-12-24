@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { DeleteRecord, EntityGrid, RecordFormActions, defaultGridQuery, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
+import { DeleteRecord, EntityGrid, FormActionBar, defaultGridQuery, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
@@ -7,9 +7,9 @@ import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import {
-  deleteProfile, draftOf, emptyDraft, httpTypes, listProfiles, profileAuthTypes, profileBody, profileDeliveries, profileDirections, profileOptions,
+  deleteProfile, draftOf, emptyDraft, erpSystems, erpTemplates, httpTypes, listProfiles, profileAuthTypes, profileBody, profileDeliveries, profileDirections, profileOptions,
   profileSchedules, profileStatuses, profileTypes, readProfile, saveProfile, setProfileStatus, testProfile,
-  type DeliveryPage, type IntegrationProfile, type ProfileDelivery, type ProfileDraft, type ProfileOptions,
+  type DeliveryPage, type ErpTemplate, type IntegrationProfile, type ProfileDelivery, type ProfileDraft, type ProfileOptions,
 } from './integration-profiles-api'
 
 // UXF-05 (docs/tasks/ux-feedback-20261221.md, user feedback 21.12.2026 "Entegrasyonlar ekranı … profil tanımlanmalı gridde gözükmeli
@@ -40,7 +40,7 @@ export function profileFailureText(c: Copy, error: api.ApiError | null) {
   if (error?.status === 400) return c.validation
   return ({ conflict: c.versionConflict, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
 }
-const label = (c: Copy, prefix: 'type' | 'dir' | 'auth' | 'sched' | 'status' | 'event' | 'missing' | 'result' | 'delivery', code: string) =>
+const label = (c: Copy, prefix: 'type' | 'dir' | 'auth' | 'sched' | 'status' | 'event' | 'missing' | 'result' | 'delivery' | 'erp' | 'tplEntity' | 'tplDir', code: string) =>
   (c as Record<string, string>)[`${prefix}_${code}`] ?? code
 const statusBadge = (c: Copy, p: IntegrationProfile) =>
   <span data-slot="badge" data-tone={p.status === 'ENABLED' ? 'success' : p.status === 'DISABLED' ? 'neutral' : 'warning'}>{label(c, 'status', p.status)}</span>
@@ -168,7 +168,7 @@ function useOptions() {
 function ProfileForm({ record, csrf, onDirty, onCancel, onSaved }: {
   record: IntegrationProfile | null; csrf: string; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (p: IntegrationProfile) => void
 }) {
-  const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
+  const [language] = useAppLanguage(), c = copy[language]
   const { options, failed } = useOptions()
   const [draft, setDraft] = useState<ProfileDraft>(() => record ? draftOf(record) : emptyDraft())
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
@@ -222,7 +222,7 @@ function ProfileForm({ record, csrf, onDirty, onCancel, onSaved }: {
   </div>
   const input = (name: 'name' | 'endpointUrl' | 'secretId' | 'secretVersion', max: number, hint = false) => <input id={`ip-${name}`} value={draft[name]} maxLength={max}
     autoComplete="off" spellCheck={false} aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
-  const select = (name: 'companyId' | 'connectorType' | 'direction' | 'authType' | 'schedule' | 'catalogConnectorId', choices: readonly { value: string; text: string }[],
+  const select = (name: 'companyId' | 'connectorType' | 'direction' | 'authType' | 'schedule' | 'catalogConnectorId' | 'erpSystem', choices: readonly { value: string; text: string }[],
     empty: string | null, disabled = false) => <select id={`ip-${name}`} value={draft[name]} disabled={disabled} aria-invalid={!!errors[name] || undefined}
       aria-describedby={described(name, true)} onChange={e => set(name, e.target.value)}>
       {empty !== null && <option value="">{empty}</option>}
@@ -241,6 +241,7 @@ function ProfileForm({ record, csrf, onDirty, onCancel, onSaved }: {
       {field('name', c.colName, input('name', 120))}
       {field('companyId', c.colCompany, select('companyId', (options?.companies ?? []).map(x => ({ value: x.id, text: `${x.code} · ${x.name}` })), c.choose, !!record), record ? c.companyFixed : c.companyHint)}
       {field('connectorType', c.colType, select('connectorType', profileTypes.map(v => ({ value: v, text: label(c, 'type', v) })), c.choose), c.typeHint)}
+      {draft.connectorType === 'ERP' && field('erpSystem', c.colErpSystem, select('erpSystem', erpSystems.map(v => ({ value: v, text: label(c, 'erp', v) })), c.notChosen), c.erpSystemHint)}
       {field('direction', c.colDirection, select('direction', profileDirections.map(v => ({ value: v, text: label(c, 'dir', v) })), null, outboundOnly), outboundOnly ? c.outboundOnly : c.directionHint)}
       {field('schedule', c.colSchedule, select('schedule', profileSchedules.map(v => ({ value: v, text: label(c, 'sched', v) })), c.notChosen), c.scheduleHint)}
       {field('notes', c.colNotes, <textarea id="ip-notes" value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>)}
@@ -265,9 +266,8 @@ function ProfileForm({ record, csrf, onDirty, onCancel, onSaved }: {
         {errors.events && <p id="ip-events-error" role="alert">{errors.events}</p>}
       </div> : <p className="vessel-registry__hint">{c.inboundNoEvents}</p>}
     </fieldset>
-    <RecordFormActions label={record ? c.editTitle : c.newProfile} language={language}
-      start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
-      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+    {/* PO6-D form action standard: Cancel · Save side by side at the bottom right, fixed to the window. */}
+    <FormActionBar label={record ? c.editTitle : c.newProfile} language={language} onCancel={onCancel} busy={busy}/>
   </form>
 }
 
@@ -348,6 +348,7 @@ function ProfileRecord({ id, edit, session, go, onDirty }: {
     <section role="tabpanel" id={`ip-panel-${tab}`} aria-labelledby={`ip-tab-${tab}`} className="vessel-registry__section">
       {tab === 'general' && <dl className="vessel-registry__facts">
         {fact(c.colName, p.name)}{fact(c.colCompany, p.companyName)}{fact(c.colType, label(c, 'type', p.connectorType))}
+        {p.connectorType === 'ERP' && fact(c.colErpSystem, p.erpSystem ? label(c, 'erp', p.erpSystem) : c.notChosen)}
         {fact(c.colDirection, label(c, 'dir', p.direction))}{fact(c.colStatus, statusBadge(c, p))}
         {fact(c.colSchedule, p.schedule ? label(c, 'sched', p.schedule) : c.notChosen)}{fact(c.colNotes, p.notes ?? '—')}
         {fact(c.colUpdated, date(p.updatedAt, language))}
@@ -369,6 +370,7 @@ function ProfileRecord({ id, edit, session, go, onDirty }: {
           {fact(c.colCatalogConnector, p.catalogConnectorCode ?? c.notLinked)}
           {fact(c.colEvents, p.events.length ? p.events.map(e => label(c, 'event', e)).join(', ') : c.noEvents)}
         </dl>
+        {p.connectorType === 'ERP' && <ErpTemplatePanel profile={p} c={c}/>}
         <p className="vessel-registry__hint">{c.mappingHint} <a href="/app/integration-mapping" onClick={e => { e.preventDefault(); go('/app/integration-mapping') }}>{c.linkMapping}</a></p>
       </>}
       {tab === 'events' && <DeliveryList id={p.id} c={c} language={language} go={go}/>}
@@ -400,4 +402,39 @@ function DeliveryList({ id, c, language, go }: { id: string; c: Copy; language: 
       loading={!page && !failed} error={failed ? c.loadError : null} onRetry={() => { setFailed(false); setAttempt(n => n + 1) }} emptyText={c.noDeliveries}
       exportName={`integration-deliveries-${id}`} language={language}/>
   </>
+}
+
+/**
+ * NP-08: the mapping template of the chosen ERP system. A template is a proposal from public vendor documentation: it is always shown as NOT verified
+ * (warning tone, never green), also after a successful connection test of the profile, because no real customer system was used to check the field names.
+ */
+function ErpTemplatePanel({ profile, c }: { profile: IntegrationProfile; c: Copy }) {
+  const [templates, setTemplates] = useState<readonly ErpTemplate[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const system = profile.erpSystem
+  useEffect(() => {
+    if (!system) return
+    const controller = new AbortController()
+    erpTemplates(controller.signal).then(setTemplates).catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [system])
+  if (!system) return <p className="vessel-registry__hint" data-testid="erp-template-choose">{c.tplChooseSystem}</p>
+  if (failed) return <p role="alert">{c.tplError}</p>
+  if (!templates) return <p role="status">…</p>
+  const template = templates.find(t => t.system === system)
+  if (!template) return <p className="vessel-registry__hint">{c.tplNone}</p>
+  return <section aria-labelledby="ip-erp-template" data-testid="erp-template">
+    <h3 id="ip-erp-template">{c.tplTitle}: {template.product}</h3>
+    <p role="note" data-state="NOT_VERIFIED"><span data-slot="badge" data-tone="warning">{c.tplNotVerifiedBadge}</span> — {c.tplNotVerified}</p>
+    <dl className="vessel-registry__facts">
+      <div><dt>{c.tplApi}</dt><dd>{template.apiFamily}</dd></div>
+      <div><dt>{c.tplDocs}</dt><dd>{template.documentation}</dd></div>
+    </dl>
+    {template.entities.map(entity => <div key={entity.entity + entity.erpObject} className="purchasing-table" role="group" aria-label={label(c, 'tplEntity', entity.entity)} tabIndex={0}>
+      <h4>{label(c, 'tplEntity', entity.entity)} · <code dir="ltr">{entity.erpObject}</code> · {label(c, 'tplDir', entity.direction)}</h4>
+      <table><thead><tr><th scope="col">{c.tplPoseidonField}</th><th scope="col">{c.tplErpField}</th><th scope="col">{c.tplRequired}</th><th scope="col">{c.tplNote}</th></tr></thead>
+        <tbody>{entity.fields.map(f => <tr key={f.poseidonField + f.erpField}><td><code dir="ltr">{f.poseidonField}</code></td><td><code dir="ltr">{f.erpField}</code></td>
+          <td>{f.required ? c.tplYes : c.tplNo}</td><td>{f.note ?? '—'}</td></tr>)}</tbody></table>
+    </div>)}
+  </section>
 }

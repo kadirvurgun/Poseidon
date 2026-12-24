@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { EntityGrid, FormActionBar, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { localizedText } from '../i18n/messages'
 import { useAppLanguage } from '../i18n'
@@ -104,7 +104,7 @@ type YesNo = '' | 'yes' | 'no'
 const toYesNo = (v: boolean | null): YesNo => v === null ? '' : v ? 'yes' : 'no', fromYesNo = (v: YesNo) => v === '' ? null : v === 'yes'
 type Draft = { name: string; source: string; days: string; overdue: YesNo; recipient: string; escalation: string; after: string; channels: string[]; mandatory: YesNo; active: YesNo }
 function RuleForm({ c, rules, row, csrf, onDirty, onCancel, onSaved }: { c: DueNoticeCopy; rules: DueRules; row: DueRule | null; csrf: string; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (row: DueRule) => void }) {
-  const [language] = useAppLanguage(), pt = usePatternText(language), x = row?.content
+  const [language] = useAppLanguage(), x = row?.content
   const [draft, setDraft] = useState<Draft>({ name: x?.name ?? '', source: x?.source ?? '', days: x?.thresholdDays.join(', ') ?? '', overdue: toYesNo(x?.notifyOverdue ?? null), recipient: x?.recipientRole ?? '', escalation: x?.escalationRole ?? '',
     after: x?.escalateAfterDays ? String(x.escalateAfterDays) : '', channels: x?.channels ?? [], mandatory: toYesNo(x?.mandatory ?? null), active: toYesNo(x?.active ?? null) })
   const [errors, setErrors] = useState<{ days?: string; after?: string }>({}), [busy, setBusy] = useState(false), [failure, setFailure] = useState<string | null>(null)
@@ -149,7 +149,8 @@ function RuleForm({ c, rules, row, csrf, onDirty, onCancel, onSaved }: { c: DueN
       {rules.emailState === 'NOT_CONFIGURED' && <p className="vessel-registry__hint">{c.emailNotConfigured}</p>}</fieldset>
     {choice('mandatory', c.mandatory, c.mandatoryHint)}
     {choice('active', c.active, c.activeHint)}
-    <div className="vessel-registry__actions"><Button type="submit" disabled={busy}>{c.saveDraft}</Button><Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button></div>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window. The saved version still waits for another person's approval (the note says so). */}
+    <FormActionBar language={language} onCancel={onCancel} busy={busy} note={c.saveForApproval}/>
   </form>
 }
 

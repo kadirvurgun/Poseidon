@@ -11,6 +11,9 @@ const digest = (bytes: string | Uint8Array) => createHash('sha256').update(bytes
 
 // Only public bundler output enters this manifest. Never inspect environment,
 // source maps, API data, auth state, generated credentials or runtime storage.
+// UAT 24.12 bundle: 40 MiB in total (was 32). The 17 language catalogs stay precached so a crew working offline keeps its own
+// language; the one-time install cost is accepted. Follow-up: precache only the selected language catalog. Per file stays 8 MiB.
+export const offlineShellTotalBudget = 40 * 1024 * 1024
 export function versionOfflineShell(template: string, artifacts: StaticArtifact[]): string {
   if (template.split(manifestMarker).length !== 2 || template.split(versionMarker).length !== 2)
     throw new Error('offline_shell_template_invalid')
@@ -19,7 +22,7 @@ export function versionOfflineShell(template: string, artifacts: StaticArtifact[
     .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
   if (!entries.some(x => x.path === '/index.html') || !entries.some(x => x.path.endsWith('.js')) ||
       entries.length > 128 || new Set(entries.map(x => x.path)).size !== entries.length ||
-      entries.some(x => x.size > 8 * 1024 * 1024) || entries.reduce((sum, x) => sum + x.size, 0) > 32 * 1024 * 1024)
+      entries.some(x => x.size > 8 * 1024 * 1024) || entries.reduce((sum, x) => sum + x.size, 0) > offlineShellTotalBudget)
     throw new Error('offline_shell_inventory_invalid')
   const manifest = JSON.stringify(entries)
   const version = digest(template + '\n' + manifest)

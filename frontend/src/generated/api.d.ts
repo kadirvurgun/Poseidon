@@ -2091,6 +2091,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notification-escalation-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: the engine applies in-force maintenance-family rules (other kinds stay definitions). */
+        get: operations["ListNotificationEscalationRules"];
+        put?: never;
+        /**
+         * CreateNotificationEscalationRule
+         * @description Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
+         */
+        post: operations["CreateNotificationEscalationRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notification-escalation-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetNotificationEscalationRule"];
+        /**
+         * UpdateNotificationEscalationRule
+         * @description Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
+         */
+        put: operations["UpdateNotificationEscalationRule"];
+        post?: never;
+        /**
+         * DeleteNotificationEscalationRule
+         * @description Delete a rule. Notices it already escalated keep its id as history; an open TargetUnavailable issue it caused is withdrawn at the next engine run. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
+         */
+        delete: operations["DeleteNotificationEscalationRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/erp-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description NP-08 ERP field mapping templates (SAP S/4HANA, Dynamics 365 Business Central, Logo). Starting points from public vendor references; always NOT_VERIFIED. */
+        get: operations["ErpTemplateList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recommendation-inbox": {
         parameters: {
             query?: never;
@@ -2700,6 +2762,26 @@ export interface paths {
          * @description Discards the open DRAFT (role.draft). The revision stays in the history as DISCARDED; the published access is unchanged.
          */
         post: operations["TenantRoleDiscard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/roles/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TenantRoleRetire
+         * @description Retires a company (tenant) role (role.publish: retiring is irreversible, so it needs the publication right, not only drafting). expectedVersion is the role's version (stale ⇒ 409 version_conflict); reason 1-1000 characters. A fixed system role ⇒ 409 role_system; a synthetic fixture role ⇒ 409 role_synthetic; already retired ⇒ 409 role_retired; an open draft ⇒ 409 role_draft_exists (discard it first). A role that is still bound ⇒ 409 role_in_use with assignedCount (active member assignments) and groupCount (user-group links): each binding is removed first as its own act, nothing is removed implicitly. A retired role keeps its history, grants nothing and cannot be revised, published or assigned again (409 role_retired).
+         */
+        post: operations["TenantRoleRetire"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6583,6 +6665,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vdr/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company's VDR automation setting (phase 2 intake, phase 3 AI summary): approved, pending and history. Off until a second person approves. */
+        get: operations["VdrSettingsRead"];
+        put?: never;
+        /** Propose the VDR automation switches with a reason (vdr.settings.draft). One open proposal per company; enables nothing until another person approves. */
+        post: operations["VdrSettingPropose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/settings/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** APPROVE or REJECT by a person other than the proposer (vdr.settings.approve; 403 separation_of_duties), or WITHDRAW by the proposer. */
+        post: operations["VdrSettingDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automatic intake queue of the cases this reader may see. */
+        get: operations["VdrIntakeList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phase 2 read-only automatic intake of one onboard export (POSEIDON_DERIVED_CSV_1, base64). Digest check, clamd scan, once per device and digest. The result is AUTO_RECEIVED_UNREVIEWED or QUARANTINED. */
+        post: operations["VdrIntake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/intakes/{intakeId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A person other than the uploader accepts the automatic intake for review or rejects it with a reason. Acceptance is not verification. */
+        post: operations["VdrIntakeDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vdr/cases/{caseId}/ai-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phase 3 AI draft summary of the derived timeline with citations. Not a safety or accident assessment; changes no state; stored nowhere. */
+        post: operations["VdrAiSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/noon-reports": {
         parameters: {
             query?: never;
@@ -9016,6 +9201,120 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CrewDutyLedgerState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewRestMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/violations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewRestViolations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/violations/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CSV copy of the vessel's breach list for one month, evaluated with the reader's rights. Every copy is audited. */
+        get: operations["CrewRestViolationExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CSV or PDF copy of one monthly rest-hour record with its day checks and signatures. Every copy is audited. */
+        get: operations["CrewRestRecordExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewRestSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewRestExceptionSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/exceptions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewRestExceptionDecide"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13747,6 +14046,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reporting/definitions/schedules/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts a schedule the server paused (invalid owner or repeated failures). The owner, or a person with config.approve for another person's schedule. The next occurrence is after now. */
+        post: operations["ReportScheduleResume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reporting/definitions/{id}/result": {
         parameters: {
             query?: never;
@@ -13837,7 +14153,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; e-mail delivery is not configured. */
+        /** Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; the server also produces them on its own schedule. A run of an e-mailed schedule records its delivery state. */
         post: operations["ReportDueRunsProduce"];
         delete?: never;
         options?: never;
@@ -14512,6 +14828,141 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ListIntegrationProfileDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notification-escalation-rules/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Closed notice kinds, severities and target kinds, the wait window, the roles (fixed system bundles and published, not retired tenant roles) and the active people of the tenant. */
+        get: operations["NotificationEscalationRuleOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApiKeyList"];
+        put?: never;
+        /** @description Issue a read-only API key (integration administrator). The key is returned once, in this answer; only the SHA-256 hash of its secret is kept. Use it as 'Authorization: Bearer <key>' on GET /api/v1/public/*. */
+        post: operations["ApiKeyIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApiKeyRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/api-keys/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Revoke a key with a reason (final; the key stops working at once). */
+        post: operations["ApiKeyRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/vessels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only vessel list for an API key with scope vessels.read ('Authorization: Bearer <key>'). offset (0..100000), limit (1..200). */
+        get: operations["PublicVesselList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read-only approved/issued purchase orders with lines for an API key with scope purchase-orders.read. updatedSince (ISO 8601) filters on the last save; offset, limit (1..200). */
+        get: operations["PublicPurchaseOrderList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ais/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description NP-15: whether an AIS provider is configured (NOT_CONFIGURED by default) and the map settings (external tiles off unless the operator turns them on). */
+        get: operations["AisStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ais/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description NP-15: latest AIS observation per vessel the caller may see (optional vesselId). NOT_CONFIGURED without a provider; never an invented position. An AIS observation replaces no human record. */
+        get: operations["AisPositions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20650,6 +21101,49 @@ export interface components {
             chatChoice: null | boolean;
             chatSource: string;
         };
+        AisMapDto: {
+            tilesEnabled: boolean;
+            tileUrlTemplate: null | string;
+            attribution: null | string;
+            /** Format: int32 */
+            maxZoom: number;
+        };
+        AisPositionDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            mmsi: null | string;
+            state: string;
+            /** Format: double */
+            latitude: null | number;
+            /** Format: double */
+            longitude: null | number;
+            /** Format: double */
+            speedKnots: null | number;
+            /** Format: double */
+            courseDegrees: null | number;
+            /** Format: double */
+            headingDegrees: null | number;
+            navigationalStatus: null | string;
+            /** Format: date-time */
+            observedAt: null | string;
+            source: string;
+        };
+        AisPositionsDto: {
+            schemaVersion: string;
+            state: string;
+            provider: null | string;
+            /** Format: date-time */
+            retrievedAt: null | string;
+            items: components["schemas"]["AisPositionDto"][];
+        };
+        AisStatusDto: {
+            schemaVersion: string;
+            state: string;
+            provider: null | string;
+            map: components["schemas"]["AisMapDto"];
+        };
         AllotmentContent: {
             beneficiary: string;
             relationship: string;
@@ -20718,6 +21212,65 @@ export interface components {
             page: number;
             /** Format: int32 */
             pageSize: number;
+        };
+        ApiKeyDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            companyId: null | string;
+            companyName: null | string;
+            keyPrefix: string;
+            scopes: string[];
+            state: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            revokedBy: null | string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            revokeReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            canRevoke: boolean;
+            secret: null | string;
+        };
+        ApiKeyIssueCommand: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            companyId: null | string;
+            scopes: string[];
+            /** Format: int32 */
+            days: number;
+        };
+        ApiKeyRevokeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        ApiKeysDto: {
+            schemaVersion: string;
+            items: components["schemas"]["ApiKeyDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            canManage: boolean;
+            scopes: string[];
+            /** Format: int32 */
+            maxDays: number;
+            /** Format: int32 */
+            rateLimitPerMinute: number;
         };
         ApplicabilityOverrideCommand: {
             /** Format: uuid */
@@ -24644,6 +25197,125 @@ export interface components {
             requirementType: string;
             reference: string;
         };
+        CrewRestExceptionCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            basis: string;
+            reason: string;
+        };
+        CrewRestExceptionDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: null | string;
+        };
+        CrewRestExceptionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            basis: string;
+            reason: string;
+            state: string;
+            requestedByYou: boolean;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+        };
+        CrewRestMonthView: {
+            /** Format: uuid */
+            vesselId: string;
+            month: string;
+            member: components["schemas"]["CrewMemberLabel"];
+            ledger: null | components["schemas"]["DutyLedgerDto"];
+            grid: string[];
+            days: components["schemas"]["Day"][];
+            /** Format: int64 */
+            contentRevision: null | number;
+            signatures: components["schemas"]["CrewRestSignatureDto"][];
+            exceptions: components["schemas"]["CrewRestExceptionDto"][];
+            ruleState: string;
+            ruleReason: string;
+            /** Format: date-time */
+            assessedAt: string;
+            canWrite: boolean;
+            canVerify: boolean;
+            canSignAsSeafarer: boolean;
+            canSignAsMaster: boolean;
+            aligned: boolean;
+            qualifications: string[];
+        };
+        CrewRestSignatureDto: {
+            /** Format: uuid */
+            id: string;
+            role: string;
+            /** Format: int64 */
+            contentRevision: number;
+            current: boolean;
+            signerName: null | string;
+            signerIsYou: boolean;
+            /** Format: date-time */
+            signedAt: string;
+            /** Format: uuid */
+            authorityId?: null | string;
+            appointmentCurrent?: null | boolean;
+        };
+        CrewRestSignCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            role: string;
+        };
+        CrewRestUnknownRow: {
+            member: components["schemas"]["CrewMemberLabel"];
+            /** Format: int32 */
+            unknownDays: number;
+            reason: string;
+        };
+        CrewRestViolationRow: {
+            member: components["schemas"]["CrewMemberLabel"];
+            /** Format: date */
+            day: string;
+            state: string;
+            reason: string;
+            excepted: boolean;
+            /** Format: uuid */
+            exceptionId: null | string;
+        };
+        CrewRestViolationView: {
+            /** Format: uuid */
+            vesselId: string;
+            month: string;
+            rows: components["schemas"]["CrewRestViolationRow"][];
+            unknown: components["schemas"]["CrewRestUnknownRow"][];
+            exceptions: components["schemas"]["CrewRestExceptionDto"][];
+            ruleState: string;
+            ruleReason: string;
+            truncated: boolean;
+            /** Format: date-time */
+            assessedAt: string;
+            canRequestException: boolean;
+            canDecideException: boolean;
+            exceptionBases: string[];
+            qualifications: string[];
+        };
         CrewRoleAssessmentReference: {
             /** Format: uuid */
             assignmentId?: null | string;
@@ -26132,6 +26804,22 @@ export interface components {
             withheld: number;
             truncated: boolean;
             sourceVersion: string;
+        };
+        Day: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            workSeconds: number;
+            /** Format: int64 */
+            restSeconds: number;
+            /** Format: int64 */
+            unknownSeconds: number;
+            /** Format: int32 */
+            restPeriods: number;
+            /** Format: int64 */
+            longestRestSeconds: number;
+            state: string;
+            reason: string;
         };
         DecideParameterChange: {
             /** Format: uint32 */
@@ -28090,6 +28778,43 @@ export interface components {
             expectedVersion: null | number;
             nameEn?: null | string;
             descriptionEn?: null | string;
+        };
+        ErpEntityMap: {
+            entity: string;
+            erpObject: string;
+            direction: string;
+            fields: components["schemas"]["ErpFieldMap"][];
+        };
+        ErpFieldMap: {
+            poseidonField: string;
+            erpField: string;
+            required: boolean;
+            note: null | string;
+        };
+        ErpTemplate: {
+            code: string;
+            system: string;
+            product: string;
+            apiFamily: string;
+            documentation: string;
+            verification: string;
+            entities: components["schemas"]["ErpEntityMap"][];
+        };
+        ErpTemplatesDto: {
+            schemaVersion: string;
+            templates: components["schemas"]["ErpTemplate"][];
+        };
+        EscalationPersonOptionDto: {
+            /** Format: uuid */
+            membershipId: string;
+            displayName: null | string;
+        };
+        EscalationRoleOptionDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: null | string;
+            system: boolean;
         };
         EtsResult: {
             applicability: string;
@@ -31584,6 +32309,7 @@ export interface components {
             notes: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            erpSystem?: null | string;
         };
         IntegrationProfileCompanyDto: {
             /** Format: uuid */
@@ -31670,6 +32396,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             endpointListed: boolean;
+            erpSystem: null | string;
         };
         IntegrationProfileEventDto: {
             code: string;
@@ -33633,6 +34360,83 @@ export interface components {
             version: number;
             /** @default ConfiguredUnverified */
             provenance: string;
+            /** Format: uuid */
+            escalationRuleId?: null | string;
+            escalationTarget?: null | string;
+            escalationIssue?: null | string;
+        };
+        NotificationEscalationRuleCommand: {
+            name: null | string;
+            sourceKind: null | string;
+            minSeverity: null | string;
+            /** Format: int32 */
+            waitMinutes: null | number;
+            targetKind: null | string;
+            /** Format: uuid */
+            targetRoleId: null | string;
+            /** Format: uuid */
+            targetMembershipId: null | string;
+            active: null | boolean;
+            notes: null | string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+        };
+        NotificationEscalationRuleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sourceKind: string;
+            minSeverity: string;
+            /** Format: int32 */
+            waitMinutes: number;
+            targetKind: string;
+            /** Format: uuid */
+            targetRoleId: null | string;
+            /** Format: uuid */
+            targetMembershipId: null | string;
+            targetCode: null | string;
+            targetName: null | string;
+            targetAvailable: boolean;
+            active: boolean;
+            notes: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            provenance: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            canManage: boolean;
+        };
+        NotificationEscalationRuleOptionsDto: {
+            sourceKinds: string[];
+            severities: string[];
+            targetKinds: string[];
+            /** Format: int32 */
+            minimumWaitMinutes: number;
+            /** Format: int32 */
+            maximumWaitMinutes: number;
+            roles: components["schemas"]["EscalationRoleOptionDto"][];
+            people: components["schemas"]["EscalationPersonOptionDto"][];
+            canManage: boolean;
+            engineReadsRules: boolean;
+        };
+        NotificationEscalationRulePageDto: {
+            items: components["schemas"]["NotificationEscalationRuleDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            canManage: boolean;
+            engineReadsRules: boolean;
+        };
+        NotificationEscalationRuleVersionCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
         };
         NotificationInboxDto: {
             items: components["schemas"]["NotificationDto"][];
@@ -34783,6 +35587,24 @@ export interface components {
             login: null | string;
             password: null | string;
             org?: null | string;
+        };
+        PausedScheduleDto: {
+            /** Format: uuid */
+            scheduleId: string;
+            /** Format: uuid */
+            definitionId: string;
+            definitionName: string;
+            ownerName: null | string;
+            mine: boolean;
+            pausedReason: string;
+            /** Format: date-time */
+            pausedAt: string;
+            /** Format: int32 */
+            consecutiveFailures: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
         };
         PaymentCommand: {
             /** Format: uint32 */
@@ -36849,6 +37671,74 @@ export interface components {
             /** Format: uuid */
             replacesRevisionId?: null | string;
         };
+        PublicPurchaseOrderDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: int32 */
+            orderRevision: number;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplierCode: string;
+            supplierName: string;
+            state: string;
+            currency: string;
+            total: string;
+            /** Format: date */
+            deliveryOn: null | string;
+            deliveryPlace: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            issuedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            lines: components["schemas"]["PublicPurchaseOrderLineDto"][];
+        };
+        PublicPurchaseOrderLineDto: {
+            /** Format: int32 */
+            lineNo: number;
+            description: string;
+            quantity: string;
+            unit: string;
+            unitPrice: string;
+        };
+        PublicPurchaseOrdersDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PublicPurchaseOrderDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PublicVesselDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            name: string;
+            kind: string;
+            status: string;
+            imoNumber: null | string;
+            mmsi: null | string;
+            callSign: null | string;
+        };
+        PublicVesselsDto: {
+            schemaVersion: string;
+            items: components["schemas"]["PublicVesselDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+        };
         PurchaseEventDto: {
             /** Format: int64 */
             revision: number;
@@ -38302,6 +39192,9 @@ export interface components {
             /** Format: int32 */
             dueRuns: number;
             delivery: string;
+            emailAddressVerified: boolean;
+            canResumeOthers: boolean;
+            pausedSchedules: components["schemas"]["PausedScheduleDto"][];
         };
         ReportDefinitionCommand: {
             /** Format: uuid */
@@ -38394,6 +39287,8 @@ export interface components {
             failureCode: null | string;
             /** Format: int32 */
             rowCount: number;
+            deliveryState: null | string;
+            deliveryFailureCode: null | string;
         };
         ReportScheduleCommand: {
             /** Format: uuid */
@@ -38410,6 +39305,7 @@ export interface components {
             /** Format: int32 */
             monthDay: null | number;
             active: boolean;
+            emailDelivery?: null | boolean;
         };
         ReportScheduleDto: {
             /** Format: uuid */
@@ -38430,6 +39326,18 @@ export interface components {
             revision: number;
             /** Format: uint32 */
             version: number;
+            emailDelivery: boolean;
+            pausedReason: null | string;
+            /** Format: date-time */
+            pausedAt: null | string;
+            /** Format: int32 */
+            consecutiveFailures: number;
+            /** Format: date-time */
+            retryAt: null | string;
+        };
+        ReportScheduleResumeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
         };
         ReportSourceDto: {
             id: string;
@@ -41600,6 +42508,12 @@ export interface components {
             tenancyMode?: string;
             organizationRequired?: boolean;
         };
+        SettingContent: {
+            automaticIntake: boolean;
+            aiSummary: boolean;
+            aiObservationText: boolean;
+            intakeConsentRef: null | string;
+        };
         SetupChecklistDto: {
             contractVersion: string;
             /** Format: date-time */
@@ -42368,7 +43282,7 @@ export interface components {
         };
         StandardReportRowDto: {
             /** Format: uuid */
-            vesselId: string;
+            vesselId: null | string;
             /** Format: uuid */
             sourceId: string;
             cells: string[];
@@ -43215,6 +44129,11 @@ export interface components {
             /** Format: uint32 */
             version: number;
         };
+        TenantRoleRetireCommand: {
+            /** Format: int64 */
+            expectedVersion: null | number;
+            reason: null | string;
+        };
         TenantRoleReviseCommand: {
             /** Format: int32 */
             sourceRevision: null | number;
@@ -43265,6 +44184,12 @@ export interface components {
             assignedCount: number;
             /** Format: date-time */
             createdAt: string;
+            /** Format: int32 */
+            groupCount: number;
+            /** Format: date-time */
+            retiredAt: null | string;
+            /** Format: uint32 */
+            version: number;
         };
         TenantRoleUnassignCommand: {
             /** Format: int64 */
@@ -45825,6 +46750,39 @@ export interface components {
             result: string;
             reason: string;
         };
+        VdrAiCitationDto: {
+            /** Format: uuid */
+            sourceId: string;
+            kind: string;
+            source: string;
+            channel: null | string;
+            /** Format: date-time */
+            fromUtc: null | string;
+            /** Format: date-time */
+            toUtc: null | string;
+            intake: null | string;
+        };
+        VdrAiSummaryCommand: {
+            language: string;
+        };
+        VdrAiSummaryDto: {
+            status: string;
+            label: string;
+            provider: string;
+            model: null | string;
+            text: string;
+            citations: components["schemas"]["VdrAiCitationDto"][];
+            /** Format: int32 */
+            rowsSent: number;
+            /** Format: int32 */
+            rowsWithheld: number;
+            observationTextSent: boolean;
+            unreviewedIncluded: boolean;
+            partial: boolean;
+            incompleteReason: null | string;
+            /** Format: date-time */
+            answeredAt: string;
+        };
         VdrApplicabilityCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -45850,6 +46808,7 @@ export interface components {
             rights: components["schemas"]["VdrCaseRights"];
             automaticIntake: boolean;
             aiSummary: boolean;
+            intakes: components["schemas"]["VdrIntakeDto"][];
         };
         VdrCaseListDto: {
             items: components["schemas"]["VdrCaseRowDto"][];
@@ -46079,6 +47038,58 @@ export interface components {
             /** Format: int32 */
             missingCount: number;
         };
+        VdrIntakeCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            deviceId: string;
+            sha256: string;
+            sourceSha256: null | string;
+            contentBase64: string;
+            localRef: string;
+        };
+        VdrIntakeDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            note: null | string;
+        };
+        VdrIntakeDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            caseId: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            eventNo: string;
+            state: string;
+            errorCode: null | string;
+            /** Format: uuid */
+            packageId: null | string;
+            /** Format: uuid */
+            copyId: null | string;
+            /** Format: int32 */
+            sampleCount: number;
+            /** Format: int32 */
+            excludedCount: number;
+            /** Format: int64 */
+            byteCount: number;
+            sha256: string;
+            /** Format: date-time */
+            receivedAt: string;
+            receivedByMe: boolean;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionNote: null | string;
+            /** Format: uint32 */
+            version: number;
+            canDecide: boolean;
+        };
+        VdrIntakeListDto: {
+            items: components["schemas"]["VdrIntakeDto"][];
+            automaticIntake: boolean;
+        };
         VdrLinkCommand: {
             /** Format: uuid */
             id: string;
@@ -46134,6 +47145,7 @@ export interface components {
             /** Format: date-time */
             receivedAt: string;
             copies: components["schemas"]["VdrCopyDto"][];
+            intake?: null | string;
         };
         VdrReviewCommand: {
             /** Format: uuid */
@@ -46197,6 +47209,55 @@ export interface components {
             expectedVersion: number;
             /** Format: int32 */
             chunkCount: number;
+        };
+        VdrSettingDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+        };
+        VdrSettingProposeCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedApprovedVersion: null | number;
+            content: components["schemas"]["SettingContent"];
+            reason: string;
+        };
+        VdrSettingRevisionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            content: null | components["schemas"]["SettingContent"];
+            hash: string;
+            proposalReason: string;
+            /** Format: date-time */
+            proposedAt: string;
+            proposedByMe: boolean;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            decidedByMe: boolean;
+            canApprove: boolean;
+            canReject: boolean;
+            canWithdraw: boolean;
+            approveBlockedReason: null | string;
+        };
+        VdrSettingsDto: {
+            effective: components["schemas"]["SettingContent"];
+            approved: null | components["schemas"]["VdrSettingRevisionDto"];
+            pending: null | components["schemas"]["VdrSettingRevisionDto"];
+            history: components["schemas"]["VdrSettingRevisionDto"][];
+            canPropose: boolean;
+            canApprove: boolean;
+            aiBlocker: null | string;
+            /** Format: int32 */
+            maxIntakeBytes: number;
         };
         VdrStatementCommand: {
             /** Format: uuid */
@@ -46347,6 +47408,7 @@ export interface components {
             /** Format: uuid */
             tugJobId: null | string;
             evidenceRef: null | string;
+            intake?: null | string;
         };
         VdrTimeRule: {
             /** Format: uuid */
@@ -55473,6 +56535,399 @@ export interface operations {
             };
         };
     };
+    ListNotificationEscalationRules: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                q?: string;
+                active?: string;
+                sourceKind?: string;
+                sort?: string;
+                dir?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRulePageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreateNotificationEscalationRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationEscalationRuleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRuleDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetNotificationEscalationRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRuleDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UpdateNotificationEscalationRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationEscalationRuleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRuleDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteNotificationEscalationRule: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationEscalationRuleVersionCommand"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ErpTemplateList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpTemplatesDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     RecommendationInbox: {
         parameters: {
             query?: never;
@@ -57702,6 +59157,85 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TenantRoleDiscardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRoleRetire: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRoleRetireCommand"];
             };
         };
         responses: {
@@ -64309,6 +65843,174 @@ export interface operations {
             };
         };
     };
+    VdrSettingsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrSettingsDto"];
+                };
+            };
+        };
+    };
+    VdrSettingPropose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrSettingProposeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrSettingRevisionDto"];
+                };
+            };
+        };
+    };
+    VdrSettingDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrSettingDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrSettingRevisionDto"];
+                };
+            };
+        };
+    };
+    VdrIntakeList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrIntakeListDto"];
+                };
+            };
+        };
+    };
+    VdrIntake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrIntakeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrIntakeDto"];
+                };
+            };
+        };
+    };
+    VdrIntakeDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                intakeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrIntakeDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrIntakeDto"];
+                };
+            };
+        };
+    };
+    VdrAiSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                caseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VdrAiSummaryCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VdrAiSummaryDto"];
+                };
+            };
+        };
+    };
     NoonDailyList: {
         parameters: {
             query?: never;
@@ -68798,6 +70500,180 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CrewPlanningStateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRestMonth: {
+        parameters: {
+            query?: {
+                assignmentId?: string;
+                month?: string;
+            };
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewRestMonthView"];
+                };
+            };
+        };
+    };
+    CrewRestViolations: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewRestViolationView"];
+                };
+            };
+        };
+    };
+    CrewRestViolationExport: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewRestRecordExport: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewRestSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRestSignCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRestExceptionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRestExceptionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRestExceptionDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRestExceptionDecisionCommand"];
             };
         };
         responses: {
@@ -78040,6 +79916,32 @@ export interface operations {
             };
         };
     };
+    ReportScheduleResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportScheduleResumeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportScheduleDto"];
+                };
+            };
+        };
+    };
     ReportDefinitionResult: {
         parameters: {
             query?: {
@@ -79461,6 +81363,359 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntegrationProfileDeliveryPageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationEscalationRuleOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEscalationRuleOptionsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApiKeyList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeysDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApiKeyIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyIssueCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyDto"];
+                };
+            };
+        };
+    };
+    ApiKeyRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ApiKeyRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyRevokeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyDto"];
+                };
+            };
+        };
+    };
+    PublicVesselList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicVesselsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PublicPurchaseOrderList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPurchaseOrdersDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AisStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AisStatusDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AisPositions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AisPositionsDto"];
                 };
             };
             /** @description Bad Request */

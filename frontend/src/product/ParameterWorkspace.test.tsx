@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { ParameterWorkspace, filterInventory, readParameterRoute } from './ParameterWorkspace'
 import { decodeChange, decodeEffective, decodeInventory, inheritAllowed, parseInteger, revisionRefValid } from './parameter-api'
 import { changeAppLanguage } from '../i18n'
+import { gridRow, gridRows, rowAction } from './list-grid.test-helper'
+import { parameterName } from './parameter-catalog'
 
 // 54.01 CFG-S01..S07 screens. Synthetic identities and values only; no approval, activation or consumer report is fabricated.
 const actorId = '44444444-4444-4444-8444-444444444444', otherId = '22222222-2222-4222-8222-222222222222', tenantId = '55555555-5555-4555-8555-555555555555'
@@ -103,17 +105,22 @@ it('reads only closed routes', () => {
   expect(filterInventory(items, { ...none, risk: 'SAFETY', kind: 'ALIAS' })).toEqual([])
 })
 
-it('lists every definition; an unconfigured or unimplemented one shows no number and no ready state', async () => {
+it('lists the changeable settings first; an unconfigured or unimplemented one shows no number and no ready state', async () => {
+  const user = userEvent.setup()
   open()
-  const listed = await screen.findByRole('table')
-  expect(within(listed).getAllByRole('row')).toHaveLength(4)
-  const built = within(listed).getByText(key).closest('tr')!, missing = within(listed).getByText('rpt.not_built').closest('tr')!, owner = within(listed).getByText('account.invite_hours').closest('tr')!
-  expect(built.querySelector('[data-effective="UNCONFIGURED"]')).not.toBeNull()
-  expect(built.querySelector('[data-value]')).toBeNull()
+  const settings = await screen.findByTestId('parameter-settings')
+  expect(settings.querySelectorAll('[data-parameter]')).toHaveLength(1)
+  const built = settings.querySelector(`[data-parameter="${key}"]`)!
+  expect(built.querySelector('[data-setting-state="NOT_SET"]')).not.toBeNull()
+  expect(built.querySelector('input')).toHaveValue('')
+  // PO6-B: the settings that cannot be changed here are hidden until "Show all".
+  await user.click(within(settings).getByRole('button', { name: 'Show all (3)' }))
+  const missing = settings.querySelector('[data-parameter="rpt.not_built"]')!, owner = settings.querySelector('[data-parameter="account.invite_hours"]') as HTMLElement
   // UXF-03: an unimplemented definition shows its labelled default and that it applies once the module is connected.
   expect(missing).toHaveTextContent('Applies once the module is connected')
-  expect(missing.querySelector('[data-default="60"]')).toHaveTextContent('60 seconds')
+  expect(missing.querySelector('[data-setting-state="NOT_CONNECTED"]')).not.toBeNull()
   expect(within(owner).getByRole('button', { name: 'Managed on its own screen' })).toBeEnabled()
+  expect(owner.querySelector('[data-setting-state="ELSEWHERE"]')).not.toBeNull()
 })
 
 it('keeps an unimplemented definition read only, also on a direct draft link', async () => {
@@ -285,7 +292,7 @@ it('lets nobody approve the own version, names the open points and saves an unan
   const detail = within(await screen.findByTestId('company-rule-detail')); expect(detail.getByText('No question is entered')).toBeInTheDocument(); expect(detail.getByText(/has missing fields/)).toBeInTheDocument()
   await user.click(detail.getByRole('button', { name: 'Edit draft' }))
   const card = within(await screen.findByTestId('company-rule-form'))
-  await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save draft' }))
+  await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(JSON.parse(String(posts[0].init.body))).toMatchObject({ id: changeId, kind: 'VOYAGE_CLOSURE_RULE', expectedVersion: 5, content: { items: [{ key: 'Q-1', text: 'Synthetic new question', area: null, required: null, allowNotApplicable: null }] } })
 })
@@ -306,13 +313,58 @@ it('asks a measuring method for its own fields only and sends the chosen period'
   await user.selectOptions(within(form).getByLabelText('Length of a period (months)'), '3'); await user.click(within(form).getByLabelText('Near miss')); expect(within(form).getByRole('button', { name: /^Save/ })).toBeEnabled()
 })
 
-it('UXF-03 chooses the module group in a combobox, keeps the key under the name, and a row click opens the side panel', async () => {
+it('PO6-B opens the details of a setting and returns to the same group and search', async () => {
   const user = userEvent.setup()
+  open('?owner=60.03&q=cache')
+  const settings = await screen.findByTestId('parameter-settings')
+  const row = settings.querySelector(`[data-parameter="${key}"]`) as HTMLElement
+  await user.click(within(row).getByText('Technical details'))
+  await user.click(within(row).getByRole('button', { name: 'History and all details' }))
+  const drawer = await screen.findByTestId('parameter-drawer')
+  // One state for the reader: no "Implemented" badge beside the value.
+  expect(drawer.querySelector('[data-status]')).toBeNull()
+  expect(drawer.querySelector('[data-setting-state="NOT_SET"]')).not.toBeNull()
+  await user.click(within(drawer).getByRole('button', { name: /Close/ }))
+  await waitFor(() => expect(window.location.search).toBe('?q=cache&owner=60.03'))
+  expect(await screen.findByTestId('parameter-settings')).toBeInTheDocument()
+  expect(screen.getByRole('searchbox')).toHaveValue('cache')
+})
+
+it('PO6-B: an approved company value reads "Changed"; the default in use never reads as an unactivated approval', async () => {
+  const resolved = (fallbackUsed: boolean) => ({ status: 'RESOLVED', value: 30, sourceScope: fallbackUsed ? 'GLOBAL' : 'TENANT', sourceVersion: fallbackUsed ? null : 1, selectedFrom: null, fallbackUsed,
+    positiveUseAllowed: false, reasonCodes: fallbackUsed ? ['APPROVED_PRODUCT_DEFAULT'] : ['APPROVED_NOT_ACTIVATED'] })
+  inventoryReply = () => json(inventory({ items: [row({ effective: resolved(false) }), row({ ordinal: 149, key: 'rpt.export.rows', ownerDomain: '55.01', effective: resolved(true) }),
+    row({ ordinal: 150, key: 'rpt.preview.rows', ownerDomain: '55.01', pendingChangeId: changeId, lastChangedAt: at })] }))
   open()
-  const group = await screen.findByRole('combobox', { name: 'Group' })
-  expect(within(group).getAllByRole('option').length).toBeGreaterThan(1)
-  expect(group).toHaveValue('')
-  const row = within(screen.getByRole('table')).getByText(key).closest('tr')!
-  await user.click(row.querySelector('td')!)
-  expect(await screen.findByTestId('parameter-drawer')).toBeInTheDocument()
+  const settings = await screen.findByTestId('parameter-settings')
+  expect(settings.querySelector(`[data-parameter="${key}"] [data-setting-state]`)).toHaveTextContent('Changed')
+  // QA PO6-B: an approved company value is not yet allowed for positive use; the row says it is not active yet.
+  expect(settings.querySelector(`[data-parameter="${key}"] [data-state="not-active"]`)).toHaveTextContent('Approved, not yet active')
+  expect(settings.querySelector('[data-parameter="rpt.export.rows"] [data-state="not-active"]')).toBeNull()
+  expect(settings.querySelector('[data-parameter="rpt.export.rows"] [data-setting-state]')).toHaveTextContent('Default')
+  const pending = settings.querySelector('[data-parameter="rpt.preview.rows"]') as HTMLElement
+  expect(pending.querySelector('[data-setting-state]')).toHaveTextContent('Awaiting approval')
+  expect(pending.querySelector('input')).toBeNull() // nothing is changed in place while a proposal waits
+  expect(within(pending).getByRole('button', { name: 'Open the change awaiting approval' })).toBeEnabled()
+})
+
+// PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Öneriler ve kararlar, Sistem tanımları"): both lists are standard grids.
+it('PO6-D lists the proposals and decisions on the standard grid; View opens the change record', async () => {
+  const user = userEvent.setup()
+  open('/changes')
+  const row = await gridRow(parameterName(key, 'en'))
+  expect(row).toHaveTextContent('Waiting for a decision')
+  expect(document.querySelector('[data-testid="parameter-changes"] input[type="search"]')).not.toBeNull()
+  await rowAction(row, 'View')
+  await waitFor(() => expect(window.location.pathname).toBe(`${base}/changes/${changeId}`))
+  void user
+})
+
+it('PO6-D lists the owners of the system definitions on the standard grid and opens the parameters of one owner', async () => {
+  open('/registry')
+  await waitFor(() => expect(gridRows()).toHaveLength(3))
+  const owner = document.querySelector('[data-owner="60.03"]')!.closest('tr') as HTMLElement
+  expect(owner).toHaveTextContent('1')
+  await rowAction(owner, 'View')
+  await waitFor(() => expect(window.location.search).toContain('owner=60.03'))
 })

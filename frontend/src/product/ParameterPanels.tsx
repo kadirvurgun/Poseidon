@@ -8,14 +8,15 @@ import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { DecisionForm, RequiredMark, openField, useDecisionForm, type DecisionFormState } from './decision-form'
 import { ApiError, companies, vessels } from './api'
 import { localToIso, type AdminCommand } from './user-admin-api'
-import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueView, When, localZone, word, type Copy } from './parameter-view'
+import { EffectiveView, LocalWhen, RevisionBadge, RiskBadge, ScopeView, ValueView, When, localZone, word, type Copy } from './parameter-view'
 import { inheritAllowed, parameterApi, parseInteger, reasonValid, revisionRefValid, selectorValue, type Change, type ChangePage, type ChangeRoot, type ChangeSummary, type Context, type Definition,
   type Effective, type Inventory, type InventoryItem, type ParameterValue, type Revision, type RevisionRef, type Scope, type ValueMode } from './parameter-api'
 import { SystemValue } from '../components/CodeLabel'
 import { TechnicalDetails } from '../components/TechnicalDetails'
 import { TabletSwitch } from '../components/manage'
-import { ParameterSummary, resettable, uxCopy, type UxCopy } from './ParameterGrid'
+import { CurrentValue, ParameterSummary, resettable, uxCopy, type UxCopy } from './ParameterGrid'
 import { defaultApplicable, parameterName, parseDefault } from './parameter-catalog'
+import { SettingBadge, settingsCopy } from './ParameterSettings'
 
 const base = '/app/tenant-configuration'
 type Move = (href: string) => void
@@ -126,8 +127,9 @@ export function DefinitionDetail({ t, lang, item, inventory, definition, page, d
   const u = uxCopy[lang]
   // UXF-03: business name, description, current and default value first; the source facts stay in the folded technical part.
   return <section aria-label={parameterName(item.key, lang)} data-definition={item.key}>
-    <ParameterSummary item={item} t={t} lang={lang} move={move}/>
-    <p><StatusBadge t={t} item={item}/></p>
+    <ParameterSummary item={item} t={t} lang={lang} move={move} heading={false}/>
+    {/* PO6-B: one state for the reader (Default / Changed / Awaiting approval ...), never "Implemented" next to "Default". */}
+    <p><SettingBadge item={item} c={settingsCopy[lang]}/></p>
     {item.status === 'NOT_IMPLEMENTED' && <p role="note" data-state="not-implemented">{t.notImplementedNote}</p>}
     {item.managedAt && <p role="note">{t.ownerScreenNote} <Button type="button" variant="link" onClick={() => move(item.managedAt!)}>{t.openOwner}</Button></p>}
     {item.status === 'IMPLEMENTED' && !item.writable && <p role="note" data-state="not-editable">{t.notEditable}</p>}
@@ -143,7 +145,9 @@ export function DefinitionDetail({ t, lang, item, inventory, definition, page, d
       <Facts t={t} item={item}/>
       {definition && <p><small>{t.definitionVersion}: {definition.definitionVersion} · {t.adapter}: {word(t, 'adapter_' + definition.ownerVerification)}</small></p>}
     </details>
-    {item.status === 'IMPLEMENTED' && (inventory.canResolve ? <Resolver t={t} lang={lang} item={item} disabled={disabled}/> : <p data-state="cannot-resolve">{t.cannotResolve}</p>)}
+    {/* PO6-B: reading the value of another vessel or a past date is an advanced step, folded away from the change path. */}
+    {item.status === 'IMPLEMENTED' && <details className="parameter-advanced"><summary>{t.resolve}</summary>
+      {inventory.canResolve ? <Resolver t={t} lang={lang} item={item} disabled={disabled}/> : <p data-state="cannot-resolve">{t.cannotResolve}</p>}</details>}
     {page && <section aria-label={t.storedValues}><h3>{t.storedValues}</h3>
       {page.items.length === 0 ? <p data-state="empty">{t.noChanges}</p> : <ul className="parameter-cards">{page.items.map(c => <li key={c.id} data-change={c.id}>
         <p><ScopeView t={t} root={c} label={c.scopeLabel}/></p>
@@ -230,8 +234,9 @@ export function DraftForm({ t, lang, item, definitionVersion, canResolve, change
       effectiveFrom, effectiveTo, reason, replacesRevisionId: replaces }))
   }
   return <section aria-label={t.newDraft} data-draft={item.key}>
-    <h2 className="parameter-wrap">{reset ? u.resetTitle : u.editTitle}: {parameterName(item.key, lang)} <small className="definition-grid__meta"><bdi dir="ltr">{item.key}</bdi></small></h2>
-    <ParameterSummary item={item} t={t} lang={lang} move={move}/>
+    {/* PO6-B: the drawer names the parameter once; the form starts with the value, the current value is one line. */}
+    <h2 className="parameter-wrap">{reset ? u.resetTitle : u.editTitle}</h2>
+    <p data-state="current-line">{u.current}: <CurrentValue item={item} u={u} t={t} lang={lang} move={move}/></p>
     {reset && <p role="note" data-state="reset">{u.resetNote}</p>}
     {editsOwn ? <p role="note" data-state="edit-own">{u.editPendingNote}</p>
       : revision && <p role="note" data-state="rollback">{t.rollbackNote} {t.revision} {revision.sequence}</p>}
@@ -299,7 +304,7 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
       <div className="parameter-diff">
         <div><h4>{t.selectedValue}</h4>{current ? <ValueView t={t} value={current.value} unit={unit} inherit={current.valueMode === 'INHERIT'}/> : <p>{t.noValue}</p>}</div>
         <div><h4>{t.newValue}</h4><ValueView t={t} value={pending.value} unit={unit} inherit={pending.valueMode === 'INHERIT'}/></div></div>
-      <p>{t.effectiveFrom}: <When lang={lang} value={pending.effectiveFrom}/>{pending.effectiveTo && <> · {t.effectiveTo}: <When lang={lang} value={pending.effectiveTo}/></>}</p>
+      <p>{t.effectiveFrom}: <LocalWhen lang={lang} value={pending.effectiveFrom}/>{pending.effectiveTo && <> · {t.effectiveTo}: <LocalWhen lang={lang} value={pending.effectiveTo}/></>}</p>
       <p>{t.author}: {personLabel(pending.authorId, { self: actorId, locale: lang })} · {t.reason}: <span className="parameter-wrap">{pending.reason}</span></p>
       <p role="note" data-state="not-configured">{t.impactMissing}</p>
       {/* UAT2-DEFS-20261207: the proposer gets no decision controls at all (never shown and then refused); the server still enforces it. */}
@@ -330,16 +335,21 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
               : r.state !== 'IN_REVIEW' && <Badge tone="neutral" data-historical="true">{t.historical}</Badge>}</p>
         <div><ValueView t={t} value={r.value} unit={unit} inherit={r.valueMode === 'INHERIT'}/></div>
         <dl className="parameter-facts">
-          <div><dt>{t.recordedAt}</dt><dd><When lang={lang} value={r.authoredAt}/></dd></div>
-          <div><dt>{t.effectiveFrom}</dt><dd><When lang={lang} value={r.decision?.selectedFrom ?? r.effectiveFrom}/></dd></div>
-          {r.effectiveTo && <div><dt>{t.effectiveTo}</dt><dd><When lang={lang} value={r.effectiveTo}/></dd></div>}
+          <div><dt>{t.recordedAt}</dt><dd><LocalWhen lang={lang} value={r.authoredAt}/></dd></div>
+          <div><dt>{t.effectiveFrom}</dt><dd><LocalWhen lang={lang} value={r.decision?.selectedFrom ?? r.effectiveFrom}/></dd></div>
+          {r.effectiveTo && <div><dt>{t.effectiveTo}</dt><dd><LocalWhen lang={lang} value={r.effectiveTo}/></dd></div>}
           <div><dt>{t.author}</dt><dd>{personLabel(r.authorId, { self: actorId, locale: lang })}</dd></div>
           <div><dt>{t.reason}</dt><dd className="parameter-wrap">{r.reason}</dd></div>
           {r.decision && <>
-            <div><dt>{t.approver}</dt><dd>{personLabel(r.decision.deciderId, { self: actorId, locale: lang })} · <When lang={lang} value={r.decision.decidedAt}/></dd></div>
+            <div><dt>{t.approver}</dt><dd>{personLabel(r.decision.deciderId, { self: actorId, locale: lang })} · <LocalWhen lang={lang} value={r.decision.decidedAt}/></dd></div>
             <div><dt>{t.decisionReason}</dt><dd className="parameter-wrap">{r.decision.reason}</dd></div></>}
-          <div><dt>SHA-256</dt><dd><SystemValue value={r.contentHash}/></dd></div>
         </dl>
+        {/* PO6-B: the content hash and the UTC/zone pair of each time are support detail, folded away. */}
+        <TechnicalDetails language={lang}><dl className="parameter-facts">
+          <div><dt>SHA-256</dt><dd><code>{r.contentHash}</code></dd></div>
+          <div><dt>{t.recordedAt}</dt><dd><When lang={lang} value={r.authoredAt}/></dd></div>
+          {r.decision && <div><dt>{t.approver}</dt><dd><When lang={lang} value={r.decision.decidedAt}/></dd></div>}
+        </dl></TechnicalDetails>
         {inventory.canDraft && item?.writable && r.state !== 'IN_REVIEW' && !pending &&
           <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => move(`${base}/new/${change.key}?change=${change.id}&revision=${r.id}`)}>{t.rollback}</Button>}
       </li>)}</ol></section>

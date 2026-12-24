@@ -29,7 +29,7 @@ public sealed class RecordCancellationReaderGuardTests
         ["DailyReviewEndpoints.cs"] = (2, Own),
         ["DefectEndpoints.cs"] = (8, Own),
         ["DefectLifecycleEndpoints.cs"] = (3, Own),
-        ["DefectWriter.cs"] = (1, Own),
+        ["DefectWriter.cs"] = (2, "own module; the defect number check also sees cancelled defects, whose number stays taken (the unique index includes them)"),
         ["DowntimeOriginReader.cs"] = (13, Pin),
         ["DowntimeWriter.cs"] = (1, Own),
         ["MaintenanceCurrentReader.cs"] = (1, "verified or closed work on a plan: a work order that was released is never cancelled"),

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CertificatePanel } from './CertificatePanel'
 
@@ -55,4 +55,12 @@ it('offers only scanned current-person document versions and withdraws choices a
   // Explicit removal is distinct from unknown permissions silently clearing a captured declaration.
   await userEvent.selectOptions(selector, '')
   expect(selector).toHaveValue('')
+})
+it('UXF-10: the declaration form uses the shared action row, Cancel first and Save draft last', async () => {
+  panel(); await userEvent.click(await screen.findByRole('button', { name: 'Add certificate declaration' }))
+  const bar = screen.getByRole('button', { name: 'Save draft' }).closest<HTMLElement>('.record-form-actions')!
+  expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save draft'])
+  await userEvent.click(within(bar).getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument(); expect(dirty).toHaveBeenLastCalledWith(false)
+  expect(fetcher.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
 })

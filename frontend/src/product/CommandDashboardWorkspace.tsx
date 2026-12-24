@@ -5,7 +5,7 @@ import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy, localizedLabel, localizedText, localizedTuple } from '../i18n/messages'
 import type { Indicator } from './analytics-api'
-import { AnalyticsShell, fill, useAnalyticsLocation, type AnalyticsCopy } from './AnalyticsShell'
+import { AnalyticsShell, fill, metricText, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
 import { readCommandDashboard, readCommandRoute, sectionGroups, commandScopes, type CommandDashboard, type CommandRow, type CommandScreenId, type CommandSection } from './command-dashboard-api'
 import { RENEWAL_STATES } from './CertificateRenewalWorkflowPanel'
 import { planningCopy } from './crew-planning-shared'
@@ -24,7 +24,7 @@ import { isRecordScreen, recordHref, recordListHref, type RecordNav, type Record
 import { dailyFields, type DailyKind } from './daily-report-fields'
 import { dailyOptionLabel } from './DailyReportFields'
 import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields'
-import { Breakdown, Matrix, Tile } from './ExecutiveDashboardWorkspace'
+import { Breakdown, indicatorHref, Tile } from './ExecutiveDashboardWorkspace'
 import { EnterpriseField } from './EnterprisePatterns'
 import { profileFields } from './profile-contract'
 import { surveyCopy } from './PreSurveyChecklistPanel'
@@ -36,10 +36,14 @@ import { runErrorText } from './integration-definition-view'
 import { subjectName, workflowCopyOf } from './workflow-view'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
 import { DateTimeText } from '../components/DateTimeText'
-import { SystemValue } from '../components/CodeLabel'
+import { CodeLabel, SystemValue } from '../components/CodeLabel'
+import { EntityGrid, useGridQueryState, type GridColumn } from '../components/patterns'
+import { codeLabel, codeWord, looksLikeCode } from '../lib/code-label'
+import { ListGrid, occurring } from './ListGrid'
 import { presentText } from '../lib/present-value'
+import { positionLabel } from '../lib/position-label'
 import { EntityCard, type EntityFact } from '../components/cards/entity-card'
-import { FleetList } from '../components/cards/fleet-list'
+import type { AnalyticsVessel } from './analytics-api'
 import { HeroTaskCard } from '../components/cards/hero-task-card'
 import { TaskQueue, kindTile, type QueueItem } from '../components/cards/task-queue'
 import { cardsCopy, monogram } from '../components/cards/cards-copy'
@@ -57,7 +61,7 @@ const technical = localizedCopy('TechnicalRecords_tsx_copy'), safety = localized
   manning = localizedCopy('CrewCompliance_tsx_copy'), uat = localizedCopy('UatPilotGate_tsx_copy'), pilot = localizedCopy('PilotProgram_tsx_copy'), conflicts = localizedCopy('ConflictCenter_tsx_copy'), integration = localizedCopy('Integration_tsx_copy'), workflow = localizedCopy('Workflow_tsx_copy')
 const pick = (copy: object, name: string): string | undefined => { const value = (copy as Record<string, unknown>)[name]; return typeof value === 'string' ? value : undefined }
 
-// A state is named with the words of its owning module; an unknown code stays visible as the code.
+// A state is named with the words of its owning module, then by the shared code dictionary (PO6-C); a code neither knows is marked, never raw.
 export function rowStateText(language: Locale, row: CommandRow): string {
   const s = row.state
   const own = row.kind === 'DepartureDecision' ? pick(departure[language], 'decision_' + s)
@@ -99,16 +103,16 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'ShipRecord' ? shipWord(language, 'st_' + s)
     : row.kind === 'DutyLedger' || row.kind === 'LearningCard' ? pick(planningCopy(language), 'st_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
-  return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
+  return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? codeWord(s, language)
 }
-const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith('Safety') ? pick(safety[language], 'sev_' + row.severity) : row.kind === 'UatFinding' ? pick(uat[language], 'severity_' + row.severity) : pick(technical[language], 'sv_' + row.severity)) ?? row.severity
+const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith('Safety') ? pick(safety[language], 'sev_' + row.severity) : row.kind === 'UatFinding' ? pick(uat[language], 'severity_' + row.severity) : pick(technical[language], 'sv_' + row.severity)) ?? codeWord(row.severity ?? '', language)
 // The type workspaces that list a vessel are named by their own titles.
 const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-workspace', TYPE_OIL_TANKER: 'oil-tanker-workspace', TYPE_CHEMICAL_TANKER: 'chemical-tanker-workspace',
   TYPE_GAS_TANKER: 'gas-tanker-workspace', TYPE_BULK: 'bulk-workspace', TYPE_CONTAINER: 'container-workspace' }
-const reasonText = (language: Locale, code: string) => (code.startsWith('WORKFLOW_') ? subjectName(code.slice(9), workflowCopyOf(language)) : undefined) ?? (code.startsWith('INTEGRATION_') ? runErrorText(code.slice(12), integration[language]) : undefined) ?? pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
+export const reasonText = (language: Locale, code: string) => (code.startsWith('WORKFLOW_') ? subjectName(code.slice(9), workflowCopyOf(language)) : undefined) ?? (code.startsWith('INTEGRATION_') ? runErrorText(code.slice(12), integration[language]) : undefined) ?? pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
   (code.startsWith('PHASE_') ? pick(voyageCopy[language], code) : code.startsWith('MODE_') ? pick(departure[language], 'mode_' + code.slice(5)) : code === 'ASSESSMENT_OUTDATED' ? voyageCopy[language].outdated : undefined) ??
   (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
-  (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
+  (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? codeWord(code, language)
 // Certificate fields keep the labels of the certificate form; a recorded assertion keeps the words of the certificate report.
 const certificateFacts: Record<string, string> = { regulatory_basis: 'pairs.m_9bfd71e78b494846', declared_flag: 'pairs.m_59684b2de6555add', survey_window_start: 'pairs.m_628e6b3597efbb09', survey_window_end: 'pairs.m_1b853a028343f20e', availability: 'pairs.m_f5f657ff5920e9f4' }
 const availabilityText: Record<string, string> = { Available: 'pairs.m_234d28f884ac32b6', Missing: 'pairs.m_64db0f6687a1b350', Review: 'pairs.m_5c7e52f1cd883154' }
@@ -143,7 +147,9 @@ const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEve
   // The title of an offline row is the source code of the conflict screen.
   : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title)
   : row.kind === 'WatchHandover' ? voyageWord(language, 'dep_' + row.title) ?? row.title
-  : row.kind === 'ShipRecord' && row.title ? shipWord(language, 'k_' + row.title) ?? row.title : row.title
+  : row.kind === 'ShipRecord' && row.title ? shipWord(language, 'k_' + row.title) ?? row.title
+  // PO6-D: the title of a crew assignment is its position code (ABLE_SEAFARER_DECK); it is shown by the position's readable name.
+  : row.kind === 'CrewAssignment' && row.title ? positionLabel(row.title, language) ?? row.title : row.title
 const sectionText = (language: Locale, key: string) => pick(commandCopy[language], 'sec_' + key) ?? pick(technical[language], 'sec_' + key) ?? key
 const utilityLabels: Record<string, string> = { 'system-health': 'pairs.m_4e40e458d82d0a06', 'notification-escalation': 'pairs.m_11fcfe7e5ea66ca5', 'offline-conflict-center': 'pairs.m_494839deca172186' }
 const linkText = (language: Locale, key: string) => Object.hasOwn(lensLabels, key) ? localizedTuple(lensLabels[key], language, 1) : utilityLabels[key] ? localizedText(language, utilityLabels[key]) : key
@@ -152,13 +158,15 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'command-center': 'pairs.m_5c0a1d3e7b9f2401', 'production-home': 'pairs.m_5c0a1d3e7b9f2402', 'command-bridge': 'pairs.m_5c0a1d3e7b9f2403', 'fleet-dashboard': 'pairs.m_5c0a1d3e7b9f2404',
   'vessel-dashboard': 'pairs.m_5c0a1d3e7b9f2405', 'master-dashboard': 'pairs.m_5c0a1d3e7b9f2406', 'dpa-dashboard': 'pairs.m_5c0a1d3e7b9f2407', 'chief-engineer-dashboard': 'pairs.m_5c0a1d3e7b9f2408',
   'chief-officer-dashboard': 'pairs.m_5c0a1d3e7b9f2409', 'crew-dashboard': 'pairs.m_5c0a1d3e7b9f240a', 'auditor-dashboard': 'pairs.m_5c0a1d3e7b9f240b', 'admin-dashboard': 'pairs.m_5c0a1d3e7b9f240c',
-  'my-vessel': 'pairs.m_5c0a1d3e7b9f2501', 'tug-workspace': 'pairs.m_5c0a1d3e7b9f2502', 'operations-workspace': 'pairs.m_5c0a1d3e7b9f2503',
+  'my-vessel': 'pairs.m_a2e0002000000005', 'tug-workspace': 'pairs.m_5c0a1d3e7b9f2502', 'operations-workspace': 'pairs.m_5c0a1d3e7b9f2503',
   'ship-operations': 'pairs.m_5c0a1d3e7b9f2504', 'vessel-type-hub': 'pairs.m_5c0a1d3e7b9f2505', 'tanker-workspace': 'pairs.m_5c0a1d3e7b9f2506',
   'oil-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2507', 'chemical-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2508', 'gas-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2509',
   'bulk-workspace': 'pairs.m_5c0a1d3e7b9f250a', 'container-workspace': 'pairs.m_5c0a1d3e7b9f250b', 'special-ship-profile': 'pairs.m_5c0a1d3e7b9f250c',
   'voyage-live': 'pairs.m_5c0a1d3e7b9f250d', 'arrival-readiness': 'pairs.m_5c0a1d3e7b9f250e', 'environmental-ops': 'pairs.m_5c0a1d3e7b9f250f',
   'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
-  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'integration-events': 'pairs.m_1305000000000163', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'mobile-task-center': 'pairs.m_13a0000000000001', 'seafarer-welfare': 'pairs.m_13a0000000000002', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
+  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'integration-events': 'pairs.m_1305000000000163', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605',
+  // PO 23.12.2026: the page carries the name of its menu entry (Gelen kutum), not its former name.
+  'mobile-task-center': 'pairs.m_a2e0002000000002', 'seafarer-welfare': 'pairs.m_13a0000000000002', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
   'cargo-applicability': 'pairs.m_5c0a1d3e7b9f2801', 'imdg-control': 'pairs.m_5c0a1d3e7b9f2802', 'bulk-cargo-readiness': 'pairs.m_5c0a1d3e7b9f2803', 'dangerous-goods-response': 'pairs.m_5c0a1d3e7b9f2804',
   'cyber-control': 'pairs.m_5c0a1d3e7b9f260a', 'cyber-readiness': 'pairs.m_5c0a1d3e7b9f260b', 'cyber-readiness-dashboard': 'pairs.m_5c0a1d3e7b9f260c',
   'safety-digital-twin': 'pairs.m_13b0000000000002', 'regulatory-ai-governance': 'pairs.m_13b0000000000004', 'safety-culture-pulse': 'pairs.m_13b0000000000006', 'customer-value': 'pairs.m_13b0000000000007', 'poseidon-copilot': 'pairs.m_13b0000000000008',
@@ -191,9 +199,9 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
   const cargo = data.sections.some(s => s.key === cargoSection(data.screenId)) ? cargoSection(data.screenId) : undefined
   const shipOwn = shipSections(data.screenId, data.vesselId, data.sections.map(s => s.key))
   // DESIGN-WAVE3-20261206 (Bugun.dc.html "Filom"): the vessel choice is the caller's fleet list; the server returned these vessels.
+  // PO 23.12.2026: the choice is the standard grid (search, sort, type filter), not buttons of different widths.
   const vesselChoice = <section className="technical-panel"><p>{c.chooseVessel}</p>
-    {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <FleetList title={cardsCopy[language].fleetTitle} items={data.vessels.map(v =>
-      ({ id: v.id, kind: v.kind, name: `${v.code} · ${v.name}`, onOpen: () => onNavigate(`${path}?vessel=${v.id}`) }))}/>}</section>
+    <VesselPicker vessels={data.vessels} t={t} c={c} language={language} onPick={id => onNavigate(`${path}?vessel=${id}`)}/></section>
   // UX-OPS-GRID: an operation page opens on its records; without the right to read them on every vessel it asks for one vessel.
   const recordPage = isRecordScreen(data.screenId), readable = !!own || !!cargo || shipOwn.length > 0
   const grid = recordPage && <ScreenGrid screen={data.screenId} path={path} vessel={data.vesselId} kind={record?.kind ?? null} language={language} go={onNavigate} fallback={data.vesselId ? undefined : vesselChoice}
@@ -254,7 +262,7 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
     {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
     {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
       {data.screenId === 'production-home' && data.queue.length ? <QueueBoard data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>
-        : data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
+        : data.queue.length ? <QueueGrid rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/> : <p role="status">{c.emptyList}</p>}</section>}
     {readable && data.vesselId && grid}
     {recordPage && shipOwn.length > 0 && data.vesselId && screenKinds(data.screenId).filter(k => isBook(k) && k === (record?.kind ?? screenKinds(data.screenId)[0])).map(k => <ShipBookPanel key={k} kind={k} vessel={data.vesselId!} language={language}/>)}
     {cargo && !recordPage && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
@@ -337,10 +345,10 @@ function MachineBoundaries({ f }: { f: (typeof followUp)['en'] }) {
 function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: CommandSection; folded: boolean }) {
   const { t, c, language } = view, title = sectionText(language, s.key)
   const missing = s.expectedVessels - s.readVessels
-  const table = s.rows.length > 0 && <RowTable rows={s.rows} {...view}/>
+  const table = s.rows.length > 0 && (isRegisterScreen(view.data.screenId) ? <SectionGrid section={s} {...view}/> : <RowTable rows={s.rows} {...view}/>)
   return <section className="technical-panel command-section" data-section={s.key} data-state={s.state} aria-label={title}>
     <h3>{title}{s.total !== null && <span> ({s.partial ? fill(t.atLeast, { value: s.total }) : s.total})</span>} <Badge tone="neutral">{pick(c, 'kind_' + s.kind)}</Badge></h3>
-    {s.state !== 'AVAILABLE' ? <p role="status">{s.reason === 'LIST_NOT_APPROVED' ? c.listMissing : pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <SystemValue value={s.reason}/></>}{s.reason === 'LIST_NOT_APPROVED' && <> <Button type="button" variant="outline" size="sm" onClick={() => view.onNavigate(rulesHref)}>{ruleCopyOf(language).openRules}</Button></>}</p> : <>
+    {s.state !== 'AVAILABLE' ? <p role="status">{s.reason === 'LIST_NOT_APPROVED' ? c.listMissing : pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && s.reason && <> · {pick(c, 'reason_' + s.reason) ?? <SystemValue value={s.reason}/>}</>}{s.reason === 'LIST_NOT_APPROVED' && <> <Button type="button" variant="outline" size="sm" onClick={() => view.onNavigate(rulesHref)}>{ruleCopyOf(language).openRules}</Button></>}</p> : <>
       {s.coverage && <><p data-testid="coverage"><strong>{fill(c.coverageLine, { covered: s.coverage.covered, required: s.coverage.required })}</strong></p><RuleLine rule={s.coverage.rule} kind={s.coverage.rule.kind} language={language} go={view.onNavigate}/></>}
       {missing > 0 && <p className="technical-note">{fill(t.covNotCollected, { count: missing, total: s.expectedVessels })}</p>}
       {s.partial && <p className="technical-note">{t.partial}</p>}
@@ -349,6 +357,50 @@ function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: Co
       {s.total !== null && s.total > s.rows.length && <p className="technical-note">{fill(c.moreRows, { total: s.total, shown: s.rows.length })}</p>}
     </>}
   </section>
+}
+
+// PO UAT 23.12.2026 ("Grid olmayan sayfalar"): the certificate, survey, PSC and statutory record pages show each list on the standard grid
+// (search, sortable columns, column filters, paging, row command). The values are the same as in the plain table; a code the page has no
+// word for is shown by the shared code dictionary (business words first, the code only as secondary detail), and no state is ever green.
+const registerScreens: readonly CommandScreenId[] = ['psc-readiness-2026', 'statutory-readiness', 'cert-document-register', 'ism-certification', 'mlc-certification', 'isps-security',
+  'bwm-compliance', 'loadline-control', 'environmental-records',
+  // PO6-D (same report, "Personel ve denetim" and "Ayarlar"): the inspection history, the audit and finding review, the auditor view and the
+  // data exchange records are record lists too.
+  'inspection-memory', 'assurance-review', 'auditor-mode', 'integration-events', 'seafarer-welfare']
+export const isRegisterScreen = (screen: CommandScreenId) => registerScreens.includes(screen)
+/** The page's own word; when it only returned the code back, the shared dictionary names it. */
+const known = (text: string, code: string, language: Locale) => text === code && looksLikeCode(code) ? codeLabel(code, language) : text
+const Word = ({ text, code, language }: { text: string; code: string; language: Locale }) => text === code && looksLikeCode(code) ? <CodeLabel code={code} language={language}/> : <>{text}</>
+type FactRow = { row: CommandRow; facts: Record<string, string> }
+function SectionGrid({ section: s, data, t, c, language, onNavigate }: ViewProps & { section: CommandSection }) {
+  const [query, setQuery] = useGridQueryState({ url: false })
+  // PO6-D: one query per list. A page shows several lists, and the address of these pages takes no grid keys (readRecordRoute refuses them).
+  const vessels = new Map(data.vessels.map(v => [v.id, v])), vesselColumn = !data.vesselId && s.rows.some(r => r.vesselId !== null), due = s.rows.some(r => r.dueDate !== null)
+  const rows: FactRow[] = s.rows.map(row => ({ row, facts: Object.fromEntries(row.facts.map(f => { const x = factText(language, row.kind, f); return [f.key, known(x.value, f.value, language)] })) }))
+  const factKeys = [...new Set(s.rows.flatMap(r => r.facts.map(f => f.key)))]
+  const label = (r: CommandRow) => [r.reference, titleText(language, r)].filter(Boolean).join(' · ') || c.openRecord
+  const vesselName = (r: CommandRow) => { const v = r.vesselId ? vessels.get(r.vesselId) : undefined; return v ? `${v.code} · ${v.name}` : '' }
+  const state = (r: CommandRow) => known(rowStateText(language, r), r.state, language), reason = (code: string) => known(reasonText(language, code), code, language)
+  const columns: GridColumn<FactRow>[] = [
+    { key: 'record', keep: true, header: c.colRecord, value: ({ row }) => label(row), sortable: true, filter: { kind: 'text' },
+      cell: ({ row }) => row.href ? <Button variant="link" onClick={() => onNavigate(row.href!)}>{label(row)}</Button> : label(row) },
+    ...(vesselColumn ? [{ key: 'vessel', header: t.vessel, value: ({ row }: FactRow) => vesselName(row), sortable: true, filter: occurring(rows, ({ row }) => vesselName(row) || null, v => v) }] : []),
+    ...factKeys.map((key): GridColumn<FactRow> => ({ key: 'fact_' + key, header: factText(language, s.rows.find(r => r.facts.some(f => f.key === key))!.kind, { key, value: '' }).label,
+      value: r => r.facts[key] ?? '', cell: r => r.facts[key] ?? t.val_NOT_RECORDED, sortable: true })),
+    { key: 'state', keep: true, header: t.status, value: ({ row }) => row.state, text: ({ row }) => [state(row), row.severity ? severityText(language, row) : ''].filter(Boolean).join(' '), sortable: true,
+      filter: occurring(rows, ({ row }) => row.state, v => state(s.rows.find(r => r.state === v)!)),
+      cell: ({ row }) => <div className="technical-status"><Badge tone="neutral" data-state={row.state}><Word text={rowStateText(language, row)} code={row.state} language={language}/></Badge>
+        {row.severity && <Badge tone={row.severity === 'CRITICAL' ? 'danger' : 'warning'}>{severityText(language, row)}</Badge>}
+        {row.reasons.includes('OVERDUE') && <Badge tone="danger">{reasonText(language, 'OVERDUE')}</Badge>}</div> },
+    ...(due ? [{ key: 'due', header: c.colDue, value: ({ row }: FactRow) => row.dueDate ?? '', sortable: true, cell: ({ row }: FactRow) => row.dueDate ? <DateTimeText value={row.dueDate}/> : t.val_NOT_RECORDED }] : []),
+    { key: 'notes', header: c.colNotes, value: ({ row }) => row.reasons.filter(x => x !== 'OVERDUE').map(reason).join(' · '), sortable: false,
+      cell: ({ row }) => row.reasons.some(x => x !== 'OVERDUE') ? <ul className="technical-note">{row.reasons.filter(x => x !== 'OVERDUE').map(x => <li key={x}><Word text={reasonText(language, x)} code={x} language={language}/></li>)}</ul> : '' },
+    { key: 'at', header: c.colAt, value: ({ row }) => row.at ?? '', sortable: true, cell: ({ row }) => row.at ? <DateTimeText value={row.at}/> : t.val_NOT_RECORDED },
+  ]
+  const open = ({ row }: FactRow) => { if (row.href) onNavigate(row.href) }
+  return <EntityGrid id={'command-' + s.key} label={sectionText(language, s.key)} language={language} rows={rows} columns={columns} rowKey={({ row: r }) => [r.section, r.sourceId, r.reference].join()}
+    rowLabel={({ row }) => label(row)} selection="single" query={query} onQueryChange={setQuery} onOpen={open} exportName={'command-' + s.key} emptyText={s.kind === 'RECORD' ? c.emptyRecords : c.emptyList}
+    commands={[{ key: 'view', kind: 'view', hidden: ({ row }) => !row.href, run: ([r]) => open(r) }]}/>
 }
 
 function RowTable({ rows, data, t, c, language, onNavigate, withSection = false }: ViewProps & { rows: CommandRow[]; withSection?: boolean }) {
@@ -383,7 +435,7 @@ function Indicators({ data, t, c, onNavigate }: Pick<ViewProps, 'data' | 't' | '
     {fleet && <><EnterpriseField label={c.vesselKind} htmlFor="command-kind"><select id="command-kind" value={kind} onChange={e => setKind(e.target.value)}>
         <option value="">{t.allVessels}</option><option value="Ship">{t.val_SHIP}</option><option value="Tug">{t.val_TUG}</option></select></EnterpriseField>
       <p className="technical-note" role="status">{fill(c.vesselCount, { count: vessels.length })}</p>
-      {vessels.length > 0 ? <Matrix data={{ vessels, indicators: data.indicators }} t={t} onNavigate={onNavigate} vesselHref={id => `/app/vessel-dashboard?vessel=${id}`}/> : <p role="status">{t.noVessels}</p>}</>}
+      {vessels.length > 0 ? <FleetGrid vessels={vessels} data={data} t={t} c={c} onNavigate={onNavigate}/> : <p role="status">{t.noVessels}</p>}</>}
     <section aria-label={t.indicators} className="analytics-tiles">{data.indicators.map(i => <Tile key={i.metric.metricId} indicator={i} vessel={data.vesselId} selected={!data.vesselId && i.metric.metricId === selected} t={t}
       onSelect={() => setSelected(i.metric.metricId === selected ? '' : i.metric.metricId)} onNavigate={onNavigate}/>)}</section>
     {!data.vesselId && indicator && <Breakdown indicator={indicator} vessels={vessels} t={t} onNavigate={onNavigate}/>}
@@ -405,4 +457,67 @@ function CommandSearch({ language, onNavigate }: Pick<ViewProps, 'language' | 'o
     {items && (items.length ? <ul className="command-links">{items.map(i => <li key={i.kind + i.key}><Button variant="link" onClick={() => onNavigate(i.href)}>{i.kind === 'Destination' ? linkText(language, i.key) : i.label}</Button></li>)}</ul>
       : <p role="status">{localizedText(language, 'pairs.m_e42e02602849cfa4')}</p>)}
   </section>
+}
+
+// PO 23.12.2026 ("grid olmayan sayfalar"): the work queue of the command center, tug workspace, decision center and inbox is the standard
+// grid: search, sortable columns, column filters, paging and View. The server order (nearest due date first) is the starting order; a
+// sort the reader chooses is only a view. State words and colours stay those of the rows above: never green, OVERDUE and CRITICAL in red.
+function QueueGrid({ rows, data, t, c, language, onNavigate }: ViewProps & { rows: CommandRow[] }) {
+  const vessels = new Map(data.vessels.map(v => [v.id, v])), vesselColumn = !data.vesselId && rows.some(r => r.vesselId !== null)
+  const label = (r: CommandRow) => [r.reference, titleText(language, r)].filter(Boolean).join(' · ') || c.openRecord
+  const vesselName = (r: CommandRow) => { const v = r.vesselId ? vessels.get(r.vesselId) : undefined; return v ? `${v.code} · ${v.name}` : '' }
+  const stateWords = (r: CommandRow) => [rowStateText(language, r), r.severity ? severityText(language, r) : null, ...r.reasons.map(x => reasonText(language, x))].filter(Boolean).join(' · ')
+  const columns: GridColumn<CommandRow>[] = [
+    { key: 'record', header: c.colRecord, value: label, sortable: true, filter: { kind: 'text' }, keep: true,
+      cell: r => r.href ? <Button variant="link" onClick={() => onNavigate(r.href!)}>{label(r)}</Button> : label(r) },
+    { key: 'list', header: c.colList, value: r => r.section, text: r => sectionText(language, r.section), cell: r => sectionText(language, r.section), sortable: true,
+      filter: occurring(rows, r => r.section, s => sectionText(language, s)) },
+    ...(vesselColumn ? [{ key: 'vessel', header: t.vessel, value: vesselName, sortable: true, filter: occurring(rows, vesselName, v => v) } as GridColumn<CommandRow>] : []),
+    { key: 'state', header: t.status, value: r => rowStateText(language, r), text: stateWords, sortable: true, filter: occurring(rows, r => rowStateText(language, r), w => w),
+      cell: r => <><div className="technical-status"><Badge tone="neutral" data-state={r.state}>{rowStateText(language, r)}</Badge>
+          {r.severity && <Badge tone={r.severity === 'CRITICAL' ? 'danger' : 'warning'}>{severityText(language, r)}</Badge>}
+          {r.reasons.includes('OVERDUE') && <Badge tone="danger">{reasonText(language, 'OVERDUE')}</Badge>}</div>
+        {r.reasons.some(x => x !== 'OVERDUE') && <ul className="technical-note">{r.reasons.filter(x => x !== 'OVERDUE').map(x => <li key={x}>{reasonText(language, x)}</li>)}</ul>}</> },
+    { key: 'due', header: c.colDue, value: r => r.dueDate, sortable: true, text: r => r.dueDate ?? t.val_NOT_RECORDED, cell: r => r.dueDate ? <DateTimeText value={r.dueDate}/> : t.val_NOT_RECORDED },
+    { key: 'at', header: c.colAt, value: r => r.at, sortable: true, text: r => r.at ?? t.val_NOT_RECORDED, cell: r => r.at ? <DateTimeText value={r.at}/> : t.val_NOT_RECORDED },
+  ]
+  return <ListGrid id="command-queue-grid" label={c.queueTitle} language={language} rows={rows} columns={columns} rowKey={r => [r.section, r.sourceId, r.reference].join()} rowLabel={label}
+    onOpen={r => { if (r.href) onNavigate(r.href) }} emptyText={c.emptyList} exportName={`${data.screenId}-queue.csv`}/>
+}
+
+// The vessel choice of a vessel screen: the vessels the server returned, as the standard grid. Opening a row selects that vessel.
+function VesselPicker({ vessels, t, c, language, onPick }: Pick<ViewProps, 't' | 'c' | 'language'> & { vessels: AnalyticsVessel[]; onPick: (id: string) => void }) {
+  const name = (v: AnalyticsVessel) => `${v.code} · ${v.name}`, kind = (k: string) => k === 'Tug' ? t.val_TUG : t.val_SHIP
+  const columns: GridColumn<AnalyticsVessel>[] = [
+    { key: 'vessel', header: t.vessel, value: name, sortable: true, filter: { kind: 'text' }, keep: true, cell: v => <Button variant="link" onClick={() => onPick(v.id)}>{name(v)}</Button> },
+    { key: 'kind', header: c.vesselKind, value: v => v.kind, text: v => kind(v.kind), cell: v => kind(v.kind), sortable: true, filter: occurring(vessels, v => v.kind, kind) },
+  ]
+  return <ListGrid id="command-vessel-choice" label={c.chooseVessel} language={language} rows={vessels} columns={columns} rowKey={v => v.id} rowLabel={name} onOpen={v => onPick(v.id)}
+    emptyText={t.noVessels}/>
+}
+
+// The fleet screen without a vessel: one row per vessel, one column per figure. A figure the server could not read or that has no record
+// is a dashed "unknown" chip, never a link in the accent colour (that read as a green "no data"); a vessel outside a figure's scope says so.
+function FleetGrid({ vessels, data, t, c, onNavigate }: Pick<ViewProps, 'data' | 't' | 'c' | 'onNavigate'> & { vessels: AnalyticsVessel[] }) {
+  const language = useAppLanguage()[0], cells = new Map(data.indicators.flatMap(i => i.byVessel.map(v => [i.metric.metricId + v.vesselId, v] as const)))
+  const name = (v: AnalyticsVessel) => `${v.code} · ${v.name}`, kind = (k: string) => k === 'Tug' ? t.val_TUG : t.val_SHIP
+  const columns: GridColumn<AnalyticsVessel>[] = [
+    { key: 'vessel', header: t.vessel, value: name, sortable: true, filter: { kind: 'text' }, keep: true,
+      cell: v => <Button variant="link" onClick={() => onNavigate(`/app/vessel-dashboard?vessel=${v.id}`)}>{name(v)}</Button> },
+    { key: 'kind', header: c.vesselKind, value: v => v.kind, text: v => kind(v.kind), cell: v => kind(v.kind), sortable: true, filter: occurring(vessels, v => v.kind, kind) },
+    ...data.indicators.map((i): GridColumn<AnalyticsVessel> => {
+      const id = i.metric.metricId, header = word(t, 'metric_', id)
+      return { key: 'm_' + id, header, align: 'end', sortable: true,
+        value: v => { const x = cells.get(id + v.id); return x && x.state === 'VALUE' && x.value !== null ? Number(x.value) : null },
+        text: v => { const x = cells.get(id + v.id); return x ? metricText(t, x) : t.notInScope },
+        cell: v => { const x = cells.get(id + v.id), target = indicatorHref(id, v.id)
+          if (!x) return <span className="technical-note" data-state="OUT_OF_SCOPE">{t.notInScope}</span>
+          if (x.state !== 'VALUE' || x.value === null) return <Badge tone="unknown" data-state={x.state}>{metricText(t, x)}</Badge>
+          return target ? <Button variant="link" data-state={x.state} aria-label={`${v.code} · ${header}: ${metricText(t, x)}`} onClick={() => onNavigate(target)}>{metricText(t, x)}</Button>
+            : <span data-state={x.state}>{metricText(t, x)}</span> } }
+    }),
+  ]
+  return <section className="technical-panel" aria-labelledby="dashboard-matrix" data-testid="fleet-grid"><h2 id="dashboard-matrix">{t.matrixTitle}</h2>
+    <ListGrid id="fleet-dashboard-grid" label={t.matrixTitle} language={language} rows={vessels} columns={columns} rowKey={v => v.id} rowLabel={name}
+      onOpen={v => onNavigate(`/app/vessel-dashboard?vessel=${v.id}`)} exportName="fleet-dashboard.csv"/></section>
 }

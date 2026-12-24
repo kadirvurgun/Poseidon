@@ -5,6 +5,7 @@ import { payrollApi, type SelfPayroll } from './payroll-api'
 import { AllotmentState } from './PayrollWorkspace'
 import { AccountView, periodText, usePayrollLanguage } from './payroll-view'
 import { Amount, CommandNote, currencyOptions, dayText, FormActions, ReadGate, Section, SelectField, StateBadge, Table, TextField, useSupplyCommand, useSupplyList, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-14 own pay page in My profile (MLC 2006 Std A2.2.2): the approved monthly accounts of the person behind the account, the allotments he chose
 // and his expense claims. Only his own records; nothing here needs payroll.read. An allotment is his instruction, confirmed by the payroll office.
@@ -34,7 +35,7 @@ function AllotmentForm({ currencies, session, done }: { currencies: readonly str
   const { language, c } = usePayrollLanguage(), command = useSupplyCommand(session), [id] = useState(() => crypto.randomUUID())
   const [beneficiary, setBeneficiary] = useState(''), [relationship, setRelationship] = useState(''), [reference, setReference] = useState(''), [amount, setAmount] = useState(''), [currency, setCurrency] = useState('')
   const [from, setFrom] = useState(''), [to, setTo] = useState('')
-  return <form className="purchasing-form" onSubmit={e => {
+  return <CheckedForm language={language} className="purchasing-form" onSubmit={e => {
     e.preventDefault()
     void command.send('POST', 'me/allotments', { id, content: { beneficiary: beneficiary.trim(), relationship: relationship.trim(), payeeReference: reference.trim(), amount: amount.trim(), currency, validFrom: from, validTo: to || null } }, done)
   }}>
@@ -45,5 +46,5 @@ function AllotmentForm({ currencies, session, done }: { currencies: readonly str
     <div className="purchasing-form__row"><TextField id="al-amount" label={c.amount} value={amount} max={24} decimal required hint={c.decimalHint} onChange={setAmount}/>
       <SelectField id="al-currency" label={c.currency} value={currency} empty={c.choose} required options={currencyOptions(currencies, language)} onChange={setCurrency}/></div>
     <div className="purchasing-form__row"><TextField id="al-from" label={c.validFrom} value={from} type="date" required onChange={setFrom}/><TextField id="al-to" label={c.validTo} value={to} type="date" onChange={setTo}/></div>
-    <FormActions c={c} language={language} busy={command.busy} onCancel={done}/></form>
+    <FormActions c={c} language={language} busy={command.busy} onCancel={done}/></CheckedForm>
 }

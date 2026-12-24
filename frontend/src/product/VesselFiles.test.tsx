@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { VesselFiles } from './VesselFiles'
@@ -78,4 +78,18 @@ it('freezes ambiguous upload payload and key; retry reconciles without a second 
   const posts = fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
   expect(posts).toHaveLength(2); expect(posts[0][1]?.body).toEqual(posts[1][1]?.body); expect(posts[0][1]?.headers).toEqual(posts[1][1]?.headers)
   expect(dirty).not.toHaveBeenCalledWith(false)
+})
+
+it('UXF-10: Upload stays open without a file, names the field and sends nothing; the discard step stands first', async () => {
+  const fetch = vi.fn(async () => response({ ...page, items: [], available: true, canWrite: true, maxBytes: 1024, allowedTypes: ['image/png'] }))
+  vi.stubGlobal('fetch', fetch)
+  const user = userEvent.setup(); render(<VesselFiles vessel={vessel} language="en" csrf="synthetic-csrf" onDirty={vi.fn()} onSaving={vi.fn()} />)
+  const input = await screen.findByLabelText('Attachment file'); await waitFor(() => expect(input).toBeEnabled())
+  const upload = screen.getByRole('button', { name: 'Upload file' }); expect(upload).toBeEnabled()
+  await user.click(upload)
+  expect(await screen.findByRole('group', { name: 'Fix 1 field' })).toBeVisible()
+  expect(fetch.mock.calls.some(call => (call as unknown[])[1] && ((call as unknown[])[1] as RequestInit).method === 'POST')).toBe(false)
+  await user.upload(input, new File(['synthetic'], 'synthetic.png', { type: 'image/png' }))
+  const bar = upload.closest<HTMLElement>('.record-form-actions')!
+  expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Discard local attempt', 'Upload file'])
 })

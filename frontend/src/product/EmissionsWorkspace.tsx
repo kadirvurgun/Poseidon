@@ -3,7 +3,7 @@ import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { DateTimeText } from '../components/DateTimeText'
 import { BarList, ChartCard } from '../components/insights/chart-card'
-import type { GridColumn } from '../components/patterns'
+import { FormActionBar, type GridColumn } from '../components/patterns'
 import { SegmentedControl } from '../components/patterns/SegmentedControl'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -20,6 +20,7 @@ import { recordHref, recordListHref, recordPageRoute, type RecordMode } from './
 import { PersonRef } from './person-directory'
 import { Choice, DateInput, StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
+import { CheckedForm } from './checked-form'
 
 // NP-05: energy and emissions of a vessel. The fuel reports of every vessel come first; with a vessel chosen, the year figures (CII, EEOI, EU ETS,
 // FuelEU) and the waste balance from the record books. Every figure shows its state: UNKNOWN has no number, a ship that is not rated has no rating.
@@ -161,7 +162,7 @@ function ReportPage({ language, w, user, offline, vessel, record, mode, go }: Pa
   return <article aria-label={w('report')}>
     <RecordHead language={language} nav={{ back, go }} title={<>{w('report')}{report && <> · <bdi>{report.vesselCode}</bdi></>}</>} badges={report && <Mark w={w} state={report.state}/>} edit={!editing && report?.canSave ? () => go(href(report.id, 'edit')) : null}/>
     <HrNotice t={t} cmd={cmd} offline={offline} reload={again}/>
-    {editing ? <ReportForm key={report?.version ?? 'new'} w={w} t={t} report={report} disabled={disabled} onCancel={() => go(report ? href(report.id) : back)} onSave={content => void cmd.run(report ? emissionApi.saveReport(report, content) : emissionApi.createReport(vessel, content), id => href(id))}/>
+    {editing ? <ReportForm key={report?.version ?? 'new'} w={w} report={report} disabled={disabled} onCancel={() => go(report ? href(report.id) : back)} onSave={content => void cmd.run(report ? emissionApi.saveReport(report, content) : emissionApi.createReport(vessel, content), id => href(id))}/>
       : report && <ReportView language={language} w={w} t={t} report={report} disabled={disabled} self={user?.actorId ?? null} run={c => void cmd.run(c)}/>}
   </article>
 }
@@ -197,10 +198,11 @@ function Known({ w, label, unit, value, onChange, disabled }: { w: Words; label:
     {state === 'Unknown' && <TextInput label={w('unknownReason')} value={value?.reason ?? null} onChange={r => onChange({ state: 'Unknown', value: null, reason: r })} max={1000}/>}</div></fieldset>
 }
 
-function ReportForm({ w, t, report, disabled, onCancel, onSave }: { w: Words; t: HrCopy; report: Report | null; disabled: boolean; onCancel: () => void; onSave: (content: ReportContent) => void }) {
+function ReportForm({ w, report, disabled, onCancel, onSave }: { w: Words; report: Report | null; disabled: boolean; onCancel: () => void; onSave: (content: ReportContent) => void }) {
   const [v, setV] = useState<ReportContent>(report?.content ?? emptyReport), set = (next: Partial<ReportContent>) => setV(old => ({ ...old, ...next }))
   const fuel = (i: number, next: Partial<ReportContent['fuels'][number]>) => set({ fuels: v.fuels.map((f, k) => k === i ? { ...f, ...next } : f) })
-  return <form className="entry-form" aria-label={w('report')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+  // UXF-10: a draft may stay incomplete (POL-DEFAULT-01); Save names only what is not valid (a number out of range, a half-typed time) and sends nothing then.
+  return <CheckedForm className="entry-form" aria-label={w('report')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
     <p role="note">{w('formHint')}</p>
     <div className="entry-form__columns">
       <EnterpriseField label={`${w('startAt')} (UTC)`} htmlFor="emission-start"><input id="emission-start" type="datetime-local" value={utcInput(v.startAt)} disabled={disabled} onChange={e => set({ startAt: fromUtcInput(e.target.value) })}/></EnterpriseField>
@@ -219,6 +221,7 @@ function ReportForm({ w, t, report, disabled, onCancel, onSave }: { w: Words; t:
       <EnterpriseActions aria-label={w('fuelUse')}><Button type="button" size="sm" variant="outline" disabled={v.fuels.length >= 20} onClick={() => set({ fuels: [...v.fuels, { fuel: 'HFO', state: 'Known', mass: null, reason: null }] })}>{w('addFuel')}</Button></EnterpriseActions>
     </fieldset>
     <TextInput label={w('note')} value={v.note} onChange={note => set({ note })} area disabled={disabled}/>
-    <EnterpriseActions layout="form" aria-label={w('report')}><Button type="button" variant="outline" onClick={onCancel}>{w('cancel')}</Button><Button type="submit" disabled={disabled}>{t.save}</Button></EnterpriseActions>
-  </form>
+    {/* PO UAT 23.12.2026: the standard bar "Cancel · Save", a direct child of the form, at its bottom right and fixed to the window. */}
+    <FormActionBar label={w('report')} onCancel={onCancel} saveDisabled={disabled}/>
+  </CheckedForm>
 }

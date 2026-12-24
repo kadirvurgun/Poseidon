@@ -262,9 +262,9 @@ describe('vessel registry particulars', () => {
     expect(within(section).getByRole('note')).toHaveTextContent('1000019')
     expect(within(section).queryByText(c.colBollardPull)).not.toBeInTheDocument()
   })
-  it('saves the whole record with the expected version and idempotency key and marks a duplicate IMO on its field', async () => {
-    const user = userEvent.setup()
-    let duplicate = true
+  // PO6-D (UAT 23.12.2026: "Kaydet" and "Tescil bilgilerini kaydet" on one page): the edit page has one form and one Save for both parts.
+  const editServer = (puts: { url: string; body: unknown }[], duplicateFirst: boolean) => {
+    let duplicate = duplicateFirst
     fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.endsWith('auth/session')) return json(session)
       if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
@@ -273,28 +273,111 @@ describe('vessel registry particulars', () => {
         if (duplicate) { duplicate = false; return json({ code: 'duplicate_imo', errors: { imoNumber: ['duplicate_imo'] } }, 409) }
         return json(row({ kind: 'Tug', version: 5, registryParticulars: particulars({ imoNumber: '1000021', bollardPullTonnes: 65 }) }))
       }
+      if (init?.method === 'PUT' && url.endsWith(`/vessels/${shipId}`)) {
+        puts.push({ url, body: JSON.parse(String(init.body)) })
+        return json({ id: shipId, companyId, code: 'SYN-SHIP-01', name: 'Sentetik Ege 2', kind: 'Tug', version: 6, canEdit: true, status: 'Active' })
+      }
       if (url.endsWith(`/vessel-registry/${shipId}`)) return json(row({ kind: 'Tug', registryParticulars: unknownParticulars }))
       if (url.endsWith(`/vessels/${shipId}`)) return json({ id: shipId, companyId, code: 'SYN-SHIP-01', name: 'Sentetik Ege', kind: 'Tug', version: 4, canEdit: true, status: 'Active' })
+      if (url.includes('fleet-groups') || url.includes('vessel-types')) return json({ items: [], offset: 0, limit: 100, total: 0 })
       return json({}, 404)
     })
+  }
+  it('has one Save for the general fields and the registry particulars; the particulars are checked first and a duplicate IMO is marked on its field', async () => {
+    const user = userEvent.setup(), puts: { url: string; body: unknown }[] = []
+    editServer(puts, true)
     history.replaceState(null, '', `/app/vessel-registry/${shipId}/edit`)
     render(<VesselRegistryWorkspace/>)
-    const form = (await screen.findByRole('heading', { name: c.registryTitle })).closest('section') as HTMLElement
-    await user.type(within(form).getByLabelText(c.colImo), '1000018')
-    await user.click(within(form).getByRole('button', { name: c.saveRegistry }))
-    expect(within(form).getByText(c.errImoCheck)).toBeInTheDocument()
-    expect(posts).toHaveLength(0)
-    await user.clear(within(form).getByLabelText(c.colImo))
-    await user.type(within(form).getByLabelText(c.colImo), '1000021')
-    await user.type(within(form).getByLabelText(c.colBollardPull), '65')
-    await user.click(within(form).getByRole('button', { name: c.saveRegistry }))
-    expect(await within(form).findByText(c.errImoDuplicate)).toBeInTheDocument()
+    const section = (await screen.findByRole('heading', { name: c.registryTitle })).closest('section') as HTMLElement
+    const form = section.closest('form') as HTMLFormElement
+    expect(form).not.toBeNull()
+    // One action bar: Vazgeç · Kaydet, fixed to the window; no second save.
+    expect(screen.queryByRole('button', { name: c.saveRegistry })).toBeNull()
+    expect(within(form).getAllByRole('button', { name: 'Kaydet' })).toHaveLength(1)
+    const bar = within(form).getByRole('button', { name: 'Kaydet' }).closest('[role="group"]') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions--sticky'); expect(bar.parentElement).toBe(form)
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Kaydet'])
+    await user.type(within(section).getByLabelText(c.colImo), '1000018')
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }))
+    expect(within(section).getByText(c.errImoCheck)).toBeInTheDocument()
+    expect(posts).toHaveLength(0); expect(puts).toHaveLength(0)
+    await user.clear(within(section).getByLabelText(c.colImo))
+    await user.type(within(section).getByLabelText(c.colImo), '1000021')
+    await user.type(within(section).getByLabelText(c.colBollardPull), '65')
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }))
+    expect(await within(section).findByText(c.errImoDuplicate)).toBeInTheDocument()
     expect(posts[0].url).toBe(`/api/v1/vessels/${shipId}/registry-particulars`)
     expect(posts[0].body).toEqual({ ...unknownParticulars, imoNumber: '1000021', bollardPullTonnes: 65, expectedVersion: 4 })
     expect(posts[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
-    await user.click(within(form).getByRole('button', { name: c.saveRegistry }))
-    expect(await within(form).findByText(c.registrySaved)).toBeInTheDocument()
-    expect(posts).toHaveLength(2)
+    // A refused part stops the save: the general fields are not sent.
+    expect(puts).toHaveLength(0)
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }))
+    // Only the particulars changed: they are saved and the page goes to the record without a second command.
+    await waitFor(() => expect(location.pathname).toBe(`/app/vessel-registry/${shipId}`))
+    expect(posts).toHaveLength(2); expect(puts).toHaveLength(0)
+  })
+  it('saves both parts one after the other with one Save: the general fields carry the version the particulars left', async () => {
+    const user = userEvent.setup(), puts: { url: string; body: unknown }[] = []
+    editServer(puts, false)
+    history.replaceState(null, '', `/app/vessel-registry/${shipId}/edit`)
+    render(<VesselRegistryWorkspace/>)
+    const section = (await screen.findByRole('heading', { name: c.registryTitle })).closest('section') as HTMLElement
+    const form = section.closest('form') as HTMLFormElement
+    await user.type(within(section).getByLabelText(c.colImo), '1000021')
+    await user.type(within(section).getByLabelText(c.colBollardPull), '65')
+    const name = within(form).getByDisplayValue('Sentetik Ege')
+    await user.clear(name); await user.type(name, 'Sentetik Ege 2')
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(posts).toHaveLength(1)
+    expect(posts[0].body).toMatchObject({ expectedVersion: 4 })
+    expect(puts[0]).toMatchObject({ url: `/api/v1/vessels/${shipId}`, body: { code: 'SYN-SHIP-01', name: 'Sentetik Ege 2', expectedVersion: 5 } })
+    await waitFor(() => expect(location.pathname).toBe(`/app/vessel-registry/${shipId}`))
+  })
+  it('sends the reloaded record version after a version conflict, not the one the particulars left before (QA PO6-D)', async () => {
+    const user = userEvent.setup(), puts: { url: string; body: unknown }[] = []
+    let conflict = true, reloaded = false
+    editServer(puts, false)
+    const base = fetcher.getMockImplementation()!
+    fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT' && url.endsWith(`/vessels/${shipId}`) && conflict) {
+        conflict = false; puts.push({ url, body: JSON.parse(String(init.body)) })
+        return json({ code: 'version_conflict' }, 409)
+      }
+      if (!init?.method && reloaded && url.endsWith(`/vessels/${shipId}`)) return json({ id: shipId, companyId, code: 'SYN-SHIP-01', name: 'Sentetik Ege', kind: 'Tug', version: 7, canEdit: true, status: 'Active' })
+      if (!init?.method && reloaded && url.endsWith(`/vessel-registry/${shipId}`)) return json(row({ kind: 'Tug', version: 7, registryParticulars: particulars({ imoNumber: '1000021', bollardPullTonnes: 65 }) }))
+      return base(url, init)
+    })
+    history.replaceState(null, '', `/app/vessel-registry/${shipId}/edit`)
+    render(<VesselRegistryWorkspace/>)
+    const section = (await screen.findByRole('heading', { name: c.registryTitle })).closest('section') as HTMLElement
+    const form = section.closest('form') as HTMLFormElement
+    await user.type(within(section).getByLabelText(c.colImo), '1000021')
+    await user.type(within(section).getByLabelText(c.colBollardPull), '65')
+    const name = within(form).getByDisplayValue('Sentetik Ege')
+    await user.clear(name); await user.type(name, 'Sentetik Ege 2')
+    await user.click(within(form).getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0].body).toMatchObject({ expectedVersion: 5 })
+    // Reload latest: the record (version 7) and the particulars are read again; the next save names version 7.
+    reloaded = true
+    const alert = await within(form).findByRole('alert')
+    await user.click(within(alert).getByRole('button'))
+    // The page reads the record again (it may mount a new form): look the form up afresh.
+    await waitFor(() => expect(screen.getByDisplayValue('1000021')).toBeInTheDocument())
+    const fresh = screen.getByDisplayValue('1000021').closest('form') as HTMLFormElement
+    const again = within(fresh).queryByDisplayValue('Sentetik Ege 2') ?? within(fresh).getByDisplayValue('Sentetik Ege')
+    await user.clear(again); await user.type(again, 'Sentetik Ege 3')
+    await user.click(within(fresh).getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(puts).toHaveLength(2))
+    expect(puts[1].body).toMatchObject({ name: 'Sentetik Ege 3', expectedVersion: 7 })
+  })
+  it('names the regulatory ship type and the company vessel type differently', async () => {
+    for (const language of ['tr', 'en', 'de', 'ar', 'zh-Hans'] as const) {
+      await changeAppLanguage(language, false)
+      const copy = localizedCopy('VesselRegistryWorkspace_tsx_copy')[language]
+      expect(copy.colType).not.toBe(copy.colVesselType)
+    }
   })
 })
 

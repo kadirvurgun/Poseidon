@@ -180,7 +180,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = DepartureHost(false); using var client = Client(host); CancelActor(host.Services); await Token(client);
         var day = DateOnly.FromDateTime(DateTime.UtcNow); var url = $"departure-readiness?vessel={SeedVessel.Id}&from={Day(day)}&to={Day(day.AddDays(1))}";
-        async Task<Guid> defect(string state, string? value) { var c = DefectDraft() with { Fields = new() { ["criticality"] = new(state, value) } }; using var saved = await DefectSend(client, c); Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        async Task<Guid> defect(string state, string? value) { var c = DefectDraft() with { Fields = new() { ["criticality"] = new(state, value), ["notes"] = new("Known", "FICTIONAL declared defect") } }; using var saved = await DefectSend(client, c); Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
             var version = (await saved.Content.ReadFromJsonAsync<DefectRecordDto>(Ct))!.Version; await Token(client);
             await Refused(client, CancelPath("defects", c.Id), new RecordCancellationCommand(version, "FICTIONAL reason"), HttpStatusCode.Conflict); return c.Id; }
         // An unknown and a critical defect hold the ship and cannot be cancelled away.

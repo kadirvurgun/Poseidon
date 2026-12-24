@@ -84,9 +84,11 @@ public sealed class CrewPersistenceTests : IAsyncLifetime
         async Task<bool> Reserve() {
             await using var db = Db(); var c = Assignment(vessel.Id, vessel.Id);
             db.CrewAssignments.Add(c); db.CrewAssignmentRevisions.Add(c.Snapshot(DateTimeOffset.UtcNow));
-            try { await db.SaveChangesAsync(Ct); return true; } catch (DbUpdateException e) {
+            try { await db.SaveChangesAsync(Ct); return true; } catch (Exception e) when (PostgresFailure.IsDatabase(e)) {
                 // Exclusion violation, or PostgreSQL's deadlock break when both insertions precede either conflict check.
-                Assert.Contains(Assert.IsType<Npgsql.PostgresException>(e.InnerException).SqlState, new[] { "23P01", "40P01" }); return false;
+                // Npgsql's non-retrying execution strategy wraps the transient 40P01 in an InvalidOperationException, so the
+                // loser is classified through PostgresFailure (as the API does), never by the outer exception type.
+                Assert.Contains(PostgresFailure.Provider(e)?.SqlState, new[] { "23P01", "40P01" }); return false;
             }
         }
         var results = await Task.WhenAll(Reserve(), Reserve()); Assert.Single(results, x => x);

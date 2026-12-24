@@ -8,6 +8,7 @@ import { PersonRef } from './person-directory'
 import { frame, supplyApi, supplyPath, type Choice, type Requisition, type RequisitionLine, type Requisitions } from './purchasing-api'
 import { choice, endCommand, Picker, SupplyGrid, useSupplyPage } from './purchasing-list'
 import { Absent, CommandNote, dayText, editText, Facts, forbiddenText, FormActions, HistoryPanel, PageTop, Quantity, ReadGate, Section, SelectField, StateBadge, StepPanel, Table, TextField, textOrNull, usePurchasingLanguage, useSupplyCommand, useSupplyList, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-12 requisition: what a vessel needs, line by line. It may start from a low-stock proposal of a critical spare or from a work order. The person who
 // wrote it never approves it; the server decides every step.
@@ -64,7 +65,7 @@ function RequisitionFields({ data, row, session, go, reload, setDirty }: { data:
   }
   const origins = ['MANUAL', 'CRITICAL_SPARE', 'WORK_ORDER'].map(x => [x, word(c, x)] as const)
   return <><PageTop title={row ? `${row.number} · ${row.title}` : c.t_requisitions} intro={ship && `${ship.code} · ${ship.name}`} back={back} c={c} go={go}/>
-    <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/requisitions/${id}`, vessel), { expectedVersion: row?.version ?? 0, origin: row || origin === 'MANUAL' ? null : { kind: origin, id: source?.id },
+    <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/requisitions/${id}`, vessel), { expectedVersion: row?.version ?? 0, origin: row || origin === 'MANUAL' ? null : { kind: origin, id: source?.id },
       content: { title: title.trim(), notes: textOrNull(notes), lines: lines.map(l => ({ ...l, part: undefined, description: l.itemId ? null : textOrNull(l.description ?? ''), quantity: textOrNull(l.quantity ?? ''), unit: l.itemId ? null : textOrNull(l.unit ?? ''), neededBy: l.neededBy || null, costCentre: textOrNull(l.costCentre ?? ''), notes: textOrNull(l.notes ?? '') })) } },
       () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
       <CommandNote command={command} c={c} language={language}/>
@@ -82,7 +83,7 @@ function RequisitionFields({ data, row, session, go, reload, setDirty }: { data:
         {lines.length > 1 && <div><Button type="button" size="sm" variant="outline" aria-label={`${c.remove}: ${c.line} ${i + 1}`} onClick={() => { setLines(all => all.filter((_, n) => n !== i)); setDirty(true) }}>{c.remove}</Button></div>}</fieldset>)}
       <div><Button type="button" variant="outline" size="sm" onClick={() => { setLines(all => [...all, emptyLine()]); setDirty(true) }}>{c.addLine}</Button></div>
       <TextField id="pr-notes" label={c.notes} value={notes} max={2000} multiline onChange={v => { setNotes(v); setDirty(true) }}/>
-      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></form></>
+      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 function RequisitionRecord({ row, cancel, session, go, reload }: { row: Requisition; cancel: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), quantity = (value: string | null, unit: string | null) => value === null ? <Absent c={c}/> : <Quantity value={value} unit={unit} language={language} c={c}/>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, Download, Search } from 'lucide-react'
+import { Anchor, ArrowLeft, ArrowUpRight, ChartColumn, CircleDot, Compass, Download, FileCheck2, House, Search, Settings, ShieldCheck, Ship, Users, Wrench, type LucideIcon } from 'lucide-react'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { Button } from '../components/ui/button'
@@ -51,6 +51,21 @@ function selectedFromUrl(): string | null {
   const value = new URLSearchParams(window.location.search).get('page')
   return value && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : null
 }
+function moduleFromUrl(): string | null {
+  const value = new URLSearchParams(window.location.search).get('module')
+  return value && enterpriseSections.some(section => section.key === value) ? value : null
+}
+// PO6-B (PO UAT 23.12.2026): the module cards carry the same icons as the sidebar sections.
+const moduleIcons: Record<string, LucideIcon> = { today: House, fleet: Ship, operations: Compass, tug: Anchor, safety: ShieldCheck, technical: Wrench, people: Users, compliance: FileCheck2, analysis: ChartColumn, settings: Settings }
+/** The first plain sentence of a guide (its "what this page is for" section), without markdown, for the guide card. */
+export function guideSummary(document: HelpDocument): string {
+  const body = document.sections.find(section => section.body.trim())?.body ?? ''
+  const text = body.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`>#]/g, '').replace(/^\s*[-+\d.]+\s+/gm, '').replace(/\s+/g, ' ').trim()
+  const sentence = /^(.{20,220}?[.!?。])(\s|$)/u.exec(text)?.[1] ?? text.slice(0, 160)
+  return sentence.length < text.length && !/[.!?。]$/u.test(sentence) ? sentence + '…' : sentence
+}
+// "Draft" (reviewed: false) is a note for the people who maintain the guides; a reader is not shown an unhelpful badge on every card.
+const administratorKeys = new Set(['user-admin', 'tenant-configuration'])
 
 type Navigation = { destinations: readonly EnterpriseDestination[]; loading: boolean; failed: boolean }
 /** What the session read said: still pending, usable, signed out, signed in without read access, or not checkable. */
@@ -62,11 +77,12 @@ export function HelpCenter({ language, access, online, navigation, onNavigate }:
   const id = useId()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string | null>(selectedFromUrl)
+  const [module, setModule] = useState<string | null>(moduleFromUrl)
   const [loaded, setLoaded] = useState<{ owner: string; entries?: HelpCenterEntry[]; error?: boolean } | null>(null)
   const granted = navigation.destinations
   const owner = `${language}\0${granted.map(item => `${item.key}=${item.href}`).join('\0')}`
   useEffect(() => {
-    const pop = () => setSelected(selectedFromUrl())
+    const pop = () => { setSelected(selectedFromUrl()); setModule(moduleFromUrl()) }
     window.addEventListener('popstate', pop)
     return () => window.removeEventListener('popstate', pop)
   }, [])
@@ -85,11 +101,17 @@ export function HelpCenter({ language, access, online, navigation, onNavigate }:
   const groups = useMemo(() => groupHelpEntries(entries, query, language), [entries, query, language])
   const destinations = useMemo(() => new Map<string, HelpDestination>(entries.map(entry => [entry.key, { key: entry.key, href: entry.href, label: entry.document.meta.title }])), [entries])
   const draftLocale = isDraftTranslationLocale(helpLocaleFor(language).locale)
+  const showDraft = granted.some(item => administratorKeys.has(item.key))
+  const pickModule = (key: string | null) => {
+    history.pushState(null, '', key ? `${helpCenterPath}?module=${key}` : helpCenterPath)
+    pendingFocus.current = key ? `${id}-module` : `${id}-list`
+    setModule(key)
+  }
 
   // a11y: the clicked link unmounts, so focus moves to the opened guide's heading or back to the list heading.
   const pendingFocus = useRef<string | null>(null)
   const open = (key: string | null) => {
-    history.pushState(null, '', key ? `${helpCenterPath}?page=${key}` : helpCenterPath)
+    history.pushState(null, '', key ? `${helpCenterPath}?page=${key}` : module ? `${helpCenterPath}?module=${module}` : helpCenterPath)
     pendingFocus.current = key ? `${id}-guide` : `${id}-list`
     setSelected(key)
   }
@@ -139,36 +161,51 @@ export function HelpCenter({ language, access, online, navigation, onNavigate }:
       </> : <p id={`${id}-guide`} role="alert">{t.notAvailable}</p>}
     </section> : <section className="help-center-list" aria-labelledby={`${id}-list`}>
       <h2 id={`${id}-list`}>{t.listTitle}</h2>
+      {/* PO6-B: one wide search frame on top (the icon sits inside the single field border). */}
       <div className="help-center-search" role="search">
-        <label htmlFor={`${id}-search`}>{t.searchLabel}</label>
+        <label htmlFor={`${id}-search`} className="sr-only">{t.searchLabel}</label>
         <div className="help-center-search-field"><Search aria-hidden="true"/>
-          <input id={`${id}-search`} type="search" autoComplete="off" spellCheck={false} maxLength={80} value={query} aria-controls={`${id}-results`}
+          <input id={`${id}-search`} type="search" autoComplete="off" spellCheck={false} maxLength={80} value={query} aria-controls={`${id}-results`} placeholder={t.searchLabel}
             onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Escape' && query) { event.preventDefault(); setQuery('') } }}/>
         </div>
       </div>
       {/* Only the count is announced, not the whole list on every keystroke. */}
       <p className="help-center-count" role="status">{shown ? t.resultCount.replace('{{count}}', String(shown)) : t.noResults}</p>
       <div id={`${id}-results`}>
-        {groups.map(group => <section key={group.key} className="help-center-group" aria-labelledby={`${id}-g-${group.key}`}>
-          <h3 id={`${id}-g-${group.key}`}>{group.label}</h3>
-          <ul>{group.entries.map(item => <li key={item.key}>
+        {module && !query.trim() && !groups.some(group => group.key === module) ? <div className="help-center-group-head">
+          <Button variant="ghost" onClick={() => pickModule(null)}><ArrowLeft aria-hidden="true"/>{t.allModules}</Button></div>
+          : query.trim() || module ? groups.filter(group => query.trim() || group.key === module).map(group => <section key={group.key} className="help-center-group" aria-labelledby={`${id}-g-${group.key}`}>
+          <div className="help-center-group-head">
+            {!query.trim() && <Button variant="ghost" onClick={() => pickModule(null)}><ArrowLeft aria-hidden="true"/>{t.allModules}</Button>}
+            <h3 id={query.trim() ? `${id}-g-${group.key}` : `${id}-module`}>{group.label}</h3>
+          </div>
+          <ul className="help-center-guides">{group.entries.map(item => <li key={item.key} className="help-center-guide-card">
             <a href={`${helpCenterPath}?page=${item.key}`} onClick={event => { event.preventDefault(); open(item.key) }}>{item.document.meta.title}</a>
-            {item.document.meta.reviewed === false && <span className="help-center-badge">{t.draftBadge}</span>}
+            <p>{guideSummary(item.document)}</p>
+            {showDraft && item.document.meta.reviewed === false && <span className="help-center-badge">{t.draftBadge}</span>}
           </li>)}</ul>
-        </section>)}
+        </section>)
+          : <ul className="help-center-modules" aria-label={t.modules}>{groups.map(group => { const Icon = moduleIcons[group.key] ?? CircleDot
+            return <li key={group.key}><button type="button" className="help-center-module" data-module={group.key} onClick={() => pickModule(group.key)}>
+              <Icon aria-hidden="true"/>
+              <span className="help-center-module__title">{group.label}</span>
+              <span className="help-center-module__count">{t.guideCount.replace('{{count}}', String(group.entries.length))}</span>
+              <span className="help-center-module__list">{group.entries.slice(0, 3).map(item => item.document.meta.title).join(' · ')}{group.entries.length > 3 ? ' …' : ''}</span>
+            </button></li> })}</ul>}
       </div>
     </section>)}
     {/* HELP-MANUAL-DOWNLOAD-01: same audience as the guide list (a signed-in reader); the PDFs are not offline-cached. */}
     {access === 'allowed' && <section className="help-center-manual" aria-labelledby={`${id}-manual`}>
       <h2 id={`${id}-manual`}>{t.manualTitle}</h2>
       <p>{t.manualBody}</p>
+      {/* Every reader is told the manual is not expert-reviewed yet (PO6-B hides only the per-card "Draft" badge from non-administrators). */}
       {!userManualReviewed && <p className="help-guide-draft" role="note" data-testid="help-center-manual-draft">{t.manualDraft}</p>}
       {userManualOtherLocale(language) && <p role="note">{t.manualOtherLocales}</p>}
       {online ? <ul className="help-center-manual-downloads">{userManualDownloads(language).map(item => <li key={item.locale}>
         <a href={item.url} download={item.fileName} type="application/pdf" hrefLang={item.locale} data-testid={`help-center-manual-${item.locale}`}>
           <Download aria-hidden="true"/>{(item.locale === 'tr' ? t.manualTr : t.manualEn).replace('{{size}}', formatManualSize(item.bytes, language))}
         </a>
-        {!userManualReviewed && <span className="help-center-badge">{t.draftBadge}</span>}
+        {showDraft && !userManualReviewed && <span className="help-center-badge">{t.draftBadge}</span>}
       </li>)}</ul> : <p>{t.manualOffline}</p>}
     </section>}
   </div>

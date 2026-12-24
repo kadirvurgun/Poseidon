@@ -1,0 +1,17 @@
+/* NP-04 monthly rest-hour grid: 48 half-hour cells per day. Colors come from the theme tokens; unknown cells are hatched so they never read as rest. */
+.rest-month__pick { display: flex; flex-wrap: wrap; gap: 1rem; }
+.rest-month__brush { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: .5rem 0; }
+.rest-month__scroll { overflow-x: auto; max-width: 100%; }
+.rest-grid { border-collapse: collapse; font-size: 12px; }
+.rest-grid th, .rest-grid td { border: 1px solid var(--border); padding: 0 .25rem; white-space: nowrap; }
+.rest-grid thead th { position: sticky; top: 0; background: var(--card); font-weight: 600; }
+.rest-cell { min-width: 10px; width: 10px; height: 20px; padding: 0 !important; cursor: default; user-select: none; display: inline-block; }
+td.rest-cell { display: table-cell; }
+.rest-cell--rest { background: color-mix(in oklab, var(--primary) 55%, transparent); }
+/* Work is striped and rest is solid, so the two never differ by colour alone (WCAG 1.4.1). */
+.rest-cell--work { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--destructive) 60%, transparent) 0 2px, color-mix(in oklab, var(--destructive) 25%, transparent) 2px 4px); }
+.rest-cell--mixed { background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--primary) 55%, transparent) 0 3px, color-mix(in oklab, var(--destructive) 45%, transparent) 3px 6px); }
+.rest-cell--unknown { background: repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in oklab, var(--muted-foreground) 25%, transparent) 3px 5px); }
+.rest-cell__button { display: block; width: 100%; height: 100%; border: 0; background: transparent; cursor: pointer; }
+.rest-cell__button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.rest-month__export, .rest-month__decision { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }

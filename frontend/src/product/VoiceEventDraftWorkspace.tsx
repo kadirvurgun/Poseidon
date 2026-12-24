@@ -21,6 +21,7 @@ import { decodeVoiceDraft, freezeS9Command, s9Api, s9Failure, sendS9Command, tex
 import './technical-records.css'
 import { pilotAiOutcome, pilotForVessel } from './pilot-telemetry'
 import { navigateTo } from './app-navigation';
+import { codeWord, compositeCodeWord } from '../lib/code-label'
 
 // S11 gate B1 (DEV-072, 19.01 p157-158): a confirmed draft whose fields the user edited or entered is
 // a CORRECTED suggestion, an unchanged confirmation ACCEPTED, a rejection REJECTED. Codes only.
@@ -38,7 +39,7 @@ function reportVoiceOutcome(path: string, saved: VoiceDraft) {
 export const s9Copy = localizedCopy('S9Wpc_tsx_copy')
 export type S9Copy = (typeof s9Copy)[AppLocale]
 export const s9Label = (t: S9Copy, prefix: string, code: string | null | undefined) =>
-  code == null ? t.notSet : (t as Record<string, string>)[prefix + code] ?? code
+  code == null ? t.notSet : (t as Record<string, string>)[prefix + code] ?? codeWord(code)
 
 // OP-06: without a vessel the page opens on the drafts of every vessel in the reader's scope; ?new=1 on a vessel opens the empty note.
 // UX-SAFETY-GRID: a vessel shows the same grid filtered to it. A draft opens read only; `mode` opens its form or its rejection.
@@ -246,7 +247,7 @@ function VoiceDetail({ record, caps, t, language, busy, mode, nav, open, onComma
   const shown = (k: VoiceFieldKey) => k === 'eventType' ? s9Label(t, 'et_', record.fields.eventType) : k === 'location' ? s9Label(t, 'loc_', record.fields.location)
     : k === 'occurredAt' && record.fields.occurredAt ? <DateTimeText value={record.fields.occurredAt}/> : record.fields[k] ?? t.notSet
   const origin = (k: VoiceFieldKey) => <><Badge tone={record.fieldOrigins[k] === 'EXTRACTED' ? 'warning' : 'neutral'}>{s9Label(t, 'fo_', record.fieldOrigins[k])}</Badge>
-    {candidate(k) && <> {t.vdTrace.replace('{confidence}', String(Math.round(candidate(k)!.confidence * 100))).replace('{rule}', candidate(k)!.rule)} “{excerpt(k)}”</>}</>
+    {candidate(k) && <> {t.vdTrace.replace('{confidence}', String(Math.round(candidate(k)!.confidence * 100))).replace('{rule}', compositeCodeWord(candidate(k)!.rule))} “{excerpt(k)}”</>}</>
   const sizeOf = (k: VoiceFieldKey) => k === 'occurredAt' ? 'short' as const : ['eventType', 'location', 'locationDetail'].includes(k) ? 'medium' as const : 'full' as const
   return <section className="technical-panel" aria-label={s9Label(t, 'et_', record.fields.eventType)} data-testid="voice-detail">
     <RecordHead language={language} nav={nav} title={s9Label(t, 'et_', record.fields.eventType)} badges={<><Badge tone={record.state === 'DRAFT' ? 'warning' : 'neutral'} data-state={record.state}>{s9Label(t, 'vs_', record.state)}</Badge>

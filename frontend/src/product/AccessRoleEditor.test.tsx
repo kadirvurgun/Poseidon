@@ -15,7 +15,7 @@ const levels = (patch: Record<string, string> = {}) => ({ ...none(), ...patch })
 const userCatalog = { bundles: [], permissions: [], canManage: false, canSecuritySuspend: false, grantorTenantWideRead: true, grantorTenantWideManage: false, vessels: [],
   companies: [], delegationReasons: [], trustedIssuer: null, actorId: me }
 const summary = (patch: Record<string, unknown> = {}) => ({ id: roleId, code: 'HARBOUR_VIEW', name: 'FICTIONAL harbour view', automated: false, synthetic: false,
-  publishedRevision: 1, published: levels({ reports: 'View' }), draftRevision: 2, draftAuthor: author, assignedCount: 0, createdAt: at, ...patch })
+  publishedRevision: 1, published: levels({ reports: 'View' }), draftRevision: 2, draftAuthor: author, assignedCount: 0, createdAt: at, groupCount: 0, retiredAt: null, version: 4, ...patch })
 const catalog = (patch: Record<string, unknown> = {}) => ({
   modules: roleModules.map(key => ({ key, levels: ['View', 'Create', 'Approve', 'Manage'].map(level => ({ level,
     permissions: key === 'safety-permit' ? level === 'View' ? ['hse.ptw.read'] : level === 'Create' ? ['hse.ptw.write'] : level === 'Approve' ? ['hse.ptw.approve'] : [] : [],

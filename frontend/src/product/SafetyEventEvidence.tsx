@@ -3,6 +3,7 @@ import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Button } from '../components/ui/button'
 import { ApiError, session } from './api'
+import { problemText } from './request-problem'
 import { useHrData } from './hr-shared'
 import { evidenceApi, type EvidenceFile, type EvidencePurpose, type SafetyPerson } from './safety-event-files-api'
 import type { SafetyEvent } from './safety-events-api'
@@ -55,7 +56,7 @@ export function SafetyEventEvidence({ vessel, event, people, disabled }: { vesse
     link.href = url; link.download = row.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return ''
   })
   return <section className="safety-card" aria-label={t.evidence} data-testid="safety-evidence"><h3>{t.evidence}</h3><p><small>{t.evidenceHint}</small></p>
-    {!data ? loading ? <p role="status">{c.loading}</p> : <p role="alert">{error?.status === 403 ? c.denied : c.unavailable} <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{c.retry}</Button></p> : <>
+    {!data ? loading ? <p role="status">{c.loading}</p> : <p role="alert">{error?.status === 403 ? c.denied : problemText(error, c.unavailable)} <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{c.retry}</Button></p> : <>
       {!data.available && <p data-state="unavailable">{f.documentUnavailable}</p>}
       {data.items.length === 0 ? <p data-state="empty">{t.evidenceNone}</p> : <ul>{data.items.map(x => <li key={x.id} data-status={x.state}>
         <strong>{x.caption ?? x.name}</strong> · {purposeText(x.purpose, x.actionId)} · {megabytes(x.length)} MB · <time dateTime={x.createdAt}>{formatInstant(x.createdAt, { locale: language })}</time>

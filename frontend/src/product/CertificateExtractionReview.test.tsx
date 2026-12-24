@@ -1,5 +1,5 @@
 import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CertificateExtractionReview, type CertificateExtractionReviewProps } from './CertificateExtractionReview'
@@ -116,5 +116,18 @@ describe('DEV045 OCR assist source region, ambiguity and capability gap', () => 
     render(<CertificateExtractionReview {...props()} />); const user = userEvent.setup()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Extract from linked document' })).toBeEnabled()); await user.click(screen.getByRole('button', { name: 'Extract from linked document' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Automatic reading is not available'); expect(screen.queryByLabelText('Reviewed value · Certificate number')).not.toBeInTheDocument()
+  })
+})
+
+describe('UXF-10 shared action row of the extraction review', () => {
+  it('puts discard first and Confirm last; Confirm stays open and names the open review points without sending', async () => {
+    const { fetch } = transport(), p = props(); render(<CertificateExtractionReview {...p} />); const user = await preview()
+    const form = screen.getByRole('form', { name: /./ }), bar = form.querySelector<HTMLElement>('.record-form-actions')!
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Discard suggestions', 'Confirm selected facts and save draft'])
+    await user.click(within(bar).getByRole('button', { name: 'Confirm selected facts and save draft' }))
+    const summary = await screen.findByRole('group', { name: 'Fix 2 fields' })
+    expect(within(summary).getByRole('link', { name: /I checked that this document belongs to this vessel and certificate/ })).toBeVisible()
+    expect(within(summary).getByRole('link', { name: /I checked this fact against the source/ })).toBeVisible()
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith('/confirm'))).toHaveLength(0)
   })
 })

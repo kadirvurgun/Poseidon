@@ -9,6 +9,7 @@ import { financeApi, type FinanceSettings, type FinanceSettingSet } from './fina
 import { NotConfigured, useFinanceLanguage } from './finance-view'
 import { endCommand } from './purchasing-list'
 import { CommandNote, currencyOptions, decimalText, editText, Facts, failureText, forbiddenText, FormActions, Missing, PageTop, ReadGate, refusalText, Section, SelectField, StateBadge, StepPanel, TextField, textOrNull, useSupplyCommand, useSupplyList, word } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-13 finance settings: a versioned company setting like the order approval limits. The base currency, the price and quantity tolerances of the
 // three-way match and the lifetime of a supplier portal link have no default: until another person approves a version they are not configured, and
@@ -43,7 +44,7 @@ function SettingForm({ data, row, session, go, reload, setDirty }: { data: Finan
   const [price, setPrice] = useState(content?.priceTolerancePercent ?? ''), [quantity, setQuantity] = useState(content?.quantityTolerancePercent ?? ''), [days, setDays] = useState(content?.portalLinkDays?.toString() ?? '')
   if (row ? !row.canEdit : !data.canDraft) return <p role="alert">{forbiddenText(language)}</p>
   const back = row ? `${base}/${row.id}` : base, change = (set: (v: string) => void) => (v: string) => { set(v); setDirty(true) }
-  return <><PageTop title={c.t_settings} back={back} c={c} go={go}/><form className="vessel-registry__section purchasing-form" onSubmit={e => {
+  return <><PageTop title={c.t_settings} back={back} c={c} go={go}/><CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => {
     e.preventDefault()
     void command.send('PUT', `finance/settings/${id}`, { expectedVersion: row?.version ?? 0, content: { title: title.trim(), basis: basis.trim(), baseCurrency: currency || null, priceTolerancePercent: textOrNull(price), quantityTolerancePercent: textOrNull(quantity), portalLinkDays: days.trim() === '' ? null : Number(days) } },
       () => { setDirty(false); reload(); go(`${base}/${id}`) })
@@ -53,7 +54,7 @@ function SettingForm({ data, row, session, go, reload, setDirty }: { data: Finan
     <div className="purchasing-form__row"><SelectField id="fs-currency" label={c.baseCurrency} hint={c.baseCurrencyHint} value={currency} empty={c.notConfigured} options={currencyOptions(data.currencies, language)} onChange={change(setCurrency)}/>
       <TextField id="fs-price" label={c.priceTolerance} hint={c.toleranceEmpty} value={price} max={6} decimal onChange={change(setPrice)}/><TextField id="fs-quantity" label={c.quantityTolerance} hint={c.toleranceEmpty} value={quantity} max={6} decimal onChange={change(setQuantity)}/>
       <TextField id="fs-days" label={c.portalDays} hint={c.portalDaysHint.replace('{{max}}', String(data.maxPortalDays))} value={days} type="number" onChange={change(setDays)}/></div>
-    <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></form></>
+    <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 function SettingRecord({ row, withdraw, session, go, reload }: { row: FinanceSettingSet; withdraw: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = useFinanceLanguage(), command = useSupplyCommand(session), s = row.content, percent = (value: string | null) => value === null ? <NotConfigured c={c}/> : `${decimalText(value, language)} %`

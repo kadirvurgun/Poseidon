@@ -31,7 +31,8 @@ Stránka oznámení uvádí **výjimky z nakonfigurovaných zdrojů v aplikaci**
 ## Co znamenají stavy
 - **Otevřeno:** oznámení čeká na potvrzení.
 - **Potvrzeno přijetí:** osoba zaznamenala, že ho viděla. To neznamená, že údržba byla provedena nebo doklady ověřeny.
-- **Eskalováno:** oznámení nebylo včas potvrzeno a bylo směrováno na eskalační roli svého pravidla.
+- **Eskalováno:** oznámení nebylo včas potvrzeno a bylo směrováno na eskalační roli svého pravidla. Eskalační pravidlo společnosti (Definice › Pravidla eskalace oznámení) může oznámení bez takové role směrovat také na roli nebo osobu.
+- **Cíl eskalace není k dispozici:** eskalační pravidlo společnosti je splatné, ale jeho role nebo osoba již není k dispozici. Nic nebylo eskalováno; oznámení zůstává **Otevřeno**, dokud pravidlo neopravíte nebo nezrušíte jeho platnost.
 - **Zdroj se změnil / Zdroj není dostupný:** podkladový záznam se změnil nebo ho nelze potvrdit. Zaznamenaný podklad se uchovává; oznámení se tím neruší ani znovu neaktivuje.
 - **Povinná cesta · nelze ztlumit:** nastavení toto oznámení nemohou ztlumit.
 - **Neznámé (Termín splatnosti):** zdroj nemá termín. To neznamená, že nic není k termínu.

@@ -69,8 +69,9 @@ it('leads the production home with the first queued row and keeps the rest in ta
 
 it('offers the vessels of a vessel screen as a fleet list without a state the server did not give', async () => {
   open('/app/production-home', dashboard('production-home', { vesselId: null, vessels, sections: [] }))
-  const fleet = await screen.findByRole('region', { name: 'My fleet' })
-  expect(fleet).toHaveTextContent('1 ships · 1 tugs')
-  expect(within(fleet).getByRole('button', { name: 'FIC-1 · FICTIONAL ship' })).toBeVisible()
+  // PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar"): the vessel choice is the standard grid, one row per vessel the server returned.
+  const fleet = (await screen.findByRole('button', { name: 'FIC-1 · FICTIONAL ship' })).closest('table') as HTMLTableElement
+  expect(within(fleet).getByRole('button', { name: 'FIC-2 · FICTIONAL tug' })).toBeVisible()
+  expect(fleet.querySelectorAll('tr[data-row-key]')).toHaveLength(2)
   expect(fleet.querySelector('[data-slot="badge"]')).toBeNull()
 })

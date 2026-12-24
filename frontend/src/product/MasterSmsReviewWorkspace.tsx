@@ -5,6 +5,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import type { GridColumn } from '../components/patterns'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { FormActionBar } from '../components/patterns'
 import { StateMessage } from '../components/ui/state-message'
 import type { Session } from './api'
 import { EnterpriseChrome } from './EnterpriseChrome'
@@ -98,7 +99,7 @@ function ReviewPage({ language, w, user, offline, vessel, record, mode, go }: Pa
     <RecordHead language={language} nav={{ back, go }} title={<>{w('title')}{review && <> · <bdi>{review.vesselCode}</bdi></>}</>} badges={review && <><Mark w={w} state={review.state}/><Badge tone="neutral">{w('edition')} {review.edition}</Badge></>}
       edit={!editing && review?.canSave ? () => go(href(review.id, 'edit')) : null}/>
     <HrNotice t={t} cmd={cmd} offline={offline} reload={again}/>
-    {editing ? <ReviewForm key={review?.version ?? 'new'} w={w} t={t} review={review} options={options} disabled={disabled} onSave={content => void cmd.run(review ? smsReviewApi.save(review, content) : smsReviewApi.create(vessel, content), id => href(id))}/>
+    {editing ? <ReviewForm key={review?.version ?? 'new'} language={language} onCancel={() => go(review ? href(review.id) : back)} w={w} t={t} review={review} options={options} disabled={disabled} onSave={content => void cmd.run(review ? smsReviewApi.save(review, content) : smsReviewApi.create(vessel, content), id => href(id))}/>
       : review && <ReviewView language={language} w={w} t={t} review={review} options={options} disabled={disabled} removing={mode === 'remove'} self={user?.actorId ?? null} run={c => void cmd.run(c)}/>}
   </article>
 }
@@ -152,7 +153,7 @@ function AnswerForm({ w, t, step, answer, options, disabled, language, self, onR
   </StepForm>
 }
 
-function ReviewForm({ w, t, review, options, disabled, onSave }: { w: Words; t: HrCopy; review: SmsReview | null; options: SmsOptions | null; disabled: boolean; onSave: (content: SmsContent) => void }) {
+function ReviewForm({ language, w, t, review, options, disabled, onCancel, onSave }: { language: Locale; w: Words; t: HrCopy; review: SmsReview | null; options: SmsOptions | null; disabled: boolean; onCancel: () => void; onSave: (content: SmsContent) => void }) {
   const [v, setV] = useState<SmsContent>(review?.content ?? emptyContent), set = (next: Partial<SmsContent>) => setV(old => ({ ...old, ...next }))
   // The company decided about these: they stay as they were written, with the finding they refer to.
   const decided = new Set((review?.actions ?? []).filter(a => ['DECLINED', 'ACCEPTED', 'COMPLETION_REPORTED', 'CLOSED'].includes(a.state)).map(a => a.id)), kept = new Set(v.recommendations.filter(r => decided.has(r.id)).map(r => r.findingId))
@@ -184,6 +185,7 @@ function ReviewForm({ w, t, review, options, disabled, onSave }: { w: Words; t: 
       {offered.map(e => <label key={e.kind + e.id} className="entry-form__check"><input type="checkbox" checked={v.evidence.some(x => x.kind === e.kind && x.id === e.id)}
         onChange={x => set({ evidence: x.target.checked ? [...v.evidence, { kind: e.kind, id: e.id, section: null, revision: null }] : v.evidence.filter(o => o.kind !== e.kind || o.id !== e.id) })}/><span>{w('ev_' + e.kind)}: {e.label ?? w('es_UNAVAILABLE')}</span></label>)}</fieldset>
     <TextInput label={w('conclusion')} value={v.conclusion} onChange={conclusion => set({ conclusion })} area disabled={disabled}/>
-    <EnterpriseActions layout="form" aria-label={w('title')}><Button type="submit" disabled={disabled}>{t.saveDraft}</Button></EnterpriseActions>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right; Cancel drops the unsaved text and goes back to the review or the list. */}
+    <FormActionBar language={language} label={w('title')} onCancel={onCancel} saveDisabled={disabled}/>
   </form>
 }

@@ -56,7 +56,8 @@ public static class CrewWorkRestPolicy
     public const string Draft = "DRAFT", Submitted = "SUBMITTED", Returned = "RETURNED", Verified = "VERIFIED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Submitted, Returned, Verified, Withdrawn];
     public static readonly string[] Actions = ["SUBMIT", "RETURN", "VERIFY", "REOPEN", "WITHDRAW"];
-    public const int MaxSegments = 96;
+    // NP-04: one monthly record in half-hour cells (CrewRestRecordPolicy.MaxMonthSegments).
+    public const int MaxSegments = 31 * 48;
 
     public const string NoRecord = "NO_VERIFIED_RECORD", Incomplete = "INCOMPLETE_RECORD", Below = "BELOW_STATED_MINIMUM", Met = "STATED_MINIMUM_MET_RULE_NOT_APPROVED";
     public static readonly string[] ResultStates = [NoRecord, Incomplete, Below, Met];

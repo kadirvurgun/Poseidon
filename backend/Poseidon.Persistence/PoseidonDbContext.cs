@@ -111,6 +111,7 @@ public sealed class PoseidonDbContext(
     public DbSet<ReportDefinition> ReportDefinitions => Set<ReportDefinition>();
     public DbSet<ReportSchedule> ReportSchedules => Set<ReportSchedule>();
     public DbSet<ReportRun> ReportRuns => Set<ReportRun>();
+    public DbSet<ReportRunDelivery> ReportRunDeliveries => Set<ReportRunDelivery>();
     public DbSet<TenantBranding> TenantBrandings => Set<TenantBranding>();
     public DbSet<ValueMeasurement> ValueMeasurements => Set<ValueMeasurement>();
     public DbSet<LearningCard> LearningCards => Set<LearningCard>();
@@ -187,6 +188,10 @@ public sealed class PoseidonDbContext(
     // UXF-05 integration profiles and their event deliveries.
     public DbSet<IntegrationProfile> IntegrationProfiles => Set<IntegrationProfile>();
     public DbSet<IntegrationProfileDelivery> IntegrationProfileDeliveries => Set<IntegrationProfileDelivery>();
+    // UXF-10 notification escalation rules (tenant definitions; not read by the notification engine).
+    public DbSet<NotificationEscalationRule> NotificationEscalationRules => Set<NotificationEscalationRule>();
+    // NP-08 public read API keys.
+    public DbSet<PublicApiKey> PublicApiKeys => Set<PublicApiKey>();
     public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
     public DbSet<WorkflowDefinitionRevision> WorkflowDefinitionRevisions => Set<WorkflowDefinitionRevision>();
     public DbSet<WorkflowDefinitionDecision> WorkflowDefinitionDecisions => Set<WorkflowDefinitionDecision>();
@@ -313,6 +318,8 @@ public sealed class PoseidonDbContext(
     public DbSet<CompetenceDefinitionRevision> CompetenceDefinitionRevisions => Set<CompetenceDefinitionRevision>();
     public DbSet<CrewDutyLedger> CrewDutyLedgers => Set<CrewDutyLedger>();
     public DbSet<CrewDutyLedgerRevision> CrewDutyLedgerRevisions => Set<CrewDutyLedgerRevision>();
+    public DbSet<CrewRestSignature> CrewRestSignatures => Set<CrewRestSignature>();
+    public DbSet<CrewRestException> CrewRestExceptions => Set<CrewRestException>();
     public DbSet<CrewEmergencyDuty> CrewEmergencyDuties => Set<CrewEmergencyDuty>();
     public DbSet<CrewRotationPlan> CrewRotationPlans => Set<CrewRotationPlan>();
     public DbSet<CrewRotationPlanRevision> CrewRotationPlanRevisions => Set<CrewRotationPlanRevision>();
@@ -404,6 +411,8 @@ public sealed class PoseidonDbContext(
     public DbSet<VdrTimelineSample> VdrTimelineSamples => Set<VdrTimelineSample>();
     public DbSet<VdrTimelineEntry> VdrTimelineEntries => Set<VdrTimelineEntry>();
     public DbSet<VdrReview> VdrReviews => Set<VdrReview>();
+    public DbSet<VdrSetting> VdrSettings => Set<VdrSetting>();
+    public DbSet<VdrIntake> VdrIntakes => Set<VdrIntake>();
     public DbSet<SafetyEventRevision> SafetyEventRevisions => Set<SafetyEventRevision>();
     public DbSet<SafetyEventIdentity> SafetyEventIdentities => Set<SafetyEventIdentity>();
     public DbSet<SafetyEventIdentityAccess> SafetyEventIdentityAccesses => Set<SafetyEventIdentityAccess>();
@@ -781,6 +790,8 @@ public sealed class PoseidonDbContext(
         model.Entity<CompetenceDefinitionRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewDutyLedger>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewDutyLedgerRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewRestSignature>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewRestException>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewEmergencyDuty>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewRotationPlan>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewRotationPlanRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -872,6 +883,9 @@ public sealed class PoseidonDbContext(
         model.Entity<VdrTimelineSample>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VdrTimelineEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VdrReview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        VdrAutomationStorage.Configure(model);
+        model.Entity<VdrSetting>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VdrIntake>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         SafetyEventFileStorage.Configure(model);
         SafetyRecordStorage.Configure(model);
         SmsReviewStorage.Configure(model);
@@ -1053,6 +1067,7 @@ public sealed class PoseidonDbContext(
         model.Entity<ReportDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<ReportSchedule>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<ReportRun>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<ReportRunDelivery>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<TenantBranding>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ValueMeasurementStorage.Configure(model);
         model.Entity<ValueMeasurement>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1324,6 +1339,12 @@ public sealed class PoseidonDbContext(
         IntegrationProfileStorage.Configure(model);
         model.Entity<IntegrationProfile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<IntegrationProfileDelivery>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        // UXF-10 notification escalation rules (tenant definitions).
+        NotificationEscalationRuleStorage.Configure(model);
+        model.Entity<NotificationEscalationRule>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        // NP-08 public read API keys (tenant records; the presented key names its tenant, the lookup runs in that tenant's context).
+        PublicApiStorage.Configure(model);
+        model.Entity<PublicApiKey>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VesselIdentityHistoryStorage.Configure(model);
         model.Entity<VesselIdentityEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VesselProfile>(b =>
@@ -1411,6 +1432,7 @@ public sealed class PoseidonDbContext(
             CompetenceDefinition d => receipt.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId,
             CrewDutyLedger l => receipt.Action is "CrewDutyLedgerSave" or "CrewDutyLedgerState" && l.Id == receipt.ResourceId && l.TenantId == receipt.TenantId,
             CrewEmergencyDuty d => receipt.Action == "CrewEmergencyDutySave" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId,
+            CrewRestException x => receipt.Action is "CrewRestExceptionSave" or "CrewRestExceptionDecide" && x.Id == receipt.ResourceId && x.TenantId == receipt.TenantId,
             CrewRotationPlan p => receipt.Action is "CrewRotationPlanSave" or "CrewRotationPlanState" or "CrewRotationPlanApprove" or "CrewRotationPlanApply" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
             WatchHandover w => receipt.Action is "WatchHandoverSave" or "WatchHandoverState" && w.Id == receipt.ResourceId && w.TenantId == receipt.TenantId,
             VoyagePortCall v => receipt.Action == "VoyagePortCallSave" && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
@@ -1557,6 +1579,8 @@ public sealed class PoseidonDbContext(
         "SafeManningDecisionRecord" => OwnedVessel(CrewSafeManningDecisions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CompetenceDefinitionSave" or "CompetenceDefinitionState" => TenantResource(CompetenceDefinitions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "CrewDutyLedgerSave" or "CrewDutyLedgerState" => OwnedVessel(CrewDutyLedgers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CrewRestSignature" => OwnedVessel(CrewRestSignatures, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CrewRestExceptionSave" or "CrewRestExceptionDecide" => OwnedVessel(CrewRestExceptions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewEmergencyDutySave" => OwnedVessel(CrewEmergencyDuties, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewRotationPlanSave" or "CrewRotationPlanState" or "CrewRotationPlanApprove" or "CrewRotationPlanApply" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "WatchHandoverSave" or "WatchHandoverState" => OwnedVessel(WatchHandovers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
@@ -1640,6 +1664,7 @@ public sealed class PoseidonDbContext(
         DueNoticeStorage.Guard(changes);
         WebPushStorage.Guard(changes);
         VdrStorage.Guard(changes);
+        VdrAutomationStorage.Guard(changes);
         if (changes.Any(e => e.Entity is RateLimitCounter))
             throw new InvalidOperationException("Rate-limit counters are technical state outside the audited business write path.");
         if(changes.Any(e=>e.Entity is VesselCertificateRevision or CertificateRenewalRevision or CertificateAssertionEvent or CertificateCommandReceipt or CertificateSupersession && e.State!=EntityState.Added))
@@ -1771,8 +1796,9 @@ public sealed class PoseidonDbContext(
                 (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
             throw new InvalidOperationException("Notification episode ownership is immutable.");
         if (changes.Any(e => e.Entity is Notification && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
-            (e.Properties.Any(p => p.IsModified && p.Metadata.Name is not "State" and not "Revision") ||
-                (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
+            (e.Properties.Any(p => p.IsModified && p.Metadata.Name is not "State" and not "Revision" and not nameof(Notification.EscalationRoleId) and
+                not nameof(Notification.EscalationRuleId) and not nameof(Notification.EscalationMembershipId) and not nameof(Notification.EscalationIssue)) ||
+                (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1 || !NotificationEscalationChangeAllowed(e)))))
             throw new InvalidOperationException("Notification source and routing are immutable.");
         if (changes.Any(e => e.Entity is NotificationPreference && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             (e.Properties.Any(p => p.IsModified && p.Metadata.Name is not ("MutedAdvisory" or "QuietStart" or "QuietEnd" or "QuietZoneId" or "Revision")) ||
@@ -1931,6 +1957,13 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is CrewCompetenceRecord && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             new[] { "VesselId", "AssignmentId", "PersonId", "RequirementId", "Kind" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Competence record ownership and kind are immutable.");
+        if (changes.Any(e => e.Entity is CrewRestSignature && e.State != EntityState.Added))
+            throw new InvalidOperationException("Rest record signatures are append-only.");
+        if (changes.Any(e => e.Entity is CrewRestException && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
+            new[] { "VesselId", "AssignmentId", "PersonId", "PeriodStart", "PeriodEnd", "Basis", "Reason", "RequestedBy", "RequestedAt" }.Any(n => e.Property(n).IsModified))))
+            throw new InvalidOperationException("A rest exception keeps its request; only its decision is recorded.");
+        if (changes.Any(e => e.Entity is CrewRestException && e.State == EntityState.Modified && !Equals(e.Property("State").OriginalValue, "REQUESTED")))
+            throw new InvalidOperationException("A decided rest exception is final.");
         if (changes.Any(e => e.Entity is CompetenceDefinitionRevision or CrewDutyLedgerRevision or CrewRotationPlanRevision && e.State != EntityState.Added))
             throw new InvalidOperationException("Competence definition, duty ledger and rotation plan revisions are append-only.");
         if (changes.Any(e => e.Entity is CompetenceDefinition or CrewDutyLedger or CrewEmergencyDuty or CrewRotationPlan && (e.State == EntityState.Deleted ||
@@ -2104,5 +2137,19 @@ public sealed class PoseidonDbContext(
         }
         AuditEvents.AddRange(events);
         return events;
+    }
+
+    // FINAL-CLEANUP-20261223 (mirrors engagement.guard_notification): the escalation target of a notice changes only when a tenant rule escalates
+    // an Open notice that had no route (Open -> Escalated, rule id set, no operator EscalateAt); the rule id and the visible issue change only on
+    // an Open notice. Every other routing column stays immutable.
+    private static bool NotificationEscalationChangeAllowed(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry e)
+    {
+        bool Changed(string name) => !Equals(e.Property(name).OriginalValue, e.Property(name).CurrentValue);
+        var before = (string)e.Property(nameof(Notification.State)).OriginalValue!; var after = (string)e.Property(nameof(Notification.State)).CurrentValue!;
+        if ((Changed(nameof(Notification.EscalationRoleId)) || Changed(nameof(Notification.EscalationMembershipId))) &&
+            !(before == "Open" && after == "Escalated" && e.Property(nameof(Notification.EscalationRuleId)).CurrentValue != null &&
+              e.Property(nameof(Notification.EscalationRoleId)).OriginalValue == null && e.Property(nameof(Notification.EscalationMembershipId)).OriginalValue == null &&
+              e.Property(nameof(Notification.EscalateAt)).OriginalValue == null)) return false;
+        return !(Changed(nameof(Notification.EscalationRuleId)) || Changed(nameof(Notification.EscalationIssue))) || before == "Open";
     }
 }

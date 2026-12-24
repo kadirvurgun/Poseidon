@@ -1,6 +1,6 @@
 ---
 key: mobile-task-center
-title: My mobile tasks
+title: My inbox
 roles: [Crew, Tug Master, Master, Chief Engineer]
 permissions: [directory.read]
 related: [today, mobile-operations, offline-conflict-center, safety-events]
@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-It shows **only your own** open work in one list: documents that wait for your read acknowledgement, actions assigned to you, reports you have not completed and sync conflicts.
+**My inbox** opens with this view. It shows **only your own** open work in one list: documents that wait for your read acknowledgement, actions assigned to you, reports you have not completed and sync conflicts. The other views of the page are chosen under the page path.
 
 ## Who uses it
 - **Crew, Tug Master, Master and Chief Engineer:** to find the next piece of work on a phone or tablet.

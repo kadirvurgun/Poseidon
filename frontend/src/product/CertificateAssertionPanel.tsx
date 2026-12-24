@@ -2,8 +2,9 @@ import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { RecordFormActions } from '../components/patterns';
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePagination } from './EnterprisePatterns';
-import { useSavedSteps } from './form-rules'
+import { openField, useFormRules, useSavedSteps } from './form-rules'
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { certificatesApi, type CertificateDto } from './certificates-api';
@@ -168,6 +169,13 @@ export function CertificateAssertionPanel({ vessel, record, enabled: ready, unsa
                 setBusy(false);
         }
     }
+    // UXF-10: Record stays open while fields are missing; pressing it names them (error summary) and sends nothing. Authority, pin and
+    // pending-command rules below are unchanged and still close the button.
+    const check = useFormRules(pending ? [] : [!draft?.authorityId && openField(id + '-authority', localizedText(en, "pairs.m_46ef5b85b0d74792"), 'required', language),
+        !draft?.state && openField(id + '-state', localizedText(en, "pairs.m_beb5d55fe5db19b4"), 'required', language),
+        !draft?.rationale.trim() && openField(id + '-reason', localizedText(en, "pairs.m_bd6d806b3b63db83"), 'required', language)], language);
+    // Discarding the draft also withdraws the named fields until the next press of Record.
+    const [named, setNamed] = useState(true);
     const pendingAuthority = !pending || !!caps?.canRecord && caps.authorities.some(authority => authority.id === pending.authorityId && authority.roleId === pending.roleId);
     const show = available && !!owner && sameOwner && samePending && pendingAuthority;
     return <section className="certificate-assertion-panel certificate-metadata-form" aria-label={localizedText(en, "pairs.m_15449d2dacb6f878")} aria-busy={busy}>
@@ -180,14 +188,15 @@ export function CertificateAssertionPanel({ vessel, record, enabled: ready, unsa
       {!samePin && <p role="alert">{localizedText(en, "pairs.m_00c8d2fbf478b69e")}</p>}
       {(failure?.status === 409 && isVersionConflict(failure.status, failure.code) || !samePin) && <Button variant="outline" disabled={busy || !!pending} onClick={() => { setFailure(null); retry(n => n + 1); }}>{localizedText(en, "pairs.m_e7646bd46fc2d833")}</Button>}
       {!caps?.canRecord && <p>{localizedText(en, "pairs.m_6115778ce02c6bc3")}</p>}
-      <form className="form-sheet" noValidate aria-label={localizedText(en, "pairs.m_59fc932362759b0e")} onSubmit={event => { event.preventDefault(); void save(); }}>
+      <form className="form-sheet" noValidate aria-label={localizedText(en, "pairs.m_59fc932362759b0e")} onSubmit={event => { event.preventDefault(); setNamed(true); if (!pending && !check.pass()) { setValidation(true); return; } void save(); }}>{named && check.summary}
         <EnterpriseFormGrid columns disabled={!mayRecord}><legend>{localizedText(en, "pairs.m_edf01e94aec371f2")}</legend>
           <EnterpriseField required htmlFor={id + '-authority'} label={localizedText(en, "pairs.m_46ef5b85b0d74792")}><select id={id + '-authority'} aria-required="true" aria-invalid={validation && !draft?.authorityId} aria-describedby={validation ? id + '-errors' : undefined} value={draft?.authorityId ?? ''} onChange={event => edit({ authorityId: event.target.value, state: '' })}><option value="">{localizedText(en, "pairs.m_5e5183b20ee82038")}</option>{caps?.authorities.map((authority, index) => <option key={authority.id} value={authority.id}>{localizedText(en, "pairs.m_b5cdede00947cbdf")} {index + 1} · {authority.roleId.slice(-8)}</option>)}</select></EnterpriseField>
           <EnterpriseField required htmlFor={id + '-state'} label={localizedText(en, "pairs.m_beb5d55fe5db19b4")}><select id={id + '-state'} aria-required="true" aria-invalid={validation && !draft?.state} aria-describedby={validation ? id + '-errors' : undefined} value={draft?.state ?? ''} onChange={event => { const state = allowed?.states.find(state => state === event.target.value); edit({ state: state ?? '' }); }}><option value="">{localizedText(en, "pairs.m_d584684d80840c3b")}</option>{allowed?.states.map(state => <option key={state} value={state}>{assertionStateLabel(state, en)}</option>)}</select></EnterpriseField>
           <EnterpriseField required size="full" htmlFor={id + '-reason'} label={localizedText(en, "pairs.m_bd6d806b3b63db83")}><textarea id={id + '-reason'} value={draft?.rationale ?? ''} maxLength={2000} rows={4} aria-required="true" aria-invalid={validation} aria-describedby={validation ? id + '-errors' : undefined} onChange={event => edit({ rationale: event.target.value })}/></EnterpriseField>
         </EnterpriseFormGrid>
         {validation && <p role="alert" className="field-error" id={id + '-errors'}>{localizedText(en, "pairs.m_daf61f1ae2a7c169")}</p>}
-        <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_1dd4b59b38469926")}><Button variant="outline" disabled={busy || !!pending || !draft} onClick={() => { setDraft(null); setValidation(false); setFailure(null); onDirty(false); retry(n => n + 1); }}>{localizedText(en, "pairs.m_8f20e790467db10e")}</Button><Button type="submit" disabled={busy || !owner || !caps?.canRecord || !samePending || !pending && !mayRecord}>{pending ? (localizedText(en, "pairs.m_ad397a1907a280a4")) : (localizedText(en, "pairs.m_effd4eb0076d537f"))}</Button></EnterpriseActions>
+        <RecordFormActions label={localizedText(en, "pairs.m_1dd4b59b38469926")} start={<Button type="button" variant="outline" disabled={busy || !!pending || !draft} onClick={() => { setDraft(null); setValidation(false); setNamed(false); setFailure(null); onDirty(false); retry(n => n + 1); }}>{localizedText(en, "pairs.m_8f20e790467db10e")}</Button>}
+          submit={<Button type="submit" disabled={busy || !owner || !caps?.canRecord || !samePending || !pending && !mayRecord}>{pending ? (localizedText(en, "pairs.m_ad397a1907a280a4")) : (localizedText(en, "pairs.m_effd4eb0076d537f"))}</Button>}/>
       </form>
       <section aria-label={localizedText(en, "pairs.m_d04de9c6f5577ad8")}><h3>{localizedText(en, "pairs.m_59f537bf32230298")}</h3>{!current?.page?.items.length && <p>{localizedText(en, "pairs.m_7246c9826bbe30d9")}</p>}{current?.page?.items.map(value => <details key={value.id}><summary>{localizedText(en, "pairs.m_535a68fb1925e166")} {value.revision} · <DateTimeText value={value.savedAt}/></summary><CertificateAssertionSummary value={value} language={language}/></details>)}<EnterprisePagination label={localizedText(en, "pairs.m_bc8a7f634882d839")} previous={localizedText(en, "pairs.m_f084ff31f80ea85b")} next={localizedText(en, "pairs.m_40f5165d595b3230")} previousDisabled={!offset || retained || busy} nextDisabled={!current?.page?.hasMore || retained || busy} onPrevious={() => setOffset(n => Math.max(0, n - 25))} onNext={() => setOffset(n => n + 25)}/></section>
     </>}

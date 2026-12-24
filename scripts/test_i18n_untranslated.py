@@ -50,6 +50,27 @@ class I18nUntranslatedTests(unittest.TestCase):
             self.assertEqual(0, entry['missingKeys'], locale)
             self.assertEqual(0, entry['extraKeys'], locale)
 
+    def test_allowlist_parsing_and_violations(self):
+        allow = self.dir / 'allow.txt'
+        allow.write_text('# loan words\nde|Status\n*|Reload\n', encoding='utf-8')
+        parsed = tool.load_allowlist(allow)
+        self.assertEqual({'de': frozenset({'Status'}), '*': frozenset({'Reload'})}, parsed)
+        root = self.dir / 'i18n'
+        (root / 'messages').mkdir(parents=True)
+        for name in ('en', 'de'):
+            (root / 'messages' / f'{name}.json').write_text((self.dir / f'{name}.json').read_text(encoding='utf-8'), encoding='utf-8')
+        self.assertEqual({}, tool.violations(root, parsed, ('messages',)))
+        self.assertEqual({'de': {'messages': ['pairs.m_1', 'pairs.m_3']}}, tool.violations(root, {}, ('messages',)))
+        allow.write_text('broken line\n', encoding='utf-8')
+        with self.assertRaises(ValueError):
+            tool.load_allowlist(allow)
+
+    def test_repository_catalogs_have_no_english_copies_outside_allowlist(self):
+        found = tool.violations()
+        sample = {locale: {c: keys[:5] for c, keys in cats.items()} for locale, cats in found.items()}
+        self.assertEqual({}, found and sample, 'values equal to en.json; translate them or add a commented '
+                                                'entry to scripts/i18n_same_as_english.txt')
+
 
 if __name__ == '__main__':
     unittest.main()

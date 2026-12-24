@@ -24,6 +24,11 @@ export const text: Check<string> = (v): v is string => typeof v === 'string' && 
 export const int: Check<number> = (v): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
 export const bool: Check<boolean> = (v): v is boolean => typeof v === 'boolean'
 export const guid: Check<string> = (v): v is string => isGuid(v)
+// PO6-A: the account of a step. The administrative import (seed, demo fixtures, migrations) writes as the empty id, as in
+// ApplicabilityFixtures, RewardFixtures and the voyage fixtures; such a step is shown as the system, never as a person.
+export const SYSTEM_ACTOR = '00000000-0000-0000-0000-000000000000'
+export const actor: Check<string> = (v): v is string => v === SYSTEM_ACTOR || isGuid(v)
+export const isSystemActor = (id: string | null | undefined) => id === SYSTEM_ACTOR
 export const time: Check<string> = (v): v is string => timestamp(v)
 export const nul = <T,>(c: Check<T>): Check<T | null> => (v): v is T | null => v === null || c(v)
 // UXF-08: a member a newer server adds (the English wording of a name): checked when present; an answer without it stays valid.

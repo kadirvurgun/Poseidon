@@ -144,6 +144,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['required-certificates-page', 'settings', 'definitions', 'pairs.m_d3f1000000000009', null, 'admin'], // Zorunlu sertifikalar
   ['companies-page', 'settings', 'definitions', 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
   ['code-lists', 'settings', 'definitions', 'pairs.m_c0f1a2b3c4d5e601', null, 'admin'], // Kod listeleri ve ek alanlar
+  // UXF-10: the company's notification escalation rules are a company definition (the notification page with its rule grid opens here).
+  ['notification-escalation-page', 'settings', 'definitions', 'pairs.m_e5c1000000000001', null, 'admin'], // Bildirim yükseltme kuralları
   // SET-01: the first-time setup checklist opens the Organizasyon group.
   ['setup-checklist-page', 'settings', 'organization', 'pairs.m_d3f100000000000b', null, 'admin'], // İlk kurulum
   ['companies-users', 'settings', 'organization', 'pairs.m_7c3d9a1e5b2f4a68', null, 'admin'], // Kullanıcılar ve yetkiler (UX-03: Şirketler moved to Tanımlar)
@@ -345,7 +347,7 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['integration-mapping', 'integrations', 'tab', "Alan eşlemeleri"],
   ['integration-events', 'integrations', 'tab', "Veri alışverişi kayıtları"],
   ['workflow-engine', 'workflow-notifications', 'page', "İş akışı ve onaylar"],
-  ['notification-escalation', 'workflow-notifications', 'tab', "Bildirimler"],
+  ['notification-escalation', 'notification-escalation-page', 'page', "Bildirimler"],
   ['system-health', 'system-status', 'page', "Sistem sağlığı"],
   ['production-readiness', 'system-status', 'tab', "Canlı kullanıma geçiş kontrolü"],
   ['audit', 'system-status', 'tab', "İşlem geçmişi"],
@@ -391,6 +393,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   // NP-13 finance and supplier portal.
   ['finance-invoices', 'finance', 'page'], ['finance-budgets', 'finance', 'tab'], ['supplier-portal-links', 'finance', 'tab'], ['finance-settings', 'finance-settings-page', 'page'],
   // NP-14 payroll and crew expenses.
+  // NP-08 read-only API keys beside the integration profiles; NP-15 AIS positions as a view of the fleet overview.
+  ['api-keys', 'integrations', 'tab'], ['ais-map', 'fleet-overview', 'tab'],
   ['payroll', 'payroll-page', 'page'], ['payroll-expenses', 'payroll-page', 'tab'], ['payroll-allotments', 'payroll-page', 'tab'], ['wage-scales', 'wage-scales-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
@@ -407,7 +411,9 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
 // PO 16.12.2026: a view that carries the name of its page IS the page. It is what the page row opens (whenever the caller may open it) and is
 // not listed a second time under that row.
 export const pageNamedViews: ReadonlySet<string> = new Set(['fleet-dashboard', 'voyage-live', 'tug-command', 'ptw-center', 'risk-assessment', 'emergency-readiness', 'crew',
-  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers', 'emissions', 'emission-factors'])
+  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers', 'emissions', 'emission-factors',
+  // PO6-C (PO UAT 23.12.2026): "Gemi çalışma alanı" opened a page titled "Gemim"; the vessel workspace view now carries the page name.
+  'my-vessel'])
 
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }
 /** Every view, sheet rows first, then the extra destinations. */

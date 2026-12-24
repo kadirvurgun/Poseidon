@@ -43,12 +43,14 @@
   color: var(--muted-foreground); font-size: 0.85rem;
 }
 /* HELP-CENTER-01 /app/help. Tokens only. */
-.help-center { display: grid; gap: 16px; max-width: 920px; overflow-wrap: anywhere; }
-.help-center-search { display: grid; gap: 4px; max-width: 420px; }
+.help-center { display: grid; gap: 16px; max-width: 1280px; overflow-wrap: anywhere; }
+.help-center-search { display: grid; gap: 4px; max-width: none; }
 .help-center-search > label { font-weight: 600; }
-.help-center-search-field { display: flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 10px 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); }
+.help-center-search-field { display: flex; align-items: center; gap: 8px; min-height: 48px; padding-inline: 14px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); }
 .help-center-search-field > svg { width: 16px; height: 16px; color: var(--muted-foreground); flex: none; }
-.help-center-search-field input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; color: var(--foreground); font: inherit; }
+/* PO6-B: one frame only - the input inside the search field draws no border, shadow or focus ring of its own. */
+.help-center .help-center-search-field input[type='search'] { flex: 1; min-width: 0; min-height: 40px; height: 40px; border: 0; border-radius: 0; box-shadow: none; outline: none; padding: 0 4px; background: transparent; color: var(--foreground); font: inherit; font-size: 1rem; }
+.help-center .help-center-search-field input[type='search']:focus, .help-center .help-center-search-field input[type='search']:focus-visible { border: 0; box-shadow: none; outline: none; }
 .help-center-search-field:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
 .help-center-group h3 { font-size: 0.95rem; margin: 16px 0 6px; }
 .help-center-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -70,3 +72,25 @@
 .enterprise-help-center-link > svg { width: 16px; height: 16px; }
 .help-center-list > h2 { font-size: 1rem; margin: 0 0 8px; }
 .help-center-count { margin: 8px 0 0; font-size: 0.85rem; color: var(--muted-foreground); }
+
+/* PO6-B: module cards (same sections as the sidebar) and guide cards in two or three columns. */
+.help-center-modules, .help-center-guides { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.help-center-module { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'icon title' 'icon count' 'list list'; gap: 2px 12px; align-items: center; width: 100%; height: 100%;
+  min-height: 112px; padding: 14px 16px; text-align: start; border: 1px solid var(--border); border-radius: var(--radius-md, 8px); background: var(--card); color: var(--card-foreground); font: inherit; cursor: pointer; }
+.help-center-module:hover { border-color: var(--primary); background: var(--accent); }
+.help-center-module:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.help-center-module > svg { grid-area: icon; width: 28px; height: 28px; padding: 6px; box-sizing: content-box; border-radius: var(--radius-sm); background: var(--muted); color: var(--primary); align-self: start; }
+.help-center-module__title { grid-area: title; font-weight: 600; font-size: 1rem; }
+.help-center-module__count { grid-area: count; font-size: 0.8125rem; color: var(--muted-foreground); }
+.help-center-module__list { grid-area: list; margin-top: 8px; font-size: 0.8125rem; color: var(--muted-foreground); line-height: 1.45; }
+.help-center-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.help-center-group-head h3 { margin: 0; }
+.help-center-guide-card { display: grid; align-content: start; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md, 8px); background: var(--card); }
+.help-center-guide-card:hover { border-color: var(--primary); }
+.help-center-guide-card > a { color: var(--foreground); font-weight: 600; text-decoration: none; min-height: 0; }
+.help-center-guide-card > a::after { content: ''; position: absolute; inset: 0; }
+.help-center-guide-card { position: relative; }
+.help-center-guide-card > a:focus-visible { outline: none; }
+.help-center-guide-card:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.help-center-guide-card > p { margin: 0; font-size: 0.875rem; color: var(--muted-foreground); line-height: 1.45; }
+.help-center-guide-card > .help-center-badge { justify-self: start; }

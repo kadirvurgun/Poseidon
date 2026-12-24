@@ -1,4 +1,5 @@
 import { localizedLabel, localizedText } from "../i18n/messages";
+import { presentationText } from '../i18n/presentation';
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -284,7 +285,7 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="work-order-main"/>
     <main id="work-order-main" tabIndex={-1}>
       {listing ? <ListHeader language={language} title={title} description={localizedText(en, "pairs.m_f628a734e0aadd1a")} context={route.vessel ? <>{current?.vessel && <strong>{current.vessel.code} · {current.vessel.name}</strong>}<Button variant="link" onClick={() => onNavigate(workOrderLocationPath({ vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button></> : undefined} onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}/>
-        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_c6e0aadc0edded7e")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_f628a734e0aadd1a"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy} onClick={() => { if (frozen) onDirty(false); onNavigate(base); }}>{localizedText(en, "pairs.m_8c6e029f02c6250a")}</Button> : undefined}/>}
+        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_c6e0aadc0edded7e")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_f628a734e0aadd1a"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy} onClick={() => { if (frozen) onDirty(false); onNavigate(base); }}>{presentationText('address.backToList', undefined, language)}</Button> : undefined}/>}
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_e3646887fa1b0343")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_b84189767a8f6392")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_b255804c7c3294a7")}</p>

@@ -36,7 +36,8 @@ export const settingsCatalog: readonly SettingsCategory[] = [
   { id: 'process', icon: GitBranch, items: [item('workflow-engine', '/app/workflow-engine', { pair: 'pairs.m_1305000000000171' })] },
   { id: 'notify', icon: Bell, items: [item('notification-escalation', '/app/notification-escalation', { pair: 'pairs.m_11fcfe7e5ea66ca5' })] },
   { id: 'integration', icon: Plug, items: [item('integration-hub', '/app/integration-hub', { pair: 'pairs.m_5c0a1d3e7b9f2603' }), item('connector-catalog', '/app/connector-catalog', { pair: 'pairs.m_1305000000000161' }),
-    item('integration-mapping', '/app/integration-mapping', { pair: 'pairs.m_1305000000000162' }), item('integration-events', '/app/integration-events', { pair: 'pairs.m_1305000000000163' })] },
+    item('integration-mapping', '/app/integration-mapping', { pair: 'pairs.m_1305000000000162' }), item('integration-events', '/app/integration-events', { pair: 'pairs.m_1305000000000163' }),
+    item('api-keys', '/app/api-keys', { pair: 'pairs.m_a080000000000001' })] },
   { id: 'ai', icon: Sparkles, items: [item('regulatory-ai-governance', '/app/regulatory-ai-governance', { pair: 'pairs.m_13b0000000000004' }), item('poseidon-copilot', '/app/poseidon-copilot', { pair: 'pairs.m_13b0000000000008' })] },
   // The controlled import is opened per vessel (excel-migration/:vessel): the fleet list is the way in.
   { id: 'import', icon: Upload, items: [item('excel-migration', '/app/fleet', { copy: 'itemImport' }, 'fleet')] },

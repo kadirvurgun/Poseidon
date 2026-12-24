@@ -15,7 +15,7 @@ namespace Poseidon.Api;
 public sealed record RoleModuleLevelDto(string Level, string[] Permissions, string[] ApprovalPermissions);
 public sealed record RoleModuleDto(string Key, RoleModuleLevelDto[] Levels);
 public sealed record TenantRoleSummaryDto(Guid Id, string Code, string Name, bool Automated, bool Synthetic, int? PublishedRevision,
-    Dictionary<string, string> Published, int? DraftRevision, Guid? DraftAuthor, int AssignedCount, DateTimeOffset CreatedAt);
+    Dictionary<string, string> Published, int? DraftRevision, Guid? DraftAuthor, int AssignedCount, DateTimeOffset CreatedAt, int GroupCount, DateTimeOffset? RetiredAt, uint Version);
 public sealed record SystemRoleDto(string Code, Guid RoleId, Dictionary<string, string> Levels, int PermissionCount);
 // AuthorMaxLevels (SYSADMIN-01): per module, the highest level the CALLER can put into a role in full (TenantRolePolicy.AuthorMaxLevels);
 // the editor disables higher levels. Display aid only: every save still checks the author ceiling.
@@ -46,6 +46,9 @@ public sealed record TenantRolePublishCommand(long? ExpectedVersion, int? Revisi
 public sealed record TenantRoleDiscardCommand(long? ExpectedVersion, int? Revision);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TenantRoleAssignCommand(Guid? RoleId);
+// UXF-10: expectedVersion is the role's version (TenantRoleSummaryDto.Version); reason 1-1000 characters.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record TenantRoleRetireCommand(long? ExpectedVersion, string? Reason);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TenantRoleUnassignCommand(long? ExpectedVersion);
 
@@ -83,6 +86,9 @@ public static partial class MembershipEndpoints
         Command(app.MapPost("/api/v1/access/roles/{id:guid}/discard", (Guid id, HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
             DiscardRoleDraft(h, id)), "TenantRoleDiscard", "Discards the open DRAFT (role.draft). The revision stays in the history as DISCARDED; the published access is unchanged.")
             .Accepts<TenantRoleDiscardCommand>("application/json").Produces<TenantRoleDetailDto>();
+        Command(app.MapPost("/api/v1/access/roles/{id:guid}/retire", (Guid id, HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
+            RetireRole(h, id)), "TenantRoleRetire", "Retires a company (tenant) role (role.publish: retiring is irreversible, so it needs the publication right, not only drafting). expectedVersion is the role's version (stale ⇒ 409 version_conflict); reason 1-1000 characters. A fixed system role ⇒ 409 role_system; a synthetic fixture role ⇒ 409 role_synthetic; already retired ⇒ 409 role_retired; an open draft ⇒ 409 role_draft_exists (discard it first). A role that is still bound ⇒ 409 role_in_use with assignedCount (active member assignments) and groupCount (user-group links): each binding is removed first as its own act, nothing is removed implicitly. A retired role keeps its history, grants nothing and cannot be revised, published or assigned again (409 role_retired).")
+            .Accepts<TenantRoleRetireCommand>("application/json").Produces<TenantRoleDetailDto>();
         Command(app.MapPost("/api/v1/memberships/{id:guid}/tenant-roles", (Guid id, HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
             AssignRole(h, id)), "TenantRoleAssign", "Assigns a published tenant role to an admin-provisioned membership (membership.manage). Own membership ⇒ 403 self_modification; configuration-managed ⇒ 409 configuration_managed; unpublished role ⇒ 409 role_not_published; the administrator must hold every permission of the role (400 exceeds_grantor_authority). Takes effect on the member's next request.")
             .Accepts<TenantRoleAssignCommand>("application/json").Produces<MembershipTenantRolesDto>();
@@ -108,12 +114,15 @@ public static partial class MembershipEndpoints
             .ToArrayAsync(ct);
         var counts = await db.TenantRoleAssignments.AsNoTracking().Where(a => ids.Contains(a.RoleId) && a.Status == TenantRolePolicy.AssignmentActive)
             .GroupBy(a => a.RoleId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        var groups = await db.UserGroupRoles.AsNoTracking().Where(l => ids.Contains(l.RoleId))
+            .GroupBy(l => l.RoleId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         return roles.Select(r =>
         {
             var published = revisions.SingleOrDefault(v => v.RoleId == r.Id && v.State == TenantRolePolicy.Published);
             var draft = revisions.SingleOrDefault(v => v.RoleId == r.Id && v.State == TenantRolePolicy.Draft);
             return new TenantRoleSummaryDto(r.Id, r.Code, r.Name, r.Automated, r.Provenance != "Operator", r.PublishedRevision,
-                Levels(TenantRolePolicy.Parse(published?.Grants)), draft?.Revision, draft == null ? null : ActorGuid(draft.AuthorId), counts.GetValueOrDefault(r.Id), r.CreatedAt);
+                Levels(TenantRolePolicy.Parse(published?.Grants)), draft?.Revision, draft == null ? null : ActorGuid(draft.AuthorId), counts.GetValueOrDefault(r.Id), r.CreatedAt,
+                groups.GetValueOrDefault(r.Id), r.RetiredAt, r.Version);
         }).ToArray();
     }
 
@@ -307,6 +316,9 @@ public static partial class MembershipEndpoints
         return await Run(h, id, async db =>
         {
             var role = await db.TenantRoles.SingleOrDefaultAsync(r => r.Id == id, h.RequestAborted);
+            // UXF-10: the fixed system bundles are not tenant rows; retiring one is refused by name rather than "not found".
+            if (role == null && action == "TenantRoleRetire" && MembershipRoleBundles.All.Any(b => b.RoleId == id))
+                return (Problem(h, 409, TenantRolePolicy.RoleSystem), TenantRolePolicy.RoleSystem);
             if (role == null) return (Problem(h, 404, "resource_not_found"), "resource_not_found");
             var receipt = await Receipt(db, actor, prelude.Key, action, fingerprint, h.RequestAborted);
             if (receipt.Found && !receipt.Matches) return (Problem(h, 409, "idempotency_key_reused"), "idempotency_key_reused");
@@ -316,6 +328,8 @@ public static partial class MembershipEndpoints
                 return (Results.Ok(await RoleView(h, db, actor, id, h.RequestAborted)), "Success");
             }
             if (role.Provenance != "Operator" && action == "TenantRolePublish") return (Problem(h, 409, "role_synthetic"), "role_synthetic");
+            // UXF-10: a retired role is history only.
+            if (role.RetiredAt != null && action != "TenantRoleRetire") return (Problem(h, 409, TenantRolePolicy.RoleRetired), TenantRolePolicy.RoleRetired);
             var refused = await body(db, actor, command, role, now);
             if (refused != null) return refused.Value;
             AddReceipt(db, actor, prelude.Key, action, fingerprint, id, now);
@@ -422,6 +436,28 @@ public static partial class MembershipEndpoints
             return null;
         });
 
+    // UXF-10 custom role retire (TenantRolePolicy.RetireRefusal). Serializable with the assignment and group-link commands (Run), so a binding added
+    // concurrently either commits first (then the count refuses) or fails with conflict_changed; the role row's version fences a concurrent change.
+    private static Task<IResult> RetireRole(HttpContext h, Guid id) =>
+        RoleCommand<TenantRoleRetireCommand>(h, id, "TenantRoleRetire", CanPublishRoles, c => new { c.ExpectedVersion, c.Reason }, async (db, actor, c, role, now) =>
+        {
+            if (c.ExpectedVersion is null || !TenantRolePolicy.ValidReason(c.Reason))
+                return (Problem(h, 400, "validation_failed", c.ExpectedVersion is null ? new() { ["expectedVersion"] = ["required"] } : new() { ["reason"] = [c.Reason == null ? "required" : "invalid"] }), "validation_failed");
+            if (role.Version != c.ExpectedVersion) return (Problem(h, 409, "version_conflict"), "version_conflict");
+            var draftOpen = await OpenDraft(db, id, h.RequestAborted) != null;
+            var assigned = await db.TenantRoleAssignments.CountAsync(a => a.RoleId == id && a.Status == TenantRolePolicy.AssignmentActive, h.RequestAborted);
+            var groups = await db.UserGroupRoles.CountAsync(l => l.RoleId == id, h.RequestAborted);
+            var refusal = TenantRolePolicy.RetireRefusal(false, role.Provenance == "Operator", role.RetiredAt != null, draftOpen, assigned, groups);
+            if (refusal == TenantRolePolicy.RoleInUse)
+                return (Results.Problem(statusCode: 409, title: refusal, extensions: new Dictionary<string, object?>
+                    { ["code"] = refusal, ["errors"] = new Dictionary<string, string[]>(), ["correlationId"] = h.TraceIdentifier, ["assignedCount"] = assigned, ["groupCount"] = groups }), refusal);
+            if (refusal != null) return (Problem(h, 409, refusal), refusal);
+            role.RetiredAt = now; role.RetiredBy = actor.Id.ToString("D"); role.RetireReason = c.Reason!;
+            db.Entry(role).Property(x => x.Version).OriginalValue = (uint)c.ExpectedVersion.Value;
+            await db.SaveChangesAsync(h.RequestAborted);
+            return null;
+        });
+
     private static async Task<IResult> AssignRole(HttpContext h, Guid id)
     {
         var (prelude, failure) = await Begin(h, id, CanManageMemberships);
@@ -453,6 +489,7 @@ public static partial class MembershipEndpoints
                 return (Problem(h, 400, "validation_failed", new() { ["roleId"] = ["required"] }), "validation_failed");
             var role = await db.TenantRoles.AsNoTracking().SingleOrDefaultAsync(r => r.Id == roleId, h.RequestAborted);
             if (role == null) return (Problem(h, 400, "validation_failed", new() { ["roleId"] = ["unknown_role"] }), "validation_failed");
+            if (role.RetiredAt != null) return (Problem(h, 409, TenantRolePolicy.RoleRetired), TenantRolePolicy.RoleRetired);
             if (role.PublishedRevision == null) return (Problem(h, 409, TenantRolePolicy.RoleNotPublished), TenantRolePolicy.RoleNotPublished);
             var permissions = await PublishedPermissions(db, roleId, h.RequestAborted);
             // Least privilege: the administrator's CURRENT authority (re-read in this transaction) covers every permission of the role.

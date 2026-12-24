@@ -63,9 +63,12 @@ export function Tile({ indicator, vessel, selected, t, onSelect, onNavigate }: {
     <p className="analytics-value">{metricText(t, m)}</p>
     {m.quality === 'PARTIAL' && <Badge tone="warning">{t.partial}</Badge>}
     {m.reasons.length > 0 && <ul className="technical-note">{m.reasons.map(r => <li key={r}>{word(t, 'reason_', r)}</li>)}</ul>}
-    <p className="technical-note">{fill(t.sourceCoverage, { read: m.scope.readSources, total: m.scope.expectedSources })}</p>
-    {vessel ? target && <Button variant="link" onClick={() => onNavigate(target)}>{t.openSource}</Button>
-      : <Button variant="link" aria-pressed={selected} onClick={onSelect}>{t.showByVessel}</Button>}
+    {/* UI-ALIGN-20261223: coverage and the card action sit on the card's bottom edge, the action as a start-aligned button. */}
+    <div className="analytics-tile-foot">
+      <p className="technical-note">{fill(t.sourceCoverage, { read: m.scope.readSources, total: m.scope.expectedSources })}</p>
+      {vessel ? target && <Button variant="outline" size="sm" onClick={() => onNavigate(target)}>{t.openSource}</Button>
+        : <Button variant="outline" size="sm" aria-pressed={selected} onClick={onSelect}>{t.showByVessel}</Button>}
+    </div>
   </article>
 }
 

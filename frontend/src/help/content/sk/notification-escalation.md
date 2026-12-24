@@ -31,7 +31,8 @@ Stránka oznámení uvádza pre vybrané plavidlo alebo remorkér **výnimky zo 
 ## Čo znamenajú stavy
 - **Otvorené:** oznámenie čaká na potvrdenie.
 - **Prijatie potvrdené:** osoba zaznamenala, že ho videla. Neznamená to, že údržba bola vykonaná alebo dôkaz overený.
-- **Eskalované:** oznámenie nebolo včas potvrdené a bolo presmerované na eskalačnú rolu svojho pravidla.
+- **Eskalované:** oznámenie nebolo včas potvrdené a bolo presmerované na eskalačnú rolu svojho pravidla. Eskalačné pravidlo spoločnosti (Definície › Pravidlá eskalácie oznámení) môže oznámenie bez takejto roly smerovať aj na rolu alebo osobu.
+- **Cieľ eskalácie nie je k dispozícii:** eskalačné pravidlo spoločnosti je splatné, ale jeho rola alebo osoba už nie je k dispozícii. Nič nebolo eskalované; oznámenie zostáva **Otvorené**, kým pravidlo neopravíte alebo nezrušíte jeho platnosť.
 - **Zdroj sa zmenil / Zdroj nedostupný:** podkladový záznam sa zmenil alebo ho nemožno potvrdiť. Zaznamenaný podklad sa uchováva; oznámenie sa tým nevymaže ani znova neaktivuje.
 - **Povinná trasa · nemožno stlmiť:** nastavenia nemôžu toto oznámenie stlmiť.
 - **Neznáme (Termín splatnosti):** zdroj nemá termín splatnosti. Neznamená to, že nič nie je splatné.

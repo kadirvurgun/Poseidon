@@ -1,0 +1,808 @@
+{
+  "items": [
+    {
+      "code": "RM-STARTER-5X5",
+      "kind": "METHOD",
+      "version": "NP-09-starter-v1",
+      "title": "5x5 likelihood/severity matrix (starter proposal)",
+      "workType": "",
+      "sourceNotes": [
+        "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+        "ISO 31010:2019 Annex B (consequence/likelihood matrix technique; banding is company defined)"
+      ],
+      "likelihoods": 5,
+      "severities": 5,
+      "hazardCount": 0,
+      "method": {
+        "code": "RM-STARTER-5X5",
+        "title": "5x5 likelihood/severity matrix (starter proposal)",
+        "likelihoods": [
+          {
+            "code": "L1",
+            "label": "Rare"
+          },
+          {
+            "code": "L2",
+            "label": "Unlikely"
+          },
+          {
+            "code": "L3",
+            "label": "Possible"
+          },
+          {
+            "code": "L4",
+            "label": "Likely"
+          },
+          {
+            "code": "L5",
+            "label": "Almost certain"
+          }
+        ],
+        "severities": [
+          {
+            "code": "S1",
+            "label": "Negligible"
+          },
+          {
+            "code": "S2",
+            "label": "Minor"
+          },
+          {
+            "code": "S3",
+            "label": "Moderate"
+          },
+          {
+            "code": "S4",
+            "label": "Major"
+          },
+          {
+            "code": "S5",
+            "label": "Catastrophic"
+          }
+        ],
+        "cells": [
+          {
+            "likelihood": "L1",
+            "severity": "S1",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L1",
+            "severity": "S2",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L1",
+            "severity": "S3",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L1",
+            "severity": "S4",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L1",
+            "severity": "S5",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S1",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S2",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S3",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S4",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S5",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S1",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S2",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S3",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S4",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S5",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S1",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S2",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S3",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S4",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S5",
+            "result": "VERY_HIGH",
+            "rank": 3
+          },
+          {
+            "likelihood": "L5",
+            "severity": "S1",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L5",
+            "severity": "S2",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L5",
+            "severity": "S3",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L5",
+            "severity": "S4",
+            "result": "VERY_HIGH",
+            "rank": 3
+          },
+          {
+            "likelihood": "L5",
+            "severity": "S5",
+            "result": "VERY_HIGH",
+            "rank": 3
+          }
+        ],
+        "sourceRefs": [
+          "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+          "ISO 31010:2019 Annex B (consequence/likelihood matrix technique; banding is company defined)"
+        ],
+        "changeReason": "Copied from the POSEIDON starter RM-STARTER-5X5 (NP-09-starter-v1) for company review"
+      },
+      "template": null
+    },
+    {
+      "code": "RM-STARTER-4X4",
+      "kind": "METHOD",
+      "version": "NP-09-starter-v1",
+      "title": "4x4 likelihood/severity matrix (starter proposal)",
+      "workType": "",
+      "sourceNotes": [
+        "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+        "ISO 31010:2019 Annex B (consequence/likelihood matrix technique; banding is company defined)"
+      ],
+      "likelihoods": 4,
+      "severities": 4,
+      "hazardCount": 0,
+      "method": {
+        "code": "RM-STARTER-4X4",
+        "title": "4x4 likelihood/severity matrix (starter proposal)",
+        "likelihoods": [
+          {
+            "code": "L1",
+            "label": "Unlikely"
+          },
+          {
+            "code": "L2",
+            "label": "Possible"
+          },
+          {
+            "code": "L3",
+            "label": "Likely"
+          },
+          {
+            "code": "L4",
+            "label": "Very likely"
+          }
+        ],
+        "severities": [
+          {
+            "code": "S1",
+            "label": "Minor"
+          },
+          {
+            "code": "S2",
+            "label": "Moderate"
+          },
+          {
+            "code": "S3",
+            "label": "Major"
+          },
+          {
+            "code": "S4",
+            "label": "Severe"
+          }
+        ],
+        "cells": [
+          {
+            "likelihood": "L1",
+            "severity": "S1",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L1",
+            "severity": "S2",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L1",
+            "severity": "S3",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L1",
+            "severity": "S4",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S1",
+            "result": "LOW",
+            "rank": 0
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S2",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S3",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L2",
+            "severity": "S4",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S1",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S2",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S3",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L3",
+            "severity": "S4",
+            "result": "VERY_HIGH",
+            "rank": 3
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S1",
+            "result": "MEDIUM",
+            "rank": 1
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S2",
+            "result": "HIGH",
+            "rank": 2
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S3",
+            "result": "VERY_HIGH",
+            "rank": 3
+          },
+          {
+            "likelihood": "L4",
+            "severity": "S4",
+            "result": "VERY_HIGH",
+            "rank": 3
+          }
+        ],
+        "sourceRefs": [
+          "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+          "ISO 31010:2019 Annex B (consequence/likelihood matrix technique; banding is company defined)"
+        ],
+        "changeReason": "Copied from the POSEIDON starter RM-STARTER-4X4 (NP-09-starter-v1) for company review"
+      },
+      "template": null
+    },
+    {
+      "code": "RT-STARTER-HOT-WORK",
+      "kind": "TEMPLATE",
+      "version": "NP-09-starter-v1",
+      "title": "Hot work outside the workshop (starter proposal)",
+      "workType": "HOT_WORK",
+      "sourceNotes": [
+        "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+        "ISGOTT 6th edition, chapter 9 (hot work)",
+        "SOLAS Chapter II-2 (fire protection)"
+      ],
+      "likelihoods": 0,
+      "severities": 0,
+      "hazardCount": 3,
+      "method": null,
+      "template": {
+        "title": "Hot work outside the workshop (starter proposal)",
+        "workType": "HOT_WORK",
+        "vesselKinds": [],
+        "requiredBarriers": [
+          "Hot work permit",
+          "Fire watch"
+        ],
+        "hazards": [
+          {
+            "id": "f0a16ea2-0c76-13f9-cd95-02230ce1ecda",
+            "step": "Preparation",
+            "description": "Combustible material or vapour near the work area",
+            "consequences": [
+              "Fire",
+              "Explosion"
+            ],
+            "defaultControls": [
+              {
+                "id": "54183daa-bd38-d91e-8128-51a14f0488cd",
+                "description": "Remove or cover combustibles within the work area",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "05f6a96d-434b-9c08-3dfa-50a4346e5ed3",
+                "description": "Gas test before and during the work",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          },
+          {
+            "id": "eb24ed11-4ac5-a506-e6e3-817ca7283d1b",
+            "step": "Work",
+            "description": "Sparks or heat reaching the far side of a bulkhead or deck",
+            "consequences": [
+              "Fire in an adjacent space"
+            ],
+            "defaultControls": [
+              {
+                "id": "9d825147-abcc-5115-9b58-1d4f14000020",
+                "description": "Inspect and guard the adjacent spaces",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "01d2958f-0f8d-4826-1ff2-a1d01b614c19",
+                "description": "Fire watch during and after the work",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          },
+          {
+            "id": "fa405de8-65c5-ae9a-2878-63a631d5442e",
+            "step": "Work",
+            "description": "Fumes from welding or cutting",
+            "consequences": [
+              "Respiratory harm"
+            ],
+            "defaultControls": [
+              {
+                "id": "9f1af060-a941-8765-d7f8-e52ee9931bee",
+                "description": "Ventilation or extraction",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "c362e7b0-21b2-be43-1b49-df9d6bcb86d5",
+                "description": "Respiratory protection where needed",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          }
+        ],
+        "sourceRefs": [
+          "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+          "ISGOTT 6th edition, chapter 9 (hot work)",
+          "SOLAS Chapter II-2 (fire protection)"
+        ],
+        "approvalOwner": null,
+        "changeReason": null
+      }
+    },
+    {
+      "code": "RT-STARTER-ENCLOSED",
+      "kind": "TEMPLATE",
+      "version": "NP-09-starter-v1",
+      "title": "Entry into an enclosed space (starter proposal)",
+      "workType": "ENCLOSED_SPACE",
+      "sourceNotes": [
+        "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+        "IMO Resolution A.1050(27) Revised recommendations for entering enclosed spaces aboard ships",
+        "SOLAS regulation XI-1/7 (atmosphere testing instrument)"
+      ],
+      "likelihoods": 0,
+      "severities": 0,
+      "hazardCount": 3,
+      "method": null,
+      "template": {
+        "title": "Entry into an enclosed space (starter proposal)",
+        "workType": "ENCLOSED_SPACE",
+        "vesselKinds": [],
+        "requiredBarriers": [
+          "Enclosed space entry permit",
+          "Rescue arrangement"
+        ],
+        "hazards": [
+          {
+            "id": "118cf962-9dcb-2e83-4f44-ae1d24e3a0fc",
+            "step": "Before entry",
+            "description": "Oxygen deficient, toxic or flammable atmosphere",
+            "consequences": [
+              "Asphyxiation",
+              "Poisoning",
+              "Explosion"
+            ],
+            "defaultControls": [
+              {
+                "id": "efb11b57-266a-4366-aa09-5128d0f9c7ed",
+                "description": "Ventilate the space",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "290b6a10-a607-a66f-78d9-0093727a2a68",
+                "description": "Test the atmosphere before entry and continuously",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          },
+          {
+            "id": "c0b41dfe-43fa-683f-a012-5e352eacc090",
+            "step": "During entry",
+            "description": "Collapse of the entrant without help at hand",
+            "consequences": [
+              "Fatality"
+            ],
+            "defaultControls": [
+              {
+                "id": "1ef7c96a-cad8-2a2a-b992-2532272dae6e",
+                "description": "Attendant at the entrance with communication",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "bfd9a9f0-375b-ce54-5f73-1f479d81e11c",
+                "description": "Rescue equipment and team ready",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          },
+          {
+            "id": "c932ee35-4858-4093-bbea-d0bf161b04f4",
+            "step": "During entry",
+            "description": "Rescuer entering without protection",
+            "consequences": [
+              "Multiple casualties"
+            ],
+            "defaultControls": [
+              {
+                "id": "b52c363b-0373-00c8-3eec-ea30ff8b8d71",
+                "description": "Rescue drill and breathing apparatus for rescuers",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          }
+        ],
+        "sourceRefs": [
+          "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+          "IMO Resolution A.1050(27) Revised recommendations for entering enclosed spaces aboard ships",
+          "SOLAS regulation XI-1/7 (atmosphere testing instrument)"
+        ],
+        "approvalOwner": null,
+        "changeReason": null
+      }
+    },
+    {
+      "code": "RT-STARTER-BUNKERING",
+      "kind": "TEMPLATE",
+      "version": "NP-09-starter-v1",
+      "title": "Bunkering (starter proposal)",
+      "workType": "BUNKERING",
+      "sourceNotes": [
+        "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+        "MARPOL Annex I regulation 12A and Annex VI (fuel oil)",
+        "ISGOTT 6th edition ship/shore safety checklist (adapted)"
+      ],
+      "likelihoods": 0,
+      "severities": 0,
+      "hazardCount": 2,
+      "method": null,
+      "template": {
+        "title": "Bunkering (starter proposal)",
+        "workType": "BUNKERING",
+        "vesselKinds": [
+          "SHIP",
+          "TUG"
+        ],
+        "requiredBarriers": [
+          "Bunker checklist",
+          "Spill response readiness"
+        ],
+        "hazards": [
+          {
+            "id": "b555ea15-bdda-ae9e-145f-4d6f127c5af3",
+            "step": "Transfer",
+            "description": "Overflow of a tank",
+            "consequences": [
+              "Oil spill",
+              "Fire"
+            ],
+            "defaultControls": [
+              {
+                "id": "4959d9e3-135d-1039-59ae-2166db741b6e",
+                "description": "Agreed transfer rate and topping-off procedure",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "ddfc941c-7be5-9332-e352-559323c3fabf",
+                "description": "Continuous tank level monitoring",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          },
+          {
+            "id": "440401eb-3f94-b5b5-d6c3-3f9fe71380dc",
+            "step": "Transfer",
+            "description": "Hose or connection failure",
+            "consequences": [
+              "Oil spill"
+            ],
+            "defaultControls": [
+              {
+                "id": "2884a93d-a260-84c4-3a16-eb5538dcdde0",
+                "description": "Inspect hose and connections before transfer",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "5c15e7b0-458f-6912-47a2-b4e1789b0787",
+                "description": "Emergency stop agreed and tested",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          }
+        ],
+        "sourceRefs": [
+          "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+          "MARPOL Annex I regulation 12A and Annex VI (fuel oil)",
+          "ISGOTT 6th edition ship/shore safety checklist (adapted)"
+        ],
+        "approvalOwner": null,
+        "changeReason": null
+      }
+    },
+    {
+      "code": "RT-STARTER-TOWAGE",
+      "kind": "TEMPLATE",
+      "version": "NP-09-starter-v1",
+      "title": "Towline connection and towing (starter proposal)",
+      "workType": "TOWAGE",
+      "sourceNotes": [
+        "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+        "OCIMF Mooring Equipment Guidelines (MEG4), snap-back zones",
+        "IMO MSC.1/Circ.1175 Guidance on shipboard towing and mooring equipment"
+      ],
+      "likelihoods": 0,
+      "severities": 0,
+      "hazardCount": 2,
+      "method": null,
+      "template": {
+        "title": "Towline connection and towing (starter proposal)",
+        "workType": "TOWAGE",
+        "vesselKinds": [
+          "TUG"
+        ],
+        "requiredBarriers": [
+          "Towage plan",
+          "Snap-back zone marking"
+        ],
+        "hazards": [
+          {
+            "id": "d8035468-ee56-e5b3-88e6-c26417ad571d",
+            "step": "Connection",
+            "description": "Person inside a towline snap-back zone",
+            "consequences": [
+              "Serious injury",
+              "Fatality"
+            ],
+            "defaultControls": [
+              {
+                "id": "d36b74cc-1da0-94e3-8a0e-ab393831af3f",
+                "description": "Mark snap-back zones and keep people clear",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "f7574529-0867-0b6e-b97d-d9cc33201774",
+                "description": "Communication plan between tug and ship",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          },
+          {
+            "id": "16b6c285-b877-641a-f74d-b27f49bf5077",
+            "step": "Towing",
+            "description": "Girting or excessive towline load",
+            "consequences": [
+              "Capsize of the tug",
+              "Towline parting"
+            ],
+            "defaultControls": [
+              {
+                "id": "c5667a1a-bfc5-2bad-1771-770360369f29",
+                "description": "Quick release tested before the job",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              },
+              {
+                "id": "2606dda3-ebfe-7612-cc76-e2af5bd9af6e",
+                "description": "Agreed towing limits and speed",
+                "kind": "PROPOSED",
+                "ownerRole": null,
+                "required": true,
+                "barrierRefs": []
+              }
+            ],
+            "barrierRefs": []
+          }
+        ],
+        "sourceRefs": [
+          "POSEIDON starter proposal NP-09 v1: not an approved catalog; the company reviews, changes and approves it",
+          "OCIMF Mooring Equipment Guidelines (MEG4), snap-back zones",
+          "IMO MSC.1/Circ.1175 Guidance on shipboard towing and mooring equipment"
+        ],
+        "approvalOwner": null,
+        "changeReason": null
+      }
+    }
+  ],
+  "copies": [
+    {
+      "id": "71604b08-84b3-fd79-f6d8-b2ee1dfe5d8c",
+      "starterCode": "RT-STARTER-HOT-WORK",
+      "starterVersion": "NP-09-starter-v1",
+      "targetKind": "TEMPLATE",
+      "targetId": "a6161b39-5e24-36bd-4f5d-3b0c0d6e316f",
+      "targetCode": "FICTIONAL-STARTER-HOT-WORK",
+      "targetRevision": 1,
+      "targetStatus": "DRAFT",
+      "actorId": "f2f28841-2719-92b9-235f-36c0f2e241ab",
+      "copiedAt": "2026-12-23T13:57:18.78905+00:00"
+    }
+  ],
+  "canCopyMethods": true,
+  "canCopyTemplates": true,
+  "qualification": "STARTER_PROPOSAL_COPY_IS_A_DRAFT_SECOND_PERSON_PUBLISHES"
+}

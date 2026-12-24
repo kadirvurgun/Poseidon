@@ -5,7 +5,8 @@ import { TugAuditRevision } from './TugAuditRevision';
 import { Button } from '../components/ui/button';
 import { EntityGrid } from '../components/patterns';
 import { EnterpriseActions, EnterpriseFormGrid, EnterprisePagination, EnterpriseSectionHeader } from './EnterprisePatterns';
-import { ExternalLink, Filter, RotateCcw, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Filter, RotateCcw, X } from 'lucide-react';
+import { presentationText } from '../i18n/presentation';
 import './audit-enterprise.css';
 import { useEffect, useState } from 'react';
 import { ApiError } from './api';
@@ -48,6 +49,29 @@ function reasonText(row: AuditRecord, en: boolean) {
     }
     return localizedText(en, "pairs.m_7c5301f9e1891eed");
 }
+// PO6-D: one read is up to this many server pages of 25 records; the grid pages within it, "next" reads the following records.
+const auditWindowBatches = 8;
+async function auditWindow(query: string, signal: AbortSignal): Promise<AuditPage> {
+    const first = await auditPage(query, signal), items = [...first.items], seen = new Set(items.map(r => r.id));
+    let withheld = first.withheld, next = first.nextCursor;
+    for (let batch = 1; next !== null && batch < auditWindowBatches; batch++) {
+        const params = new URLSearchParams(query);
+        params.set('cursor', next);
+        const more = await auditPage(params.toString(), signal);
+        for (const row of more.items) if (!seen.has(row.id)) { seen.add(row.id); items.push(row); }
+        withheld += more.withheld;
+        next = more.nextCursor;
+    }
+    return { ...first, items, withheld, nextCursor: next };
+}
+/** The whole identifier is copied with one press; the button says whether it worked. The row does not open. */
+function CopyId({ value, language }: { value: string; language: AppLocale }) {
+    const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+    const label = presentationText(state === 'idle' ? 'copy.copy' : state === 'copied' ? 'copy.copied' : 'copy.failed', undefined, language);
+    return <Button type="button" variant="ghost" size="icon-sm" className="audit-copy" aria-label={label} title={label} data-state={state}
+        onClick={event => { event.stopPropagation(); Promise.resolve().then(() => navigator.clipboard.writeText(value)).then(() => setState('copied'), () => setState('failed')); }}>
+        {state === 'copied' ? <Check aria-hidden="true"/> : <Copy aria-hidden="true"/>}</Button>;
+}
 // U-15 (PO UAT 05.12.2026): localized object/actor labels instead of class names and ids; local Turkish time.
 const copy = (language: AppLocale, key: string, options?: Record<string, unknown>) => localizedText(language, `copies.AuditWorkspace_tsx_copy.${key}`, options);
 export function auditEntityLabel(code: string, language: AppLocale) {
@@ -83,7 +107,7 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
             setPage({ state: 'loading' });
             setDetail({ state: 'loading' });
             try {
-                const data = await auditPage(query, c.signal);
+                const data = await auditWindow(query, c.signal);
                 if (!active)
                     return;
                 if (selected) {
@@ -130,7 +154,7 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
       <label>{localizedText(en, "pairs.m_f0bff6f4be8b363a")}<select name="entityType" defaultValue={new URLSearchParams(query).get('entityType') ?? ''}><option value="">{localizedText(en, "pairs.m_75bae93ce2976538")}</option>{auditTypes.map(x => <option key={x} value={x}>{auditEntityLabel(auditEntityCodes[x], language)}</option>)}</select></label>
       <label>{localizedText(en, "pairs.m_d3e6f26569c924d2")}<select name="action" defaultValue={new URLSearchParams(query).get('action') ?? ''}><option value="">{localizedText(en, "pairs.m_75bae93ce2976538")}</option><option value="Added">{localizedText(en, "pairs.m_933d201dceb0376a")}</option><option value="Modified">{localizedText(en, "pairs.m_1cb814c6f2835d9d")}</option><option value="Deleted">{localizedText(en, "pairs.m_16978605d10ea04d")}</option></select></label>
       </EnterpriseFormGrid>
-      <EnterpriseActions aria-label={localizedText(en, "pairs.m_f093245ea4c21985")}><Button type="submit"><Filter aria-hidden="true"/>{localizedText(en, "pairs.m_f093245ea4c21985")}</Button><Button variant="outline" type="button" onClick={() => onNavigate('/app/audit')}><RotateCcw aria-hidden="true"/>{localizedText(en, "pairs.m_82b8bb60a3e95b62")}</Button></EnterpriseActions>
+      <EnterpriseActions aria-label={localizedText(en, "pairs.m_f093245ea4c21985")}><Button type="submit"><Filter aria-hidden="true"/>{copy(language, 'applyFilters')}</Button><Button variant="outline" type="button" onClick={() => onNavigate('/app/audit')}><RotateCcw aria-hidden="true"/>{localizedText(en, "pairs.m_82b8bb60a3e95b62")}</Button></EnterpriseActions>
     </form>
     {page.state === 'loading' && <p role="status">{localizedText(en, "pairs.m_9e04b8b6eafff876")}</p>}
     {page.state === 'error' && <div role="alert"><p>{page.status === 403 ? (localizedText(en, "pairs.m_15521da446dac71b")) : page.status === 401 ? (localizedText(en, "pairs.m_a5811cfb5b422a85")) : page.status === 404 ? (localizedText(en, "pairs.m_a7941e4ded9276d0")) : (localizedText(en, "pairs.m_2d0cefd2d465cddd"))}</p><Button variant="outline" onClick={() => setAttempt(x => x + 1)}><RotateCcw aria-hidden="true"/>{localizedText(en, "pairs.m_044bf27da41fda96")}</Button></div>}
@@ -138,13 +162,21 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
       {page.data.withheld > 0 && <p role="status" data-state="withheld">{copy(language, 'withheld', { count: page.data.withheld })}</p>}
       {!page.data.items.length ? <p>{localizedText(en, "pairs.m_b6bca76490f43354")}</p> :
         // DEF-GRID-20261215: the history is evidence, so the grid has no command but the open row. The server filters and pages it (form above, pager below).
-        <EntityGrid id="audit-history" label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")} language={language} rows={page.data.items} rowKey={row => row.id} rowLabel={row => `${auditEntityLabel(row.entityCode, language)} ${auditLocalTime(row.occurredAt, language)}`}
-          selection="none" searchable={false} openOnClick onOpen={row => onNavigate(href(row.id))} activeKey={selected} footer={<span/>}
-          columns={[{ key: 'at', header: localizedText(en, "pairs.m_c4caad84b0f6020d"), cell: row => <time dateTime={row.occurredAt}>{auditLocalTime(row.occurredAt, language)}</time> },
-            { key: 'record', header: localizedText(en, "pairs.m_d0c23c0c7de86db7"), cell: row => <Button variant="link" className="audit-record-link" onClick={event => { event.stopPropagation(); onNavigate(href(row.id)); }}>{auditEntityLabel(row.entityCode, language)}</Button> },
-            { key: 'action', header: localizedText(en, "pairs.m_d3e6f26569c924d2"), cell: row => auditActionText(row.action, language) }, { key: 'actor', header: copy(language, "actorColumn"), cell: row => auditActorLabel(row.actorDisplay, language) },
-            { key: 'correlation', header: copy(language, "correlationColumn"), cell: row => <code className="audit-correlation">{row.correlationId ?? "—"}</code> }]}/>}
-      <EnterprisePagination label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")} previous={localizedText(en, "pairs.m_85b1371021e15e99")} next={localizedText(en, "pairs.m_93a493ffda9a1959")} previousDisabled={!new URLSearchParams(query).has('cursor')} nextDisabled={!page.data.nextCursor} onPrevious={() => { const q = new URLSearchParams(query); q.delete('cursor'); onNavigate(href(null, q.toString())); }} onNext={() => { const q = new URLSearchParams(query); q.set('cursor', page.data.nextCursor!); onNavigate(href(null, q.toString())); }}/></>}
+        // PO6-D (UAT 23.12.2026 "Filtre, sıralama ve sayfalama yok"): the grid searches, filters, sorts and pages the records read for the filter above
+        // (up to auditWindowBatches server pages); the correlation id is shown whole and can be copied.
+        <><p className="technical-note" data-note="sort-within-page">{presentationText('listNote.sortWithinPage', undefined, language)}</p><EntityGrid id="audit-history" label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")} language={language} rows={page.data.items} rowKey={row => row.id} rowLabel={row => `${auditEntityLabel(row.entityCode, language)} ${auditLocalTime(row.occurredAt, language)}`}
+          selection="none" openOnClick onOpen={row => onNavigate(href(row.id))} activeKey={selected}
+          columns={[{ key: 'at', header: localizedText(en, "pairs.m_c4caad84b0f6020d"), value: row => row.occurredAt, text: row => auditLocalTime(row.occurredAt, language), sortable: true, cell: row => <time dateTime={row.occurredAt}>{auditLocalTime(row.occurredAt, language)}</time> },
+            { key: 'record', header: localizedText(en, "pairs.m_d0c23c0c7de86db7"), value: row => row.entityCode, text: row => auditEntityLabel(row.entityCode, language), sortable: true,
+              filter: { kind: 'select', options: [...new Set(page.data.items.map(r => r.entityCode))].map(code => ({ value: code, label: auditEntityLabel(code, language) })) },
+              cell: row => <Button variant="link" className="audit-record-link" onClick={event => { event.stopPropagation(); onNavigate(href(row.id)); }}>{auditEntityLabel(row.entityCode, language)}</Button> },
+            { key: 'action', header: localizedText(en, "pairs.m_d3e6f26569c924d2"), value: row => row.action, text: row => auditActionText(row.action, language), sortable: true,
+              filter: { kind: 'select', options: Object.keys(actionKeys).map(a => ({ value: a, label: auditActionText(a, language) })) }, cell: row => auditActionText(row.action, language) },
+            { key: 'actor', header: copy(language, "actorColumn"), value: row => row.actorDisplay, text: row => auditActorLabel(row.actorDisplay, language), sortable: true,
+              filter: { kind: 'select', options: [...new Set(page.data.items.map(r => r.actorDisplay))].map(a => ({ value: a, label: auditActorLabel(a, language) })) }, cell: row => auditActorLabel(row.actorDisplay, language) },
+            { key: 'correlation', header: copy(language, "correlationColumn"), value: row => row.correlationId ?? '', sortable: true, filter: { kind: 'text' }, keep: true,
+              cell: row => row.correlationId ? <span className="audit-correlation-cell"><code className="audit-correlation" title={row.correlationId}>{row.correlationId}</code><CopyId value={row.correlationId} language={language}/></span> : <code className="audit-correlation">—</code> }]}/></>}
+      {(new URLSearchParams(query).has('cursor') || page.data.nextCursor !== null) && <EnterprisePagination label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")} previous={localizedText(en, "pairs.m_85b1371021e15e99")} next={localizedText(en, "pairs.m_93a493ffda9a1959")} previousDisabled={!new URLSearchParams(query).has('cursor')} nextDisabled={!page.data.nextCursor} onPrevious={() => { const q = new URLSearchParams(query); q.delete('cursor'); onNavigate(href(null, q.toString())); }} onNext={() => { const q = new URLSearchParams(query); q.set('cursor', page.data.nextCursor!); onNavigate(href(null, q.toString())); }}/>}</>}
     {selected && detail.state === 'ok' && page.state === 'ok' && <section className="product-detail" aria-label={localizedText(en, "pairs.m_2c31f8cf42dde138")}><EnterpriseSectionHeader title={localizedText(en, "pairs.m_2c31f8cf42dde138")} actions={<Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} title={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => onNavigate(href(null))}><X aria-hidden="true"/></Button>}/><dl className="enterprise-record-summary">
       <div><dt>{localizedText(en, "pairs.m_ec4066bcd7e4ac55")}</dt><dd>{auditActorLabel(detail.data.actorDisplay, language)}</dd></div>
       <div><dt>{localizedText(en, "pairs.m_40fe6e6c772556b6")}</dt><dd>{detail.data.roleContext ?? (localizedText(en, "pairs.m_4692577f9f59af00"))}</dd></div>
@@ -152,7 +184,7 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
       <div><dt>{localizedText(en, "pairs.m_540d9fd15a75d9b6")}</dt><dd>{reasonText(detail.data, en)}</dd></div>
       <div><dt>{localizedText(en, "pairs.m_07af3649fbc3d286")}</dt><dd>{detail.data.metadataStatus === 'Recorded' ? (localizedText(en, "pairs.m_79bfb63c6d5d8a16")) : (localizedText(en, "pairs.m_cc15d45c5d8bffe2"))}</dd></div>
       <div><dt>{localizedText(en, "pairs.m_565c33d809d6fb66")}</dt><dd>{detail.data.beforeVersion ?? '—'} → {detail.data.afterVersion ?? (localizedText(en, "pairs.m_cd6839b0e3657d73"))}</dd></div>
-      <div><dt>{localizedText(en, "pairs.m_ee30ffc3e05c06ea")}</dt><dd>{detail.data.correlationId ?? '—'}</dd></div>
+      <div><dt>{localizedText(en, "pairs.m_ee30ffc3e05c06ea")}</dt><dd>{detail.data.correlationId ? <span className="audit-correlation-cell"><code className="audit-correlation">{detail.data.correlationId}</code><CopyId value={detail.data.correlationId} language={language}/></span> : '—'}</dd></div>
     </dl>{detail.data.changeSummary === null ? <p>{localizedText(en, "pairs.m_b9974a091846907a")}</p> : <ul>{changes(detail.data.changeSummary, detail.data.entityType).map(c => <li key={c.field}>{c.field}: {c.evidence === 'Allowlisted' ? `${c.before ?? '—'} → ${c.after ?? '—'}` : c.evidence === 'RevisionReference' ? `${detail.data.beforeRevision ?? '—'} → ${detail.data.afterRevision ?? '—'}` : (localizedText(en, "pairs.m_33bdc1f5e4a999af"))}</li>)}</ul>}
       {(() => { const record = auditRecordHref(detail.data); return record && <EnterpriseActions align="start"><Button variant="outline" asChild><a href={record} data-action="open-record"><ExternalLink aria-hidden="true"/>{copy(language, 'openRecord')}</a></Button></EnterpriseActions>; })()}
       {detail.data.revisionHref && ['TugJob', 'TugJobRevision'].includes(detail.data.entityType) && <TugAuditRevision key={detail.data.id} auditId={detail.data.id} language={language}/>}

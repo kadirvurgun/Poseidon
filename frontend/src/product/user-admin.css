@@ -26,3 +26,20 @@
 /* DESIGN-D6-20261206 (Kullanicilar): member table; the account cell stays on one line. */
 .user-admin-table th[scope="row"] button { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 .user-admin-table td[data-label] { overflow-wrap: break-word; }
+
+/* PO6-B: grouped, searchable, foldable permission list (names and one sentence; codes under technical details). */
+.user-admin-perm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 8px; }
+.user-admin-perm-toolbar .enterprise-search-field { flex: 1 1 16rem; min-width: min(100%, 16rem); height: 36px; }
+.user-admin-perm-count { color: var(--muted-foreground); font-variant-numeric: tabular-nums; font-weight: 400; }
+.user-admin-perm-picker details, .user-admin-permission-groups details { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 0 0 6px; background: var(--card); }
+.user-admin-perm-picker summary, .user-admin-permission-groups summary { cursor: pointer; padding: 8px 12px; font-weight: 600; min-height: 40px; display: flex; align-items: center; gap: 6px; }
+.user-admin-perm-list { list-style: none; margin: 0; padding: 0 12px 8px; display: grid; gap: 2px; }
+.user-admin-perm-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid var(--border); }
+.user-admin-permission-groups .user-admin-perm-list > li { grid-template-columns: minmax(0, 1fr); }
+.user-admin-perm-list input[type='checkbox'] { margin-top: 3px; }
+.user-admin-perm-name { font-weight: 500; }
+.user-admin-perm-desc { grid-column: 2; display: block; color: var(--muted-foreground); line-height: 1.4; }
+.user-admin-permission-groups .user-admin-perm-desc { grid-column: 1; }
+.user-admin-perm-codes { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.user-admin-perm-picker .technical-details, .user-admin-permission-groups .technical-details { margin: 0 12px 8px; }
+.user-admin-sort-note { margin: 4px 0 0; color: var(--muted-foreground); }

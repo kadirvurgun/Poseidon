@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Reflection.Metadata;
@@ -146,10 +146,15 @@ public sealed partial class DirectoryWorkspaceTests
         // PS-VDR-AN-01 adds 15: device save, applicability, test task, test, preservation task, statement, package, package check, copy, chunk, seal, entry, tug link, review save and decision.
         // STCW-01 adds 9: person credential create/update/submit/renew/cancel/verify, file stage/upload (8 critical) and the file access
         // observation. STCW-02 adds 4 critical: document type create/update/status and the candidate load.
-        Assert.Equal(773, observed.Count);
-        Assert.Equal(727, observed.Count(x => x.IsCritical));
-        Assert.Equal(762, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(46, observed.Count(x => !x.IsCritical));
+        // UXF-10 adds 4 critical: custom tenant role retire and notification escalation rule create/update/delete.
+        // NP-08 adds 2 critical: read-only API key issue and revocation (the /api/v1/public reads are GET only).
+        // NP-04 adds 3 crew rest-record writes (signature of a monthly record, A2.3.14 exception request and its second-person decision).
+        // NP-10 adds 1: the start of a schedule the server paused (owner, or config.approve for another person's schedule).
+        // VDR phases 2-3 add 5: setting propose and decision, automatic intake and its decision (4 critical) and the AI draft summary (observation).
+        Assert.Equal(788, observed.Count);
+        Assert.Equal(741, observed.Count(x => x.IsCritical));
+        Assert.Equal(776, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(47, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).
         var anonymous = S1AnonymousIdentityOperations(host.Services);

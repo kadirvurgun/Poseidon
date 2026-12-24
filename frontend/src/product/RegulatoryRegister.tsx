@@ -3,7 +3,7 @@ import { sourceText, localizedTuple, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
 import { patternText, RecordFacts, RecordForm, RecordFormActions, RecordFormSection } from '../components/patterns';
-import { ListGrid } from './ListGrid';
+import { EntityGrid, defaultGridQuery, type GridQuery } from '../components/patterns';
 import { ContextLine } from './ContextLine';
 import { formHref, formWanted } from './form-target';
 import { Badge } from '../components/ui/badge';
@@ -70,6 +70,19 @@ export function RegulatoryRegister(props: Props) {
     <RegisterContext key={`${props.kind}/${props.id ?? 'list'}`} {...props} onDirty={v => { setRegisterDirty(v); props.onDirty(v); }} onSaving={v => { setRegisterSaving(v); props.onSaving(v); }}/>
   </>;
 }
+// PO6-D: the register reads its drafts page by page (25 each) up to this many, so that the grid can sort, filter and page all of them.
+const listCap = 500;
+async function readAllDrafts(kind: RegisterKind, q: string, signal: AbortSignal): Promise<RegisterPage<Draft>> {
+    const items: Draft[] = [];
+    let offset = 0, more = true;
+    while (more && offset < listCap) {
+        const page = await service.listDrafts(kind, q, offset, signal);
+        items.push(...page.items.filter(d => !items.some(x => x.current.id === d.current.id)));
+        more = page.hasMore;
+        offset += 25;
+    }
+    return { items, offset: 0, limit: 25, hasMore: more };
+}
 function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty, onSaving, onNavigate }: Props) {
     const [rows, setRows] = useState<RegisterPage<Draft> | null>(null);
     const [draft, setDraft] = useState<Draft | null>(null);
@@ -96,13 +109,14 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
     const [sourceAttempt, setSourceAttempt] = useState(0);
     const [historyAttempt, setHistoryAttempt] = useState(0);
     const [notice, setNotice] = useState(false);
-    const [offset, setOffset] = useState(0);
     const [query, setQuery] = useState('');
+    // PO6-D (UAT 23.12.2026 "Filtre, sıralama ve sayfalama yok"): the grid sorts, filters and pages the drafts it has read.
+    const [gridQuery, setGridQuery] = useState<GridQuery>(defaultGridQuery);
     const [search, setSearch] = useState('');
     // The grid searches on the server over every page, after a short pause in typing.
     useEffect(() => {
         if (query.trim() === search) return;
-        const timer = setTimeout(() => { setRows(null); setError(null); setSearch(query.trim()); setOffset(0); }, 400);
+        const timer = setTimeout(() => { setRows(null); setError(null); setSearch(query.trim()); }, 400);
         return () => clearTimeout(timer);
     }, [query, search]);
     const [attempt, setAttempt] = useState(0);
@@ -125,7 +139,7 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
             return;
         const c = new AbortController();
         let active = true;
-        const timer = setTimeout(() => c.abort(), 10000);
+        const timer = setTimeout(() => c.abort(), id ? 10000 : 30000);
         const work = id ? service.readDraft(kind, id, c.signal).then(d => {
             if (!active)
                 return;
@@ -133,7 +147,7 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
             setContent(d.current.content);
             setSourceId(d.current.sourceId);
             setSourceRevision(d.current.sourceRevision);
-        }) : service.listDrafts(kind, search, offset, c.signal).then(d => {
+        }) : readAllDrafts(kind, search, c.signal).then(d => {
             if (active)
                 setRows(d);
         });
@@ -144,7 +158,7 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
             }
         });
         return () => { active = false; c.abort(); clearTimeout(timer); };
-    }, [id, kind, search, offset, attempt, offline]);
+    }, [id, kind, search, attempt, offline]);
     useEffect(() => {
         if (!id || offline)
             return;
@@ -271,14 +285,18 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
     {draft && !id && <Button onClick={() => onNavigate(`/app/${kind}/${draft.current.id}`)}>{presentationLabel(language, 'registerOpenSaved')}</Button>}
     {conflict && id && <Button onClick={() => onNavigate(`/app/${kind}/${id}`)}>{presentationLabel(language, 'registerReloadSaved')}</Button>}
     {!editor ? <>
-      {(rows || error === null) && <ListGrid id={`register-${kind}`} label={presentationLabel(language, 'registerTitle')} language={language} rows={rows?.items ?? []} loading={!rows} rowKey={d => d.current.id} rowLabel={title} mode="server" query={{ q: query, sort: null, dir: 'asc', page: 1, pageSize: 25, filters: {} }} onQueryChange={q => setQuery(q.q.slice(0, 100))} searchPlaceholder={presentationLabel(language, 'registerSearchDrafts')} emptyText={presentationLabel(language, 'registerNoDrafts')}
-        onOpen={d => onNavigate(open(d))} create={canWrite && { label: localizedText(language, "pairs.m_ced646267c9def5d"), run: () => { setCreating(true); setEditing(true); setDirty(false); setError(null); } }}
-        columns={[{ key: 'title', header: localizedTuple(labels[kind === 'sources' ? 'title' : 'instrument'], language, 0), value: title, cell: d => <a href={open(d)} onClick={e => { e.preventDefault(); onNavigate(open(d)); }}>{title(d)}</a> },
-          ...(kind === 'sources' ? ['authority', 'locator'] as const : ['amendment', 'effectiveDate'] as const).map(key => ({ key, header: localizedTuple(labels[key], language, 0), value: (d: Draft) => said(d.current.content[key]) })),
-          { key: 'revision', header: localizedText(language, "pairs.m_5cf7feeda047e695"), value: d => d.current.revision, align: 'end' }, { key: 'state', header: patternText('status', undefined, language), value: d => d.current.lifecycle, cell: () => <Badge tone="warning">{lifecycleLabel('DRAFT')}</Badge> },
-          { key: 'savedAt', header: localizedText(language, "pairs.m_99bf579926929ccb"), value: d => d.current.savedAt, cell: d => <DateTimeText value={d.current.savedAt}/> }]}
-        commands={canWrite ? [{ key: 'edit', kind: 'edit', hidden: d => !d.canEdit, run: ([d]) => onNavigate(formHref(open(d), 'edit')) }] : []}
-        footer={pageButtons(rows, offset, n => { setRows(null); setOffset(n); })}/>}
+      {rows?.hasMore && <p role="status" data-state="list-capped">{localizedText(language, 'copies.RegulatoryRegister_grid.listCapped', { count: rows.items.length })}</p>}
+      {/* PO6-D: the server searches every draft (also fields that are not columns); the grid sorts, filters and pages what was read. */}
+      {(rows || error === null) && <EntityGrid id={`register-${kind}`} label={presentationLabel(language, 'registerTitle')} language={language} rows={rows?.items ?? []} loading={!rows} rowKey={d => d.current.id} rowLabel={title} selection="single"
+        query={{ ...gridQuery, q: query }} onQueryChange={q => { setGridQuery(q); setQuery(q.q.slice(0, 100)); }} externalSearch searchPlaceholder={presentationLabel(language, 'registerSearchDrafts')} emptyText={presentationLabel(language, 'registerNoDrafts')}
+        onOpen={d => onNavigate(open(d))}
+        commands={[...(canWrite ? [{ key: 'new', kind: 'new' as const, label: localizedText(language, "pairs.m_ced646267c9def5d"), run: () => { setCreating(true); setEditing(true); setDirty(false); setError(null); } }] : []),
+          { key: 'view', kind: 'view' as const, run: ([d]: readonly Draft[]) => onNavigate(open(d)) },
+          ...(canWrite ? [{ key: 'edit', kind: 'edit' as const, hidden: (d: Draft) => !d.canEdit, run: ([d]: readonly Draft[]) => onNavigate(formHref(open(d), 'edit')) }] : [])]}
+        columns={[{ key: 'title', header: localizedTuple(labels[kind === 'sources' ? 'title' : 'instrument'], language, 0), value: title, sortable: true, filter: { kind: 'text' }, cell: d => <a href={open(d)} onClick={e => { e.preventDefault(); onNavigate(open(d)); }}>{title(d)}</a> },
+          ...(kind === 'sources' ? ['authority', 'locator'] as const : ['amendment', 'effectiveDate'] as const).map(key => ({ key, header: localizedTuple(labels[key], language, 0), value: (d: Draft) => said(d.current.content[key]), sortable: true, filter: { kind: 'text' as const } })),
+          { key: 'revision', header: localizedText(language, "pairs.m_5cf7feeda047e695"), value: d => d.current.revision, align: 'end', sortable: true }, { key: 'state', header: patternText('status', undefined, language), value: d => d.current.lifecycle, text: () => lifecycleLabel('DRAFT'), keep: true, cell: () => <Badge tone="warning">{lifecycleLabel('DRAFT')}</Badge> },
+          { key: 'savedAt', header: localizedText(language, "pairs.m_99bf579926929ccb"), value: d => d.current.savedAt, sortable: true, cell: d => <DateTimeText value={d.current.savedAt}/> }]}/>}
     </> : <>
       {id && !draft ? error === null && <p role="status">{localizedText(language, "pairs.m_c9914bd9caad7a7f")}</p> : <RecordForm columns label={presentationLabel(language, 'registerFields')}><form className="form-sheet" noValidate aria-label={presentationLabel(language, 'registerFields')} onSubmit={e => { e.preventDefault(); void save(); }}>
         {draft && <p>{draft.current.id} · DRAFT · {localizedText(language, "pairs.m_5cf7feeda047e695")} {draft.current.revision} · {localizedText(language, "pairs.m_99bf579926929ccb")}: <DateTimeText value={draft.current.savedAt}/></p>}

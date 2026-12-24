@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { session as readSession, type Session } from './api'
@@ -10,6 +9,9 @@ import { EnterprisePageHeader } from './EnterprisePatterns'
 import { hrCommand } from './hr-api'
 import { HrForm, HrNotice, HrState, hrCopy, showTime, useHrCommand, useHrData, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
+import { ListGrid } from './ListGrid'
+import { showForm } from './form-target'
+import { DefinitionPanel, type GridColumn } from '../components/patterns'
 
 // STCW-02 (53.01 §9; PO-20261219-02 paragraph 79-99, 144-145): personnel document type catalog under Settings. HR/crewing drafts a type;
 // another person publishes it (four eyes). Candidate STCW content is loaded as drafts and is never active until published.
@@ -51,6 +53,18 @@ export function CredentialTypeWorkspace() {
   const data = list.data, current = data?.items.find(x => x.id === open) ?? null
   const status = (x: CredentialType, targetState: string, reason: string | null) =>
     void cmd.run(hrCommand('POST', `credential-types/${x.id}/status`, { expectedVersion: x.version, targetState, reason }))
+  const validity = (x: CredentialType) => x.noExpiryAllowed ? c.noExpiry : x.defaultValidityMonths ? fill(c.months, { months: x.defaultValidityMonths }) : '—'
+  const stateWord = (x: CredentialType) => say(c, 'state_' + x.state) + (x.provenance === 'CandidateUnverified' ? ` · ${c.candidate}` : '')
+  const columns: GridColumn<CredentialType>[] = [
+    { key: 'code', header: c.code, keep: true, value: x => x.code, sortable: true, filter: { kind: 'text' }, cell: x => <bdi>{x.code}</bdi> },
+    { key: 'name', header: c.name, value: x => x.name, sortable: true, filter: { kind: 'text' } },
+    { key: 'group', header: c.group, value: x => x.group, text: x => say(c, 'group_' + x.group), cell: x => say(c, 'group_' + x.group), sortable: true,
+      filter: { kind: 'select', options: typeGroups.map(g => ({ value: g, label: say(c, 'group_' + g) })) } },
+    { key: 'stcw', header: c.stcwReference, value: x => x.stcwReference ?? '', cell: x => x.stcwReference ?? '—', sortable: true },
+    { key: 'validity', header: c.validity, value: validity, sortable: true },
+    { key: 'state', header: c.status, value: x => x.state, text: stateWord, sortable: true,
+      cell: x => <span className="state-badge" data-state={x.state} data-record={x.id}>{stateWord(x)}</span> },
+  ]
   return <div className="product-shell enterprise-shell hr-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={href => cmd.busy || navigateTo(href)} title={title} mainId="credential-types-main"/>
     <main id="credential-types-main" tabIndex={-1} aria-busy={list.loading || cmd.busy} data-testid="credential-types">
@@ -58,21 +72,19 @@ export function CredentialTypeWorkspace() {
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       <HrNotice t={t} cmd={cmd} offline={offline} reload={refresh}/>
       {!data ? <HrState t={t} loading={list.loading} error={list.error} retry={refresh}/> : <>
-        <label>{c.filterState}{' '}<select value={state} onChange={e => setState(e.target.value as typeof state)}>
-          <option value="">{c.all}</option>{typeStates.map(s => <option key={s} value={s}>{say(c, 'state_' + s)}</option>)}</select></label>
-        {data.items.length === 0 ? <p data-state="empty">{c.empty}</p> : <table className="hr-table"><thead><tr>
-          <th scope="col">{c.code}</th><th scope="col">{c.name}</th><th scope="col">{c.group}</th><th scope="col">{c.stcwReference}</th>
-          <th scope="col">{c.validity}</th><th scope="col">{c.status}</th><th scope="col"><span className="sr-only">{c.open}</span></th></tr></thead>
-          <tbody>{data.items.map(x => <tr key={x.id} data-record={x.id} data-state={x.state}>
-            <td><bdi>{x.code}</bdi></td><td>{x.name}</td><td>{say(c, 'group_' + x.group)}</td><td>{x.stcwReference ?? '—'}</td>
-            <td>{x.noExpiryAllowed ? c.noExpiry : x.defaultValidityMonths ? fill(c.months, { months: x.defaultValidityMonths }) : '—'}</td>
-            <td><span className="state-badge" data-state={x.state}>{say(c, 'state_' + x.state)}{x.provenance === 'CandidateUnverified' ? ` · ${c.candidate}` : ''}</span></td>
-            <td><Button type="button" variant="link" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>{open === x.id ? c.close : c.open}</Button></td>
-          </tr>)}</tbody></table>}
-        {current && <TypeCard key={`${current.id}:${current.version}`} c={c} t={t} x={current} disabled={disabled} lang={lang}
-          save={v => void cmd.run(hrCommand('PUT', `credential-types/${current.id}`, { expectedVersion: current.version, ...body(v) }))} status={status}/>}
-        {data.canCreate && <HrForm t={t} id="credential-type-new" label={c.add} submit={c.saveDraft} disabled={disabled} fields={fields(c)}
-          onSubmit={v => void cmd.run(hrCommand('POST', 'credential-types', { expectedVersion: null, ...body(v) }))}><p>{c.draftHint}</p></HrForm>}
+        {/* PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Belge türü kataloğu"): the catalog is the standard grid. The state choice asks the
+            server; search, sort and the other filters act on the listed types. View opens the type beside the list with its own steps (edit,
+            publish by another person, retire, cancel), which the server allows per type. */}
+        <ListGrid id="credential-types-grid" label={title} language={lang} rows={data.items} columns={columns} rowKey={x => x.id} rowLabel={x => `${x.code} · ${x.name}`}
+          onOpen={x => setOpen(x.id)} openOnClick activeKey={open} exportName="credential-types" emptyText={<span data-state="empty">{c.empty}</span>}
+          create={data.canCreate ? { label: c.add, run: () => showForm(document.querySelector<HTMLElement>('#credential-type-new-box details')) } : null}
+          toolbar={<label>{c.filterState}{' '}<select value={state} onChange={e => setState(e.target.value as typeof state)}>
+            <option value="">{c.all}</option>{typeStates.map(s => <option key={s} value={s}>{say(c, 'state_' + s)}</option>)}</select></label>}
+          panel={current ? <DefinitionPanel key={`${current.id}:${current.version}`} title={`${current.code} · ${current.name}`} eyebrow={title} language={lang} onClose={() => setOpen(null)} testId="credential-type-record">
+            <TypeCard c={c} t={t} x={current} disabled={disabled} lang={lang}
+              save={v => void cmd.run(hrCommand('PUT', `credential-types/${current.id}`, { expectedVersion: current.version, ...body(v) }))} status={status}/></DefinitionPanel> : null}/>
+        {data.canCreate && <div id="credential-type-new-box"><HrForm t={t} id="credential-type-new" label={c.add} submit={c.saveDraft} disabled={disabled} fields={fields(c)}
+          onSubmit={v => void cmd.run(hrCommand('POST', 'credential-types', { expectedVersion: null, ...body(v) }))}><p>{c.draftHint}</p></HrForm></div>}
         {data.canLoadCandidates && <HrForm t={t} id="credential-type-candidates" label={c.loadCandidates} submit={c.loadCandidates} disabled={disabled} fields={[]}
           onSubmit={() => void cmd.run(hrCommand('POST', 'credential-types/candidates', { confirm: true }))}><p>{fill(c.candidatesHint, { count: data.candidateCount })}</p></HrForm>}
         <p className="form-section__description">{fill(c.defaultTiers, { days: data.defaultNoticeDays.join(' / ') })} {c.boundary}</p>

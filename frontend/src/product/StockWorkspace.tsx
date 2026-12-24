@@ -9,6 +9,7 @@ import { usePersonLabels } from './person-directory'
 import { frame, supplyApi, supplyPath, type Choice, type StockBalance, type StockBalances, type StockLocation, type StockLocations, type SupplyItem } from './purchasing-api'
 import { choice, Picker, SupplyGrid, useLinkedChoice, useSupplyPage } from './purchasing-list'
 import { ashore, CommandNote, decimalText, editText, Facts, forbiddenText, FormActions, PageTop, Quantity, ReadGate, refusalText, routeVessel, Section, SelectField, StateBadge, Table, TextField, textOrNull, usePurchasingLanguage, useReasonFocus, useSupplyCommand, useSupplyList, vesselOrShore, withShore, word, type PurchasingCopy } from './purchasing-view'
+import { CheckedForm } from './checked-form'
 
 // NP-12: stock locations (nested, per vessel or ashore) and the stock that the movements of the ledger add up to. A movement is never changed; a person
 // corrects it with another movement. Without a movement the balance is unknown.
@@ -56,11 +57,11 @@ function LocationForm({ row, vessel, intro, session, go, reload, setDirty }: For
   const [code, setCode] = useState(row?.code ?? ''), [name, setName] = useState(row?.name ?? ''), [parent, setParent] = useState<Choice | null>(() => row?.parentId ? choice(row.parentId, '', row.parent ?? '') : null), back = row ? `${locationBase}/${row.id}` : locationBase
   const change = (set: (v: string) => void) => (v: string) => { set(v); setDirty(true) }
   return <><PageTop title={row ? `${row.code} · ${row.name}` : c.t_locations} intro={intro ?? c.shore} back={back} c={c} go={go}/>
-    <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`stock/locations/${id}`, vessel), { expectedVersion: row?.version ?? 0, code: code.trim(), name: name.trim(), parentId: parent?.id ?? null }, () => { setDirty(false); reload(); go(`${locationBase}/${id}`) }) }}>
+    <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`stock/locations/${id}`, vessel), { expectedVersion: row?.version ?? 0, code: code.trim(), name: name.trim(), parentId: parent?.id ?? null }, () => { setDirty(false); reload(); go(`${locationBase}/${id}`) }) }}>
       <CommandNote command={command} c={c} language={language}/>
       <TextField id="sl-code" label={c.code} value={code} max={40} required onChange={change(v => setCode(v.toUpperCase()))}/><TextField id="sl-name" label={c.name} value={name} required onChange={change(setName)}/>
       <Picker id="sl-parent" label={c.parent} kind="locations" params={vessel === null ? 'shore=true' : 'vesselId=' + vessel} value={parent} exclude={[id]} onChange={v => { setParent(v); setDirty(true) }}/>
-      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></form></>
+      <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 function LocationRecord({ row, retire, session, go, reload }: { row: StockLocation; retire: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), [reason, setReason] = useState(''), active = row.status === 'Active', blocked = active ? row.deactivateRefusal : null
@@ -111,12 +112,13 @@ function MovementForm({ from, vessel, ship, session, go, setDirty }: FormProps &
   const [to, setTo] = useState<Choice | null>(null), [reason, setReason] = useState(''), [order, setOrder] = useState<Choice | null>(null), [at, setAt] = useState(() => new Date(Math.floor(Date.now() / 60000) * 60000).toISOString())
   useLinkedChoice('work-orders', vessel && param('order'), here, items => { if (items[0]) { setKind('ISSUE'); setOrder(items[0]) } })
   const place = location?.id, part = item?.id, read = useSupplyList(useCallback((signal: AbortSignal) => place && part ? supplyApi.balance(place, part, signal) : Promise.resolve(null), [place, part]))
-  // What is held is read for exactly this item and location; until then nothing is said about it and nothing can be saved.
+  // What is held is read for exactly this item and location; until then nothing is said about it and nothing can be saved (Save waits while it is
+  // read, like while sending). Without a location or an item, Save names them instead (UXF-10).
   const held = read.data && read.data.locationId === place && read.data.itemId === part ? read.data : null, { retry } = read
   useEffect(() => { if (command.error) retry() }, [command.error, retry])
   const change = (set: (v: string) => void) => (v: string) => { set(v); setDirty(true) }, choose = (set: (v: Choice | null) => void) => (v: Choice | null) => { set(v); setDirty(true) }
   return <><PageTop title={c.newMovement} intro={vessel === null ? c.shore : ship ?? (from ? vesselName(c, from) : undefined)} back={ledgerBase} c={c} go={go}/>
-    <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); if (held) void command.send('POST', supplyPath('stock/movements', vessel), { id, kind, locationId: place, itemId: part, quantity: quantity.trim(), expectedSequence: held.sequence, occurredAt: at,
+    <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); if (held) void command.send('POST', supplyPath('stock/movements', vessel), { id, kind, locationId: place, itemId: part, quantity: quantity.trim(), expectedSequence: held.sequence, occurredAt: at,
       toLocationId: kind === 'TRANSFER' ? to?.id ?? null : null, reason: textOrNull(reason), workOrderId: kind === 'ISSUE' ? order?.id ?? null : null }, () => { setDirty(false); go(balanceHref(place!, part!)) }) }}>
       <CommandNote command={command} c={c} language={language}/>
       <div className="purchasing-form__row"><SelectField id="sm-kind" label={c.movement} value={kind} options={kinds.map(k => [k, word(c, k, 'm_')])} onChange={change(setKind)}/>
@@ -127,7 +129,7 @@ function MovementForm({ from, vessel, ship, session, go, setDirty }: FormProps &
         {kind === 'ISSUE' && vessel !== null && <Picker id="sm-order" label={c.workOrder} kind="work-orders" params={here} value={order} onChange={choose(setOrder)}/>}
         <div className="form-field"><label htmlFor="sm-at">{c.date}</label><DateTimeInput id="sm-at" value={at} required onChange={v => { setAt(v); setDirty(true) }}/></div></div>
       <TextField id="sm-reason" label={c.reason} value={reason} max={500} multiline required={kind === 'ADJUSTMENT'} onChange={change(setReason)}/>
-      <FormActions c={c} language={language} busy={command.busy || !held} onCancel={() => { setDirty(false); go(from ? balanceHref(from.locationId, from.itemId) : ledgerBase) }}/></form></>
+      <FormActions c={c} language={language} busy={command.busy || !!place && !!part && !held} onCancel={() => { setDirty(false); go(from ? balanceHref(from.locationId, from.itemId) : ledgerBase) }}/></CheckedForm></>
 }
 function BalanceOne({ location, item, session, go }: { location: string; item: string; session: Session | null; go: Go }) {
   const { language } = usePurchasingLanguage(), one = useSupplyList(useCallback((signal: AbortSignal) => supplyApi.balance(location, item, signal), [location, item]))
@@ -142,14 +144,14 @@ function BalanceRecord({ b, session, go, reload }: { b: StockBalance; session: S
   return <><PageTop title={itemName(b.item)} badge={<StateBadge c={c} code={b.state}/>} intro={`${vesselName(c, b)} · ${b.locationCode} · ${b.locationName}`} back={ledgerBase} c={c} go={go}
     actions={b.canWrite && b.locationActive ? <Button onClick={() => go(`${ledgerBase}/new?location=${locationId}&item=${itemId}`)}>{c.newMovement}</Button> : undefined}/>
     <Section id="sb-details" title={c.details}><Facts rows={[[c.balance, <Quantity key="b" value={b.balance} unit={b.item.unit} language={language} c={c}/>], [c.minimum, decimalText(b.minimum, language)], [c.maximum, decimalText(b.maximum, language)]]}/></Section>
-    {b.canWrite && <form className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void levels.send('PUT', supplyPath(`stock/locations/${locationId}/levels`, vesselId), { expectedVersion: b.levelVersion, itemId, minimum: textOrNull(minimum), maximum: textOrNull(maximum) }, reload) }}>
+    {b.canWrite && <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void levels.send('PUT', supplyPath(`stock/locations/${locationId}/levels`, vesselId), { expectedVersion: b.levelVersion, itemId, minimum: textOrNull(minimum), maximum: textOrNull(maximum) }, reload) }}>
       <h2>{c.stockLimits}</h2><CommandNote command={levels} c={c} language={language}/>
       <div className="purchasing-form__row"><TextField id="sb-min" label={c.minimum} value={minimum} max={24} hint={c.decimalHint} decimal onChange={setMinimum}/><TextField id="sb-max" label={c.maximum} value={maximum} max={24} decimal onChange={setMaximum}/></div>
-      <FormActions c={c} language={language} busy={levels.busy}/></form>}
+      <FormActions c={c} language={language} busy={levels.busy}/></CheckedForm>}
     {links.data && (linked.length > 0 || b.canWrite) && <Section id="sb-spares" title={c.linkedSpares}><CommandNote command={link} c={c} language={language}/>
       {linked.length > 0 ? <ul>{linked.map(s => <li key={s.spareId}><bdi>{s.partNumber}</bdi> · {s.name}</li>)}</ul> : <p>{c.none}</p>}
-      {b.canWrite && <form className="purchasing-form" onSubmit={e => { e.preventDefault(); if (spare) void link.send('POST', supplyPath(`stock/spare-links/${spare.id}`, vesselId), { itemId }, () => { setSpare(null); links.retry() }) }}>
-        <Picker id="sb-spare" label={c.linkSpare} hint={c.linkHint} kind="spares" params={`vesselId=${vesselId}&itemId=${itemId}`} value={spare} required onChange={setSpare}/><FormActions c={c} language={language} busy={link.busy} label={c.linkSpare}/></form>}</Section>}
+      {b.canWrite && <CheckedForm language={language} className="purchasing-form" onSubmit={e => { e.preventDefault(); if (spare) void link.send('POST', supplyPath(`stock/spare-links/${spare.id}`, vesselId), { itemId }, () => { setSpare(null); links.retry() }) }}>
+        <Picker id="sb-spare" label={c.linkSpare} hint={c.linkHint} kind="spares" params={`vesselId=${vesselId}&itemId=${itemId}`} value={spare} required onChange={setSpare}/><FormActions c={c} language={language} busy={link.busy} label={c.linkSpare}/></CheckedForm>}</Section>}
     <Section id="sb-movements" title={c.movements}><ReadGate data={history.data} error={history.error} onRetry={history.retry} language={language}>{data => data.total === 0 ? <p>{c.none}</p> : <>
       <Table label={c.movements} head={[c.date, c.movement, c.quantity, c.balance, c.reason, c.person]}>{data.items.map(m => <tr key={m.id}><td><DateTimeText value={m.occurredAt}/></td><td>{word(c, m.kind, 'm_')}</td>
         <td><Quantity value={m.quantity} unit={m.unit} language={language} c={c}/></td><td><Quantity value={m.balanceAfter} unit={m.unit} language={language} c={c}/></td><td>{m.reason ?? '—'}</td><td>{person(m.actorId)}</td></tr>)}</Table>

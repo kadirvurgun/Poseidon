@@ -100,7 +100,8 @@ public sealed class NotificationScheduler(IServiceScopeFactory scopeFactory, Not
                     var result = await engine.EvaluateAsync(db, target.VesselId, target.ServiceActorId,
                         () => TechnicalEndpoints.EligibleOwners(federation, target.TenantId, target.VesselId),
                         () => contexts.Resolve(target)?.Fingerprint == identity.Fingerprint, bounded.Token, honorSchedule: true,
-                        batchSize: settings.SourceBatchSize, leaseSeconds: settings.LeaseSeconds, intervalSeconds: settings.IntervalSeconds);
+                        batchSize: settings.SourceBatchSize, leaseSeconds: settings.LeaseSeconds, intervalSeconds: settings.IntervalSeconds,
+                        readers: () => NotificationEndpoints.Readers(federation, target.TenantId, target.VesselId));
                     if (result.Status == "Completed") completed++;
                     else if (result.Status is "LeaseBusy" or "LeaseLost" or "NotDue" or "Conflict") busy++;
                     else unavailable++;
