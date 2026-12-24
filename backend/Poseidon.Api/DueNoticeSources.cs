@@ -164,3 +164,26 @@ internal static class NoticePeople
         return [.. result.OrderBy(p => p.Actor.Id)];
     }
 }
+
+// REST-BACKEND-20261224: targets of company escalation rules (NotificationEscalationRule) for due reminders. A target exists when the ROLE is a fixed
+// system bundle or a published, not retired operator tenant role of this tenant, or the PERSON is an active membership of this tenant. A person is
+// named by a rule when they hold that role (role reference) or are that membership. Whether they may read the record is asked separately (DueNoticeReader).
+internal static class DueRuleTargets
+{
+    internal static async Task<HashSet<Guid>> LiveAsync(PoseidonDbContext db, IReadOnlyCollection<NotificationEscalationRule> rules, CancellationToken ct)
+    {
+        var roleIds = rules.Where(r => r.TargetRoleId != null).Select(r => r.TargetRoleId!.Value).Distinct().ToArray();
+        var personIds = rules.Where(r => r.TargetMembershipId != null).Select(r => r.TargetMembershipId!.Value).Distinct().ToArray();
+        var roles = MembershipRoleBundles.All.Select(b => b.RoleId).ToHashSet();
+        if (roleIds.Length > 0)
+            roles.UnionWith(await db.TenantRoles.AsNoTracking().Where(r => roleIds.Contains(r.Id) && r.PublishedRevision != null && r.RetiredAt == null && r.Provenance == "Operator").Select(r => r.Id).ToArrayAsync(ct));
+        var people = personIds.Length == 0 ? [] : (await db.AccountMemberships.AsNoTracking().Where(m => personIds.Contains(m.Id) && m.Status == "Active").Select(m => m.Id).ToArrayAsync(ct)).ToHashSet();
+        return [.. rules.Where(r => r.TargetKind == NotificationEscalationRulePolicy.RoleTarget ? r.TargetRoleId is { } role && roles.Contains(role)
+            : r.TargetKind == NotificationEscalationRulePolicy.PersonTarget && r.TargetMembershipId is { } person && people.Contains(person)).Select(r => r.Id)];
+    }
+
+    internal static bool Names(Guid tenant, NotificationEscalationRule rule, NoticePerson person) =>
+        rule.TargetKind == NotificationEscalationRulePolicy.RoleTarget
+            ? rule.TargetRoleId is { } role && person.Roles.Contains(role.ToString("D"), StringComparer.OrdinalIgnoreCase)
+            : rule.TargetKind == NotificationEscalationRulePolicy.PersonTarget && rule.TargetMembershipId is { } membership && AccountMembershipIds.For(tenant, person.Actor.Id) == membership;
+}

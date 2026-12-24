@@ -178,7 +178,7 @@ public sealed class SecondPersonGuardTests
         ["TowageEndpoints.cs"] = (3, "Can flag of the list (APPROVE compares persons through Distinct); briefing acknowledgement and participant lookups by the exact account (after GO, readiness reads no acknowledgement)"),
         ["MaintenancePostponementEndpoints.cs"] = (1, "list query of postponements waiting for others; the decision compares persons through Distinct"),
         ["RiskAssessmentEndpoints.cs"] = (4, "Can flags of the list and acknowledgement lookups by the exact account; APPROVE compares persons through Distinct"),
-        ["CrewRestRecordEndpoints.cs"] = (3, "NP-04: 'requested by you' and 'signed by you' display flags; the link query of the signer's own person (OwnPersons); the exception decision compares persons through Distinct"),
+        ["CrewRestRecordEndpoints.cs"] = (5, "NP-04: 'requested by you' and 'signed by you' display flags; the link query of the signer's own person (OwnPersons); the exception decision compares persons through Distinct; REST-BACKEND-20261224: 'granted by you' flag and reason visibility of the authorization list (granting needs a Master appointment, self-authorization is refused by person in the domain rule and the trigger)"),
         ["CrewWorkRestEndpoints.cs"] = (1, "'mine' display flag of a revision; VERIFY compares persons through Distinct"),
         ["SafetyRecordEndpoints.cs"] = (2, "the link query of the leader check; the DPA acknowledgement flag of a Master decision (after RELEASE, feeds nothing)"),
         ["SafetyInvestigationEndpoints.cs"] = (1, "the investigation author check kept as a first check; the closure compares persons through Distinct (Refusal, Judged)"),

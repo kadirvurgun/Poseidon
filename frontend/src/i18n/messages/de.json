@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "Der Zeitraum ist länger als die Prüfung abdeckt (366 Tage).",
       "sr_WORK_REST": "Ein Verstoß gegen die Ruhezeiten ist erfasst.",
       "ruleApproved": "Die Prüfung nutzt die genehmigte Ruhezeitregel des Unternehmens. Ohne vollständigen geprüften Nachweis bleibt das Ergebnis unbekannt.",
-      "rr_masterAppointment": "Die Unterschrift des Kapitäns wird nur von einer Person mit einer gültigen Kapitänsernennung für dieses Schiff angenommen; sie wird mit dieser Ernennung gespeichert.",
+      "rr_masterAppointment": "Die Kapitänsunterschrift wird nur von einer Person mit aktueller Kapitänsbestellung für dieses Schiff oder von einer vom Kapitän für diesen Zeitraum befugten Person angenommen; die Unterschrift wird mit dieser Bestellung gespeichert.",
       "rr_appointment": "Ernennung",
       "rr_appointmentEnded": "die Ernennung ist nicht mehr gültig; die Unterschrift bleibt gültig",
-      "rr_appointmentNotRecorded": "Ernennung nicht erfasst"
+      "rr_appointmentNotRecorded": "Ernennung nicht erfasst",
+      "rr_signOnBehalf": "Im Auftrag des Kapitäns unterschreiben",
+      "rr_onBehalf": "im Auftrag des Kapitäns",
+      "rr_positionUnknown": "Dienststellung nicht erfasst",
+      "rr_authorizationEnded": "die Befugnis gilt nicht mehr; die Unterschrift bleibt gültig",
+      "rr_authorizations": "Befugnisse zur Unterschrift im Auftrag des Kapitäns",
+      "rr_authorizationHint": "MLC A2.3.12: Der Nachweis wird vom Kapitän oder einer vom Kapitän befugten Person bestätigt. Nur der aktuell bestellte Kapitän erteilt eine Befugnis, nie sich selbst. Sie ist befristet, widerruflich und wird protokolliert.",
+      "rr_noAuthorizations": "Keine Befugnisse für dieses Schiff.",
+      "rr_auth_ACTIVE": "Gültig",
+      "rr_auth_SCHEDULED": "Noch nicht begonnen",
+      "rr_auth_EXPIRED": "Abgelaufen",
+      "rr_auth_REVOKED": "Widerrufen",
+      "rr_grant": "Befugnis erteilen",
+      "rr_grantHint": "Wählen Sie eine Person an Bord, das Ende des Zeitraums (höchstens 184 Tage) und den Grund. Ohne Beginn gilt die Befugnis ab sofort.",
+      "rr_delegate": "Befugte Person",
+      "rr_revoke": "Befugnis widerrufen"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Anforderungen mit Quelle, Ausgabe, Anwendbarkeit, Kontrolle und Verifizierung. Die Seite enthält keinen Gesetzestext und kein Compliance-Urteil.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Eingangselemente (Aufgaben, zurückgegebene und entschiedene Datensätze)",
       "pushNotConfigured": "Push-Benachrichtigungen sind auf diesem Server nicht eingerichtet (NOT_CONFIGURED); dieser Kanal sendet nichts.",
       "pushNoDevice": "Sie haben kein Gerät für Push-Benachrichtigungen. Schalten Sie eines unter Mein Konto > Geräte und App ein.",
-      "saveForApproval": "Die gespeicherte Regel bleibt ein Entwurf, bis eine andere Person sie genehmigt."
+      "saveForApproval": "Die gespeicherte Regel bleibt ein Entwurf, bis eine andere Person sie genehmigt.",
+      "byRule": "durch Unternehmensregel weitergeleitet",
+      "byRuleNoTarget": "Eine Eskalationsregel des Unternehmens ist fällig, aber ihre Rolle oder Person ist nicht verfügbar oder darf diesen Datensatz nicht lesen. Nichts wurde weitergeleitet; die Weiterleitung erfolgt, sobald das Ziel ihn lesen darf."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Lieferantenstamm",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Eskalationsregeln für Benachrichtigungen",
       "intro": "Welche Benachrichtigungsart ab welcher Schwere nach wie vielen Minuten ohne Bestätigung an wen eskaliert wird: die Definition Ihres Unternehmens.",
-      "engineNote": "Die Benachrichtigungs-Engine wendet gültige Regeln für Wartungsbenachrichtigungen (Wartung fällig, Prüfung erforderlich, alle) auf Benachrichtigungen ohne Eskalationsweg in der Serverkonfiguration des Betreibers an. Ist das Ziel einer Regel nicht mehr verfügbar, bleibt die Benachrichtigung offen und zeigt dies an. Regeln für Zertifikats-, Übungs-, Schulungs- und MoC-Benachrichtigungen sind vorerst nur Definitionen.",
+      "engineNote": "Geltende Regeln werden auf jede Art von Benachrichtigung angewendet. Wartungsbenachrichtigungen ohne Eskalationsweg in der Serverkonfiguration des Betreibers eskaliert die Benachrichtigungs-Engine; Zertifikats-, Übungs-, Schulungs- und MoC-Erinnerungen, deren Erinnerungsregel keine Eskalationsrolle hat, eskaliert die Fälligkeitsprüfung, und zwar nur an Personen, die den Datensatz lesen dürfen. Ist das Ziel einer Regel nicht verfügbar, bleibt die Benachrichtigung oder Erinnerung offen und zeigt dies an.",
       "colName": "Name",
       "colSource": "Benachrichtigungsart",
       "colSeverity": "Mindestschwere",

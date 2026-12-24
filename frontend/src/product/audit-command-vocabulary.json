@@ -392,6 +392,8 @@
     "CrewRestSignature": "HUMAN_REVIEW_WORKFLOW",
     "CrewRestExceptionSave": "PREPARATION_COMMAND",
     "CrewRestExceptionDecide": "HUMAN_REVIEW_WORKFLOW",
+    "CrewRestAuthorizationGrant": "HUMAN_REVIEW_WORKFLOW",
+    "CrewRestAuthorizationRevoke": "HUMAN_REVIEW_WORKFLOW",
     "SafeManningDecisionRecord": "HUMAN_REVIEW_WORKFLOW",
     "CrewSave": "PREPARATION_COMMAND",
     "CrewPersonSave": "PREPARATION_COMMAND",

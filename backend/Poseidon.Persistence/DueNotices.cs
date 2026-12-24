@@ -53,6 +53,9 @@ public sealed class DueNoticeEmission : ITenantEntity
     public bool Mandatory { get; set; }
     public string Route { get; set; } = "";
     public DateTimeOffset RaisedAt { get; set; }
+    // REST-BACKEND-20261224: Level RULE only - the company notification escalation rule that fired (RAISED) or whose target is unavailable
+    // (NO_RECIPIENT). No FK: a rule may be deleted, and the reminder keeps its id as history.
+    public Guid? EscalationRuleId { get; set; }
     public uint Version { get; set; }
 }
 
@@ -118,7 +121,7 @@ internal static class DueNoticeStorage
         model.Entity<DueNoticeEmission>(b =>
         {
             b.ToTable("DueNoticeEmissions", "engagement", t => t.HasCheckConstraint("CK_DueNoticeEmission_Shape",
-                $"\"Source\" IN ({In(DueNoticePolicy.Sources)}) AND \"Level\" IN ({In(DueNoticePolicy.Levels)}) AND \"State\" IN ({In(DueNoticePolicy.EmissionStates)}) AND " +
+                $"\"Source\" IN ({In(DueNoticePolicy.Sources)}) AND \"Level\" IN ({In(DueNoticePolicy.AllLevels)}) AND (\"Level\"='{DueNoticePolicy.RuleEscalation}')=(\"EscalationRuleId\" IS NOT NULL) AND \"State\" IN ({In(DueNoticePolicy.EmissionStates)}) AND " +
                 $"(\"Detail\" IS NULL OR \"Detail\" IN ({In(DueNoticePolicy.Details)})) AND (\"State\"='RAISED')=(\"RecipientCount\">0) AND \"Route\" LIKE '/app/%' AND " +
                 $"(\"Step\"='REVIEW')=(\"DueDate\" IS NULL) AND \"RecordId\"<>{Empty}"));
             b.HasKey(e => new { e.TenantId, e.Id }); b.Property(e => e.Version).IsRowVersion();
@@ -183,9 +186,16 @@ internal static class DueNoticeStorage
                         throw new InvalidOperationException("Approved reminder rules are immutable; add a new revision.");
                     break;
                 case DueNoticeEmission x:
-                    if (!DueNoticePolicy.IsStep(x.Step) || !DueNoticePolicy.Roles.Contains(x.Role, StringComparer.Ordinal) || !WorkflowNoticePolicy.SafeRoute(x.Route) || (x.State == DueNoticePolicy.Raised) != (x.RecipientCount > 0)) throw new InvalidOperationException("Reminder shape is invalid.");
-                    // The only change: somebody who may read the record exists now, and is told the point the record has reached by then.
-                    if (e.State == EntityState.Modified && ((string)e.Property("State").OriginalValue! != DueNoticePolicy.NoRecipient || x.State != DueNoticePolicy.Raised || Others(e, ["State", "RecipientCount", "Step"])))
+                    var rule = x.Level == DueNoticePolicy.RuleEscalation;
+                    if (!DueNoticePolicy.IsStep(x.Step) || !DueNoticePolicy.AllLevels.Contains(x.Level) || rule != (x.EscalationRuleId is { } r && r != Guid.Empty) ||
+                        !(rule ? NotificationEscalationRulePolicy.TargetKinds : DueNoticePolicy.Roles).Contains(x.Role, StringComparer.Ordinal) ||
+                        !WorkflowNoticePolicy.SafeRoute(x.Route) || (x.State == DueNoticePolicy.Raised) != (x.RecipientCount > 0)) throw new InvalidOperationException("Reminder shape is invalid.");
+                    if (e.State == EntityState.Modified && e.Property(nameof(DueNoticeEmission.Level)).IsModified) throw new InvalidOperationException("A raised reminder is immutable.");
+                    // The only change: somebody who may read the record exists now, and is told the point the record has reached by then. A company-rule
+                    // escalation whose target is unavailable may also name the next due rule while it still reaches nobody (REST-BACKEND-20261224).
+                    if (e.State == EntityState.Modified && ((string)e.Property("State").OriginalValue! != DueNoticePolicy.NoRecipient ||
+                        (rule ? Others(e, ["State", "RecipientCount", "Step", nameof(DueNoticeEmission.EscalationRuleId), nameof(DueNoticeEmission.Role)])
+                              : x.State != DueNoticePolicy.Raised || Others(e, ["State", "RecipientCount", "Step"]))))
                         throw new InvalidOperationException("A raised reminder is immutable.");
                     break;
                 case NoticeDelivery d:

@@ -127,8 +127,104 @@ public sealed class DueNoticeEvaluator(DueNoticeDatabase database, DueNoticeSett
                 catch (Exception e) when (DueNoticeDatabase.Isolated(e, ct)) { db.ChangeTracker.Clear(); errored++; logger.LogWarning("A reminder of source {Source} could not be written ({ExceptionType}).", d.Record.Source, e.GetType().Name); }
             }
         }
+        // REST-BACKEND-20261224: the company notification escalation rules of the due-notice families, for reminders without an escalation role.
+        var ruled = await CompanyRulesAsync(db, due, people, reader, MaxPerRun - written, ct);
+        escalated += ruled.Escalated; unheard += ruled.Unheard; errored += ruled.Errored; written += ruled.Written;
         if (written > 0) logger.LogInformation("Due date check: {Raised} reminders, {Escalated} passed on, {Unheard} without a recipient.", raised, escalated, unheard);
         return new(raised, escalated, unheard, errored);
+    }
+
+    // REST-BACKEND-20261224 (FINAL-CLEANUP-20261223 open item): in-force company escalation rules (NotificationEscalationRule, DueSourceKinds) escalate
+    // a raised reminder that nobody acknowledged, once per record and due date (RuleOccurrenceKey), when no reminder rule of that record has an
+    // escalation role of its own (that route takes precedence). The wait runs from the reminder's escalation clock. A target is told only when it
+    // exists in this tenant now AND names somebody who may read the record in its vessel scope and module rights (DueNoticeReader); otherwise the
+    // reminder records NO_RECIPIENT under the same key (visible on the delivery grid) and is raised once a target can be told. Inactive and synthetic
+    // rules are never read; everything runs in this tenant-bound context; the unique occurrence key makes restarts and instances harmless.
+    private sealed record CompanyRuleRun(int Escalated, int Unheard, int Errored, int Written);
+    private async Task<CompanyRuleRun> CompanyRulesAsync(PoseidonDbContext db, List<Due> due, NoticePerson[] people, DueNoticeReader reader, int budget, CancellationToken ct)
+    {
+        if (budget <= 0) return new(0, 0, 0, 0);
+        var kinds = NotificationEscalationRulePolicy.DueSourceKinds;
+        var rules = await db.NotificationEscalationRules.AsNoTracking().Where(r => r.Active && r.Provenance != "SyntheticUnverified" && kinds.Contains(r.SourceKind))
+            .OrderBy(r => r.WaitMinutes).ThenBy(r => r.Name).ThenBy(r => r.Id).Take(NotificationEscalationRulePolicy.MaximumRulesPerTenant).ToArrayAsync(ct);
+        if (rules.Length == 0) return new(0, 0, 0, 0);
+        // One record and date, one candidate: the mandatory reminder speaks first. Any reminder rule of it with its own escalation role keeps that route.
+        var open = due.GroupBy(d => RuleKey(d)).Where(g => g.All(d => d.Content.EscalationRole == null))
+            .Select(g => g.OrderBy(d => d.Content.Mandatory != true).ThenBy(d => d.Key(DueNoticePolicy.Primary), StringComparer.Ordinal).First())
+            .OrderBy(d => d.Record.DueDate ?? DateOnly.MaxValue).ThenBy(d => d.Record.Id).ToArray();
+        if (open.Length == 0) return new(0, 0, 0, 0);
+        var live = await DueRuleTargets.LiveAsync(db, rules, ct);
+        var now = time.GetUtcNow(); int escalated = 0, unheard = 0, errored = 0, written = 0;
+        foreach (var chunk in open.Chunk(500))
+        {
+            var keys = chunk.Select(RuleKey).ToArray();
+            var known = (await db.DueNoticeEmissions.AsNoTracking().Where(e => keys.Contains(e.OccurrenceKey)).Select(e => new { e.OccurrenceKey, e.State, e.EscalationRuleId }).ToArrayAsync(ct)).ToDictionary(e => e.OccurrenceKey);
+            var clocks = await ClocksAsync(db, [.. chunk.Select(d => d.Record.Id).Distinct()], ct);
+            foreach (var d in chunk)
+            {
+                var existing = known.GetValueOrDefault(RuleKey(d));
+                if (existing is { State: DueNoticePolicy.Raised }) continue;
+                // Not raised for its first role yet: no clock, nothing to escalate.
+                if (!clocks.TryGetValue((d.Record.Source, d.Record.Id, d.Record.Detail, d.Record.DueDate, d.Content.RecipientRole!), out var clock)) continue;
+                var start = DueNoticePolicy.ClockStart(clock.Raised, clock.Told, existing != null);
+                var mandatory = d.Content.Mandatory == true;
+                // Cheap first: is any rule due at all (whatever its target)?
+                if (NotificationEscalationRulePolicy.DecideDue(rules.Select(r => Snapshot(r, true)), d.Record.Source, d.Step, mandatory, false, start, clock.Read, now).Outcome
+                    == NotificationEscalationRulePolicy.OutcomeNone) continue;
+                if (written >= budget) return new(escalated, unheard, errored, written);
+                ct.ThrowIfCancellationRequested();
+                try
+                {
+                    var recipients = new Dictionary<Guid, List<Guid>>();
+                    foreach (var rule in rules)
+                    {
+                        var list = new List<Guid>(); recipients[rule.Id] = list;
+                        if (!live.Contains(rule.Id)) continue;
+                        foreach (var p in people) if (DueRuleTargets.Names(db.TenantId, rule, p) && await reader.MayRead(p.Actor, d.Record, ct)) list.Add(p.Actor.Id);
+                    }
+                    var decision = NotificationEscalationRulePolicy.DecideDue(rules.Select(r => Snapshot(r, recipients[r.Id].Count > 0)), d.Record.Source, d.Step, mandatory, false, start, clock.Read, now);
+                    if (decision.RuleId is not { } chosen) continue;
+                    // The same rule still reaches nobody: the reminder says so already, and nothing is written.
+                    if (decision.Outcome == NotificationEscalationRulePolicy.OutcomeTargetUnavailable && existing?.EscalationRuleId == chosen) { unheard++; continue; }
+                    var target = rules.Single(r => r.Id == chosen);
+                    var state = await RaiseByRuleAsync(db, d, target, decision.Outcome == NotificationEscalationRulePolicy.OutcomeEscalate ? recipients[chosen] : [], ct);
+                    if (state == DueNoticePolicy.NoRecipient) { unheard++; written++; }
+                    else if (state == DueNoticePolicy.Raised) { escalated++; written++; }
+                }
+                catch (Exception e) when (DueNoticeDatabase.Isolated(e, ct)) { db.ChangeTracker.Clear(); errored++; logger.LogWarning("A company escalation of source {Source} could not be written ({ExceptionType}).", d.Record.Source, e.GetType().Name); }
+            }
+        }
+        return new(escalated, unheard, errored, written);
+
+        static string RuleKey(Due d) => DueNoticePolicy.RuleOccurrenceKey(d.Record.Source, d.Record.Id, d.Record.Detail, d.Record.DueDate);
+        static EscalationRuleSnapshot Snapshot(NotificationEscalationRule r, bool available) => new(r.Id, r.Name, r.SourceKind, r.MinSeverity, r.WaitMinutes, r.Active, available);
+    }
+
+    // One company-rule escalation in one transaction: the reminder rule must still be approved and the escalation rule still in force at the read revision.
+    // Returns the state written, or null when nothing was written (another instance was first, or a rule changed meanwhile).
+    private async Task<string?> RaiseByRuleAsync(PoseidonDbContext db, Due d, NotificationEscalationRule rule, List<Guid> recipients, CancellationToken ct)
+    {
+        db.ChangeTracker.Clear();
+        var key = DueNoticePolicy.RuleOccurrenceKey(d.Record.Source, d.Record.Id, d.Record.Detail, d.Record.DueDate);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            if (!await db.DueNoticeRules.AsNoTracking().AnyAsync(r => r.Id == d.Rule.Id && r.State == CompanyRulePolicy.Approved, ct)) return null;
+            if (!await db.NotificationEscalationRules.AsNoTracking().AnyAsync(r => r.Id == rule.Id && r.Active && r.Revision == rule.Revision, ct)) return null;
+            var emission = await db.DueNoticeEmissions.SingleOrDefaultAsync(e => e.OccurrenceKey == key, ct);
+            if (emission is { State: DueNoticePolicy.Raised }) return null;
+            if (emission != null && recipients.Count == 0 && emission.EscalationRuleId == rule.Id) return DueNoticePolicy.NoRecipient;
+            var now = time.GetUtcNow();
+            if (emission == null) db.DueNoticeEmissions.Add(emission = new() { TenantId = db.TenantId, Id = Guid.NewGuid(), RuleId = d.Rule.Id, RuleKey = d.Rule.RuleKey, Source = d.Record.Source, RecordId = d.Record.Id,
+                Detail = d.Record.Detail, VesselId = d.Record.VesselId, DueDate = d.Record.DueDate, Step = d.Step, Level = DueNoticePolicy.RuleEscalation, Role = rule.TargetKind, EscalationRuleId = rule.Id,
+                OccurrenceKey = key, Mandatory = d.Content.Mandatory == true, Route = d.Record.Route, RaisedAt = now });
+            else { emission.EscalationRuleId = rule.Id; emission.Role = rule.TargetKind; }
+            emission.State = recipients.Count == 0 ? DueNoticePolicy.NoRecipient : DueNoticePolicy.Raised; emission.RecipientCount = recipients.Count;
+            if (recipients.Count > 0) { emission.Step = d.Step; await TellAsync(db, emission, d, recipients, now, ct); }
+            await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+            return emission.State;
+        }
+        catch (Exception e) when (PostgresFailure.IsWriteConflict(e)) { db.ChangeTracker.Clear(); return null; }
     }
 
     // When a record and its date were first raised for a role, at whatever point and by whatever rule, when a message for it first reached a person, and
@@ -319,9 +415,20 @@ public sealed class NoticeDeliveryDispatcher(DueNoticeDatabase database, Federat
         if (rule == null || DueNoticeEndpoints.Content(rule) is not { Active: true } content || content.Source != emission.Source || !content.Channels.Contains(row.Channel)) return NoticeDeliveryPolicy.RuleEnded;
         var record = (await DueNoticeSources.Load(db, emission.Source, day, emission.VesselId, ct)).SingleOrDefault(r => r.Id == emission.RecordId && r.Detail == emission.Detail);
         if (record == null || record.DueDate != emission.DueDate) return NoticeDeliveryPolicy.SourceChanged;
-        var role = emission.Level == DueNoticePolicy.Primary ? content.RecipientRole : content.EscalationRole;
         var person = (await NoticePeople.Load(settings, db, ct)).SingleOrDefault(p => p.Actor.Id == row.RecipientId);
-        if (person == null || role == null || !person.Holds(role) || !await new DueNoticeReader(db, [record.Id]).MayRead(person.Actor, record, ct)) return NoticeDeliveryPolicy.NoAccess;
+        if (emission.Level == DueNoticePolicy.RuleEscalation)
+        {
+            // REST-BACKEND-20261224: the company escalation rule is still in force, and this person is still its target now.
+            var company = await db.NotificationEscalationRules.AsNoTracking().SingleOrDefaultAsync(r => r.Id == emission.EscalationRuleId, ct);
+            if (company is not { Active: true } || !NotificationEscalationRulePolicy.DueSourceKinds.Contains(company.SourceKind)) return NoticeDeliveryPolicy.RuleEnded;
+            if (person == null || !(await DueRuleTargets.LiveAsync(db, [company], ct)).Contains(company.Id) || !DueRuleTargets.Names(db.TenantId, company, person) ||
+                !await new DueNoticeReader(db, [record.Id]).MayRead(person.Actor, record, ct)) return NoticeDeliveryPolicy.NoAccess;
+        }
+        else
+        {
+            var role = emission.Level == DueNoticePolicy.Primary ? content.RecipientRole : content.EscalationRole;
+            if (person == null || role == null || !person.Holds(role) || !await new DueNoticeReader(db, [record.Id]).MayRead(person.Actor, record, ct)) return NoticeDeliveryPolicy.NoAccess;
+        }
         var preference = await db.NoticeChannelPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.ActorId == row.RecipientId, ct);
         return DueNoticePolicy.Muted(row.Channel, emission.Mandatory, emission.Source, preference?.MutedInApp ?? [], preference?.MutedEmail ?? [], preference?.MutedPush ?? []) ? NoticeDeliveryPolicy.MutedByPerson : null;
     }

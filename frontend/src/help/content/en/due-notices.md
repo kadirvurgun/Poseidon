@@ -46,6 +46,7 @@ Decide who is told, how many days before, and how, when a vessel certificate, a 
 - A person without access to the record gets no reminder. The message names only the kind of record, the vessel, the date and a link.
 - A mandatory reminder cannot be switched off in the app.
 - A new due date, for example after a renewal, starts the reminders again.
+- **Company escalation rules (Definitions › Notification escalation rules):** when no rule of a record has a next role, an in-force company escalation rule for that kind (or for any kind) passes the reminder on once per record and due date to its role or person, after its waiting time and only while nobody opened the reminder (an overdue or undated record is passed on even if it was opened). Only people who may read the record are told; otherwise the delivery status shows **Nobody could be told · passed on by company rule** until the target may read it. A mandatory or overdue reminder counts as critical, every other one as warning.
 - The next role is told once per record and due date. The days count from the day the reminder was raised, also when the first role is empty or its people switched the reminder off. The first reminder that really reaches somebody starts them once more; later reminders do not.
 - Days are counted in the time zone of the approved company calendar, or in UTC without one. The page says which of them applies.
 

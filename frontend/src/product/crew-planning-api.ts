@@ -171,18 +171,29 @@ const gridRow: Check<string> = (v): v is string => typeof v === 'string' && /^[W
 export type RestDay = { date: string; workSeconds: number; restSeconds: number; unknownSeconds: number; restPeriods: number; longestRestSeconds: number; state: typeof verdictStates[number]; reason: string }
 const restDay = rec<RestDay>({ date, workSeconds: int, restSeconds: int, unknownSeconds: int, restPeriods: int, longestRestSeconds: int, state: one(verdictStates), reason: text })
 // NP-04: a master signature names the Master appointment it was given under and whether that appointment is still valid; both null for the seafarer.
+// REST-BACKEND-20261224 (MLC A2.3.12): a master signature given by a person authorized by the master names the authorization, the delegate's position and whether the
+// authorization still holds; authorityId/appointmentCurrent then describe the granting master's appointment.
 export type RestSignature = { id: string; role: typeof restSignatureRoles[number]; contentRevision: number; current: boolean; signerName: string | null; signerIsYou: boolean; signedAt: string
-  authorityId: string | null; appointmentCurrent: boolean | null }
+  authorityId: string | null; appointmentCurrent: boolean | null; delegationId: string | null; onBehalfPosition: string | null; authorizationCurrent: boolean | null }
 const restSignature = rec<RestSignature>({ id: guid, role: one(restSignatureRoles), contentRevision: int, current: bool, signerName: nul(text), signerIsYou: bool, signedAt: time,
-  authorityId: nul(guid), appointmentCurrent: nul(bool) })
+  authorityId: nul(guid), appointmentCurrent: nul(bool), delegationId: nul(guid), onBehalfPosition: nul(text), authorizationCurrent: nul(bool) })
+export const restAuthorizationStates = ['ACTIVE', 'SCHEDULED', 'EXPIRED', 'REVOKED'] as const
+export type RestAuthorization = { id: string; delegateAssignmentId: string; delegatePositionCode: string | null; delegateName: string | null; validFrom: string; validTo: string
+  state: typeof restAuthorizationStates[number]; grantedByYou: boolean; forYou: boolean; reason: string | null; grantedAt: string; revokedAt: string | null; canRevoke: boolean; revision: number; version: number }
+export type RestAuthorizations = { vesselId: string; items: RestAuthorization[]; canAuthorize: boolean; maximumDays: number; qualifications: string[] }
+const restAuthorizations0 = rec<RestAuthorizations>({ vesselId: guid, canAuthorize: bool, maximumDays: int, qualifications: list,
+  items: arr(rec<RestAuthorization>({ id: guid, delegateAssignmentId: guid, delegatePositionCode: nul(text), delegateName: nul(text), validFrom: time, validTo: time, state: one(restAuthorizationStates),
+    grantedByYou: bool, forYou: bool, reason: nul(long), grantedAt: time, revokedAt: nul(time), canRevoke: bool, revision: int, version: int }), 100) })
 export type RestException = { id: string; assignmentId: string; periodStart: string; periodEnd: string; basis: string; reason: string; state: typeof restExceptionStates[number]; requestedByYou: boolean
   requestedAt: string; decidedAt: string | null; decisionReason: string | null; revision: number; version: number }
 const restException = rec<RestException>({ id: guid, assignmentId: guid, periodStart: time, periodEnd: time, basis: text, reason: long, state: one(restExceptionStates), requestedByYou: bool,
   requestedAt: time, decidedAt: nul(time), decisionReason: nul(long), revision: int, version: int })
 export type RestMonth = { vesselId: string; month: string; member: Member; ledger: Ledger | null; grid: string[]; days: RestDay[]; contentRevision: number | null; signatures: RestSignature[]
-  exceptions: RestException[]; ruleState: 'REVIEW' | 'APPROVED'; ruleReason: string; assessedAt: string; canWrite: boolean; canVerify: boolean; canSignAsSeafarer: boolean; canSignAsMaster: boolean; aligned: boolean; qualifications: string[] }
+  exceptions: RestException[]; ruleState: 'REVIEW' | 'APPROVED'; ruleReason: string; assessedAt: string; canWrite: boolean; canVerify: boolean; canSignAsSeafarer: boolean; canSignAsMaster: boolean; aligned: boolean; qualifications: string[]
+  signAsDelegate: boolean; canAuthorize: boolean }
 const restMonth0 = rec<RestMonth>({ vesselId: guid, month: text, member, ledger: nul(ledger), grid: arr(gridRow, 31), days: arr(restDay, 31), contentRevision: nul(int), signatures: arr(restSignature, 50),
-  exceptions: arr(restException, 100), ruleState: one(['REVIEW', 'APPROVED']), ruleReason: text, assessedAt: time, canWrite: bool, canVerify: bool, canSignAsSeafarer: bool, canSignAsMaster: bool, aligned: bool, qualifications: list })
+  exceptions: arr(restException, 100), ruleState: one(['REVIEW', 'APPROVED']), ruleReason: text, assessedAt: time, canWrite: bool, canVerify: bool, canSignAsSeafarer: bool, canSignAsMaster: bool, aligned: bool, qualifications: list,
+  signAsDelegate: bool, canAuthorize: bool })
 // A compliant day needs an approved rule; without one every listed day stays unknown.
 const restMonthConsistent = (v: RestMonth) => v.ruleState === 'APPROVED' || v.days.every(d => d.state === 'UNKNOWN')
 export type RestViolationRow = { member: Member; day: string; state: 'BREACH' | 'EXCEPTED_A2_3_14'; reason: string; excepted: boolean; exceptionId: string | null }
@@ -198,6 +209,8 @@ export const restRecordApi = {
     read(restMonth0, `${crew(vessel)}/work-rest/months?assignmentId=${encodeURIComponent(assignment)}&month=${monthOf(month)}`, signal, v => same(vessel)(v) && v.member.assignmentId === assignment && restMonthConsistent(v)),
   violations: (vessel: string, month: string, signal: AbortSignal) =>
     read(restViolations0, `${crew(vessel)}/work-rest/violations?month=${monthOf(month)}`, signal, v => same(vessel)(v) && (v.ruleState === 'APPROVED' || v.rows.length === 0)),
+  // A delegate signs on behalf of the master only while the authorization is current; the server decides, the list only shows.
+  authorizations: (vessel: string, signal: AbortSignal) => read(restAuthorizations0, `${crew(vessel)}/work-rest/authorizations`, signal, same(vessel)),
   exportHref: (vessel: string, ledger: string, format: 'csv' | 'pdf') => `/api/v1/${crew(vessel)}/work-rest/ledgers/${encodeURIComponent(ledger)}/export?format=${format}`,
   violationsHref: (vessel: string, month: string) => `/api/v1/${crew(vessel)}/work-rest/violations/export?month=${monthOf(month)}`,
 }

@@ -56,6 +56,7 @@ Records the work and rest periods of the crew as they happened and has another p
 - Do not write health information or the reason for an illness.
 - Signatures are recorded in the system, but the flag may still require the paper or approved record on board. Your duty to keep it remains.
 - Only a person with a current Master appointment for this vessel can sign as master. The signature keeps the appointment it was given under; if the appointment ends later, the signature stays valid and the record says the appointment has ended.
+- The master can authorize a person on board to sign on behalf of the master (MLC A2.3.12): open **Grant authorization** under the month, choose the person, the end of the period (at most 184 days) and the reason. The master can never authorize themself. The authorized person then sees **Sign on behalf of the master**; it works only while the authorization is current and the master still holds the Master appointment. The record, the CSV and the PDF show "on behalf of the master" with the person's position. The master (or the next appointed master) can revoke an authorization; signatures already given stay valid and show that the authorization has ended. Every grant and revocation is written to the audit log.
 
 ## If something goes wrong
 - **Check the person and the times:** periods must be in order, must not overlap, and must lie inside the record and in the past.

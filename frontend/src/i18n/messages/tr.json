@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "Dönem, kontrolün kapsadığı süreden (366 gün) uzun.",
       "sr_WORK_REST": "Dinlenme saatlerinin ihlali kayıtlı.",
       "ruleApproved": "Kontrol, şirketin onaylı dinlenme kuralını kullanır. Eksiksiz ve doğrulanmış kayıt yoksa sonuç bilinmiyor kalır.",
-      "rr_masterAppointment": "Kaptan imzası yalnız bu gemide geçerli bir kaptan (Master) ataması olan kişiden kabul edilir; imza o atamayla birlikte kaydedilir.",
+      "rr_masterAppointment": "Kaptan imzası yalnız bu gemi için geçerli Kaptan ataması olan kişiden ya da kaptanın bu dönem için yetkilendirdiği kişiden kabul edilir; imza bu atamayla birlikte kaydedilir.",
       "rr_appointment": "atama",
       "rr_appointmentEnded": "atama artık geçerli değil; imza geçerli kalır",
-      "rr_appointmentNotRecorded": "atama kaydedilmemiş"
+      "rr_appointmentNotRecorded": "atama kaydedilmemiş",
+      "rr_signOnBehalf": "Kaptan adına imzala",
+      "rr_onBehalf": "Kaptan adına",
+      "rr_positionUnknown": "görev kaydı yok",
+      "rr_authorizationEnded": "yetki artık geçerli değil; imza geçerliliğini korur",
+      "rr_authorizations": "Kaptan adına imza yetkileri",
+      "rr_authorizationHint": "MLC A2.3.12: kaydı kaptan ya da kaptanın yetkilendirdiği kişi onaylar. Yetkiyi yalnız şu an atanmış kaptan verir, kendine veremez. Yetki sürelidir, geri alınabilir ve denetim kaydına yazılır.",
+      "rr_noAuthorizations": "Bu gemi için yetki yok.",
+      "rr_auth_ACTIVE": "Geçerli",
+      "rr_auth_SCHEDULED": "Henüz başlamadı",
+      "rr_auth_EXPIRED": "Süresi doldu",
+      "rr_auth_REVOKED": "Geri alındı",
+      "rr_grant": "Yetki ver",
+      "rr_grantHint": "Gemideki bir kişiyi, sürenin bitişini (en çok 184 gün) ve gerekçeyi seçin. Başlangıç girilmezse yetki hemen başlar.",
+      "rr_delegate": "Yetkili kişi",
+      "rr_revoke": "Yetkiyi geri al"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Gereksinim kayıtları; kaynağı, sürümü, uygulanabilirliği, kontrolü ve doğrulamasıyla birlikte. Sayfada mevzuat metni yoktur ve uyum hükmü verilmez.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Gelen kutusu öğeleri (görevler, iade edilen ve karara bağlanan kayıtlar)",
       "pushNotConfigured": "Bu sunucuda anlık bildirim kurulmamış (NOT_CONFIGURED); bu kanal hiçbir şey göndermez.",
       "pushNoDevice": "Anlık bildirim alan bir cihazınız yok. Hesabım > Cihazlar ve uygulama sayfasından açabilirsiniz.",
-      "saveForApproval": "Kaydedilen kural taslak olarak kalır; başka bir kişi onaylayınca kullanılır."
+      "saveForApproval": "Kaydedilen kural taslak olarak kalır; başka bir kişi onaylayınca kullanılır.",
+      "byRule": "şirket kuralıyla iletildi",
+      "byRuleNoTarget": "Bir şirket yükseltme kuralının süresi doldu, ancak rolü veya kişisi kullanılamıyor ya da bu kaydı okuyamıyor. Hiçbir şey iletilmedi; hedef kaydı okuyabildiği anda iletilir."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Tedarikçi kartları",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Bildirim yükseltme kuralları",
       "intro": "Hangi bildirim türü, hangi önem düzeyinden itibaren kaç dakika onaylanmazsa kime yükseltilmeli: şirketinizin tanımı.",
-      "engineNote": "Bildirim motoru, yürürlükteki bakım bildirimi kurallarını (bakım zamanı geldi, inceleme gerekli, tümü) işletmecinin sunucu yapılandırmasında yükseltme yolu olmayan bildirimlere uygular. Bir kuralın hedefi artık kullanılamıyorsa bildirim açık kalır ve bunu gösterir. Sertifika, tatbikat, eğitim ve MoC bildirimleri için kurallar şimdilik yalnız tanımdır.",
+      "engineNote": "Yürürlükteki kurallar her bildirim türüne uygulanır. İşletmecinin sunucu yapılandırmasında yükseltme yolu olmayan bakım bildirimlerini bildirim motoru yükseltir; hatırlatma kuralında yükseltme rolü olmayan sertifika, tatbikat, eğitim ve MoC hatırlatmalarını son tarih kontrolü yükseltir ve yalnız kaydı okuyabilen kişilere iletir. Bir kuralın hedefi kullanılamıyorsa bildirim veya hatırlatma açık kalır ve bunu gösterir.",
       "colName": "Ad",
       "colSource": "Bildirim türü",
       "colSeverity": "En düşük önem",

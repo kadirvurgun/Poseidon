@@ -16,7 +16,12 @@ const day = (n: number, patch: object = {}) => ({ date: `2026-11-${String(n).pad
 const ledger = (state = 'DRAFT') => ({ id: ledgerId, assignmentId: assignment, coverageStart: '2026-11-01T00:00:00Z', coverageEnd: '2026-12-01T00:00:00Z', state, revision: 3, version: 9 })
 const monthView = (patch: object = {}) => ({ vesselId: vessel, month: '2026-11', member, ledger: ledger(), grid: Array.from({ length: 30 }, () => six), days: Array.from({ length: 30 }, (_, i) => day(i + 1)),
   contentRevision: 3, signatures: [], exceptions: [], ruleState: 'APPROVED', ruleReason: 'COMPANY_RULE_APPROVED', assessedAt: '2026-12-01T08:00:00Z', canWrite: true, canVerify: false,
-  canSignAsSeafarer: false, canSignAsMaster: false, aligned: true, qualifications: [], ...patch })
+  canSignAsSeafarer: false, canSignAsMaster: false, aligned: true, qualifications: [], signAsDelegate: false, canAuthorize: false, ...patch })
+const noDelegation = { delegationId: null, onBehalfPosition: null, authorizationCurrent: null }
+const authId = '88888888-8888-4888-8888-888888888888'
+const authorization = (patch: object = {}) => ({ id: authId, delegateAssignmentId: assignment, delegatePositionCode: 'DEMO-CO', delegateName: 'FICTIONAL Chief Officer', validFrom: '2026-12-01T00:00:00Z',
+  validTo: '2026-12-20T00:00:00Z', state: 'ACTIVE', grantedByYou: true, forYou: false, reason: 'FICTIONAL master ashore', grantedAt: '2026-12-01T00:00:00Z', revokedAt: null, canRevoke: true, revision: 1, version: 5, ...patch })
+let authBody: unknown = { vesselId: vessel, items: [], canAuthorize: false, maximumDays: 184, qualifications: [] }
 const exception = (patch: object = {}) => ({ id: exId, assignmentId: assignment, periodStart: '2026-11-10T00:00:00Z', periodEnd: '2026-11-11T00:00:00Z', basis: 'SHIP_SAFETY', reason: 'FICTIONAL drill',
   state: 'REQUESTED', requestedByYou: false, requestedAt: '2026-11-11T08:00:00Z', decidedAt: null, decisionReason: null, revision: 1, version: 4, ...patch })
 const violations = (patch: object = {}) => ({ vesselId: vessel, month: '2026-11', rows: [{ member, day: '2026-11-10', state: 'BREACH', reason: 'REST_24H_BELOW_MINIMUM', excepted: false, exceptionId: null }],
@@ -26,7 +31,8 @@ const fetcher = vi.fn(); let body: unknown = null
 const signal = () => new AbortController().signal
 beforeEach(async () => {
   await changeAppLanguage('en', false)
-  fetcher.mockReset(); fetcher.mockImplementation(async () => json(body)); vi.stubGlobal('fetch', fetcher)
+  authBody = { vesselId: vessel, items: [], canAuthorize: false, maximumDays: 184, qualifications: [] }
+  fetcher.mockReset(); fetcher.mockImplementation(async (url: unknown) => json(String(url).includes('/work-rest/authorizations') ? authBody : body)); vi.stubGlobal('fetch', fetcher)
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-05T10:00:00Z'))
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
@@ -82,8 +88,8 @@ it('offers no grid save for a record with times off the half hour or mixed cells
 it('keeps a verified record read-only, shows earlier signatures as earlier and offers the master signature only when allowed', async () => {
   const user = userEvent.setup(), run = vi.fn(async () => undefined)
   body = monthView({ ledger: ledger('VERIFIED'), canSignAsMaster: true, signatures: [
-    { id: exId, role: 'SEAFARER', contentRevision: 3, current: true, signerName: 'FICTIONAL Seafarer', signerIsYou: false, signedAt: '2026-12-01T09:00:00Z', authorityId: null, appointmentCurrent: null },
-    { id: ledgerId, role: 'MASTER', contentRevision: 1, current: false, signerName: null, signerIsYou: false, signedAt: '2026-11-20T09:00:00Z', authorityId: '7a1d2c3e-0000-4000-8000-00000000a001', appointmentCurrent: false }] })
+    { id: exId, role: 'SEAFARER', contentRevision: 3, current: true, signerName: 'FICTIONAL Seafarer', signerIsYou: false, signedAt: '2026-12-01T09:00:00Z', authorityId: null, appointmentCurrent: null, ...noDelegation },
+    { id: ledgerId, role: 'MASTER', contentRevision: 1, current: false, signerName: null, signerIsYou: false, signedAt: '2026-11-20T09:00:00Z', authorityId: '7a1d2c3e-0000-4000-8000-00000000a001', appointmentCurrent: false, ...noDelegation }] })
   render(<RestMonthRecord ctx={ctx(run)} people={[member] as never}/>)
   expect(await screen.findByText(/This record is submitted or verified/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Save month as draft' })).toBeNull()
@@ -120,3 +126,44 @@ it('shows unknown days apart from breaches, keeps the decision for a second pers
   expect(screen.getByText('The person who requested the exception and the seafarer concerned cannot decide it.')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
 })
+
+// REST-BACKEND-20261224 (MLC A2.3.12): a person authorized by the master signs on behalf of the master; the master grants and revokes.
+it('lets a person authorized by the master sign on behalf of the master and shows the position and an ended authorization on the signature', async () => {
+  const user = userEvent.setup(), run = vi.fn(async () => undefined)
+  body = monthView({ ledger: ledger('VERIFIED'), canSignAsMaster: true, signAsDelegate: true, signatures: [
+    { id: ledgerId, role: 'MASTER', contentRevision: 1, current: false, signerName: 'FICTIONAL Chief Officer', signerIsYou: true, signedAt: '2026-11-20T09:00:00Z',
+      authorityId: '7a1d2c3e-0000-4000-8000-00000000a001', appointmentCurrent: true, delegationId: authId, onBehalfPosition: 'DEMO-CO', authorizationCurrent: false }] })
+  authBody = { vesselId: vessel, items: [authorization({ grantedByYou: false, forYou: true, canRevoke: false, state: 'REVOKED', revokedAt: '2026-12-02T00:00:00Z' })], canAuthorize: false, maximumDays: 184, qualifications: [] }
+  render(<RestMonthRecord ctx={ctx(run)} people={[member] as never}/>)
+  const onBehalf = await screen.findByTestId('signature-on-behalf')
+  expect(onBehalf.textContent).toContain('on behalf of the master: DEMO-CO')
+  expect(onBehalf.textContent).toContain('the authorization is no longer current; the signature stays valid')
+  expect(screen.queryByRole('button', { name: 'Sign as master' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Sign on behalf of the master' }))
+  expect(JSON.stringify(run.mock.calls[0])).toContain('"role":"MASTER"')
+  // The delegate sees the own authorization but cannot grant or revoke.
+  expect(await screen.findByText('Authorizations to sign on behalf of the master')).toBeTruthy()
+  expect(screen.queryByTestId('grant-authorization')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Revoke authorization' })).toBeNull()
+}, 20000)
+
+it('lets the appointed master grant an authorization with a reason and an end, and revoke it with the current version', async () => {
+  const user = userEvent.setup(), run = vi.fn(async () => undefined)
+  body = monthView({ ledger: ledger('VERIFIED'), canAuthorize: true })
+  authBody = { vesselId: vessel, items: [authorization()], canAuthorize: true, maximumDays: 184, qualifications: [] }
+  render(<RestMonthRecord ctx={ctx(run)} people={[member] as never}/>)
+  await user.click(await screen.findByTestId('grant-authorization'))
+  await user.click(screen.getByRole('button', { name: 'Grant authorization' }))
+  expect(screen.getByRole('alert')).toBeTruthy(); expect(run).not.toHaveBeenCalled()
+  await user.selectOptions(screen.getByLabelText('Authorized person *'), assignment)
+  fireEvent.change(screen.getByLabelText(/\*/, { selector: '#rest-auth-to' }), { target: { value: '2026-12-15T12:00' } })
+  await user.type(screen.getByLabelText(/\*/, { selector: '#rest-auth-reason' }), 'FICTIONAL master ashore')
+  await user.click(screen.getByRole('button', { name: 'Grant authorization' }))
+  const grant = JSON.stringify(run.mock.calls[0])
+  expect(grant).toContain('work-rest/authorizations'); expect(grant).toContain(`"delegateAssignmentId":"${assignment}"`); expect(grant).toContain('"validTo":"2026-12-15T12:00:00Z"')
+  const revoke = screen.getByRole('button', { name: 'Revoke authorization' }) as HTMLButtonElement
+  expect(revoke.disabled).toBe(true)
+  await user.type(screen.getByLabelText(/\*/, { selector: `#rest-auth-revoke-${authId}` }), 'FICTIONAL master back')
+  await user.click(revoke)
+  expect(JSON.stringify(run.mock.calls[1])).toContain(`authorizations/${authId}/revoke`); expect(JSON.stringify(run.mock.calls[1])).toContain('"expectedVersion":5')
+}, 20000)

@@ -476,7 +476,14 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             return new(restSignature.VesselId,restSignature.LedgerId,"CrewRestSignature",null,restSignature.ContentRevision,Fields(
                 Field("Role",null,Closed(restSignature.Role,Poseidon.Domain.CrewRestRecordPolicy.SignatureRoles)),Field("Signer",null,null,"ValuesWithheld"),
                 // NP-04: which Master appointment signed (a reference, no person data), so the audit shows the appointment even after it ended.
-                Field("Authority",null,restSignature.AuthorityId is {} authority?authority.ToString("D"):"None"),Field("Binding",null,"OwnerReference")));
+                Field("Authority",null,restSignature.AuthorityId is {} authority?authority.ToString("D"):"None"),
+                // REST-BACKEND-20261224: a signature on behalf of the master names the authorization (a reference, no person data).
+                Field("OnBehalfOf",null,restSignature.DelegationId is {} onBehalf?onBehalf.ToString("D"):"None"),Field("Binding",null,"OwnerReference")));
+        if(entry.Entity is CrewRestSigningAuthorization restAuthorization)
+            return new(restAuthorization.VesselId,restAuthorization.Id,"CrewRestSigningAuthorization",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,restAuthorization.Revision,Fields(
+                Field("State",entry.State==EntityState.Added?null:entry.Property(nameof(CrewRestSigningAuthorization.RevokedAt)).OriginalValue==null?"ACTIVE":"REVOKED",restAuthorization.RevokedAt==null?"ACTIVE":"REVOKED"),
+                Field("Authority",null,restAuthorization.GrantorAuthorityId.ToString("D")),Field("Delegate",null,null,"ValuesWithheld"),Field("Window",null,null,"ValuesWithheld"),
+                Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"OwnerReference")));
         if(entry.Entity is CrewRestException restException)
             return new(restException.VesselId,restException.Id,"CrewRestException",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,restException.Revision,Fields(
                 Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRestRecordPolicy.ExceptionStates),Closed(restException.State,Poseidon.Domain.CrewRestRecordPolicy.ExceptionStates)),
@@ -1389,7 +1396,10 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Revision", null, Number(x.Revision)), Field("State", BeforeState(Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)),
                 Field("ContentJson", null, null, "RevisionReference"))),
             DueNoticeEmission x => new(x.VesselId, x.Id, "DueNoticeEmission", null, null, Fields(
-                Field("Source", null, Closed(x.Source, Poseidon.Domain.DueNoticePolicy.Sources)), Field("Level", null, Closed(x.Level, Poseidon.Domain.DueNoticePolicy.Levels)), Field("Role", null, Closed(x.Role, Poseidon.Domain.DueNoticePolicy.Roles)),
+                Field("Source", null, Closed(x.Source, Poseidon.Domain.DueNoticePolicy.Sources)), Field("Level", null, Closed(x.Level, Poseidon.Domain.DueNoticePolicy.AllLevels)),
+                // REST-BACKEND-20261224: a company-rule escalation names its target kind (ROLE / PERSON) only; the rule id and the person are not written.
+                Field("Role", entry.State == EntityState.Modified ? Closed((string)entry.Property(nameof(DueNoticeEmission.Role)).OriginalValue!, [.. Poseidon.Domain.DueNoticePolicy.Roles, .. Poseidon.Domain.NotificationEscalationRulePolicy.TargetKinds]) : null,
+                    Closed(x.Role, [.. Poseidon.Domain.DueNoticePolicy.Roles, .. Poseidon.Domain.NotificationEscalationRulePolicy.TargetKinds])),
                 Field("State", BeforeState(Poseidon.Domain.DueNoticePolicy.EmissionStates), Closed(x.State, Poseidon.Domain.DueNoticePolicy.EmissionStates)),
                 Field("RecipientCount", null, Number(x.RecipientCount)), Field("DueDate", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             NoticeDelivery x => new(null, x.Id, "NoticeDelivery", null, null, Fields(

@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 788,
-  "criticalRouteTemplates": 741,
-  "criticalOperations": 776,
+  "mutationRouteTemplates": 790,
+  "criticalRouteTemplates": 743,
+  "criticalOperations": 778,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -106,6 +106,8 @@
     {"operationId": "CrewDutyLedgerSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/ledgers", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewDutyLedgerState", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/ledgers/{id:guid}/state", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewRestSignature", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/ledgers/{id:guid}/signatures", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CrewRestAuthorizationGrant", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/authorizations", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CrewRestAuthorizationRevoke", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/authorizations/{id:guid}/revoke", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewRestExceptionSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/exceptions", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewRestExceptionDecide", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/exceptions/{id:guid}/decision", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "SafeManningDecisionRecord", "method": "POST", "routePattern": "/api/v1/vessels/{id:guid}/safe-manning/decisions", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "SafeManningCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},

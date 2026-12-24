@@ -9,6 +9,7 @@ Kaynak: koordinatör görevi 23.12.2026 (kullanıcı: "son sohbetlerdeki yarım 
 - `NotificationEngine` (yenile komutu ve `NotificationScheduler`) yürürlükteki kiracı kurallarını (`NotificationEscalationRule`) aynı SERIALIZABLE iş işleminde,
   normal kiracı filtresiyle okur. Yalnız bakım bildirimi aileleri: `MAINTENANCE_DUE`, `MAINTENANCE_REVIEW_REQUIRED`, `ANY`
   (`NotificationEscalationRulePolicy.EngineSourceKinds`). Sertifika/tatbikat/eğitim/MoC (DueNoticeEngine) kuralları şimdilik tanımdır; sayfa bunu yazar.
+  **Not 24.12.2026:** bu aileler de artık motora bağlı (REST-BACKEND-20261224, `DueNoticeEngine.CompanyRulesAsync`); sayfadaki "yalnız tanım" notu kaldırıldı.
 - Karar (`NotificationEscalationRulePolicy.Decide`): yalnız **Açık** (alındı onayı verilmemiş) ve işletmeci yükseltme yolu **olmayan** bildirim
   (`Notifications:Rules` EscalateAt/EscalationRoleId önceliklidir); kapsayan, aktif, bekleme süresi dolmuş kurallar içinde en kısa bekleme, sonra ad, sonra id.
 - Hedef kullanılabilirliği: ROL = sabit sistem paketi veya yayımlanmış, emekli olmayan işletmeci rolü **ve** bu gemide bildirim okuma izinleri olan

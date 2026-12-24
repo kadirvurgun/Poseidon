@@ -8558,7 +8558,7 @@
           "Poseidon.Api"
         ],
         "summary": "CreateNotificationEscalationRule",
-        "description": "Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.",
+        "description": "Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route; the due-notice check applies in-force rules of the certificate, drill, training and temporary MoC kinds (and ANY) to reminders whose reminder rule has no escalation role.",
         "operationId": "CreateNotificationEscalationRule",
         "parameters": [
           {
@@ -8660,7 +8660,7 @@
         "tags": [
           "NotificationEscalationRuleEndpoints"
         ],
-        "description": "Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: the engine applies in-force maintenance-family rules (other kinds stay definitions).",
+        "description": "Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: in-force rules of every kind are applied (maintenance notices by the notification engine, certificate/drill/training/MoC reminders by the due-notice check).",
         "operationId": "ListNotificationEscalationRules",
         "parameters": [
           {
@@ -8748,7 +8748,7 @@
           "Poseidon.Api"
         ],
         "summary": "UpdateNotificationEscalationRule",
-        "description": "Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.",
+        "description": "Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route; the due-notice check applies in-force rules of the certificate, drill, training and temporary MoC kinds (and ANY) to reminders whose reminder rule has no escalation role.",
         "operationId": "UpdateNotificationEscalationRule",
         "parameters": [
           {
@@ -8860,7 +8860,7 @@
           "Poseidon.Api"
         ],
         "summary": "DeleteNotificationEscalationRule",
-        "description": "Delete a rule. Notices it already escalated keep its id as history; an open TargetUnavailable issue it caused is withdrawn at the next engine run. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.",
+        "description": "Delete a rule. Notices it already escalated keep its id as history; an open TargetUnavailable issue it caused is withdrawn at the next engine run. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route; the due-notice check applies in-force rules of the certificate, drill, training and temporary MoC kinds (and ANY) to reminders whose reminder rule has no escalation role.",
         "operationId": "DeleteNotificationEscalationRule",
         "parameters": [
           {
@@ -28479,6 +28479,132 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CrewRestExceptionDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/authorizations": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Authorizations of the vessel's master to sign monthly rest records on behalf of the master (newest 100).",
+        "operationId": "CrewRestAuthorizations",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewRestAuthorizationList"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "The currently appointed Master of the vessel (server-provisioned appointment) authorizes a person on board, for a reason and a window of at most 184 days, to sign monthly rest records on behalf of the master. Never the master themself.",
+        "operationId": "CrewRestAuthorizationGrant",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRestAuthorizationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/authorizations/{id}/revoke": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "The granting master, or a person with a current Master appointment for the vessel, revokes an authorization. Signatures given under it stay valid.",
+        "operationId": "CrewRestAuthorizationRevoke",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRestAuthorizationRevokeCommand"
               }
             }
           },
@@ -86449,6 +86575,177 @@
           }
         }
       },
+      "CrewRestAuthorizationCommand": {
+        "required": [
+          "id",
+          "delegateAssignmentId",
+          "validFrom",
+          "validTo",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delegateAssignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrewRestAuthorizationDto": {
+        "required": [
+          "id",
+          "delegateAssignmentId",
+          "delegatePositionCode",
+          "delegateName",
+          "validFrom",
+          "validTo",
+          "state",
+          "grantedByYou",
+          "forYou",
+          "reason",
+          "grantedAt",
+          "revokedAt",
+          "canRevoke",
+          "revision",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delegateAssignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "delegatePositionCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "delegateName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "grantedByYou": {
+            "type": "boolean"
+          },
+          "forYou": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canRevoke": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "CrewRestAuthorizationList": {
+        "required": [
+          "vesselId",
+          "items",
+          "canAuthorize",
+          "maximumDays",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRestAuthorizationDto"
+            }
+          },
+          "canAuthorize": {
+            "type": "boolean"
+          },
+          "maximumDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CrewRestAuthorizationRevokeCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "CrewRestExceptionCommand": {
         "required": [
           "id",
@@ -86694,6 +86991,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "signAsDelegate": {
+            "type": "boolean",
+            "default": false
+          },
+          "canAuthorize": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -86744,6 +87049,25 @@
             "format": "uuid"
           },
           "appointmentCurrent": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "delegationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "onBehalfPosition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authorizationCurrent": {
             "type": [
               "null",
               "boolean"

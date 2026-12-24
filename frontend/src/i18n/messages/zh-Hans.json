@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "期间超出检查覆盖范围（366 天）。",
       "sr_WORK_REST": "已记录违反休息时间的情况。",
       "ruleApproved": "检查使用公司批准的休息规则。没有完整且已核实的记录时，结果保持未知。",
-      "rr_masterAppointment": "船长签名只接受在本船持有有效船长任命的人员；签名会连同该任命一起记录。",
+      "rr_masterAppointment": "仅接受持有本船当前船长任命的人员或船长为此期间授权的人员的船长签名；签名与该任命一并记录。",
       "rr_appointment": "任命",
       "rr_appointmentEnded": "该任命已不再有效；签名仍然有效",
-      "rr_appointmentNotRecorded": "未记录任命"
+      "rr_appointmentNotRecorded": "未记录任命",
+      "rr_signOnBehalf": "代表船长签署",
+      "rr_onBehalf": "代表船长",
+      "rr_positionUnknown": "职务未记录",
+      "rr_authorizationEnded": "授权已不再有效；签名仍然有效",
+      "rr_authorizations": "代表船长签署的授权",
+      "rr_authorizationHint": "MLC A2.3.12：记录由船长或船长授权的人员签认。只有当前任命的船长可以授予授权，且不能授予自己。授权有期限、可撤销并记入审计日志。",
+      "rr_noAuthorizations": "本船没有授权。",
+      "rr_auth_ACTIVE": "有效",
+      "rr_auth_SCHEDULED": "尚未开始",
+      "rr_auth_EXPIRED": "已过期",
+      "rr_auth_REVOKED": "已撤销",
+      "rr_grant": "授予授权",
+      "rr_grantHint": "选择一名在船人员、期限结束时间（最多 184 天）和理由。未填开始时间时授权立即生效。",
+      "rr_delegate": "被授权人",
+      "rr_revoke": "撤销授权"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "要求记录及其来源、版本、适用性、控制和验证。本页不含法规原文，也不作合规结论。",
@@ -13794,7 +13809,9 @@
       "pushInbox": "收件箱项目（任务、退回和已决定的记录）",
       "pushNotConfigured": "此服务器未设置推送通知（NOT_CONFIGURED）；此渠道不发送任何内容。",
       "pushNoDevice": "您没有接收推送通知的设备。请在“我的账户 > 设备和应用”中开启。",
-      "saveForApproval": "保存的规则在另一人批准之前仍为草稿。"
+      "saveForApproval": "保存的规则在另一人批准之前仍为草稿。",
+      "byRule": "已按公司规则转交",
+      "byRuleNoTarget": "一条公司升级规则已到期，但其角色或人员不可用或无权阅读此记录。未转交任何内容；一旦目标可以阅读，即会转交。"
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "供应商主数据",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "通知升级规则",
       "intro": "哪种通知、从哪个严重级别起、多少分钟未确认时升级给谁：贵公司的定义。",
-      "engineNote": "通知引擎将现行的维护通知规则（维护到期、需要审查、全部）应用于在运营方服务器配置中没有升级路径的通知。如果规则的目标已不可用，通知将保持打开并显示此情况。证书、演习、培训和变更管理（MoC）通知的规则目前仅为定义。",
+      "engineNote": "生效的规则适用于所有类型的通知。运营方服务器配置中没有升级路径的维护通知由通知引擎升级；提醒规则中没有升级角色的证书、演习、培训和变更管理提醒由到期检查升级，并且只发送给可以阅读该记录的人员。如果规则的目标不可用，通知或提醒保持打开并予以说明。",
       "colName": "名称",
       "colSource": "通知类型",
       "colSeverity": "最低严重级别",

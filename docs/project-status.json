@@ -1,4 +1,30 @@
 {
+  "rest_backend_20261224": {
+    "state": "AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
+    "branch": "feature/rest-backend-20261224",
+    "base": "origin/main@33ac042f",
+    "report": "docs/phases/REST-BACKEND-20261224.md",
+    "scope": [
+      "UXF-10/FINAL-CLEANUP follow-up: company escalation rules for certificate, drill, training and MoC notices",
+      "NP-04: person authorized by the master to sign monthly rest records (MLC A2.3.12)"
+    ],
+    "verification": {
+      "domain_tests": "PASS_27_OF_27_TRAITS_REST_BACKEND_FINAL_CLEANUP",
+      "api_pg_targeted": "PASS_8_OF_8_REST_BACKEND",
+      "api_regression_targeted": "PASS_17_OF_17",
+      "migration_rollback": "PASS_9_OF_9",
+      "ef_pending_model": "PASS_NO_CHANGES",
+      "python_contracts": "PASS_46_OF_46",
+      "tsc": "PASS_EXIT_0",
+      "eslint_changed": "PASS_EXIT_0",
+      "vitest_targeted": "PASS_113_OF_113",
+      "full_suites": "DEFERRED_TO_CI",
+      "independent_qa": "PASS_TWO_MEDIUM_FINDINGS_FIXED",
+      "required_ci": "PENDING"
+    },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "rest_frontend_20261224": {
     "state": "AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
     "branch": "feature/rest-frontend-20261224",

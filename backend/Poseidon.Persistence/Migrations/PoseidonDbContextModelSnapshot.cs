@@ -5733,6 +5733,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<long>("ContentRevision")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("DelegationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("LedgerId")
                         .HasColumnType("uuid");
 
@@ -5752,6 +5755,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
+                    b.HasIndex("TenantId", "DelegationId", "VesselId");
+
                     b.HasIndex("TenantId", "LedgerId", "VesselId");
 
                     b.HasIndex("TenantId", "LedgerId", "ContentRevision", "Role")
@@ -5760,6 +5765,89 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("RestSignatures", "crew", t =>
                         {
                             t.HasCheckConstraint("CK_CrewRestSignature_Values", "\"Role\" IN ('SEAFARER','MASTER') AND \"ContentRevision\">0");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CrewRestSigningAuthorization", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DelegateAssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DelegatePersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DelegatePositionCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("GrantedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GrantorActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("GrantorAuthorityHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("GrantorAuthorityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GrantorAuthorityRoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GrantorPersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RevokeReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RevokedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ValidFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ValidTo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "DelegateAssignmentId", "VesselId", "DelegatePersonId");
+
+                    b.HasIndex("TenantId", "VesselId", "DelegatePersonId", "ValidFrom");
+
+                    b.ToTable("RestSigningAuthorizations", "crew", t =>
+                        {
+                            t.HasCheckConstraint("CK_CrewRestSigningAuthorization_Values", "\"Revision\">0 AND \"ValidTo\">\"ValidFrom\" AND \"ValidTo\"<=\"ValidFrom\"+interval '184 days' AND \"DelegatePersonId\"<>\"GrantorPersonId\" AND \"GrantorAuthorityHash\" ~ '^[0-9A-Fa-f]{64}$' AND length(btrim(\"Reason\"))>=5 AND (\"RevokedAt\" IS NULL)=(\"RevokedBy\" IS NULL) AND (\"RevokedAt\" IS NULL)=(\"RevokeReason\" IS NULL) AND (\"RevokedBy\" IS NULL OR \"RevokedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
                         });
                 });
 
@@ -8291,6 +8379,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<Guid?>("EscalationRuleId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Level")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -8371,7 +8462,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("DueNoticeEmissions", "engagement", t =>
                         {
-                            t.HasCheckConstraint("CK_DueNoticeEmission_Shape", "\"Source\" IN ('VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC') AND \"Level\" IN ('PRIMARY','ESCALATION') AND \"State\" IN ('RAISED','NO_RECIPIENT') AND (\"Detail\" IS NULL OR \"Detail\" IN ('ENDORSEMENT','INTERVAL_NOT_SET','UNREADABLE','FIRE','COLLISION','GROUNDING','FLOODING','POLLUTION','MOB','BLACKOUT','STEERING_FAILURE','ABANDON_SHIP','MEDICAL','SECURITY')) AND (\"State\"='RAISED')=(\"RecipientCount\">0) AND \"Route\" LIKE '/app/%' AND (\"Step\"='REVIEW')=(\"DueDate\" IS NULL) AND \"RecordId\"<>'00000000-0000-0000-0000-000000000000'::uuid");
+                            t.HasCheckConstraint("CK_DueNoticeEmission_Shape", "\"Source\" IN ('VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC') AND \"Level\" IN ('PRIMARY','ESCALATION','RULE') AND (\"Level\"='RULE')=(\"EscalationRuleId\" IS NOT NULL) AND \"State\" IN ('RAISED','NO_RECIPIENT') AND (\"Detail\" IS NULL OR \"Detail\" IN ('ENDORSEMENT','INTERVAL_NOT_SET','UNREADABLE','FIRE','COLLISION','GROUNDING','FLOODING','POLLUTION','MOB','BLACKOUT','STEERING_FAILURE','ABANDON_SHIP','MEDICAL','SECURITY')) AND (\"State\"='RAISED')=(\"RecipientCount\">0) AND \"Route\" LIKE '/app/%' AND (\"Step\"='REVIEW')=(\"DueDate\" IS NULL) AND \"RecordId\"<>'00000000-0000-0000-0000-000000000000'::uuid");
                         });
                 });
 
@@ -36204,12 +36295,30 @@ namespace Poseidon.Persistence.Migrations
 
             modelBuilder.Entity("Poseidon.Persistence.CrewRestSignature", b =>
                 {
+                    b.HasOne("Poseidon.Persistence.CrewRestSigningAuthorization", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DelegationId", "VesselId")
+                        .HasPrincipalKey("TenantId", "Id", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CrewRestSignature_Delegation");
+
                     b.HasOne("Poseidon.Persistence.CrewDutyLedger", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "LedgerId", "VesselId")
                         .HasPrincipalKey("TenantId", "Id", "VesselId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CrewRestSigningAuthorization", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.CrewAssignment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DelegateAssignmentId", "VesselId", "DelegatePersonId")
+                        .HasPrincipalKey("TenantId", "Id", "VesselId", "PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_CrewRestSigningAuthorization_Assignment");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.CrewRotationPlan", b =>

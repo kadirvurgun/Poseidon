@@ -12,13 +12,24 @@ namespace Poseidon.Api;
 
 // NP-04: a MASTER signature names the appointment it was given under (AuthorityId) and whether that appointment is still valid now (AppointmentCurrent);
 // an appointment that ended later does not undo the signature. Both are null for a seafarer signature.
+// REST-BACKEND-20261224: a MASTER signature given on behalf of the master names the authorization (DelegationId), the delegate's position when authorized
+// (OnBehalfPosition) and whether the authorization is still current; AuthorityId/AppointmentCurrent then describe the granting master's appointment.
 public sealed record CrewRestSignatureDto(Guid Id, string Role, long ContentRevision, bool Current, string? SignerName, bool SignerIsYou, DateTimeOffset SignedAt,
-    Guid? AuthorityId = null, bool? AppointmentCurrent = null);
+    Guid? AuthorityId = null, bool? AppointmentCurrent = null, Guid? DelegationId = null, string? OnBehalfPosition = null, bool? AuthorizationCurrent = null);
+// REST-BACKEND-20261224: an authorization of the master to sign rest records on behalf of the master. Reason only for the masters, the grantor and the delegate.
+public sealed record CrewRestAuthorizationDto(Guid Id, Guid DelegateAssignmentId, string? DelegatePositionCode, string? DelegateName, DateTimeOffset ValidFrom, DateTimeOffset ValidTo,
+    string State, bool GrantedByYou, bool ForYou, string? Reason, DateTimeOffset GrantedAt, DateTimeOffset? RevokedAt, bool CanRevoke, long Revision, uint Version);
+public sealed record CrewRestAuthorizationList(Guid VesselId, CrewRestAuthorizationDto[] Items, bool CanAuthorize, int MaximumDays, string[] Qualifications);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CrewRestAuthorizationCommand([property: JsonRequired] Guid Id, [property: JsonRequired] Guid DelegateAssignmentId, [property: JsonRequired] DateTimeOffset ValidFrom,
+    [property: JsonRequired] DateTimeOffset ValidTo, [property: JsonRequired] string Reason);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CrewRestAuthorizationRevokeCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Reason);
 public sealed record CrewRestExceptionDto(Guid Id, Guid AssignmentId, DateTimeOffset PeriodStart, DateTimeOffset PeriodEnd, string Basis, string Reason, string State, bool RequestedByYou,
     DateTimeOffset RequestedAt, DateTimeOffset? DecidedAt, string? DecisionReason, long Revision, uint Version);
 public sealed record CrewRestMonthView(Guid VesselId, string Month, CrewMemberLabel Member, DutyLedgerDto? Ledger, string[] Grid, CrewRestRecordPolicy.Day[] Days, long? ContentRevision,
     CrewRestSignatureDto[] Signatures, CrewRestExceptionDto[] Exceptions, string RuleState, string RuleReason, DateTimeOffset AssessedAt, bool CanWrite, bool CanVerify, bool CanSignAsSeafarer,
-    bool CanSignAsMaster, bool Aligned, string[] Qualifications);
+    bool CanSignAsMaster, bool Aligned, string[] Qualifications, bool SignAsDelegate = false, bool CanAuthorize = false);
 public sealed record CrewRestViolationRow(CrewMemberLabel Member, DateOnly Day, string State, string Reason, bool Excepted, Guid? ExceptionId);
 public sealed record CrewRestUnknownRow(CrewMemberLabel Member, int UnknownDays, string Reason);
 public sealed record CrewRestViolationView(Guid VesselId, string Month, CrewRestViolationRow[] Rows, CrewRestUnknownRow[] Unknown, CrewRestExceptionDto[] Exceptions, string RuleState, string RuleReason,
@@ -60,6 +71,16 @@ public static class CrewRestRecordEndpoints
             .WithName("CrewRestExceptionSave").Accepts<CrewRestExceptionCommand>("application/json").Produces<CrewCommandOutcome>();
         crew.MapPost("/exceptions/{id:guid}/decision", (Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) => Decide(vessel, id, h, db))
             .WithName("CrewRestExceptionDecide").Accepts<CrewRestExceptionDecisionCommand>("application/json").Produces<CrewCommandOutcome>();
+        // REST-BACKEND-20261224: the master authorizes a person on board to sign on behalf of the master (MLC A2.3.12), and revokes it.
+        crew.MapGet("/authorizations", (Guid vessel, HttpContext h, PoseidonDbContext db) => Authorizations(vessel, h, db))
+            .WithName("CrewRestAuthorizations").Produces<CrewRestAuthorizationList>()
+            .WithSummary("Authorizations of the vessel's master to sign monthly rest records on behalf of the master (newest 100).");
+        crew.MapPost("/authorizations", (Guid vessel, HttpContext h, PoseidonDbContext db) => Authorize(vessel, h, db))
+            .WithName("CrewRestAuthorizationGrant").Accepts<CrewRestAuthorizationCommand>("application/json").Produces<CrewCommandOutcome>()
+            .WithSummary("The currently appointed Master of the vessel (server-provisioned appointment) authorizes a person on board, for a reason and a window of at most 184 days, to sign monthly rest records on behalf of the master. Never the master themself.");
+        crew.MapPost("/authorizations/{id:guid}/revoke", (Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) => Revoke(vessel, id, h, db))
+            .WithName("CrewRestAuthorizationRevoke").Accepts<CrewRestAuthorizationRevokeCommand>("application/json").Produces<CrewCommandOutcome>()
+            .WithSummary("The granting master, or a person with a current Master appointment for the vessel, revokes an authorization. Signatures given under it stay valid.");
     }
 
     private static bool Reads(TrustedActor? a) => CrewPlanningEndpoints.Has(a, "crew.work_rest.read");
@@ -106,8 +127,18 @@ public static class CrewRestRecordEndpoints
         var rows = await db.CrewRestSignatures.AsNoTracking().Where(s => s.LedgerId == ledger).OrderByDescending(s => s.ContentRevision).ThenBy(s => s.Role).Take(50).ToArrayAsync(ct);
         var names = await AccountNames(h, db, actor, rows.Select(s => s.ActorId), ct);
         var settings = h.RequestServices.GetRequiredService<FederationSettings>(); var now = Now(h);
-        return [.. rows.Select(s => new CrewRestSignatureDto(s.Id, s.Role, s.ContentRevision, s.ContentRevision == content, names.GetValueOrDefault(s.ActorId), s.ActorId == actor.Id, s.SignedAt,
-            s.AuthorityId, s.AuthorityId is { } authority && s.AuthorityRoleId is { } role ? CrewAuthorityResolver.StillValidDuty(settings, s.TenantId, s.ActorId, authority, role, MasterDuty, s.VesselId, now) : null))];
+        var delegationIds = rows.Where(s => s.DelegationId != null).Select(s => s.DelegationId!.Value).Distinct().ToArray();
+        var delegations = delegationIds.Length == 0 ? [] : await db.CrewRestSigningAuthorizations.AsNoTracking().Where(a => delegationIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, ct);
+        CrewRestSignatureDto Dto(CrewRestSignature s)
+        {
+            var delegation = s.DelegationId is { } d ? delegations.GetValueOrDefault(d) : null;
+            // The appointment named by a signature on behalf of the master is the granting master's own.
+            var holder = delegation?.GrantorActorId ?? s.ActorId;
+            return new(s.Id, s.Role, s.ContentRevision, s.ContentRevision == content, names.GetValueOrDefault(s.ActorId), s.ActorId == actor.Id, s.SignedAt,
+                s.AuthorityId, s.AuthorityId is { } authority && s.AuthorityRoleId is { } role ? CrewAuthorityResolver.StillValidDuty(settings, s.TenantId, holder, authority, role, MasterDuty, s.VesselId, now) : null,
+                s.DelegationId, delegation?.DelegatePositionCode, delegation == null ? null : CrewRestAuthorizationPolicy.Current(delegation.ValidFrom, delegation.ValidTo, delegation.RevokedAt, now));
+        }
+        return [.. rows.Select(Dto)];
     }
 
     // Days of one record: the windows of the first days reach the verified hours of the week before (on every vessel the reader can see); an unverified record is never "within the rule".
@@ -143,13 +174,16 @@ public static class CrewRestRecordEndpoints
         bool Open(string role) => state != null && content != null && CrewRestRecordPolicy.SignRefusal(role, state) == null && !signatures.Any(s => s.Current && s.Role == role);
         var seafarer = Signs(actor) && human && mine.Length == 1 && mine[0] == member.PersonId && Open(CrewRestRecordPolicy.Seafarer);
         // NP-04: the master signs only with a current Master appointment for this vessel (server-provisioned, CrewAuthorityResolver).
-        var master = Verifies(actor) && human && mine.Length == 1 && mine[0] != member.PersonId && Open(CrewRestRecordPolicy.Master) &&
-            MasterAppointments(h, actor, vessel).Length > 0;
+        // REST-BACKEND-20261224: or as a person authorized by the current master of this vessel (a current, unrevoked authorization whose master still holds the appointment).
+        var appointed = MasterAppointments(h, actor, vessel).Length > 0;
+        var onBehalf = !appointed && mine.Length == 1 && await CurrentAuthorization(h, db, vessel, mine[0], ct) is { } authorization && authorization.GrantorPersonId != member.PersonId;
+        var master = Verifies(actor) && human && mine.Length == 1 && mine[0] != member.PersonId && Open(CrewRestRecordPolicy.Master) && (appointed || onBehalf);
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new CrewRestMonthView(vessel, month.ToString("yyyy-MM", CultureInfo.InvariantCulture), member, loaded.Ledger == null ? null : Dto(loaded.Ledger),
             CrewRestRecordPolicy.Grid(month, loaded.Segments), days, content, signatures, [.. exceptions.Select(e => Dto(e, actor.Id))], rule == null ? "REVIEW" : "APPROVED",
             rule == null ? why : CrewRestRulePolicy.Compliant, now, Writes(actor, vessel), Verifies(actor) && human, seafarer, master,
-            loaded.Ledger == null || CrewRestRecordPolicy.MonthRecord(loaded.Ledger.CoverageStart, loaded.Ledger.CoverageEnd, loaded.Segments), Notes));
+            loaded.Ledger == null || CrewRestRecordPolicy.MonthRecord(loaded.Ledger.CoverageStart, loaded.Ledger.CoverageEnd, loaded.Segments), Notes,
+            master && !appointed, Verifies(actor) && human && mine.Length == 1 && appointed));
     }
 
     private static async Task<IResult> Violations(Guid vessel, HttpContext h, PoseidonDbContext db, bool export)
@@ -245,7 +279,7 @@ public static class CrewRestRecordEndpoints
         foreach (var role in CrewRestRecordPolicy.SignatureRoles)
         {
             var s = signatures.FirstOrDefault(x => x.Current && x.Role == role);
-            Add(30, 9, false, role == CrewRestRecordPolicy.Seafarer ? "Seafarer:" : "Master (current Master appointment):");
+            Add(30, 9, false, role == CrewRestRecordPolicy.Seafarer ? "Seafarer:" : "Master (Master appointment, or a person authorized by the master):");
             Add(230, 9, false, s == null ? "NOT SIGNED for the current revision" : $"{s.SignerName ?? "ACCESS_REQUIRED"} at {s.SignedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC, content revision {s.ContentRevision}" + (s.Role == CrewRestRecordPolicy.Master ? ", " + Appointment(s) : "")); y -= 12;
         }
         Add(30, 7, false, $"Produced {now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC by POSEIDON. The seafarer is entitled to a copy of this record (MLC A2.3.12).");
@@ -255,7 +289,95 @@ public static class CrewRestRecordEndpoints
     internal const string MasterDuty = "Master", MasterAppointmentRequired = "master_appointment_required";
     // Export text of the appointment a master signature names; a master signature from before NP-04 follow-up names none (never shown as compliant).
     private static string Appointment(CrewRestSignatureDto s) => s.Role != CrewRestRecordPolicy.Master ? "" : s.AuthorityId is { } id
-        ? $"appointment {id.ToString("D")[..8]}{(s.AppointmentCurrent == false ? " (no longer current)" : "")}" : "APPOINTMENT_NOT_RECORDED";
+        ? $"appointment {id.ToString("D")[..8]}{(s.AppointmentCurrent == false ? " (no longer current)" : "")}{OnBehalf(s)}" : "APPOINTMENT_NOT_RECORDED";
+    // REST-BACKEND-20261224: a signature on behalf of the master names the delegate's position only (no further person data) and whether the authorization
+    // still holds; the signature itself stays valid after the authorization or the appointment ends.
+    private static string OnBehalf(CrewRestSignatureDto s) => s.DelegationId == null ? "" :
+        $", on behalf of the master: {s.OnBehalfPosition ?? "position not recorded"}{(s.AuthorizationCurrent == false ? " (authorization no longer current; signature remains valid)" : "")}";
+    // REST-BACKEND-20261224: the authorization a person may sign under now: in its window, not revoked, granted for this vessel, and its master still holds
+    // the same Master appointment (a master who left the post can no longer be represented). The newest grant wins.
+    private static async Task<CrewRestSigningAuthorization?> CurrentAuthorization(HttpContext h, PoseidonDbContext db, Guid vessel, Guid person, CancellationToken ct)
+    {
+        var now = Now(h); var settings = h.RequestServices.GetRequiredService<FederationSettings>();
+        // QA REST-BACKEND: and only while the delegate's assignment on this vessel still covers today (one-day tolerance, assignment dates carry no time zone).
+        var today = DateOnly.FromDateTime(now.UtcDateTime); DateOnly early = today.AddDays(1), late = today.AddDays(-1);
+        var rows = await db.CrewRestSigningAuthorizations.AsNoTracking().Where(a => a.VesselId == vessel && a.DelegatePersonId == person && a.RevokedAt == null && a.ValidFrom <= now && a.ValidTo > now &&
+                db.CrewAssignments.Any(s => s.VesselId == vessel && s.Id == a.DelegateAssignmentId && s.PersonId == person && (s.From == null || s.From <= early) && (s.To == null || s.To >= late)))
+            .OrderByDescending(a => a.GrantedAt).Take(20).ToArrayAsync(ct);
+        return rows.FirstOrDefault(a => a.GrantorPersonId != person &&
+            CrewAuthorityResolver.StillValidDuty(settings, a.TenantId, a.GrantorActorId, a.GrantorAuthorityId, a.GrantorAuthorityRoleId, MasterDuty, vessel, now));
+    }
+
+    private static async Task<IResult> Authorizations(Guid vessel, HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        var ct = h.RequestAborted; var actor = Actor(h);
+        if (await CrewPlanningEndpoints.Denied(h, db, ReadAction, vessel, Reads(actor)) is { } denied) return denied;
+        if (h.Request.Query.Count != 0) return await Fail(h, ReadAction, 400, "invalid_query");
+        var now = Now(h); var mine = await OwnPersons(db, actor!.Id, ct);
+        var appointed = MasterAppointments(h, actor, vessel).Length > 0; var human = CertificateRenewalEndpoints.Human(h, actor);
+        var rows = await db.CrewRestSigningAuthorizations.AsNoTracking().Where(a => a.VesselId == vessel).OrderByDescending(a => a.GrantedAt).ThenBy(a => a.Id).Take(100).ToArrayAsync(ct);
+        var names = await CrewPlanningEndpoints.Names(h, db, actor, rows.Select(a => a.DelegatePersonId), ct);
+        var items = rows.Select(a => {
+            var involved = appointed || a.GrantorActorId == actor.Id || mine.Contains(a.DelegatePersonId);
+            var state = CrewRestAuthorizationPolicy.StateAt(a.ValidFrom, a.ValidTo, a.RevokedAt, now);
+            return new CrewRestAuthorizationDto(a.Id, a.DelegateAssignmentId, a.DelegatePositionCode, names.GetValueOrDefault(a.DelegatePersonId)?.DisplayName, a.ValidFrom, a.ValidTo, state,
+                a.GrantorActorId == actor.Id, mine.Contains(a.DelegatePersonId), involved ? a.Reason : null, a.GrantedAt, a.RevokedAt,
+                a.RevokedAt == null && state != CrewRestAuthorizationPolicy.Expired && human && Verifies(actor) && appointed && !mine.Contains(a.DelegatePersonId), a.Revision, a.Version);
+        }).ToArray();
+        await Audit(h, ReadAction, "Success", vessel);
+        return Results.Ok(new CrewRestAuthorizationList(vessel, items, appointed && human && Verifies(actor) && mine.Length == 1, CrewRestAuthorizationPolicy.MaximumDays,
+            ["AUTHORIZED_BY_THE_MASTER_MLC_A2_3_12", "NOT_AN_APPOINTMENT", "SIGNATURES_STAY_VALID_AFTER_REVOCATION"]));
+    }
+
+    private static Task<IResult> Authorize(Guid vessel, HttpContext h, PoseidonDbContext db) =>
+        Command<CrewRestAuthorizationCommand>(h, db, WriteAction, "CrewRestAuthorizationGrant", vessel, Verifies, new { },
+            c => c.Id != Guid.Empty && c.DelegateAssignmentId != Guid.Empty && Text(c.Reason, CrewRestAuthorizationPolicy.ReasonMax, true),
+            async (actor, command) => {
+                var ct = h.RequestAborted; var now = Now(h);
+                if (!CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
+                // Only the currently appointed Master of this vessel authorizes; the appointment is recorded with the grant.
+                var appointment = MasterAppointments(h, actor, vessel).FirstOrDefault();
+                if (appointment == null) return new(await Fail(h, WriteAction, 403, MasterAppointmentRequired));
+                var mine = await OwnPersons(db, actor.Id, ct);
+                if (mine.Length != 1) return new(await Fail(h, WriteAction, 409, PersonAccounts.LinkRequired));
+                var assignment = await db.CrewAssignments.AsNoTracking().SingleOrDefaultAsync(a => a.VesselId == vessel && a.Id == command.DelegateAssignmentId, ct);
+                if (assignment == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
+                // The delegate is on board for the whole window start (same one-day tolerance as the duty ledger) and is never the master themself.
+                var today = DateOnly.FromDateTime(now.UtcDateTime);
+                // QA REST-BACKEND: the whole window lies within the delegate's time on board (same one-day tolerance); a later sign-off ends it in CurrentAuthorization.
+                if (assignment.From is { } first && first > today.AddDays(1) || assignment.To is { } last && (last < today.AddDays(-1) || DateOnly.FromDateTime(command.ValidTo.UtcDateTime) > last.AddDays(1)))
+                    return new(await Fail(h, WriteAction, 400, "period_outside_assignment"));
+                if (CrewRestAuthorizationPolicy.GrantRefusal(mine[0], assignment.PersonId, command.ValidFrom, command.ValidTo, command.Reason, now) is { } refusal)
+                    return new(await Fail(h, WriteAction, refusal == CrewRestAuthorizationPolicy.SelfAuthorization ? 403 : 400, refusal));
+                if (await db.CrewRestSigningAuthorizations.AnyAsync(a => a.Id == command.Id, ct)) return new(await Fail(h, WriteAction, 409, "version_conflict"));
+                var position = assignment.PositionId is { } pid ? await db.CrewPositions.AsNoTracking().Where(p => p.VesselId == vessel && p.Id == pid).Select(p => p.Code).SingleOrDefaultAsync(ct) : null;
+                var row = new CrewRestSigningAuthorization { TenantId = actor.TenantId, Id = command.Id, VesselId = vessel, DelegatePersonId = assignment.PersonId, DelegateAssignmentId = assignment.Id,
+                    DelegatePositionCode = position, GrantorActorId = actor.Id, GrantorPersonId = mine[0], GrantorAuthorityId = appointment.Id, GrantorAuthorityRoleId = appointment.RoleId,
+                    GrantorAuthorityHash = CrewAuthorityResolver.Hash(appointment, actor), Reason = command.Reason.Trim(), ValidFrom = command.ValidFrom, ValidTo = command.ValidTo, GrantedAt = now };
+                db.CrewRestSigningAuthorizations.Add(row);
+                await db.SaveChangesAsync(ct);
+                return new(null, row.Id, row.Revision, row.Version);
+            });
+
+    private static Task<IResult> Revoke(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) =>
+        Command<CrewRestAuthorizationRevokeCommand>(h, db, WriteAction, "CrewRestAuthorizationRevoke", vessel, Verifies, new { id },
+            c => CrewRestAuthorizationPolicy.ValidRevokeReason(c.Reason),
+            async (actor, command) => {
+                var ct = h.RequestAborted; var now = Now(h);
+                if (!CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
+                // The grantor while still appointed, or any person with a current Master appointment for the vessel (a new master ends the previous grants).
+                if (MasterAppointments(h, actor, vessel).Length == 0) return new(await Fail(h, WriteAction, 403, MasterAppointmentRequired));
+                var row = await db.CrewRestSigningAuthorizations.SingleOrDefaultAsync(a => a.VesselId == vessel && a.Id == id, ct);
+                if (row == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
+                if (row.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));
+                if (row.RevokedAt != null || row.ValidTo <= now) return new(await Fail(h, WriteAction, 409, CrewRestAuthorizationPolicy.AlreadyRevoked));
+                if ((await OwnPersons(db, actor.Id, ct)).Contains(row.DelegatePersonId)) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
+                row.RevokedAt = now; row.RevokedBy = actor.Id; row.RevokeReason = command.Reason.Trim(); row.Revision = checked(row.Revision + 1);
+                await db.SaveChangesAsync(ct);
+                return new(null, row.Id, row.Revision, row.Version);
+            });
+
     private static CrewAuthority[] MasterAppointments(HttpContext h, TrustedActor? actor, Guid vessel) =>
         CrewAuthorityResolver.ResolveDuty(h.RequestServices.GetRequiredService<FederationSettings>(), actor, vessel, MasterDuty, Now(h));
 
@@ -277,13 +399,19 @@ public static class CrewRestRecordEndpoints
                 if (mine.Length != 1) return new(await Fail(h, WriteAction, 409, PersonAccounts.LinkRequired));
                 if (command.Role == CrewRestRecordPolicy.Seafarer ? mine[0] != ledger.PersonId : mine[0] == ledger.PersonId) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
                 var appointment = command.Role == CrewRestRecordPolicy.Master ? MasterAppointments(h, actor, vessel).FirstOrDefault() : null;
-                if (command.Role == CrewRestRecordPolicy.Master && appointment == null) return new(await Fail(h, WriteAction, 403, MasterAppointmentRequired));
+                // REST-BACKEND-20261224 (MLC A2.3.12 "or a person authorized by the master"): without an own appointment, only a current authorization of a
+                // master who still holds the Master appointment it was granted under. The signature then names the delegate and the granting appointment.
+                var delegation = command.Role == CrewRestRecordPolicy.Master && appointment == null ? await CurrentAuthorization(h, db, vessel, mine[0], ct) : null;
+                if (command.Role == CrewRestRecordPolicy.Master && appointment == null && delegation == null) return new(await Fail(h, WriteAction, 403, MasterAppointmentRequired));
+                // QA REST-BACKEND: the master never endorses the own record, also not through a person the master authorized.
+                if (delegation != null && delegation.GrantorPersonId == ledger.PersonId) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
                 var history = await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == id).Select(r => new { r.Revision, r.Action }).ToArrayAsync(ct);
                 if (CrewRestRecordPolicy.ContentRevision(history.Select(r => (r.Revision, r.Action))) is not { } content) return new(await Fail(h, WriteAction, 400, "required_fields_missing"));
                 if (await db.CrewRestSignatures.AnyAsync(s => s.LedgerId == id && s.ContentRevision == content && s.Role == command.Role, ct)) return new(await Fail(h, WriteAction, 409, "already_signed"));
                 var signature = new CrewRestSignature { TenantId = actor.TenantId, Id = Guid.NewGuid(), VesselId = vessel, LedgerId = id, ContentRevision = content, Role = command.Role,
                     ActorId = actor.Id, SignerPersonId = mine[0], SignedAt = Now(h),
-                    AuthorityId = appointment?.Id, AuthorityRoleId = appointment?.RoleId, AuthorityHash = appointment == null ? null : CrewAuthorityResolver.Hash(appointment, actor) };
+                    AuthorityId = appointment?.Id ?? delegation?.GrantorAuthorityId, AuthorityRoleId = appointment?.RoleId ?? delegation?.GrantorAuthorityRoleId,
+                    AuthorityHash = appointment != null ? CrewAuthorityResolver.Hash(appointment, actor) : delegation?.GrantorAuthorityHash, DelegationId = delegation?.Id };
                 db.CrewRestSignatures.Add(signature);
                 await db.SaveChangesAsync(ct);
                 return new(null, signature.Id, content, 0);
