@@ -6,7 +6,7 @@ namespace Poseidon.Persistence;
 // UXF-10 notification escalation rule (Poseidon.Domain.NotificationEscalationRulePolicy). A tenant definition written only by a notification
 // administrator through the audited SaveChanges path. TargetRoleId names a fixed system role bundle or a tenant role (no FK: system bundles are
 // not rows); TargetMembershipId names a membership of the tenant. FINAL-CLEANUP-20261223: NotificationEngine reads the in-force rows of the maintenance
-// notice families (NotificationEscalationRulePolicy.EngineSourceKinds).
+// notice families (NotificationEscalationRulePolicy.EngineSourceKinds: maintenance families by NotificationEngine, due-notice families by DueNoticeEvaluator).
 public sealed class NotificationEscalationRule : ITenantEntity
 {
     public Guid TenantId { get; set; }

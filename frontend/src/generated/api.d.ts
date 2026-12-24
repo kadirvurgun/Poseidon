@@ -2098,12 +2098,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: the engine applies in-force maintenance-family rules (other kinds stay definitions). */
+        /** @description Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: in-force rules of every kind are applied (maintenance notices by the notification engine, certificate/drill/training/MoC reminders by the due-notice check). */
         get: operations["ListNotificationEscalationRules"];
         put?: never;
         /**
          * CreateNotificationEscalationRule
-         * @description Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
+         * @description Create a rule (name unique in the tenant ⇒ 409 duplicate_name). Every field but notes is required; waitMinutes 5-43200; a ROLE target names a system bundle or a published tenant role, a PERSON target an active membership (otherwise 422 escalation_target_unavailable). Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route; the due-notice check applies in-force rules of the certificate, drill, training and temporary MoC kinds (and ANY) to reminders whose reminder rule has no escalation role.
          */
         post: operations["CreateNotificationEscalationRule"];
         delete?: never;
@@ -2122,13 +2122,13 @@ export interface paths {
         get: operations["GetNotificationEscalationRule"];
         /**
          * UpdateNotificationEscalationRule
-         * @description Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
+         * @description Edit a rule, including switching it in or out of force (active). A synthetic example becomes the editor's own declaration. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route; the due-notice check applies in-force rules of the certificate, drill, training and temporary MoC kinds (and ANY) to reminders whose reminder rule has no escalation role.
          */
         put: operations["UpdateNotificationEscalationRule"];
         post?: never;
         /**
          * DeleteNotificationEscalationRule
-         * @description Delete a rule. Notices it already escalated keep its id as history; an open TargetUnavailable issue it caused is withdrawn at the next engine run. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.
+         * @description Delete a rule. Notices it already escalated keep its id as history; an open TargetUnavailable issue it caused is withdrawn at the next engine run. Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route; the due-notice check applies in-force rules of the certificate, drill, training and temporary MoC kinds (and ANY) to reminders whose reminder rule has no escalation role.
          */
         delete: operations["DeleteNotificationEscalationRule"];
         options?: never;
@@ -9315,6 +9315,41 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CrewRestExceptionDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/authorizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authorizations of the vessel's master to sign monthly rest records on behalf of the master (newest 100). */
+        get: operations["CrewRestAuthorizations"];
+        put?: never;
+        /** The currently appointed Master of the vessel (server-provisioned appointment) authorizes a person on board, for a reason and a window of at most 184 days, to sign monthly rest records on behalf of the master. Never the master themself. */
+        post: operations["CrewRestAuthorizationGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/work-rest/authorizations/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The granting master, or a person with a current Master appointment for the vessel, revokes an authorization. Signatures given under it stay valid. */
+        post: operations["CrewRestAuthorizationRevoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25197,6 +25232,56 @@ export interface components {
             requirementType: string;
             reference: string;
         };
+        CrewRestAuthorizationCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            delegateAssignmentId: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string;
+            reason: string;
+        };
+        CrewRestAuthorizationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            delegateAssignmentId: string;
+            delegatePositionCode: null | string;
+            delegateName: null | string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string;
+            state: string;
+            grantedByYou: boolean;
+            forYou: boolean;
+            reason: null | string;
+            /** Format: date-time */
+            grantedAt: string;
+            /** Format: date-time */
+            revokedAt: null | string;
+            canRevoke: boolean;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+        };
+        CrewRestAuthorizationList: {
+            /** Format: uuid */
+            vesselId: string;
+            items: components["schemas"]["CrewRestAuthorizationDto"][];
+            canAuthorize: boolean;
+            /** Format: int32 */
+            maximumDays: number;
+            qualifications: string[];
+        };
+        CrewRestAuthorizationRevokeCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
         CrewRestExceptionCommand: {
             /** Format: uuid */
             id: string;
@@ -25262,6 +25347,10 @@ export interface components {
             canSignAsMaster: boolean;
             aligned: boolean;
             qualifications: string[];
+            /** @default false */
+            signAsDelegate: boolean;
+            /** @default false */
+            canAuthorize: boolean;
         };
         CrewRestSignatureDto: {
             /** Format: uuid */
@@ -25277,6 +25366,10 @@ export interface components {
             /** Format: uuid */
             authorityId?: null | string;
             appointmentCurrent?: null | boolean;
+            /** Format: uuid */
+            delegationId?: null | string;
+            onBehalfPosition?: null | string;
+            authorizationCurrent?: null | boolean;
         };
         CrewRestSignCommand: {
             /** Format: uint32 */
@@ -70674,6 +70767,81 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CrewRestExceptionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRestAuthorizations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewRestAuthorizationList"];
+                };
+            };
+        };
+    };
+    CrewRestAuthorizationGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRestAuthorizationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRestAuthorizationRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRestAuthorizationRevokeCommand"];
             };
         };
         responses: {

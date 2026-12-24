@@ -71,7 +71,9 @@ describe('escalation rule grid and form', () => {
     const row = await gridRow('FICTIONAL overdue certificate to master')
     expect(row).toHaveTextContent('Vessel certificate')
     expect(row).toHaveTextContent('Inactive')
-    expect(screen.getByTestId('escalation-engine-note')).toHaveTextContent('The notification engine applies in-force rules for maintenance notices')
+    expect(screen.getByTestId('escalation-engine-note')).toHaveTextContent('In-force rules are applied to every kind of notice')
+    // REST-BACKEND-20261224: no kind is a definition only any more.
+    expect(screen.getByTestId('escalation-engine-note')).not.toHaveTextContent('definitions only')
     expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument()
   })
 

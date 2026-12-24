@@ -15,7 +15,8 @@ namespace Poseidon.Api;
 // DEFINITIONS (NotificationEscalationRulePolicy). Modelled on UXF-05 IntegrationProfileEndpoints: CSRF, Idempotency-Key receipts, expectedVersion,
 // attributed SecurityAudit before any change and the audited SaveChanges path only. Reading needs notification.read; every change notification.manage
 // with tenant-wide manage scope of a human membership. FINAL-CLEANUP-20261223: the notification engine reads the in-force rules of the maintenance
-// notice families (NotificationEscalationRulePolicy.EngineSourceKinds) for notices without an operator escalation route; the page says which.
+// notice families for notices without an operator escalation route. REST-BACKEND-20261224: DueNoticeEvaluator reads the in-force rules of the
+// due-notice families (certificates, drills, training, temporary MoC) for reminders whose reminder rule has no escalation role of its own.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NotificationEscalationRuleCommand(string? Name, string? SourceKind, string? MinSeverity, int? WaitMinutes, string? TargetKind, Guid? TargetRoleId,
     Guid? TargetMembershipId, bool? Active, string? Notes, uint? ExpectedVersion)
@@ -37,16 +38,16 @@ public static class NotificationEscalationRuleEndpoints
 {
     private enum Operation { Create, Update, Delete }
     private const string ReadAction = "EscalationRuleRead";
-    // Stated in every answer: the engine reads in-force rules of the maintenance notice families (EngineSourceKinds) only.
+    // Stated in every answer: the engines read the in-force rules of every notice family (EngineSourceKinds).
     private const bool EngineReadsRules = true;
     private const string CommandDescription = "Notification administrator (notification.manage, tenant-wide manage, human membership) only; antiforgery and a 16–80 character Idempotency-Key required; " +
-        "updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route.";
+        "updates and deletes require expectedVersion (stale ⇒ 409 version_conflict). The notification engine applies in-force rules of the MAINTENANCE_DUE, MAINTENANCE_REVIEW_REQUIRED and ANY kinds to notices without an operator escalation route; the due-notice check applies in-force rules of the certificate, drill, training and temporary MoC kinds (and ANY) to reminders whose reminder rule has no escalation role.";
 
     public static void MapNotificationEscalationRules(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/v1/notification-escalation-rules").RequireAuthorization("DirectoryRead");
         g.MapGet("", List).WithName("ListNotificationEscalationRules")
-            .WithDescription("Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: the engine applies in-force maintenance-family rules (other kinds stay definitions).")
+            .WithDescription("Rule grid: q searches the name; active true|false|all; sourceKind; sort name|sourceKind|minSeverity|waitMinutes|active|updatedAt; dir asc|desc; offset/limit (1-100). engineReadsRules is true: in-force rules of every kind are applied (maintenance notices by the notification engine, certificate/drill/training/MoC reminders by the due-notice check).")
             .Produces<NotificationEscalationRulePageDto>().Produces(400).Produces(401).Produces(403).Produces(503);
         g.MapGet("/options", Options).WithName("NotificationEscalationRuleOptions")
             .WithDescription("Closed notice kinds, severities and target kinds, the wait window, the roles (fixed system bundles and published, not retired tenant roles) and the active people of the tenant.")

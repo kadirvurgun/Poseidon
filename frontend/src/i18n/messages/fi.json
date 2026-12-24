@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "Jakso on pidempi kuin tarkistus kattaa (366 päivää).",
       "sr_WORK_REST": "Lepoaikojen rikkominen on kirjattu.",
       "ruleApproved": "Tarkistus käyttää yhtiön hyväksyttyä leposääntöä. Ilman täydellistä vahvistettua kirjausta tulos jää tuntemattomaksi.",
-      "rr_masterAppointment": "Päällikön allekirjoitus hyväksytään vain henkilöltä, jolla on voimassa oleva päällikkönimitys tähän alukseen; allekirjoitus tallennetaan nimityksen kanssa.",
+      "rr_masterAppointment": "Päällikön allekirjoitus hyväksytään vain henkilöltä, jolla on voimassa oleva päällikkönimitys tälle alukselle, tai henkilöltä, jonka päällikkö on valtuuttanut tälle jaksolle; allekirjoitus tallennetaan nimityksen kanssa.",
       "rr_appointment": "nimitys",
       "rr_appointmentEnded": "nimitys ei ole enää voimassa; allekirjoitus pysyy voimassa",
-      "rr_appointmentNotRecorded": "nimitystä ei ole kirjattu"
+      "rr_appointmentNotRecorded": "nimitystä ei ole kirjattu",
+      "rr_signOnBehalf": "Allekirjoita päällikön puolesta",
+      "rr_onBehalf": "päällikön puolesta",
+      "rr_positionUnknown": "tehtävää ei kirjattu",
+      "rr_authorizationEnded": "valtuutus ei ole enää voimassa; allekirjoitus pysyy voimassa",
+      "rr_authorizations": "Valtuutukset allekirjoittaa päällikön puolesta",
+      "rr_authorizationHint": "MLC A2.3.12: kirjauksen vahvistaa päällikkö tai päällikön valtuuttama henkilö. Valtuutuksen antaa vain nykyinen nimitetty päällikkö, ei koskaan itselleen. Se on määräaikainen, peruttavissa ja kirjataan lokiin.",
+      "rr_noAuthorizations": "Tälle alukselle ei ole valtuutuksia.",
+      "rr_auth_ACTIVE": "Voimassa",
+      "rr_auth_SCHEDULED": "Ei vielä alkanut",
+      "rr_auth_EXPIRED": "Päättynyt",
+      "rr_auth_REVOKED": "Peruttu",
+      "rr_grant": "Anna valtuutus",
+      "rr_grantHint": "Valitse aluksella oleva henkilö, jakson loppu (enintään 184 päivää) ja syy. Ilman alkuaikaa valtuutus alkaa heti.",
+      "rr_delegate": "Valtuutettu henkilö",
+      "rr_revoke": "Peru valtuutus"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Vaatimukset lähteineen, painoksineen, sovellettavuuksineen, kontrolleineen ja varmennuksineen. Sivulla ei ole säädöstekstiä eikä vaatimustenmukaisuuspäätöstä.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Saapuneet (tehtävät, palautetut ja päätetyt tietueet)",
       "pushNotConfigured": "Push-ilmoituksia ei ole määritetty tälle palvelimelle (NOT_CONFIGURED); tämä kanava ei lähetä mitään.",
       "pushNoDevice": "Sinulla ei ole push-ilmoituksia vastaanottavaa laitetta. Ota sellainen käyttöön kohdassa Oma tili > Laitteet ja sovellus.",
-      "saveForApproval": "Tallennettu sääntö pysyy luonnoksena, kunnes toinen henkilö hyväksyy sen."
+      "saveForApproval": "Tallennettu sääntö pysyy luonnoksena, kunnes toinen henkilö hyväksyy sen.",
+      "byRule": "välitetty yrityksen säännöllä",
+      "byRuleNoTarget": "Yrityksen eskalointisääntö on erääntynyt, mutta sen rooli tai henkilö ei ole käytettävissä tai ei saa lukea tätä tietuetta. Mitään ei välitetty; välitys tapahtuu heti, kun kohde saa lukea sen."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Toimittajarekisteri",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Ilmoitusten eskalointisäännöt",
       "intro": "Mikä ilmoitustyyppi, mistä vakavuudesta alkaen ja kuinka monen minuutin kuittaamattomuuden jälkeen eskaloidaan kenelle: yrityksenne määritys.",
-      "engineNote": "Ilmoitusmoottori soveltaa voimassa olevia huoltoilmoitusten sääntöjä (huolto erääntynyt, tarkastus vaaditaan, kaikki) ilmoituksiin, joilla ei ole eskalointireittiä operaattorin palvelinmäärityksissä. Jos säännön kohde ei ole enää käytettävissä, ilmoitus pysyy avoimena ja kertoo sen. Todistus-, harjoitus-, koulutus- ja MoC-ilmoitusten säännöt ovat toistaiseksi vain määrityksiä.",
+      "engineNote": "Voimassa olevia sääntöjä sovelletaan kaikkiin ilmoitustyyppeihin. Ilmoitusmoottori eskaloi huoltoilmoitukset, joilla ei ole eskalointireittiä operaattorin palvelinmäärityksissä; määräaikatarkistus eskaloi todistus-, harjoitus-, koulutus- ja MoC-muistutukset, joiden muistutussäännössä ei ole eskalointiroolia, ja vain henkilöille, jotka saavat lukea tietueen. Jos säännön kohde ei ole käytettävissä, ilmoitus tai muistutus pysyy avoimena ja kertoo sen.",
       "colName": "Nimi",
       "colSource": "Ilmoitustyyppi",
       "colSeverity": "Vähimmäisvakavuus",

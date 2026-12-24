@@ -56,6 +56,7 @@ Mürettebatın gerçekleşen çalışma ve dinlenme sürelerini kaydeder ve baş
 - Sağlık bilgisi veya hastalık nedeni yazmayın.
 - İmzalar sistemde kaydedilir; ancak bayrak devleti gemide kâğıt veya onaylı kayıt isteyebilir. Bu yükümlülüğünüz sürer.
 - Kaptan olarak yalnız bu gemide geçerli bir kaptan (Master) ataması olan kişi imzalayabilir. İmza, verildiği atamayla birlikte saklanır; atama sonradan biterse imza geçerli kalır ve kayıtta atamanın sona erdiği yazar.
+- Kaptan, gemideki bir kişiyi kaptan adına imzalamaya yetkilendirebilir (MLC A2.3.12): ayın altındaki **Yetki ver** bölümünü açın; kişiyi, sürenin bitişini (en çok 184 gün) ve gerekçeyi seçin. Kaptan kendini yetkilendiremez. Yetkili kişi bundan sonra **Kaptan adına imzala** düğmesini görür; düğme yalnız yetki geçerliyken ve kaptan Kaptan atamasını sürdürürken çalışır. Kayıt, CSV ve PDF "Kaptan adına" ifadesini kişinin göreviyle birlikte gösterir. Kaptan (ya da yeni atanan kaptan) yetkiyi geri alabilir; önceden atılmış imzalar geçerli kalır ve yetkinin sona erdiğini gösterir. Her yetki verme ve geri alma denetim kaydına yazılır.
 
 ## Sorun olursa
 - **Kişiyi ve saatleri kontrol edin:** dilimler sıralı, çakışmasız, kaydın içinde ve geçmişte olmalıdır.

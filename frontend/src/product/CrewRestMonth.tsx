@@ -6,7 +6,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { HrState, useHrData } from './hr-shared'
-import { crewPath, gridSegments, monthDays, monthEndMs, monthStartIso, planningCommand, restRecordApi, type Member, type RestDay, type RestException, type RestSignature } from './crew-planning-api'
+import { crewPath, gridSegments, monthDays, monthEndMs, monthStartIso, planningCommand, restRecordApi, type Member, type RestAuthorization, type RestDay, type RestException, type RestSignature } from './crew-planning-api'
 import { choices, hours, memberText, RecordState, say, showInstant, Steps, type Ctx } from './crew-planning-shared'
 
 // NP-04 (MLC 2006 Standard A2.3, STCW Code A-VIII/1): the monthly record of hours of rest of one seafarer in half-hour cells, the checks of every day under the approved company
@@ -35,6 +35,7 @@ export function RestMonthRecord({ ctx, people }: { ctx: Ctx; people: Member[] })
       <EnterpriseField label={t.rr_month} htmlFor="rest-month-month"><input id="rest-month-month" type="month" value={month} max={thisMonth()} onChange={e => e.target.value && setMonth(e.target.value)}/></EnterpriseField>
     </div>
     {!assignment ? <p data-state="empty">{t.noMembers}</p> : !data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <MonthBody key={`${data.month}:${data.ledger?.version ?? 'new'}`} ctx={ctx} view={data}/>}
+    <RestAuthorizations ctx={ctx} people={people}/>
   </section>
 }
 
@@ -95,7 +96,7 @@ function MonthBody({ ctx, view }: { ctx: Ctx; view: NonNullable<Awaited<ReturnTy
         {view.signatures.filter(s => !s.current).map(s => <li key={s.id} data-state="earlier">{say(t, 'rr_role_' + s.role)} · {t.rr_earlier} {s.contentRevision} · {showInstant(language, s.signedAt, t)}
           <Appointment s={s} t={t}/></li>)}</ul>
       {view.canSignAsSeafarer && <Button type="button" disabled={disabled} onClick={() => sign('SEAFARER')}>{t.rr_signSeafarer}</Button>}{' '}
-      {view.canSignAsMaster && <Button type="button" disabled={disabled} onClick={() => sign('MASTER')}>{t.rr_signMaster}</Button>}
+      {view.canSignAsMaster && <Button type="button" disabled={disabled} onClick={() => sign('MASTER')} data-testid={view.signAsDelegate ? 'sign-on-behalf' : 'sign-master'}>{view.signAsDelegate ? t.rr_signOnBehalf : t.rr_signMaster}</Button>}
     </section>
     {l && <p className="rest-month__export"><a className="config-link-button" href={restRecordApi.exportHref(vessel, l.id, 'csv')} download>{t.rr_exportCsv}</a>{' '}
       <a className="config-link-button" href={restRecordApi.exportHref(vessel, l.id, 'pdf')} download>{t.rr_exportPdf}</a></p>}
@@ -173,5 +174,54 @@ export function RestViolationList({ ctx, people }: { ctx: Ctx; people: Member[] 
 function Appointment({ s, t }: { s: RestSignature; t: Ctx['t'] }) {
   if (s.role !== 'MASTER') return null
   if (!s.authorityId) return <span data-testid="signature-appointment" data-current="unrecorded"> · {t.rr_appointmentNotRecorded}</span>
-  return <span data-testid="signature-appointment" data-current={String(s.appointmentCurrent)}> · {t.rr_appointment} {s.authorityId.slice(0, 8)}{s.appointmentCurrent === false && <> ({t.rr_appointmentEnded})</>}</span>
+  return <span data-testid="signature-appointment" data-current={String(s.appointmentCurrent)}> · {t.rr_appointment} {s.authorityId.slice(0, 8)}{s.appointmentCurrent === false && <> ({t.rr_appointmentEnded})</>}
+    {s.delegationId && <span data-testid="signature-on-behalf" data-current={String(s.authorizationCurrent)}> · {t.rr_onBehalf}: {s.onBehalfPosition ?? t.rr_positionUnknown}
+      {s.authorizationCurrent === false && <> ({t.rr_authorizationEnded})</>}</span>}</span>
+}
+
+// REST-BACKEND-20261224 (MLC A2.3.12 "the master, or a person authorized by the master"): the currently appointed Master authorizes a person on board, for a reason and a
+// window, to sign monthly rest records on behalf of the master, and revokes it. Never the master themself; the server decides every step.
+function RestAuthorizations({ ctx, people }: { ctx: Ctx; people: Member[] }) {
+  const { t, vessel, reload, refresh, language } = ctx
+  const { data, error, loading } = useHrData(`rest-authorizations:${vessel}:${reload}`, signal => restRecordApi.authorizations(vessel, signal))
+  if (!data) return error || loading ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : null
+  if (!data.canAuthorize && data.items.length === 0) return null
+  return <section aria-label={t.rr_authorizations} className="rest-authorizations"><h3>{t.rr_authorizations}</h3><p>{t.rr_authorizationHint}</p>
+    {data.items.length === 0 ? <p data-state="empty">{t.rr_noAuthorizations}</p> : <ul className="hr-list">{data.items.map(a => <li key={a.id} data-authorization={a.state}>
+      <Badge tone={a.state === 'ACTIVE' ? 'neutral' : 'warning'}>{say(t, 'rr_auth_' + a.state)}</Badge> {a.delegateName ?? t.otherPerson}{a.forYou && <> ({t.you})</>} · {a.delegatePositionCode ?? t.rr_positionUnknown}
+      {' '}· {showInstant(language, a.validFrom, t)} – {showInstant(language, a.validTo, t)}{a.reason && <><br/><bdi>{a.reason}</bdi></>}
+      {a.canRevoke && <RevokeForm ctx={ctx} row={a}/>}</li>)}</ul>}
+    {data.canAuthorize && people.length > 0 && <GrantForm key={reload} ctx={ctx} people={people} maximumDays={data.maximumDays}/>}
+  </section>
+}
+
+function GrantForm({ ctx, people, maximumDays }: { ctx: Ctx; people: Member[]; maximumDays: number }) {
+  const { t, vessel, run, disabled } = ctx
+  // One id per form: a retry never creates a second authorization.
+  const [id] = useState(() => crypto.randomUUID()), [assignment, setAssignment] = useState(''), [from, setFrom] = useState(''), [to, setTo] = useState(''), [reason, setReason] = useState('')
+  const [invalid, setInvalid] = useState(false)
+  const send = (e: FormEvent) => {
+    e.preventDefault(); if (disabled) return
+    const a = toIso(from) ?? new Date(Math.floor(Date.now() / 60000) * 60000).toISOString().replace('.000Z', 'Z'), b = toIso(to)
+    const ok = !!assignment && !!b && Date.parse(b) > Date.parse(a) && Date.parse(b) - Date.parse(a) <= maximumDays * 86400000 && Date.parse(b) > Date.now() && reason.trim().length >= 5
+    setInvalid(!ok)
+    if (ok) void run(planningCommand(crewPath(vessel, 'work-rest/authorizations'), { id, delegateAssignmentId: assignment, validFrom: a, validTo: b, reason: reason.trim() }))
+  }
+  return <details className="hr-form"><summary data-testid="grant-authorization">{t.rr_grant}</summary><form aria-label={t.rr_grant} noValidate onSubmit={send}>
+    <p>{t.rr_grantHint} {t.utcNote}</p>
+    <EnterpriseField label={`${t.rr_delegate} *`} htmlFor="rest-auth-who"><select id="rest-auth-who" value={assignment} onChange={e => setAssignment(e.target.value)}><option value="">{t.choose}</option>
+      {people.map(m => <option key={m.assignmentId} value={m.assignmentId}>{memberText(t, m)}</option>)}</select></EnterpriseField>
+    <EnterpriseField label={t.rr_from} htmlFor="rest-auth-from"><input id="rest-auth-from" type="datetime-local" value={from} onChange={e => setFrom(e.target.value)}/></EnterpriseField>
+    <EnterpriseField label={`${t.rr_to} *`} htmlFor="rest-auth-to"><input id="rest-auth-to" type="datetime-local" value={to} onChange={e => setTo(e.target.value)}/></EnterpriseField>
+    <EnterpriseField label={`${t.rr_reason} *`} htmlFor="rest-auth-reason"><textarea id="rest-auth-reason" value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/></EnterpriseField>
+    {invalid && <p role="alert" data-state="invalid">{t.ledgerInvalid}</p>}
+    <EnterpriseActions layout="form" aria-label={t.rr_grant}><Button type="submit" disabled={disabled}>{t.rr_grant}</Button></EnterpriseActions>
+  </form></details>
+}
+
+function RevokeForm({ ctx, row }: { ctx: Ctx; row: RestAuthorization }) {
+  const { t, vessel, run, disabled } = ctx, [reason, setReason] = useState(''), field = `rest-auth-revoke-${row.id}`
+  return <div className="rest-month__decision"><EnterpriseField label={`${t.rr_reason} *`} htmlFor={field}><input id={field} value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/></EnterpriseField>
+    <Button type="button" variant="outline" disabled={disabled || reason.trim().length < 5}
+      onClick={() => void run(planningCommand(crewPath(vessel, `work-rest/authorizations/${row.id}/revoke`), { expectedVersion: row.version, reason: reason.trim() }))}>{t.rr_revoke}</Button></div>
 }

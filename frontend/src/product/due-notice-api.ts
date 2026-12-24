@@ -45,13 +45,13 @@ export const decodeDueRules = (v: unknown) => decodeHr(rules, v, oneApproved)
 export type NoticeDelivery = { id: string; recipientId: string; roles: string[]; channel: NoticeChannelCode; state: typeof deliveryStates[number]; attempts: number
   nextAttemptAt: string | null; completedAt: string | null; errorCode: typeof deliveryErrors[number] | null }
 export type DueReminder = { id: string; ruleName: string | null; ruleRevision: number; source: DueSource; detail: string | null; vesselId: string | null; vesselName: string | null; dueDate: string | null
-  step: string | null; level: 'PRIMARY' | 'ESCALATION'; state: 'RAISED' | 'NO_RECIPIENT'; mandatory: boolean; raisedAt: string; deliveries: NoticeDelivery[]
+  step: string | null; level: 'PRIMARY' | 'ESCALATION' | 'RULE'; state: 'RAISED' | 'NO_RECIPIENT'; mandatory: boolean; raisedAt: string; deliveries: NoticeDelivery[]
   /** The viewer may not read the record: date, step and detail are left out. */ withheld: boolean }
 export type DueReminderPage = { items: DueReminder[]; vessels: { id: string; name: string }[]; offset: number; limit: number; total: number; emailState: 'CONFIGURED' | 'NOT_CONFIGURED' }
 const date: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 const step: Check<string> = (v): v is string => typeof v === 'string' && /^(?:D\d{1,4}|OVERDUE|REVIEW)$/.test(v)
 const delivery = rec<NoticeDelivery>({ id: guid, recipientId: guid, roles: arr(text, 50), channel: one(noticeChannels), state: one(deliveryStates), attempts: int, nextAttemptAt: nul(time), completedAt: nul(time), errorCode: nul(one(deliveryErrors)) })
-const reminder0 = rec<DueReminder>({ id: guid, ruleName: nul(text), ruleRevision: int, source: one(dueSources), detail: nul(text), vesselId: nul(guid), vesselName: nul(text), dueDate: nul(date), step: nul(step), level: one(['PRIMARY', 'ESCALATION']),
+const reminder0 = rec<DueReminder>({ id: guid, ruleName: nul(text), ruleRevision: int, source: one(dueSources), detail: nul(text), vesselId: nul(guid), vesselName: nul(text), dueDate: nul(date), step: nul(step), level: one(['PRIMARY', 'ESCALATION', 'RULE']),
   state: one(['RAISED', 'NO_RECIPIENT']), mandatory: bool, raisedAt: time, deliveries: arr(delivery, 2000), withheld: bool })
 // A withheld reminder says nothing about its record. Otherwise only a reminder to review has no date; one that nobody may read has no delivery.
 const reminder: Check<DueReminder> = (v): v is DueReminder => reminder0(v) && (v.withheld ? v.dueDate === null && v.step === null && v.detail === null : v.step !== null && (v.dueDate === null) === (v.step === 'REVIEW')) && (v.state !== 'NO_RECIPIENT' || v.deliveries.length === 0)

@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "The period is longer than the check covers (366 days).",
       "sr_WORK_REST": "A breach of the rest hours is recorded.",
       "ruleApproved": "The check uses the approved rest rule of the company. Without a complete verified record the result stays unknown.",
-      "rr_masterAppointment": "The master signature is accepted only from a person with a current Master appointment for this vessel; the signature is recorded with that appointment.",
+      "rr_masterAppointment": "The master signature is accepted only from a person with a current Master appointment for this vessel, or from a person the master has authorized for this period; the signature is recorded with that appointment.",
       "rr_appointment": "appointment",
       "rr_appointmentEnded": "the appointment is no longer current; the signature stays valid",
-      "rr_appointmentNotRecorded": "appointment not recorded"
+      "rr_appointmentNotRecorded": "appointment not recorded",
+      "rr_signOnBehalf": "Sign on behalf of the master",
+      "rr_onBehalf": "on behalf of the master",
+      "rr_positionUnknown": "position not recorded",
+      "rr_authorizationEnded": "the authorization is no longer current; the signature stays valid",
+      "rr_authorizations": "Authorizations to sign on behalf of the master",
+      "rr_authorizationHint": "MLC A2.3.12: the record is endorsed by the master or by a person authorized by the master. Only the currently appointed Master grants an authorization, never to themself. It is time-bounded, revocable and audited.",
+      "rr_noAuthorizations": "No authorizations for this vessel.",
+      "rr_auth_ACTIVE": "Active",
+      "rr_auth_SCHEDULED": "Not started yet",
+      "rr_auth_EXPIRED": "Expired",
+      "rr_auth_REVOKED": "Revoked",
+      "rr_grant": "Grant authorization",
+      "rr_grantHint": "Choose a person on board, the end of the period (at most 184 days) and the reason. Without a start time the authorization starts now.",
+      "rr_delegate": "Authorized person",
+      "rr_revoke": "Revoke authorization"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requirement records with their source, edition, applicability, control and verification. The page holds no legal text and gives no compliance verdict.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Inbox items (tasks, returned and decided records)",
       "pushNotConfigured": "Push notifications are not set up on this server (NOT_CONFIGURED); this channel sends nothing.",
       "pushNoDevice": "You have no device that receives push notifications. Turn one on under My account > Devices and app.",
-      "saveForApproval": "The saved rule stays a draft until another person approves it."
+      "saveForApproval": "The saved rule stays a draft until another person approves it.",
+      "byRule": "passed on by company rule",
+      "byRuleNoTarget": "A company escalation rule is due, but its role or person is not available or may not read this record. Nothing was passed on; it is passed on as soon as the target may read it."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Supplier master",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Notification escalation rules",
       "intro": "Which notice kind, from which severity, unacknowledged for how many minutes, is escalated to whom: your company's definition.",
-      "engineNote": "The notification engine applies in-force rules for maintenance notices (maintenance due, review required, any) to notices that have no escalation route in the operator's server configuration. If a rule's target is no longer available, the notice stays open and says so. Rules for certificate, drill, training and MoC notices are definitions only for now.",
+      "engineNote": "In-force rules are applied to every kind of notice. Maintenance notices without an escalation route in the operator's server configuration are escalated by the notification engine; certificate, drill, training and MoC reminders whose reminder rule has no escalation role are escalated by the due-date check, and only to people who may read the record. If a rule's target is not available, the notice or reminder stays open and says so.",
       "colName": "Name",
       "colSource": "Notice kind",
       "colSeverity": "Minimum severity",

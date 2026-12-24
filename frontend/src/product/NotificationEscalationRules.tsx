@@ -17,7 +17,8 @@ import {
 
 // UXF-10 "Bildirim yükseltme kuralları" (Settings › Bildirim kuralları, /app/notification-escalation): the standard grid (search, kind / state filters, sort,
 // paging; New / View / Edit / Delete) and the record form (RecordForm sections, Save always open: pressing it names what is missing, POL-DEFAULT-01).
-// The rules are definitions only: the page states that the notification engine does not read them, and nothing here claims an automatic escalation.
+// REST-BACKEND-20261224: in-force rules of every kind are applied (maintenance notices by the notification engine, due reminders by the due-date check);
+// the page states which, and that an unavailable target is shown instead of escalating to nobody.
 export const escalationCopy = localizedCopy('Uxf10BeEscalationRules')
 type Copy = typeof escalationCopy['tr']
 const admin = localizedCopy('UserAdmin_tsx_copy')
@@ -61,7 +62,7 @@ export function NotificationEscalationRules({ session, language }: { session: ap
   return <section className="vessel-registry__section" aria-labelledby="esc-rules-title" data-testid="escalation-rules">
     <h2 id="esc-rules-title">{c.title}</h2>
     <p className="vessel-registry__hint">{c.intro}</p>
-    {/* Shown whatever the server answers: the engine applies in-force maintenance-family rules only (FINAL-CLEANUP-20261223). */}
+    {/* Shown whatever the server answers: which engine applies which kind of rule (FINAL-CLEANUP-20261223, REST-BACKEND-20261224). */}
     <p className="config-note" role="note" data-testid="escalation-engine-note">{c.engineNote}</p>
     {notice && <p role={notice.tone}>{notice.text}</p>}
     {mode.kind === 'list' ? <RuleList c={c} language={language} session={session} list={list} query={query} setQuery={setQuery} setMode={m => { setNotice(null); setMode(m) }}

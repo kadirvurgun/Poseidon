@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "O período é mais longo do que a verificação cobre (366 dias).",
       "sr_WORK_REST": "Há registro de descumprimento das horas de descanso.",
       "ruleApproved": "A verificação usa a regra de descanso aprovada da empresa. Sem registro completo e verificado, o resultado fica desconhecido.",
-      "rr_masterAppointment": "A assinatura do comandante só é aceita de uma pessoa com nomeação de comandante vigente para este navio; ela é registrada com essa nomeação.",
+      "rr_masterAppointment": "A assinatura do comandante só é aceita de uma pessoa com designação de comandante vigente para esta embarcação ou de uma pessoa autorizada pelo comandante para este período; a assinatura é registrada com essa designação.",
       "rr_appointment": "nomeação",
       "rr_appointmentEnded": "a nomeação não está mais vigente; a assinatura continua válida",
-      "rr_appointmentNotRecorded": "nomeação não registrada"
+      "rr_appointmentNotRecorded": "nomeação não registrada",
+      "rr_signOnBehalf": "Assinar em nome do comandante",
+      "rr_onBehalf": "em nome do comandante",
+      "rr_positionUnknown": "função não registrada",
+      "rr_authorizationEnded": "a autorização não está mais vigente; a assinatura continua válida",
+      "rr_authorizations": "Autorizações para assinar em nome do comandante",
+      "rr_authorizationHint": "MLC A2.3.12: o registro é visado pelo comandante ou por uma pessoa autorizada pelo comandante. Só o comandante designado no momento concede uma autorização, nunca a si mesmo. Ela tem prazo, é revogável e auditada.",
+      "rr_noAuthorizations": "Nenhuma autorização para esta embarcação.",
+      "rr_auth_ACTIVE": "Vigente",
+      "rr_auth_SCHEDULED": "Ainda não iniciada",
+      "rr_auth_EXPIRED": "Expirada",
+      "rr_auth_REVOKED": "Revogada",
+      "rr_grant": "Conceder autorização",
+      "rr_grantHint": "Escolha uma pessoa a bordo, o fim do período (no máximo 184 dias) e o motivo. Sem horário de início, a autorização começa agora.",
+      "rr_delegate": "Pessoa autorizada",
+      "rr_revoke": "Revogar autorização"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos com fonte, edição, aplicabilidade, controle e verificação. A página não contém texto legal nem emite parecer de conformidade.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Itens da caixa (tarefas, registros devolvidos e decididos)",
       "pushNotConfigured": "As notificações push não estão configuradas neste servidor (NOT_CONFIGURED); este canal não envia nada.",
       "pushNoDevice": "Você não tem dispositivo que receba notificações push. Ative um em Minha conta > Dispositivos e aplicativo.",
-      "saveForApproval": "A regra salva continua como rascunho até que outra pessoa a aprove."
+      "saveForApproval": "A regra salva continua como rascunho até que outra pessoa a aprove.",
+      "byRule": "repassado por regra da empresa",
+      "byRuleNoTarget": "Uma regra de escalonamento da empresa venceu, mas seu papel ou pessoa não está disponível ou não pode ler este registro. Nada foi repassado; será repassado assim que o destino puder lê-lo."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Cadastro de fornecedores",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Regras de escalonamento de notificações",
       "intro": "Qual tipo de aviso, a partir de qual gravidade, sem confirmação por quantos minutos, é escalonado para quem: a definição da sua empresa.",
-      "engineNote": "O mecanismo de notificações aplica as regras em vigor para avisos de manutenção (manutenção vencida, revisão necessária, qualquer) aos avisos sem rota de escalonamento na configuração do servidor do operador. Se o destino de uma regra não estiver mais disponível, o aviso permanece aberto e informa isso. As regras para avisos de certificados, exercícios, treinamentos e MoC são, por enquanto, apenas definições.",
+      "engineNote": "As regras em vigor se aplicam a todo tipo de notificação. O mecanismo de notificações escala as notificações de manutenção sem rota de escalonamento na configuração do servidor do operador; a verificação de vencimentos escala os lembretes de certificados, simulados, treinamentos e MoC cuja regra de lembrete não tem papel de escalonamento, e somente para pessoas que podem ler o registro. Se o destino de uma regra não estiver disponível, a notificação ou o lembrete permanece aberto e informa isso.",
       "colName": "Nome",
       "colSource": "Tipo de aviso",
       "colSeverity": "Gravidade mínima",

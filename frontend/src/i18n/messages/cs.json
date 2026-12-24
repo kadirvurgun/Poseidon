@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "Období je delší, než pokrývá kontrola (366 dní).",
       "sr_WORK_REST": "Je zaznamenáno porušení doby odpočinku.",
       "ruleApproved": "Kontrola používá schválené pravidlo odpočinku společnosti. Bez úplného ověřeného záznamu zůstává výsledek neznámý.",
-      "rr_masterAppointment": "Podpis kapitána se přijímá jen od osoby s platným jmenováním kapitánem pro tuto loď; podpis se ukládá s tímto jmenováním.",
+      "rr_masterAppointment": "Podpis kapitána se přijímá jen od osoby s platným jmenováním kapitána pro toto plavidlo nebo od osoby, kterou kapitán pro toto období pověřil; podpis se ukládá s tímto jmenováním.",
       "rr_appointment": "jmenování",
       "rr_appointmentEnded": "jmenování již neplatí; podpis zůstává platný",
-      "rr_appointmentNotRecorded": "jmenování nezaznamenáno"
+      "rr_appointmentNotRecorded": "jmenování nezaznamenáno",
+      "rr_signOnBehalf": "Podepsat jménem kapitána",
+      "rr_onBehalf": "jménem kapitána",
+      "rr_positionUnknown": "funkce nezaznamenána",
+      "rr_authorizationEnded": "oprávnění již neplatí; podpis zůstává platný",
+      "rr_authorizations": "Oprávnění podepisovat jménem kapitána",
+      "rr_authorizationHint": "MLC A2.3.12: záznam potvrzuje kapitán nebo osoba pověřená kapitánem. Oprávnění uděluje jen aktuálně jmenovaný kapitán, nikdy sobě. Je časově omezené, odvolatelné a auditované.",
+      "rr_noAuthorizations": "Pro toto plavidlo nejsou žádná oprávnění.",
+      "rr_auth_ACTIVE": "Platné",
+      "rr_auth_SCHEDULED": "Dosud nezačalo",
+      "rr_auth_EXPIRED": "Vypršelo",
+      "rr_auth_REVOKED": "Odvoláno",
+      "rr_grant": "Udělit oprávnění",
+      "rr_grantHint": "Vyberte osobu na palubě, konec období (nejvýše 184 dní) a důvod. Bez začátku platí oprávnění hned.",
+      "rr_delegate": "Pověřená osoba",
+      "rr_revoke": "Odvolat oprávnění"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požadavků se zdrojem, vydáním, použitelností, kontrolou a ověřením. Stránka neobsahuje právní text ani verdikt o shodě.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Položky schránky (úkoly, vrácené a rozhodnuté záznamy)",
       "pushNotConfigured": "Push oznámení nejsou na tomto serveru nastavena (NOT_CONFIGURED); tento kanál nic neposílá.",
       "pushNoDevice": "Nemáte zařízení pro push oznámení. Zapněte ho v Můj účet > Zařízení a aplikace.",
-      "saveForApproval": "Uložené pravidlo zůstane konceptem, dokud ho neschválí jiná osoba."
+      "saveForApproval": "Uložené pravidlo zůstane konceptem, dokud ho neschválí jiná osoba.",
+      "byRule": "předáno podle pravidla společnosti",
+      "byRuleNoTarget": "Eskalační pravidlo společnosti je splatné, ale jeho role nebo osoba není dostupná nebo nesmí tento záznam číst. Nic nebylo předáno; předá se, jakmile jej cíl smí číst."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Kmen dodavatelů",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Pravidla eskalace oznámení",
       "intro": "Který druh oznámení, od jaké závažnosti a po kolika minutách bez potvrzení se eskaluje komu: definice vaší společnosti.",
-      "engineNote": "Modul oznámení uplatňuje platná pravidla pro oznámení o údržbě (údržba splatná, nutná kontrola, vše) na oznámení bez eskalační cesty v serverové konfiguraci provozovatele. Pokud cíl pravidla již není k dispozici, oznámení zůstane otevřené a uvede to. Pravidla pro oznámení o certifikátech, cvičeních, výcviku a MoC jsou zatím pouze definice.",
+      "engineNote": "Platná pravidla se uplatňují na všechny druhy oznámení. Oznámení o údržbě bez eskalační cesty v serverové konfiguraci provozovatele eskaluje modul oznámení; připomínky certifikátů, cvičení, školení a MoC, jejichž pravidlo připomínky nemá eskalační roli, eskaluje kontrola termínů, a to jen osobám, které smějí záznam číst. Není-li cíl pravidla dostupný, oznámení nebo připomínka zůstane otevřené a uvede to.",
       "colName": "Název",
       "colSource": "Druh oznámení",
       "colSeverity": "Min. závažnost",

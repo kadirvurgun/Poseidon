@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "La période dépasse ce que couvre la vérification (366 jours).",
       "sr_WORK_REST": "Un manquement aux heures de repos est enregistré.",
       "ruleApproved": "Le contrôle utilise la règle de repos approuvée de la compagnie. Sans registre complet et vérifié, le résultat reste inconnu.",
-      "rr_masterAppointment": "La signature du capitaine n'est acceptée que d'une personne ayant une nomination de capitaine en cours pour ce navire ; elle est enregistrée avec cette nomination.",
+      "rr_masterAppointment": "La signature du capitaine n'est acceptée que d'une personne ayant une désignation de capitaine en cours pour ce navire, ou d'une personne autorisée par le capitaine pour cette période ; la signature est enregistrée avec cette désignation.",
       "rr_appointment": "nomination",
       "rr_appointmentEnded": "la nomination n'est plus en cours ; la signature reste valable",
-      "rr_appointmentNotRecorded": "nomination non enregistrée"
+      "rr_appointmentNotRecorded": "nomination non enregistrée",
+      "rr_signOnBehalf": "Signer au nom du capitaine",
+      "rr_onBehalf": "au nom du capitaine",
+      "rr_positionUnknown": "fonction non enregistrée",
+      "rr_authorizationEnded": "l'autorisation n'est plus en vigueur ; la signature reste valable",
+      "rr_authorizations": "Autorisations de signer au nom du capitaine",
+      "rr_authorizationHint": "MLC A2.3.12 : le registre est visé par le capitaine ou par une personne autorisée par le capitaine. Seul le capitaine actuellement désigné accorde une autorisation, jamais à lui-même. Elle est limitée dans le temps, révocable et journalisée.",
+      "rr_noAuthorizations": "Aucune autorisation pour ce navire.",
+      "rr_auth_ACTIVE": "En vigueur",
+      "rr_auth_SCHEDULED": "Pas encore commencée",
+      "rr_auth_EXPIRED": "Expirée",
+      "rr_auth_REVOKED": "Révoquée",
+      "rr_grant": "Accorder une autorisation",
+      "rr_grantHint": "Choisissez une personne à bord, la fin de la période (184 jours au plus) et le motif. Sans heure de début, l'autorisation commence maintenant.",
+      "rr_delegate": "Personne autorisée",
+      "rr_revoke": "Révoquer l'autorisation"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Exigences avec leur source, édition, applicabilité, contrôle et vérification. La page ne contient aucun texte légal et ne rend aucun verdict de conformité.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Éléments de la boîte (tâches, enregistrements renvoyés et décidés)",
       "pushNotConfigured": "Les notifications push ne sont pas configurées sur ce serveur (NOT_CONFIGURED) ; ce canal n'envoie rien.",
       "pushNoDevice": "Aucun de vos appareils ne reçoit de notifications push. Activez-en un dans Mon compte > Appareils et application.",
-      "saveForApproval": "La règle enregistrée reste un brouillon jusqu’à ce qu’une autre personne l’approuve."
+      "saveForApproval": "La règle enregistrée reste un brouillon jusqu’à ce qu’une autre personne l’approuve.",
+      "byRule": "transmis par règle de l'entreprise",
+      "byRuleNoTarget": "Une règle d'escalade de l'entreprise est échue, mais son rôle ou sa personne n'est pas disponible ou ne peut pas lire cet enregistrement. Rien n'a été transmis ; la transmission aura lieu dès que la cible pourra le lire."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Référentiel fournisseurs",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Règles d'escalade des notifications",
       "intro": "Quel type de notification, à partir de quelle gravité, non acquitté depuis combien de minutes, est escaladé vers qui : la définition de votre entreprise.",
-      "engineNote": "Le moteur de notification applique les règles en vigueur pour les notifications de maintenance (maintenance échue, revue requise, toutes) aux notifications sans voie d'escalade dans la configuration serveur de l'exploitant. Si la cible d'une règle n'est plus disponible, la notification reste ouverte et l'indique. Les règles pour les notifications de certificats, d'exercices, de formation et de MoC ne sont pour l'instant que des définitions.",
+      "engineNote": "Les règles en vigueur s'appliquent à tous les types de notification. Le moteur de notification escalade les notifications de maintenance sans voie d'escalade dans la configuration serveur de l'exploitant ; le contrôle des échéances escalade les rappels de certificat, d'exercice, de formation et de MoC dont la règle de rappel n'a pas de rôle d'escalade, et uniquement vers les personnes autorisées à lire l'enregistrement. Si la cible d'une règle n'est pas disponible, la notification ou le rappel reste ouvert et l'indique.",
       "colName": "Nom",
       "colSource": "Type de notification",
       "colSeverity": "Gravité minimale",

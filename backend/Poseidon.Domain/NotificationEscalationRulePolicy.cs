@@ -7,7 +7,8 @@ namespace Poseidon.Domain;
 // escalates an unacknowledged Open notice that has NO operator escalation route (Notifications:Rules EscalateAfterSeconds/EscalationRoleId
 // still take precedence). A rule whose target is no longer available never escalates silently and never drops the notice silently: the
 // notice keeps its Open state and records EscalationIssue=TargetUnavailable. Nothing here sends an external message, appoints a person to a
-// safety role or proves that anyone saw a notice; mandatory/critical routing of the engine is unchanged.
+// safety role or proves that anyone saw a notice; mandatory/critical routing of the engine is unchanged. REST-BACKEND-20261224: DueNoticeEvaluator
+// reads the in-force rules of the due-notice families (DueSourceKinds) with the same guarantees (DecideDue).
 public sealed record EscalationRuleInput(string? Name, string? SourceKind, string? MinSeverity, int? WaitMinutes, string? TargetKind, Guid? TargetRoleId,
     Guid? TargetMembershipId, bool? Active, string? Notes);
 
@@ -32,9 +33,14 @@ public static class NotificationEscalationRulePolicy
     public const string DuplicateName = "duplicate_name", TargetUnavailable = "escalation_target_unavailable", RuleLimit = "record_limit_reached";
     public static readonly string[] AuditCodes = [DuplicateName, TargetUnavailable];
 
-    // Notice families the running notification engine evaluates (FINAL-CLEANUP-20261223). Due-notice families (certificates, drills, training,
-    // temporary MoC) are escalated by DueNoticeEngine from their own per-record escalation settings; rules for them stay definitions only.
-    public static readonly string[] EngineSourceKinds = [MaintenanceDue, MaintenanceReview, AnyKind];
+    // Notice families the maintenance notification engine evaluates (FINAL-CLEANUP-20261223).
+    public static readonly string[] MaintenanceSourceKinds = [MaintenanceDue, MaintenanceReview, AnyKind];
+    // REST-BACKEND-20261224: the due-notice families (vessel and crew certificates, drills, training plan items, temporary MoC) are evaluated by
+    // DueNoticeEvaluator for reminders whose company reminder rule has no escalation role of its own (that route takes precedence).
+    public static readonly string[] DueSourceKinds = [DueNoticePolicy.VesselCertificate, DueNoticePolicy.CrewCertificate, DueNoticePolicy.Drill,
+        DueNoticePolicy.TrainingItem, DueNoticePolicy.TemporaryMoc, AnyKind];
+    // Every family is read by an engine now: no rule kind is a definition only.
+    public static readonly string[] EngineSourceKinds = SourceKinds;
     public const string TargetUnavailableIssue = "TargetUnavailable";
     public static readonly string[] EscalationIssues = [TargetUnavailableIssue];
     public const string OutcomeNone = "None", OutcomeEscalate = "Escalate", OutcomeTargetUnavailable = "TargetUnavailable";
@@ -96,17 +102,41 @@ public static class NotificationEscalationRulePolicy
         bool operatorRoute, DateTimeOffset createdAt, DateTimeOffset now)
     {
         if (state != "Open" || operatorRoute || NoticeKind(sourceState) is not { } kind || NoticeSeverity(severity) is not { } rank) return new(OutcomeNone, null);
-        var due = rules.Where(r => EngineSourceKinds.Contains(r.SourceKind) && Covers(r.SourceKind, r.MinSeverity, r.Active, kind, rank) &&
-                r.WaitMinutes is >= MinimumWaitMinutes and <= MaximumWaitMinutes && createdAt.AddMinutes(r.WaitMinutes) <= now)
+        return Pick(rules, MaintenanceSourceKinds, kind, rank, createdAt, now);
+    }
+
+    // Among the covering in-force rules whose wait has elapsed since start: the shortest wait (then name, then id) with an available target;
+    // TargetUnavailable naming the first due rule when none has one; None when no rule is due.
+    private static EscalationDecision Pick(IEnumerable<EscalationRuleSnapshot> rules, string[] family, string kind, string rank, DateTimeOffset start, DateTimeOffset now)
+    {
+        var due = rules.Where(r => family.Contains(r.SourceKind) && Covers(r.SourceKind, r.MinSeverity, r.Active, kind, rank) &&
+                r.WaitMinutes is >= MinimumWaitMinutes and <= MaximumWaitMinutes && start.AddMinutes(r.WaitMinutes) <= now)
             .OrderBy(r => r.WaitMinutes).ThenBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.Id).ToArray();
         if (due.Length == 0) return new(OutcomeNone, null);
         var available = due.FirstOrDefault(r => r.TargetAvailable);
         return available != null ? new(OutcomeEscalate, available.Id) : new(OutcomeTargetUnavailable, due[0].Id);
     }
+
+    /// <summary>REST-BACKEND-20261224: the rule severity of a due reminder. A mandatory reminder or an overdue record is CRITICAL; a reminder
+    /// before the date or a record without a date (REVIEW) is WARNING. INFO is never produced, so an INFO rule covers every reminder.</summary>
+    public static string DueSeverity(string step, bool mandatory) => mandatory || step == DueNoticePolicy.OverdueStep ? Critical : Warning;
+
+    /// <summary>REST-BACKEND-20261224: which in-force rule escalates a raised due reminder now. Only a reminder whose company reminder rule has no
+    /// escalation role of its own (ownRoute) is considered, once per record and due date. The wait runs from the escalation clock of the
+    /// reminder (DueNoticePolicy.ClockStart). A reminder somebody opened counts as acknowledged, except an overdue or undated record (reading
+    /// renews nothing), the same reading as the reminder rule's own escalation (DueNoticePolicy.EscalationDue).</summary>
+    public static EscalationDecision DecideDue(IEnumerable<EscalationRuleSnapshot> rules, string source, string step, bool mandatory, bool ownRoute,
+        DateTimeOffset clockStart, bool anyRead, DateTimeOffset now)
+    {
+        if (ownRoute || !DueNoticePolicy.Sources.Contains(source) || !DueNoticePolicy.IsStep(step)) return new(OutcomeNone, null);
+        if (anyRead && step is not (DueNoticePolicy.OverdueStep or DueNoticePolicy.ReviewStep)) return new(OutcomeNone, null);
+        return Pick(rules, DueSourceKinds, source, DueSeverity(step, mandatory), clockStart, now);
+    }
 }
 
 /// <summary>What the engine knows about one tenant rule at evaluation time. TargetAvailable: the ROLE target is a fixed system bundle or a
-/// published, not retired operator tenant role, or the PERSON target is an active membership of the tenant.</summary>
+/// published, not retired operator tenant role, or the PERSON target is an active membership of the tenant, and somebody it names may read the
+/// notice or record (for due reminders: the record itself, in its vessel scope and module rights).</summary>
 public sealed record EscalationRuleSnapshot(Guid Id, string Name, string SourceKind, string MinSeverity, int WaitMinutes, bool Active, bool TargetAvailable);
 
 /// <summary>Outcome None | Escalate | TargetUnavailable and the rule it names.</summary>

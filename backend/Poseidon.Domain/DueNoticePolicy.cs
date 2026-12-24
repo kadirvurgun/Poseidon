@@ -21,6 +21,11 @@ public static class DueNoticePolicy
     public const string OverdueStep = "OVERDUE", ReviewStep = "REVIEW";
     public const string Primary = "PRIMARY", Escalation = "ESCALATION";
     public static readonly string[] Levels = [Primary, Escalation];
+    // REST-BACKEND-20261224: escalation by a company notification escalation rule (NotificationEscalationRulePolicy.DecideDue) for a reminder whose
+    // reminder rule has no escalation role. Its Role is the rule's target kind (ROLE / PERSON), never a name or id.
+    public const string RuleEscalation = "RULE";
+    public static readonly string[] AllLevels = [Primary, Escalation, RuleEscalation];
+    public static bool IsEscalation(string level) => level is Escalation or RuleEscalation;
     public const string Raised = "RAISED", NoRecipient = "NO_RECIPIENT";
     public static readonly string[] EmissionStates = [Raised, NoRecipient];
     // The part of a record the date belongs to. A drill names its scenario (SafetyRecordPolicy.Scenarios).
@@ -81,7 +86,7 @@ public static class DueNoticePolicy
         var reached = thresholds.Where(t => left <= t).ToArray();
         return reached.Length == 0 ? null : "D" + reached.Min().ToString(CultureInfo.InvariantCulture);
     }
-    public static string TopicOf(string step, string level) => level == Escalation ? Escalated : step switch { OverdueStep => Overdue, ReviewStep => Review, _ => DueSoon };
+    public static string TopicOf(string step, string level) => IsEscalation(level) ? Escalated : step switch { OverdueStep => Overdue, ReviewStep => Review, _ => DueSoon };
     // A crew certificate serves only as long as its required endorsement does; a required endorsement without a date is an unknown date.
     public static (DateOnly? Due, string? Detail) CrewDue(DateOnly? expiry, bool? endorsementRequired, DateOnly? endorsementExpiry) =>
         endorsementRequired != true || expiry == null ? (expiry, null) : endorsementExpiry == null || endorsementExpiry < expiry ? (endorsementExpiry, Endorsement) : (expiry, null);
@@ -95,8 +100,12 @@ public static class DueNoticePolicy
     // One message per person and channel, also when two rules of the company tell the same thing.
     public static string DeliveryKey(string source, Guid record, string? detail, DateOnly? due, string step, string level, Guid recipient, string channel) =>
         Bounded($"DUE:{Subject(source, record, detail, due, Point(step, level))}:{level}:{recipient:N}:{channel}");
+    // REST-BACKEND-20261224: one company-rule escalation per record and due date, whichever reminder rule raised it and whichever escalation rule
+    // fires (the first available one). A NO_RECIPIENT row (target unavailable) becomes RAISED under this same key once a target can be told.
+    public static string RuleOccurrenceKey(string source, Guid record, string? detail, DateOnly? due) =>
+        Bounded($"ESC:{Subject(source, record, detail, due, "-")}:{RuleEscalation}");
     // A record is passed on once per date, whichever point it has reached by then.
-    private static string Point(string step, string level) => level == Escalation ? "-" : step;
+    private static string Point(string step, string level) => IsEscalation(level) ? "-" : step;
     private static string Subject(string source, Guid record, string? detail, DateOnly? due, string step) =>
         $"{source}:{record:N}:{detail ?? "-"}:{due?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? "-"}:{step}";
     private static string Bounded(string key) => key.Length <= MaxKey ? key : throw new ArgumentOutOfRangeException(nameof(key));

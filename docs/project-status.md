@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## REST-BACKEND-20261224 — Tüm bildirim aileleri için şirket yükseltme kuralları; kaptanın dinlenme kaydı imza yetkisi (NP-04); yerel alt paket (24.12.2026)
+- Sertifika (gemi/personel), tatbikat, eğitim ve geçici MoC bildirimleri yürürlükteki şirket kurallarıyla olay başına bir kez, yalnız kaydı okuyabilen hedefe yükseltilir; hedef yoksa görünür "NO_RECIPIENT"; "yalnız tanım" notu kaldırıldı (17 dil). Atanmış kaptan gemideki bir kişiye süreli, gerekçeli, geri alınabilir "Kaptan adına imza" yetkisi verir (MLC A2.3.12); kendine veremez (domain + DB); imza temsilciyi ve veren atamayı saklar; PDF/CSV "Kaptan adına: <görev>". Yerel: domain 27/27, API PG 8/8 + regresyon 17/17, MigrationRollback 9/9, python 46/46, tsc/eslint 0, vitest 113/113. Bağımsız QA PASS, iki orta bulgu düzeltildi. Kabul değildir. Ayrıntı: `docs/phases/REST-BACKEND-20261224.md`.
+
 ## I18N-REST-20261224 — 14 dilde kalan İngilizce arayüz metinleri; yerel alt paket (24.12.2026)
 - Bileşen kopyaları, menü/sayfa etiketleri (`pairs.m_*`) ve hata kodu mesajları (`problem.codes.*`) dahil EN ile aynı kalan ~2.600 benzersiz metin/dil 14 dile çevrildi; dört katalog için EN-kopyası koruma testi + yorumlu izin listesi. Yerel: python 6/6, vitest 6004/6004, tsc 0, build 0 (32,84/40 MiB). Bağımsız QA 13 PASS + ar 1 major, tüm bulgular düzeltildi. Kabul değildir. Ayrıntı: `docs/phases/I18N-REST-20261224.md`.
 

@@ -46,6 +46,7 @@ Gemi sertifikası, personel sertifikası, talim, planlı eğitim veya geçici de
 - Kayda erişimi olmayan kişiye hatırlatma gitmez. İletide yalnız kayıt türü, gemi, tarih ve bağlantı bulunur.
 - Zorunlu hatırlatma uygulama içinde kapatılamaz.
 - Yeni bir bitiş tarihi, örneğin yenileme sonrası, hatırlatmaları yeniden başlatır.
+- **Şirket yükseltme kuralları (Tanımlar › Bildirim yükseltme kuralları):** bir kaydın hiçbir kuralında sonraki rol yoksa, o tür (veya tüm türler) için yürürlükteki bir şirket yükseltme kuralı hatırlatmayı bekleme süresi dolunca ve kimse hatırlatmayı açmamışsa kayıt ve bitiş tarihi başına bir kez kendi rolüne veya kişisine iletir (süresi geçmiş veya tarihsiz kayıt açılmış olsa da iletilir). Yalnız kaydı okuyabilen kişilere haber verilir; aksi halde teslim durumu hedef kaydı okuyabilene kadar **Kimseye haber verilemedi · şirket kuralıyla iletildi** gösterir. Zorunlu veya süresi geçmiş hatırlatma kritik, diğerleri uyarı sayılır.
 - Sonraki role, kayıt ve bitiş tarihi başına bir kez haber verilir. Süre hatırlatma oluştuğunda başlar; ilk rolde kimse olmasa veya kişiler hatırlatmayı kapatmış olsa da işler. Birine gerçekten ulaşan ilk hatırlatma süreyi bir kez yeniden başlatır; sonrakiler başlatmaz.
 - Günler, onaylı şirket takviminin saat dilimine göre, takvim yoksa UTC’ye göre sayılır. Sayfa hangisinin geçerli olduğunu yazar.
 

@@ -74,7 +74,9 @@ public sealed class NotificationEscalationEngineDecisionTests
     public void Engine_families_and_issue_codes_are_closed()
     {
         Assert.All(NotificationEscalationRulePolicy.EngineSourceKinds, k => Assert.True(NotificationEscalationRulePolicy.IsSourceKind(k)));
-        Assert.DoesNotContain("VESSEL_CERTIFICATE", NotificationEscalationRulePolicy.EngineSourceKinds);
+        // REST-BACKEND-20261224: the maintenance engine reads only the maintenance families; the due-notice families are read by DueNoticeEvaluator.
+        Assert.DoesNotContain("VESSEL_CERTIFICATE", NotificationEscalationRulePolicy.MaintenanceSourceKinds);
+        Assert.Equal(NotificationEscalationRulePolicy.SourceKinds, NotificationEscalationRulePolicy.EngineSourceKinds);
         Assert.Equal([NotificationEscalationRulePolicy.TargetUnavailableIssue], NotificationEscalationRulePolicy.EscalationIssues);
         Assert.Equal(NotificationEscalationRulePolicy.MaintenanceDue, NotificationEscalationRulePolicy.NoticeKind("Due"));
         Assert.Null(NotificationEscalationRulePolicy.NoticeSeverity("Unknown"));

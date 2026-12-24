@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "Obdobie je dlhšie, ako pokrýva kontrola (366 dní).",
       "sr_WORK_REST": "Je zaznamenané porušenie času odpočinku.",
       "ruleApproved": "Kontrola používa schválené pravidlo odpočinku spoločnosti. Bez úplného overeného záznamu zostáva výsledok neznámy.",
-      "rr_masterAppointment": "Podpis kapitána sa prijíma len od osoby s platným vymenovaním za kapitána pre túto loď; podpis sa ukladá s týmto vymenovaním.",
+      "rr_masterAppointment": "Podpis kapitána sa prijíma len od osoby s platným vymenovaním kapitána pre toto plavidlo alebo od osoby, ktorú kapitán na toto obdobie poveril; podpis sa ukladá s týmto vymenovaním.",
       "rr_appointment": "vymenovanie",
       "rr_appointmentEnded": "vymenovanie už neplatí; podpis zostáva platný",
-      "rr_appointmentNotRecorded": "vymenovanie nezaznamenané"
+      "rr_appointmentNotRecorded": "vymenovanie nezaznamenané",
+      "rr_signOnBehalf": "Podpísať v mene kapitána",
+      "rr_onBehalf": "v mene kapitána",
+      "rr_positionUnknown": "funkcia nezaznamenaná",
+      "rr_authorizationEnded": "oprávnenie už neplatí; podpis zostáva platný",
+      "rr_authorizations": "Oprávnenia podpisovať v mene kapitána",
+      "rr_authorizationHint": "MLC A2.3.12: záznam potvrdzuje kapitán alebo osoba poverená kapitánom. Oprávnenie udeľuje len aktuálne vymenovaný kapitán, nikdy sebe. Je časovo obmedzené, odvolateľné a auditované.",
+      "rr_noAuthorizations": "Pre toto plavidlo nie sú žiadne oprávnenia.",
+      "rr_auth_ACTIVE": "Platné",
+      "rr_auth_SCHEDULED": "Ešte nezačalo",
+      "rr_auth_EXPIRED": "Vypršalo",
+      "rr_auth_REVOKED": "Odvolané",
+      "rr_grant": "Udeliť oprávnenie",
+      "rr_grantHint": "Vyberte osobu na palube, koniec obdobia (najviac 184 dní) a dôvod. Bez začiatku platí oprávnenie hneď.",
+      "rr_delegate": "Poverená osoba",
+      "rr_revoke": "Odvolať oprávnenie"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požiadaviek so zdrojom, vydaním, použiteľnosťou, kontrolou a overením. Stránka neobsahuje právny text ani verdikt o súlade.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Položky schránky (úlohy, vrátené a rozhodnuté záznamy)",
       "pushNotConfigured": "Push oznámenia nie sú na tomto serveri nastavené (NOT_CONFIGURED); tento kanál nič neodosiela.",
       "pushNoDevice": "Nemáte zariadenie pre push oznámenia. Zapnite ho v Môj účet > Zariadenia a aplikácia.",
-      "saveForApproval": "Uložené pravidlo zostane konceptom, kým ho neschváli iná osoba."
+      "saveForApproval": "Uložené pravidlo zostane konceptom, kým ho neschváli iná osoba.",
+      "byRule": "postúpené podľa pravidla spoločnosti",
+      "byRuleNoTarget": "Eskalačné pravidlo spoločnosti je splatné, ale jeho rola alebo osoba nie je dostupná alebo nesmie tento záznam čítať. Nič nebolo postúpené; postúpi sa, len čo ho cieľ smie čítať."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Register dodávateľov",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Pravidlá eskalácie oznámení",
       "intro": "Ktorý druh oznámenia, od akej závažnosti a po koľkých minútach bez potvrdenia sa eskaluje komu: definícia vašej spoločnosti.",
-      "engineNote": "Modul oznámení uplatňuje platné pravidlá pre oznámenia o údržbe (údržba splatná, potrebná kontrola, všetky) na oznámenia bez eskalačnej cesty v serverovej konfigurácii prevádzkovateľa. Ak cieľ pravidla už nie je k dispozícii, oznámenie zostane otvorené a uvedie to. Pravidlá pre oznámenia o certifikátoch, cvičeniach, výcviku a MoC sú zatiaľ len definície.",
+      "engineNote": "Platné pravidlá sa uplatňujú na všetky druhy oznámení. Oznámenia o údržbe bez eskalačnej cesty v serverovej konfigurácii prevádzkovateľa eskaluje modul oznámení; pripomienky certifikátov, cvičení, školení a MoC, ktorých pravidlo pripomienky nemá eskalačnú rolu, eskaluje kontrola termínov, a to len osobám, ktoré smú záznam čítať. Ak cieľ pravidla nie je dostupný, oznámenie alebo pripomienka zostane otvorené a uvedie to.",
       "colName": "Názov",
       "colSource": "Druh oznámenia",
       "colSeverity": "Min. závažnosť",

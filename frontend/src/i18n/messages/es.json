@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "El periodo es más largo de lo que cubre la comprobación (366 días).",
       "sr_WORK_REST": "Hay registrado un incumplimiento de las horas de descanso.",
       "ruleApproved": "La comprobación usa la regla de descanso aprobada de la compañía. Sin un registro completo y verificado, el resultado queda desconocido.",
-      "rr_masterAppointment": "La firma del capitán solo se acepta de una persona con un nombramiento de capitán vigente para este buque; se registra con ese nombramiento.",
+      "rr_masterAppointment": "La firma del capitán solo se acepta de una persona con un nombramiento de capitán vigente para este buque o de una persona autorizada por el capitán para este periodo; la firma se registra con ese nombramiento.",
       "rr_appointment": "nombramiento",
       "rr_appointmentEnded": "el nombramiento ya no está vigente; la firma sigue siendo válida",
-      "rr_appointmentNotRecorded": "nombramiento no registrado"
+      "rr_appointmentNotRecorded": "nombramiento no registrado",
+      "rr_signOnBehalf": "Firmar en nombre del capitán",
+      "rr_onBehalf": "en nombre del capitán",
+      "rr_positionUnknown": "cargo no registrado",
+      "rr_authorizationEnded": "la autorización ya no está vigente; la firma sigue siendo válida",
+      "rr_authorizations": "Autorizaciones para firmar en nombre del capitán",
+      "rr_authorizationHint": "MLC A2.3.12: el registro lo refrenda el capitán o una persona autorizada por el capitán. Solo el capitán designado actualmente concede una autorización, nunca a sí mismo. Tiene plazo, es revocable y queda auditada.",
+      "rr_noAuthorizations": "No hay autorizaciones para este buque.",
+      "rr_auth_ACTIVE": "Vigente",
+      "rr_auth_SCHEDULED": "Aún no comenzada",
+      "rr_auth_EXPIRED": "Vencida",
+      "rr_auth_REVOKED": "Revocada",
+      "rr_grant": "Conceder autorización",
+      "rr_grantHint": "Elija una persona a bordo, el fin del periodo (máximo 184 días) y el motivo. Sin hora de inicio, la autorización empieza ahora.",
+      "rr_delegate": "Persona autorizada",
+      "rr_revoke": "Revocar autorización"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos con su fuente, edición, aplicabilidad, control y verificación. La página no contiene texto legal ni emite un dictamen de cumplimiento.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Elementos de la bandeja (tareas, registros devueltos y decididos)",
       "pushNotConfigured": "Las notificaciones push no están configuradas en este servidor (NOT_CONFIGURED); este canal no envía nada.",
       "pushNoDevice": "No tiene ningún dispositivo con notificaciones push. Active uno en Mi cuenta > Dispositivos y aplicación.",
-      "saveForApproval": "La regla guardada sigue siendo un borrador hasta que otra persona la apruebe."
+      "saveForApproval": "La regla guardada sigue siendo un borrador hasta que otra persona la apruebe.",
+      "byRule": "trasladado por regla de la empresa",
+      "byRuleNoTarget": "Una regla de escalado de la empresa ha vencido, pero su rol o persona no está disponible o no puede leer este registro. No se trasladó nada; se trasladará en cuanto el destino pueda leerlo."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Maestro de proveedores",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Reglas de escalado de notificaciones",
       "intro": "Qué tipo de aviso, desde qué gravedad y tras cuántos minutos sin confirmar se escala a quién: la definición de su empresa.",
-      "engineNote": "El motor de notificaciones aplica las reglas vigentes para avisos de mantenimiento (mantenimiento vencido, revisión requerida, cualquiera) a los avisos sin ruta de escalado en la configuración del servidor del operador. Si el destino de una regla ya no está disponible, el aviso permanece abierto y lo indica. Las reglas para avisos de certificados, simulacros, formación y MoC son por ahora solo definiciones.",
+      "engineNote": "Las reglas vigentes se aplican a todo tipo de notificación. El motor de notificaciones escala las notificaciones de mantenimiento sin ruta de escalado en la configuración del servidor del operador; el control de vencimientos escala los recordatorios de certificados, simulacros, formación y MoC cuya regla de recordatorio no tiene rol de escalado, y solo a personas que pueden leer el registro. Si el destino de una regla no está disponible, la notificación o el recordatorio sigue abierto y lo indica.",
       "colName": "Nombre",
       "colSource": "Tipo de aviso",
       "colSeverity": "Gravedad mínima",

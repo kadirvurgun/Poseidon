@@ -49,7 +49,7 @@ public sealed class NotificationEngine(NotificationSettings settings, Maintenanc
     internal static async Task<(EscalationRuleSnapshot Snapshot, NotificationEscalationRule Row)[]> TenantRulesAsync(PoseidonDbContext db,
         NotificationEscalationReaders? readers, CancellationToken ct)
     {
-        var kinds = NotificationEscalationRulePolicy.EngineSourceKinds;
+        var kinds = NotificationEscalationRulePolicy.MaintenanceSourceKinds;
         var rows = await db.NotificationEscalationRules.AsNoTracking()
             .Where(r => r.Active && r.Provenance != "SyntheticUnverified" && kinds.Contains(r.SourceKind))
             .OrderBy(r => r.WaitMinutes).ThenBy(r => r.Name).ThenBy(r => r.Id).Take(NotificationEscalationRulePolicy.MaximumRulesPerTenant).ToArrayAsync(ct);

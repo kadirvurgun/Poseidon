@@ -5936,10 +5936,25 @@
       "sr_PERIOD_TOO_LONG": "Az időszak hosszabb, mint amit az ellenőrzés lefed (366 nap).",
       "sr_WORK_REST": "A pihenőidő megsértése rögzítve van.",
       "ruleApproved": "Az ellenőrzés a vállalat jóváhagyott pihenőidő-szabályát használja. Teljes, ellenőrzött nyilvántartás nélkül az eredmény ismeretlen marad.",
-      "rr_masterAppointment": "A parancsnoki aláírást csak olyan személytől fogadjuk el, akinek érvényes parancsnoki kinevezése van erre a hajóra; az aláírás ezzel a kinevezéssel együtt kerül rögzítésre.",
+      "rr_masterAppointment": "A kapitányi aláírást csak olyan személytől fogadjuk el, akinek érvényes kapitányi kinevezése van erre a hajóra, vagy akit a kapitány erre az időszakra meghatalmazott; az aláírás ezzel a kinevezéssel együtt kerül rögzítésre.",
       "rr_appointment": "kinevezés",
       "rr_appointmentEnded": "a kinevezés már nem érvényes; az aláírás érvényes marad",
-      "rr_appointmentNotRecorded": "kinevezés nincs rögzítve"
+      "rr_appointmentNotRecorded": "kinevezés nincs rögzítve",
+      "rr_signOnBehalf": "Aláírás a kapitány nevében",
+      "rr_onBehalf": "a kapitány nevében",
+      "rr_positionUnknown": "beosztás nincs rögzítve",
+      "rr_authorizationEnded": "a meghatalmazás már nem érvényes; az aláírás érvényes marad",
+      "rr_authorizations": "Meghatalmazások a kapitány nevében történő aláírásra",
+      "rr_authorizationHint": "MLC A2.3.12: a nyilvántartást a kapitány vagy a kapitány által meghatalmazott személy hagyja jóvá. Meghatalmazást csak a jelenleg kinevezett kapitány adhat, önmagának soha. Határozott idejű, visszavonható és naplózott.",
+      "rr_noAuthorizations": "Ehhez a hajóhoz nincs meghatalmazás.",
+      "rr_auth_ACTIVE": "Érvényes",
+      "rr_auth_SCHEDULED": "Még nem kezdődött",
+      "rr_auth_EXPIRED": "Lejárt",
+      "rr_auth_REVOKED": "Visszavonva",
+      "rr_grant": "Meghatalmazás adása",
+      "rr_grantHint": "Válasszon egy fedélzeten lévő személyt, az időszak végét (legfeljebb 184 nap) és az indokot. Kezdés nélkül a meghatalmazás azonnal érvényes.",
+      "rr_delegate": "Meghatalmazott személy",
+      "rr_revoke": "Meghatalmazás visszavonása"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Követelmények forrással, kiadással, alkalmazhatósággal, ellenőrzéssel és igazolással. Az oldal nem tartalmaz jogszabályszöveget, és nem mond megfelelőségi ítéletet.",
@@ -13794,7 +13809,9 @@
       "pushInbox": "Postafiók elemei (feladatok, visszaküldött és eldöntött rekordok)",
       "pushNotConfigured": "A push-értesítések nincsenek beállítva ezen a szerveren (NOT_CONFIGURED); ez a csatorna semmit sem küld.",
       "pushNoDevice": "Nincs push-értesítést fogadó eszköze. Kapcsoljon be egyet a Fiókom > Eszközök és alkalmazás oldalon.",
-      "saveForApproval": "A mentett szabály piszkozat marad, amíg egy másik személy jóvá nem hagyja."
+      "saveForApproval": "A mentett szabály piszkozat marad, amíg egy másik személy jóvá nem hagyja.",
+      "byRule": "vállalati szabály alapján továbbítva",
+      "byRuleNoTarget": "Egy vállalati eszkalációs szabály esedékes, de a szerepköre vagy személye nem elérhető, vagy nem olvashatja ezt a rekordot. Semmi sem lett továbbítva; a továbbítás akkor történik meg, amint a cél olvashatja."
     },
     "Purchasing_tsx_copy": {
       "t_suppliers": "Szállítótörzs",
@@ -15882,7 +15899,7 @@
     "Uxf10BeEscalationRules": {
       "title": "Értesítés-eszkalációs szabályok",
       "intro": "Melyik értesítéstípus, milyen súlyosságtól, hány perc nyugtázás nélkül kihez eszkalálódik: a vállalat saját meghatározása.",
-      "engineNote": "Az értesítési motor a hatályos karbantartási értesítési szabályokat (esedékes karbantartás, felülvizsgálat szükséges, bármely) alkalmazza azokra az értesítésekre, amelyeknek nincs eszkalációs útvonala az üzemeltető szerverkonfigurációjában. Ha egy szabály célja már nem érhető el, az értesítés nyitva marad, és ezt jelzi. A tanúsítványokra, gyakorlatokra, képzésekre és MoC-re vonatkozó szabályok egyelőre csak definíciók.",
+      "engineNote": "A hatályos szabályok minden értesítéstípusra vonatkoznak. Az üzemeltető szerverkonfigurációjában eszkalációs útvonal nélküli karbantartási értesítéseket az értesítési motor eszkalálja; azokat a tanúsítvány-, gyakorlat-, képzési és MoC-emlékeztetőket, amelyek emlékeztető szabályában nincs eszkalációs szerepkör, a határidő-ellenőrzés eszkalálja, kizárólag olyan személyeknek, akik olvashatják a rekordot. Ha egy szabály célja nem elérhető, az értesítés vagy emlékeztető nyitva marad, és ezt jelzi.",
       "colName": "Név",
       "colSource": "Értesítéstípus",
       "colSeverity": "Min. súlyosság",
