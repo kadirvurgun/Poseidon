@@ -59,6 +59,12 @@ Low, documented not fixed: `SignedAt` is the application clock (a direct DB writ
 revocation may carry a SignedAt a few ms after RevokedAt; the grantor's appointment is checked by the application only (appointments are provisioned
 outside the database); due-rule recipient loop is people × rules per record (performance, not safety).
 
+## CI
+- Run 51539629908 (`0f87dc4f`): all API integration parts, frontend-and-browser and windows-automation green; persistence-and-security red: unit gate
+  966 cases, 1 failure `SecondPersonGuardTests.Every_raw_account_comparison_in_a_release_or_go_feed_file_is_listed_with_its_reason`
+  (SecondPersonGuardTests.cs:200): two new display/visibility comparisons in `CrewRestRecordEndpoints.cs` (`GrantedByYou`, reason visibility) were not on
+  the allow-list. Fix: allow-list entry 3 → 5 with its reason; reproduced and passing locally (`SecondPersonGuardTests` 5/5).
+
 ## Open items
 - Assignment status (configurable presence policy) is not used for the delegate check; dates only, like the exception flow.
 - CI: see the push report.
