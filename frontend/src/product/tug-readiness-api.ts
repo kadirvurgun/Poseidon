@@ -10,8 +10,8 @@ export const checkResults = ['PASS', 'FAIL', 'UNKNOWN', 'CONDITIONAL'] as const
 export type CheckResult = typeof checkResults[number]
 export const readinessCategories = ['crew', 'crew_competence', 'equipment', 'tow_equipment', 'pms', 'certificate', 'communication', 'weather', 'bollard_pull_margin', 'assignment', 'briefing'] as const
 export const assignmentRoles = ['Lead', 'Support', 'Escort'] as const
-export const towKinds = ['Winch', 'TowHook', 'Towline', 'EmergencyRelease', 'FiFi', 'Fender', 'NavigationComms'] as const
-export const towConditions = ['Serviceable', 'Degraded', 'Failed', 'Unknown'] as const
+export const towKinds = ['Winch', 'TowHook', 'Towline', 'EmergencyRelease', 'FiFi', 'Fender', 'NavigationComms', 'OtherEquipment'] as const
+export const towConditions = ['Serviceable', 'Degraded', 'Failed', 'Unknown', 'NotFitted'] as const
 
 export type ReadinessCheck = { category: string; result: CheckResult; reason: string; critical: boolean; sourceId: string | null; sourceRevision: number | null }
 export type ConflictReason = { kind: string; result: CheckResult; reason: string; sourceId: string | null }

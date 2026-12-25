@@ -53,7 +53,11 @@ public sealed record CrewRequirementFact(Guid Id, string Type, string Reference,
 // AssertionState is the latest independent human verification assertion, if any.
 // AssertionCurrent: it pins the current credential revision and its appointment is still valid.
 public sealed record CrewCredentialFact(Guid Id, string? TypeReference, DateOnly? ExpiryDate, bool? EndorsementRequired,
-    DateOnly? EndorsementExpiry, string? AssertionState, bool AssertionCurrent);
+    DateOnly? EndorsementExpiry, string? AssertionState, bool AssertionCurrent)
+{
+    // STCW-01: a submitted document whose published catalog type allows no stated expiry (53.01 §11 NO_STATED_EXPIRY).
+    public bool NoStatedExpiry { get; init; }
+}
 // SignOffOutcome is the latest attributed human confirmation (assessor/officer), if any.
 public sealed record CrewCompetenceFact(Guid Id, Guid RequirementId, string Kind, DateOnly? CompletedOn, DateOnly? ValidUntil,
     string? SignOffOutcome, bool SignOffCurrent);
@@ -61,7 +65,7 @@ public sealed record CrewWorkRestFact(string State, string Reason);
 public sealed record CrewEligibilityInputs(Guid AssignmentId, Guid? PositionId, string PresenceState, CrewEligibilityWindow Window,
     DateOnly? AssignmentFrom, DateOnly? AssignmentTo, CrewRequirementFact[] Requirements, CrewCredentialFact[] Credentials,
     CrewCompetenceFact[] Competence, CrewWorkRestFact WorkRest, string? VesselTypeContext = null, string? CargoContext = null,
-    IReadOnlyCollection<string>? KnownVesselTypes = null);
+    IReadOnlyCollection<Guid>? KnownVesselTypes = null, Guid? VesselTypeIdContext = null);
 
 public sealed record CrewEligibilityReason(string Code, string Dimension, string Severity, Guid? RequirementId = null, Guid? SourceId = null);
 public sealed record CrewRequirementGap(Guid RequirementId, string Type, bool Mandatory, string State, string Reason, Guid? SatisfiedBy);
@@ -123,6 +127,14 @@ public static class CrewEligibilityPolicy
         return new(input.AssignmentId, input.PositionId, state, reasons.ToArray(), gaps, Qualifications);
     }
 
+    // People whose position asks for no medical certificate (MLC 2006 Standard A1.2, STCW I/9): nobody was asked about their fitness, so it is not known.
+    public static CrewEligibilityResult[] WithoutMedical(IEnumerable<CrewEligibilityResult> members) =>
+        [.. members.Where(m => !m.Gaps.Any(g => g.Type == CrewRequirementTypes.Medical && g.State != CrewGapStates.NotApplicable))];
+
+    // Two ways to judge the same person: the worse state and every reason of both.
+    public static CrewEligibilityResult Stricter(CrewEligibilityResult a, CrewEligibilityResult b) =>
+        (Array.IndexOf(Severity, b.State) > Array.IndexOf(Severity, a.State) ? a with { State = b.State } : a) with { Reasons = [.. a.Reasons.Union(b.Reasons)], Gaps = [.. a.Gaps.Union(b.Gaps)] };
+
     public static CrewRequirementGap[] Gaps(CrewEligibilityInputs input)
     {
         var ids = input.Requirements.Select(r => r.Id).ToHashSet();
@@ -130,7 +142,7 @@ public static class CrewEligibilityPolicy
         foreach (var requirement in input.Requirements.OrderBy(r => r.Type, StringComparer.Ordinal).ThenBy(r => r.Reference, StringComparer.Ordinal).ThenBy(r => r.Id)) {
             CrewRequirementGap Gap(string state, string reason, Guid? by = null) => new(requirement.Id, requirement.Type, requirement.Mandatory, state, reason, by);
             if (!CrewRequirementTypes.All.Contains(requirement.Type)) { result.Add(Gap(CrewGapStates.ReviewRequired, "REQUIREMENT_TYPE_UNRECOGNIZED")); continue; }
-            var scope = VesselTypeScope(requirement.VesselTypeScope, input.VesselTypeContext, input.KnownVesselTypes) ?? Scope(requirement.CargoScope, input.CargoContext, "CARGO");
+            var scope = VesselTypeScope(requirement.VesselTypeScope, input.VesselTypeContext, input.VesselTypeIdContext, input.KnownVesselTypes) ?? Scope(requirement.CargoScope, input.CargoContext, "CARGO");
             if (scope == "NOT_APPLICABLE") { result.Add(Gap(CrewGapStates.NotApplicable, "SCOPE_NOT_APPLICABLE")); continue; }
             if (scope != null) { result.Add(Gap(CrewGapStates.ReviewRequired, scope)); continue; }
             if (requirement.CompetenceLinkId is { } competence && !ids.Contains(competence) ||
@@ -138,7 +150,7 @@ public static class CrewEligibilityPolicy
                 result.Add(Gap(CrewGapStates.ReviewRequired, "LINKED_REQUIREMENT_UNAVAILABLE")); continue;
             }
             var outcomes = CrewRequirementTypes.CredentialBacked(requirement.Type)
-                ? input.Credentials.Where(c => c.TypeReference != null && string.Equals(c.TypeReference.Trim(), requirement.Reference.Trim(), StringComparison.Ordinal))
+                ? input.Credentials.Where(c => c.TypeReference != null && string.Equals(c.TypeReference.Trim(), requirement.Reference.Trim(), StringComparison.OrdinalIgnoreCase))
                     .Select(c => (Outcome: Credential(requirement, c, input.Window), Id: c.Id)).ToArray()
                 : input.Competence.Where(c => c.RequirementId == requirement.Id && c.Kind == CrewCompetenceKinds.For(requirement.Type))
                     .Select(c => (Outcome: Competence(requirement, c, input.Window), Id: c.Id)).ToArray();
@@ -160,28 +172,37 @@ public static class CrewEligibilityPolicy
     // unverified credentials are never shown as positive; only a current human
     // "Verified" assertion on a non-expired credential is VERIFIED_CURRENT.
     public static string CredentialStatus(CrewCredentialFact c, DateOnly reference) =>
-        c.ExpiryDate is not { } expiry ? "EXPIRY_UNKNOWN"
+        c.ExpiryDate is not { } expiry ? (c.NoStatedExpiry ? NoExpiryStatus(c) : "EXPIRY_UNKNOWN")
         : expiry <= reference ? "EXPIRED"
         : c.AssertionState == null ? "UNVERIFIED"
         : c.AssertionState != Verified ? "VERIFICATION_NEGATIVE"
         : !c.AssertionCurrent ? "VERIFICATION_NOT_CURRENT"
         : "VERIFIED_CURRENT";
 
+    private static string NoExpiryStatus(CrewCredentialFact c) =>
+        c.AssertionState == null ? "UNVERIFIED" : c.AssertionState != Verified ? "VERIFICATION_NEGATIVE" : !c.AssertionCurrent ? "VERIFICATION_NOT_CURRENT" : "VERIFIED_CURRENT";
+
     private static int Rank(string state) => state switch {
         CrewGapStates.Satisfied => 0, CrewGapStates.Attention => 1, CrewGapStates.ReviewRequired => 2, _ => 3
     };
 
-    // A vessel-type scope is matched against the tenant's vessel-type catalog (MD-02). Only a scope that is a known catalog code
-    // different from the vessel's own type is NOT_APPLICABLE; free text that is not a catalog code ("TANKER", "ALL") cannot be
-    // resolved and stays REVIEW_REQUIRED, never silently out of scope. Without a catalog (null) no scope can be resolved.
+    // A vessel-type scope is matched against the tenant's vessel-type catalog (MD-02). Only a structured scope, the id of a catalog vessel type,
+    // can say NOT_APPLICABLE: it does not change when a type is created or renamed. Free text applies when it equals the vessel's own type code
+    // and otherwise stays REVIEW_REQUIRED (NP-02 QA4): creating or renaming a catalog type never switches a requirement off. An id that is not in
+    // the catalog, or a missing catalog (null or truncated), cannot be resolved either.
     public const string VesselTypeScopeUnresolved = "VESSEL_TYPE_SCOPE_UNRESOLVED";
-    private static string? VesselTypeScope(string? required, string? context, IReadOnlyCollection<string>? known)
+    private static string? VesselTypeScope(string? required, string? code, Guid? id, IReadOnlyCollection<Guid>? known)
     {
         if (string.IsNullOrWhiteSpace(required)) return null;
-        if (string.IsNullOrWhiteSpace(context)) return "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN";
         var scope = required.Trim();
-        if (string.Equals(scope, context.Trim(), StringComparison.OrdinalIgnoreCase)) return null;
-        return known != null && known.Any(k => k != null && string.Equals(k.Trim(), scope, StringComparison.OrdinalIgnoreCase)) ? "NOT_APPLICABLE" : VesselTypeScopeUnresolved;
+        if (Guid.TryParse(scope, out var named) && named != Guid.Empty)
+        {
+            if (id == null) return "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN";
+            if (named == id) return null;
+            return known != null && known.Contains(named) ? "NOT_APPLICABLE" : VesselTypeScopeUnresolved;
+        }
+        if (string.IsNullOrWhiteSpace(code)) return "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN";
+        return string.Equals(scope, code.Trim(), StringComparison.OrdinalIgnoreCase) ? null : VesselTypeScopeUnresolved;
     }
 
     private static string? Scope(string? required, string? context, string label)
@@ -193,9 +214,10 @@ public static class CrewEligibilityPolicy
 
     private static (string State, string Reason) Credential(CrewRequirementFact requirement, CrewCredentialFact c, CrewEligibilityWindow window)
     {
-        if (c.ExpiryDate is not { } expiry) return (CrewGapStates.ReviewRequired, "CREDENTIAL_EXPIRY_UNKNOWN");
-        if (expiry < window.From) return (CrewGapStates.Gap, "CREDENTIAL_EXPIRED");
-        if (expiry <= window.To) return (CrewGapStates.Gap, "CREDENTIAL_EXPIRES_WITHIN_WINDOW");
+        if (c.ExpiryDate is { } expiry) {
+            if (expiry < window.From) return (CrewGapStates.Gap, "CREDENTIAL_EXPIRED");
+            if (expiry <= window.To) return (CrewGapStates.Gap, "CREDENTIAL_EXPIRES_WITHIN_WINDOW");
+        } else if (!c.NoStatedExpiry) return (CrewGapStates.ReviewRequired, "CREDENTIAL_EXPIRY_UNKNOWN");
         var endorsement = requirement.Type == CrewRequirementTypes.Endorsement ? true : c.EndorsementRequired;
         if (endorsement == null) return (CrewGapStates.ReviewRequired, "ENDORSEMENT_REQUIREMENT_UNKNOWN");
         if (endorsement == true) {

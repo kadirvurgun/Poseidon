@@ -6,6 +6,21 @@ const shellCache = `poseidon.offline.static.${build}`
 const publicMetadata = '/__poseidon_offline_public_builds__'
 const ownedCache = name => /^poseidon\.offline\.static\.(?:v1|[a-f0-9]{64})$/.test(name)
 const inventory = Array.isArray(manifest) ? new Map(manifest.map(x => [x.path, x])) : new Map()
+// REST-FRONTEND-20261224 (OFFLINE-LOCALE-01): non-base language chunks carry a locale. Install precaches the shell (with TR + EN)
+// and only the language the person selected; that choice is a public UI preference (a locale code, nothing else) kept in its own
+// cache so a later build can precache the same language. Language chunks live in the versioned build cache and go with it on update.
+const preferenceCache = 'poseidon.offline.preference'
+const localeKey = '/__poseidon_offline_locale__'
+const localeCode = /^[a-z]{2}(?:-[A-Z][A-Za-z]{1,3})?$/
+const shellEntries = () => [...inventory.values()].filter(entry => !entry.locale)
+const localeEntries = locale => [...inventory.values()].filter(entry => entry.locale === locale)
+async function selectedLocale() {
+  try {
+    const response = await (await caches.open(preferenceCache)).match(localeKey)
+    const value = response ? (await response.text()).trim() : ''
+    return localeCode.test(value) ? value : null
+  } catch { return null }
+}
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const crewPath = new RegExp(`^/app/crew-roster/${uuid}(?:/crew-profile/${uuid})?$`)
 const tugPath = new RegExp(`^/app/tug-job-detail/${uuid}$`)
@@ -52,7 +67,9 @@ self.addEventListener('install', event => event.waitUntil((async () => {
   if (predecessors.length > 256) throw new Error('static_shell_cache_inventory_unavailable')
   // Validate the entire exact public build before writing any cache entry.
   // A deployment race or sign-in fallback must never replace a valid shell.
-  const responses = await Promise.all([...inventory.values()].map(async entry => [entry.path, await publicArtifact(entry)]))
+  const locale = await selectedLocale()
+  const wanted = [...shellEntries(), ...(locale ? localeEntries(locale) : [])]
+  const responses = await Promise.all(wanted.map(async entry => [entry.path, await publicArtifact(entry)]))
   const cache = await caches.open(shellCache)
   await Promise.all(responses.map(([path, response]) => cache.put(path, response)))
   // Public cache names only; persist across worker termination while waiting.
@@ -71,6 +88,33 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   // Cache collection is optional maintenance and cannot break a valid upgrade.
   await Promise.all(predecessors.map(name => caches.delete(name).catch(() => false)))
 })()))
+// The page reports the selected language (on start and on every change). The chunks of that language are fetched with the same
+// integrity check and cached cache-first in this build's cache; other languages' chunks leave the cache. Only a locale code is kept.
+// Messages are handled one at a time (two quick changes or two tabs), and the saved preference is read again before writing and
+// before cleaning, so the language that stays cached is always the last one reported.
+let localeQueue = Promise.resolve()
+async function cacheLocale(locale) {
+  const prefs = await caches.open(preferenceCache)
+  await prefs.put(localeKey, new Response(locale, { headers: { 'Content-Type': 'text/plain' } }))
+  const cache = await caches.open(shellCache)
+  const missing = []
+  for (const entry of localeEntries(locale)) if (!await cache.match(entry.path)) missing.push(entry)
+  const responses = await Promise.all(missing.map(async entry => [entry.path, await publicArtifact(entry)]))
+  const current = await selectedLocale()
+  if (current === locale) await Promise.all(responses.map(([path, response]) => cache.put(path, response)))
+  await Promise.all([...inventory.values()].filter(entry => entry.locale && entry.locale !== current)
+    .map(entry => cache.delete(entry.path).catch(() => false)))
+  return current === locale ? 'cached' : 'superseded'
+}
+self.addEventListener('message', event => {
+  const data = event.data
+  if (!data || data.type !== 'poseidon.offline.locale' || typeof data.locale !== 'string' || !localeCode.test(data.locale)) return
+  if (event.origin && event.origin !== self.location.origin) return
+  const port = event.ports && event.ports[0]
+  const work = localeQueue.then(() => cacheLocale(data.locale)).then(result => result, () => 'unavailable')
+  localeQueue = work.then(() => undefined)
+  event.waitUntil(work.then(result => { if (port) port.postMessage({ type: 'poseidon.offline.locale', locale: data.locale, result }) }))
+})
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url)
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return
@@ -96,7 +140,33 @@ self.addEventListener('fetch', event => {
     const existing = await cache.match(url.pathname)
     if (existing) return existing
     const response = await publicArtifact(entry)
-    await cache.put(url.pathname, response.clone())
+    // A language chunk is kept only for the selected language; any other language is served once without caching.
+    if (!entry.locale || entry.locale === await selectedLocale()) await cache.put(url.pathname, response.clone())
     return response
+  })())
+})
+// NP-07 web push. The message carries only its kind; the notification says "open POSEIDON" and opens the person's inbox. Nothing is cached,
+// stored or synchronised here, and no record, person or decision is named.
+const pushKinds = ['INBOX', 'DUE_NOTICE']
+const pushInbox = '/app/approval-inbox'
+const pushWords = {
+  tr: { INBOX: 'Gelen kutunuzda yeni bir iş var. Görmek için POSEIDON\'u açın.', DUE_NOTICE: 'Süresi yaklaşan bir kayıt var. Görmek için POSEIDON\'u açın.' },
+  en: { INBOX: 'There is something new in your inbox. Open POSEIDON to see it.', DUE_NOTICE: 'A record falls due. Open POSEIDON to see it.' },
+}
+function pushKind(event) {
+  try { const data = event.data ? event.data.json() : null; return data && data.v === 1 && pushKinds.includes(data.kind) ? data.kind : 'INBOX' } catch { return 'INBOX' }
+}
+self.addEventListener('push', event => {
+  const kind = pushKind(event)
+  const words = /^tr\b/i.test(self.navigator.language || '') ? pushWords.tr : pushWords.en
+  event.waitUntil(self.registration.showNotification('POSEIDON', { body: words[kind], tag: `poseidon-${kind.toLowerCase()}`, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: pushInbox } }))
+})
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const open = windows.find(client => new URL(client.url).origin === self.location.origin)
+    if (open) { await open.focus(); if ('navigate' in open) await open.navigate(pushInbox).catch(() => undefined); return }
+    await self.clients.openWindow(pushInbox)
   })())
 })

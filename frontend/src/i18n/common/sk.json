@@ -3,6 +3,7 @@
   "chooseLanguage": "Vyberte jazyk",
   "languageLoading": "Načítava sa jazyk…",
   "languageLoadFailed": "Jazyk sa nepodarilo načítať. Predchádzajúca voľba zostáva zachovaná.",
+  "languageOfflineFallback": "{{language}} zatiaľ nie je na tomto zariadení dostupná offline. Do obnovenia pripojenia sa zobrazuje angličtina.",
   "skipToContent": "Prejsť na hlavný obsah",
   "save": "Uložiť",
   "cancel": "Zrušiť",

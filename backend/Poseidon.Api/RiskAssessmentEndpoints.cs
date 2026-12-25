@@ -206,9 +206,12 @@ public static class RiskAssessmentEndpoints
         var vessel = c.Vessel!.Value; var row = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != c.Command.ExpectedVersion || row.Hash != c.Command.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
-        var t = RiskPolicy.Review(row.State, c.Command.Decision, c.Actor.Id,
-            [.. RiskCommands.AuthorIds(row.AuthorsJson), .. (await Authors(c.Db, [row.Id], c.Ct))[row.Id]], row.SubmittedBy, c.Command.Reason);
+        Guid[] involved = [.. RiskCommands.AuthorIds(row.AuthorsJson), .. (await Authors(c.Db, [row.Id], c.Ct))[row.Id], .. row.SubmittedBy is { } submitter ? new[] { submitter } : []];
+        var t = RiskPolicy.Review(row.State, c.Command.Decision, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, involved, c.Ct), row.SubmittedBy, c.Command.Reason);
         if (t.ToState == null) return RiskOutcome.Fail(t.Failure == "separation_of_duties" ? 403 : t.Failure == "invalid_reason" ? 400 : 409, t.Failure!);
+        // NP-02 QA5: an approval compares persons both ways; the reviewer, every author and the submitter must be linked to persons (PersonAccounts.Distinct).
+        if (t.ToState == RiskPolicy.Approved && await PersonAccounts.Distinct(c.Db, c.Actor.Id, [.. involved.Select(x => (Guid?)x)], c.Ct) is { } distinct)
+            return RiskOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         // Approval re-checks completeness against the current published method (it may have been retired meanwhile) and the linked records. Returning stays possible.
         if (t.ToState == RiskPolicy.Approved)
         {

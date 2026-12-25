@@ -20,6 +20,7 @@ import { CrewEligibilityView, EmergencyRolesView, OcimfView, RotationView } from
 import { CrewCompetenceOverview } from './CrewCompetenceOverview'
 import './hr.css'
 import { navigateTo } from './app-navigation';
+import { CheckedForm } from './checked-form'
 
 // SCREENS-CREW: shell of the 13.05 crew and competence screens. The address holds only the screen, the vessel or record id and dates.
 // The server evaluates every reason; no screen here approves a person, gives a fitness result or ranks people.
@@ -110,10 +111,12 @@ function VesselChoice({ ctx, base }: { ctx: Ctx; base: string }) {
 function Dates({ t, single, from, to, disabled, onSubmit }: { t: PlanCopy; single: boolean; from: string; to: string; disabled: boolean; onSubmit: (from: string, to: string) => void }) {
   const [start, setStart] = useState(from), [end, setEnd] = useState(to), last = single ? start : end
   const valid = calendar(start) && calendar(last) && last >= start
-  return <form className="hr-filters" aria-label={single ? t.matrixDate : t.dates} onSubmit={e => { e.preventDefault(); if (valid) onSubmit(start, last) }}>
+  // UXF-10: Apply stays open; an empty or reversed window is named on Apply and nothing changes.
+  return <CheckedForm className="hr-filters" aria-label={single ? t.matrixDate : t.dates} onSubmit={e => { e.preventDefault(); if (valid) onSubmit(start, last) }}
+    extra={[start !== '' && last !== '' && !valid && { fieldId: single ? 'planning-from' : 'planning-to', label: single ? t.matrixDate : t.to, message: t.windowInvalid }]}>
     <label htmlFor="planning-from">{single ? t.matrixDate : t.from}</label><input id="planning-from" type="date" required value={start} onChange={e => setStart(e.target.value)}/>
     {!single && <><label htmlFor="planning-to">{t.to}</label><input id="planning-to" type="date" required value={end} onChange={e => setEnd(e.target.value)}/></>}
     {start !== '' && last !== '' && !valid && <p role="alert">{t.windowInvalid}</p>}
-    <div><Button type="submit" variant="outline" disabled={disabled || !valid}>{t.apply}</Button></div>
-  </form>
+    <div><Button type="submit" variant="outline" disabled={disabled}>{t.apply}</Button></div>
+  </CheckedForm>
 }

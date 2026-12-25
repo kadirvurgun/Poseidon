@@ -24,8 +24,20 @@ export const text: Check<string> = (v): v is string => typeof v === 'string' && 
 export const int: Check<number> = (v): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
 export const bool: Check<boolean> = (v): v is boolean => typeof v === 'boolean'
 export const guid: Check<string> = (v): v is string => isGuid(v)
+// PO6-A: the account of a step. The administrative import (seed, demo fixtures, migrations) writes as the empty id, as in
+// ApplicabilityFixtures, RewardFixtures and the voyage fixtures; such a step is shown as the system, never as a person.
+export const SYSTEM_ACTOR = '00000000-0000-0000-0000-000000000000'
+export const actor: Check<string> = (v): v is string => v === SYSTEM_ACTOR || isGuid(v)
+export const isSystemActor = (id: string | null | undefined) => id === SYSTEM_ACTOR
 export const time: Check<string> = (v): v is string => timestamp(v)
 export const nul = <T,>(c: Check<T>): Check<T | null> => (v): v is T | null => v === null || c(v)
+// UXF-08: a member a newer server adds (the English wording of a name): checked when present; an answer without it stays valid.
+export const optionalMember = <T extends object, K extends string, V>(core: Check<T>, key: K, check: Check<V>): Check<T & { [P in K]?: V }> =>
+  (v): v is T & { [P in K]?: V } => {
+    if (!object(v) || !Object.hasOwn(v, key)) return core(v)
+    const { [key]: member, ...rest } = v as Record<string, unknown>
+    return check(member) && core(rest)
+  }
 export const one = <const T extends readonly string[]>(values: T): Check<T[number]> => (v): v is T[number] => typeof v === 'string' && values.includes(v)
 export const arr = <T,>(c: Check<T>, max = 2000): Check<T[]> => (v): v is T[] => Array.isArray(v) && v.length <= max && v.every(c)
 export const rec = <T extends object>(spec: { [K in keyof T]-?: Check<T[K]> }): Check<T> => (v): v is T => {
@@ -50,7 +62,7 @@ const fieldRevision = rec<FieldRevision>({ revision: int, field: text, value: nu
 
 export type Capabilities = { legalEntityRead: boolean; legalEntityWrite: boolean; personRead: boolean; personWrite: boolean; personVerify: boolean; identityWrite: boolean
   employmentRead: boolean; employmentWrite: boolean; employmentApprove: boolean; organizationRead: boolean; organizationWrite: boolean; organizationApprove: boolean
-  assignmentRead: boolean; assignmentWrite: boolean; assignmentApprove: boolean; actualRecord: boolean }
+  assignmentRead: boolean; assignmentWrite: boolean; assignmentApprove: boolean; actualRecord: boolean; credentialRead: boolean }
 export type CompanyOption = { id: string; code: string; name: string; status: typeof companyStates[number]; hrTimeZone: string | null }
 export type VesselOption = { id: string; code: string; name: string }
 export type PositionOption = { id: string; vesselId: string; code: string; rank: string | null; capacity: string | null; department: string | null; provenance: string }
@@ -65,7 +77,7 @@ export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOp
 export const workspaceShape = rec<HrWorkspace>({
   capabilities: rec<Capabilities>({ legalEntityRead: bool, legalEntityWrite: bool, personRead: bool, personWrite: bool, personVerify: bool, identityWrite: bool,
     employmentRead: bool, employmentWrite: bool, employmentApprove: bool, organizationRead: bool, organizationWrite: bool, organizationApprove: bool,
-    assignmentRead: bool, assignmentWrite: bool, assignmentApprove: bool, actualRecord: bool }),
+    assignmentRead: bool, assignmentWrite: bool, assignmentApprove: bool, actualRecord: bool, credentialRead: bool }),
   legalEntities: arr(rec<CompanyOption>({ id: guid, code: text, name: text, status: one(companyStates), hrTimeZone: nul(text) }), 500),
   vessels: arr(rec<VesselOption>({ id: guid, code: text, name: text }), 500),
   positions: arr(rec<PositionOption>({ id: guid, vesselId: guid, code: text, rank: nul(text), capacity: nul(text), department: nul(text), provenance: text })),

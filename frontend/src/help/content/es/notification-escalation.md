@@ -31,7 +31,8 @@ La página de notificaciones lista las **excepciones de fuentes configuradas en 
 ## Qué significan los estados
 - **Abierto:** la notificación espera un acuse de recibo.
 - **Acuse registrado:** una persona registró que la vio. Esto no significa que el mantenimiento se haya hecho ni que la evidencia esté verificada.
-- **Escalado:** no se acusó recibo de la notificación a tiempo y se dirigió al rol de escalado de su regla.
+- **Escalado:** no se acusó recibo de la notificación a tiempo y se dirigió al rol de escalado de su regla. Una regla de escalado de la empresa (Definiciones › Reglas de escalado de notificaciones) también puede dirigir una notificación sin ese rol a un rol o a una persona.
+- **Destino de escalado no disponible:** una regla de escalado de la empresa ha vencido, pero su rol o persona ya no está disponible. No se escaló nada y la notificación sigue **Abierta** hasta que se corrija la regla o se deje sin vigor.
 - **Fuente modificada / Fuente no disponible:** el registro de base cambió o no se puede confirmar. La base registrada se conserva; esto no anula ni vuelve a activar la notificación.
 - **Ruta obligatoria — no puede silenciarse:** las preferencias no pueden silenciar esta notificación.
 - **Desconocido (Fecha de vencimiento):** la fuente no tiene fecha de vencimiento. Esto no significa que no haya nada vencido.

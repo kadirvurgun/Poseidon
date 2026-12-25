@@ -31,7 +31,8 @@ La pagina delle notifiche elenca le **eccezioni delle fonti configurate nell’a
 ## Cosa significano gli stati
 - **Aperta:** la notifica attende una presa visione.
 - **Presa visione registrata:** una persona ha registrato di averla vista. Ciò non significa che la manutenzione sia stata eseguita né che le evidenze siano state verificate.
-- **Inoltrato al livello superiore:** la notifica non ha ricevuto presa visione in tempo ed è stata indirizzata al ruolo di escalation della sua regola.
+- **Inoltrato al livello superiore:** la notifica non ha ricevuto presa visione in tempo ed è stata indirizzata al ruolo di escalation della sua regola. Una regola di escalation aziendale (Definizioni › Regole di escalation delle notifiche) può anche indirizzare una notifica priva di tale ruolo a un ruolo o a una persona.
+- **Destinatario dell'escalation non disponibile:** una regola di escalation aziendale è scaduta, ma il suo ruolo o la sua persona non è più disponibile. Non è stato inoltrato nulla e la notifica resta **Aperta** finché la regola non viene corretta o disattivata.
 - **Source changed / Source unavailable:** il record di base è cambiato o non può essere confermato. La base registrata viene conservata; ciò non annulla né riattiva la notifica.
 - **Instradamento obbligatorio · non silenziabile:** le preferenze non possono silenziare questa notifica.
 - **Unknown (Due date):** la fonte non ha una data di scadenza. Ciò non significa che non ci sia nulla in scadenza.

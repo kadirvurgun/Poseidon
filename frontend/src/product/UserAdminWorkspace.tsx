@@ -4,26 +4,30 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { fillText, useManageCopy } from '../components/manage'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, type DefinitionColumn } from '../components/patterns/DefinitionGrid'
-import type { GridCommand } from '../components/patterns/EntityGrid'
+import { ConfirmAction, DefinitionPanel } from '../components/patterns/DefinitionGrid'
+import { EntityGrid, defaultGridQuery, gridPageSizes, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns/EntityGrid'
+import { DrawerLayout } from '../components/manage/drawer'
 import { presentationText } from '../i18n/presentation'
 import { personLabel } from '../lib/person-label'
 import { StepProgress, type StepState } from '../components/patterns/StepProgress'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, EnterpriseSearchField, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
+import { usePageSort } from './page-sort'
 import './user-admin.css'
 import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausibleEmail, sendAdmin, shortId, statuses, userAdminApi, type AdminCommand, type Catalog,
   type Delegation, type GrantInput, type InvitationSettings, type ListQuery, type MemberAccess, type MemberPage, type MemberSummary, type NameState, type VesselGrant } from './user-admin-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
-import { FieldError, fieldErrorText, fixFieldsText, invalidProps, patternText, useFormAttempt } from '../components/patterns'
+import { FieldError, fieldErrorText, fixFieldsText, invalidProps, patternText, RecordForm, RecordFormActions, useFormAttempt, usePatternText } from '../components/patterns'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
 import { AccountIdentityPanel } from '../identity/AccountIdentityPanel';
+import { TechnicalDetails } from '../components/TechnicalDetails'
+import { permissionDescription, permissionModuleName, permissionName } from './permission-text'
 
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" (13.03 §9 paragraph:102-106). Server authority only: the page renders
 // nothing about permissions until the membership catalog read succeeds, never grants in the browser, and keeps the
@@ -53,11 +57,12 @@ export function readUserAdminRoute(href: string): UserAdminRoute {
   if (!m) return { view: 'list', query: empty, invalid: true }
   if (m[1] === 'new') return { view: 'new', invalid: url.search !== '' }
   if (m[1] !== undefined) return isGuid(m[1]) ? { view: 'detail', id: m[1].toLowerCase(), invalid: url.search !== '' } : { view: 'list', query: empty, invalid: true }
-  const status = p.get('status') ?? '', bundle = p.get('bundle') ?? '', q = p.get('q') ?? '', offsetText = p.get('offset') ?? '0'
-  const invalid = [...p.keys()].some(k => !['status', 'bundle', 'q', 'offset'].includes(k) || p.getAll(k).length !== 1) ||
+  const status = p.get('status') ?? '', bundle = p.get('bundle') ?? '', q = p.get('q') ?? '', offsetText = p.get('offset') ?? '0', limitText = p.get('limit')
+  const invalid = [...p.keys()].some(k => !['status', 'bundle', 'q', 'offset', 'limit'].includes(k) || p.getAll(k).length !== 1) ||
+    limitText !== null && !(gridPageSizes as readonly number[]).map(String).includes(limitText) ||
     status !== '' && !(statuses as readonly string[]).includes(status) || bundle !== '' && !(bundleCodes as readonly string[]).includes(bundle) ||
     !/^\d{1,6}$/.test(offsetText) || q.length > 255
-  return { view: 'list', query: invalid ? empty : { status, bundle, q, offset: Number(offsetText) }, invalid }
+  return { view: 'list', query: invalid ? empty : { status, bundle, q, offset: Number(offsetText), ...limitText !== null && Number(limitText) !== 25 ? { limit: Number(limitText) } : {} }, invalid }
 }
 export function listHref(q: ListQuery) {
   const p = new URLSearchParams()
@@ -65,6 +70,7 @@ export function listHref(q: ListQuery) {
   if (q.bundle) p.set('bundle', q.bundle)
   if (q.q.trim()) p.set('q', q.q.trim())
   if (q.offset) p.set('offset', String(q.offset))
+  if (q.limit && q.limit !== 25) p.set('limit', String(q.limit))
   const s = p.toString()
   return s ? `${base}?${s}` : base
 }
@@ -226,7 +232,7 @@ export function UserAdminWorkspace() {
         <MemberList t={t} language={lang} catalog={catalog} page={page} query={route.view === 'list' ? route.query : lastQuery}
           commands={memberCommands} selected={route.view === 'detail' ? route.id : null} open={id => { setEdit(null); move(`${base}/${id}`) }} filter={q => move(listHref(q))}
           panel={route.view === 'new' ? <DefinitionPanel title={t.create} eyebrow={t.members} onClose={() => move(listHref(lastQuery))} language={lang} testId="user-admin-panel">
-              {catalog.canManage ? <CreateForm t={t} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false}/>
+              {catalog.canManage ? <CreateForm t={t} language={lang} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false} onCancel={() => move(listHref(lastQuery))}/>
                 : <p role="alert" data-state="forbidden">{t.blocked_not_manager}</p>}</DefinitionPanel>
             : route.view === 'detail' && access ? <DefinitionPanel title={memberName(t, access.membership, lang)} eyebrow={t.summary} onClose={() => move(listHref(lastQuery))}
               language={lang} testId="user-admin-panel">
@@ -273,8 +279,8 @@ function InvitationSettingsPanel({ t, settings, disabled, run }: { t: Copy; sett
       <input id="ua-lifetime" type="number" inputMode="numeric" min={settings.minHours} max={settings.maxHours} step={1} required value={hours}
         aria-invalid={!valid} aria-describedby="ua-lifetime-hint" onChange={e => setHours(e.target.value)}/>
       <small id="ua-lifetime-hint">{t.lifetimeHint}</small>
-      <EnterpriseActions layout="form" aria-label={t.lifetime}>
-        <Button type="submit" disabled={disabled || !valid || value === settings.lifetimeHours}>{t.lifetimeSave}</Button></EnterpriseActions>
+      <RecordFormActions label={t.lifetime} start={<Button type="button" variant="outline" disabled={hours === String(settings.lifetimeHours)} onClick={() => setHours(String(settings.lifetimeHours))}>{patternText('entity.cancel')}</Button>}
+        submit={<Button type="submit" disabled={disabled || !valid || value === settings.lifetimeHours}>{t.lifetimeSave}</Button>}/>
     </form>}
   </section>
 }
@@ -301,19 +307,32 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
   const [q, setQ] = useState(query.q), [status, setStatus] = useState(query.status), [bundle, setBundle] = useState(query.bundle), mc = useManageCopy()
   // DESIGN-D6-20261206 / UAT5 (PO 021 Kullanıcılar): the member grid with the side panel. Only server facts: the person's name as
   // the server allows it, never an e-mail, last sign-in or MFA state.
-  const columns: DefinitionColumn<MemberSummary>[] = [
-    { key: 'bundle', header: t.bundle, cell: m => m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none },
-    { key: 'scope', header: mc.colScope, cell: m => <>{m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone}
+  // UXF-09: the standard grid in server mode. The server pages (offset/limit, page size 10-100) and searches (the filter form);
+  // the grid shows the server count, the pager and the page size. No CSV export (QA-UXF-09): there is no export permission and no
+  // server-side export audit record for the member list yet (docs/security-baseline.md), so the list offers none, as before.
+  const scopeText = (m: MemberSummary) => m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone
+  const bundleText = (m: MemberSummary) => m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none
+  const columns: GridColumn<MemberSummary>[] = [
+    { key: 'person', header: t.person, className: 'definition-grid__name', keep: true, sortable: true, value: m => memberName(t, m, language),
+      cell: m => <><button type="button" className="definition-grid__open" aria-expanded={m.id === selected} onClick={event => { event.stopPropagation(); open(m.id) }}>
+        <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span></button>
+        <span className="definition-grid__meta">{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></span></> },
+    { key: 'bundle', header: t.bundle, value: bundleText, sortable: true },
+    { key: 'scope', header: mc.colScope, value: scopeText, sortable: true, cell: m => <>{scopeText(m)}
       {(m.tenantWideRead || m.tenantWideManage) && m.vesselGrantCount > 0 && <><br/><small>{t.vesselCount}: {m.vesselGrantCount}</small></>}</> },
-    { key: 'status', header: t.status, cell: m => <MemberBadges t={t} m={m}/> },
-    { key: 'count', header: t.permissionCount, cell: m => m.permissionCount }]
-  return <section aria-label={t.members} className="user-admin-members">
-    <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
-    <DefinitionGrid id="user-admin-members" label={t.members} language={language} rows={page.items} rowKey={m => m.id} titleHeader={t.person}
-      rowTitle={m => <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span>}
-      rowMeta={m => <>{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></>}
-      columns={columns} commands={commands} exportName={null} selected={selected} onSelect={open} total={page.total} empty={<span data-state="empty">{t.empty}</span>} panel={panel}
-      filters={<form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0 }) }}>
+    { key: 'status', header: t.status, value: m => word(t, 'status_' + m.status), cell: m => <MemberBadges t={t} m={m}/>, sortable: true },
+    { key: 'count', header: t.permissionCount, value: m => m.permissionCount, align: 'end', sortable: true }]
+  // PO6-D (UAT 23.12.2026 "Sıralama yok"): the server has no member sort order; the column headers sort the page in view.
+  const order = usePageSort(page.items, columns, language)
+  const size = page.limit, gridQuery: GridQuery = { ...defaultGridQuery, q: query.q, sort: order.sort, dir: order.dir, page: Math.floor(page.offset / size) + 1, pageSize: size }
+  const change = (next: GridQuery) => order.take(next) ? undefined : next.pageSize !== size ? filter({ ...query, offset: 0, limit: next.pageSize })
+    : next.page !== gridQuery.page ? filter({ ...query, offset: (next.page - 1) * size, limit: size }) : undefined
+  const list = <div className="definition-grid" data-slot="definition-grid" data-grid-id="user-admin-members">
+    <EntityGrid id="user-admin-members" label={t.members} language={language} columns={columns} rows={order.rows} rowKey={m => m.id} rowLabel={m => memberName(t, m, language)}
+      mode="server" total={page.total} query={gridQuery} onQueryChange={change} searchable={false} selection="none"
+      commands={[{ key: 'view', kind: 'view', run: picked => open(picked[0].id) }, ...commands]} onOpen={m => open(m.id)} openOnClick activeKey={selected}
+      emptyText={<span data-state="empty">{t.empty}</span>}
+      toolbar={<form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0, limit: query.limit }) }}>
         <label htmlFor="ua-q">{t.search}</label>
         <input id="ua-q" type="search" maxLength={255} value={q} aria-describedby="ua-q-hint" onChange={e => setQ(e.target.value)}/>
         <small id="ua-q-hint">{t.searchHint}</small>
@@ -323,12 +342,13 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
         <label htmlFor="ua-bundle">{t.bundle}</label>
         <select id="ua-bundle" value={bundle} onChange={e => setBundle(e.target.value)}><option value="">{t.all}</option>
           {catalog.bundles.map(b => <option key={b.code} value={b.code}>{bundleLabel(t, b.code)}</option>)}</select>
-        <EnterpriseActions layout="form" aria-label={t.apply}><Button type="submit">{t.apply}</Button></EnterpriseActions>
+        <Button type="submit" size="sm">{t.apply}</Button>
       </form>}/>
-    <EnterpriseActions align="start" aria-label={t.members}>
-      <Button type="button" variant="outline" disabled={page.offset === 0} onClick={() => filter({ ...query, offset: Math.max(0, page.offset - page.limit) })}>{t.previous}</Button>
-      <Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => filter({ ...query, offset: page.offset + page.limit })}>{t.next}</Button>
-    </EnterpriseActions>
+  </div>
+  return <section aria-label={t.members} className="user-admin-members">
+    <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
+    <DrawerLayout list={list} drawer={panel ?? null}/>
+    {order.sort && page.total > page.items.length && <p className="user-admin-sort-note"><small>{t.permSortNote}</small></p>}
   </section>
 }
 
@@ -339,14 +359,27 @@ function groupByModule(catalog: Catalog, codes: string[]) {
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
 }
 
+// PO6-B (PO UAT 23.12.2026: the permission panel was ~41,000 px of raw codes): permissions are grouped by translated module,
+// folded per group, named and described in the reader's language; the codes of a group sit under its technical details.
 function PermissionGroups({ t, catalog, codes }: { t: Copy; catalog: Catalog; codes: string[] }) {
+  const [language] = useAppLanguage()
   const decision = new Set(catalog.permissions.filter(p => p.decisionAuthority).map(p => p.code))
   if (codes.length === 0) return <p data-state="empty">{t.noPermissions}</p>
-  return <div className="user-admin-permission-groups">{groupByModule(catalog, codes).map(([module, list]) => <div key={module} data-module={module}>
-    <h4><SystemValue value={module}/></h4>
-    <ul>{list.map(p => <li key={p}><SystemValue value={p}/>{decision.has(p) && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}</li>)}</ul>
-  </div>)}</div>
+  return <div className="user-admin-permission-groups">{sortedModules(groupByModule(catalog, codes), language).map(([module, list]) => <details key={module} data-module={module}>
+    <summary>{permissionModuleName(module, language)} <span className="user-admin-perm-count">({list.length})</span></summary>
+    <ul className="user-admin-perm-list">{list.map(p => <li key={p} data-permission={p}><span className="user-admin-perm-name">{permissionName(p, language)}</span>
+      {decision.has(p) && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}
+      {permissionDescription(p, language) && <small className="user-admin-perm-desc">{permissionDescription(p, language)}</small>}</li>)}</ul>
+    <TechnicalDetails language={language}><span className="user-admin-perm-codes">{t.permCodes}: {list.map(p => <code key={p}>{p}</code>)}</span></TechnicalDetails>
+  </details>)}</div>
 }
+/** Groups in the order of their translated names (the reader's language), permissions inside by translated name. */
+function sortedModules(groups: [string, string[]][], language: AppLocale): [string, string[]][] {
+  return groups.map(([module, list]) => [module, [...list].sort((a, b) => permissionName(a, language).localeCompare(permissionName(b, language), language))] as [string, string[]])
+    .sort(([a], [b]) => permissionModuleName(a, language).localeCompare(permissionModuleName(b, language), language))
+}
+const permissionText = (code: string, language: AppLocale) => foldText([code, permissionName(code, language), permissionDescription(code, language) ?? ''].join(' '), language)
+const foldText = (value: string, language: AppLocale) => value.toLocaleLowerCase(language).normalize('NFD').replace(/\p{M}/gu, '')
 
 const requiredText = () => fieldErrorText({ x: ['required'] }, 'x') ?? ''
 const bundleProblem = (t: Copy, catalog: Catalog, grant: GrantInput, prefix: string) => grant.bundles.length > 0 ? []
@@ -355,7 +388,12 @@ const Summary = ({ check }: { check: ReturnType<typeof useFormAttempt> }) => <Fo
 
 function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: { t: Copy; catalog: Catalog; value: GrantInput; onChange: (g: GrantInput) => void; prefix: string; missing?: boolean }) {
   const toggle = (list: string[], item: string, on: boolean) => on ? [...new Set([...list, item])].sort() : list.filter(x => x !== item)
-  const modules = useMemo(() => groupByModule(catalog, catalog.permissions.map(p => p.code)), [catalog])
+  const [language] = useAppLanguage()
+  const modules = useMemo(() => sortedModules(groupByModule(catalog, catalog.permissions.map(p => p.code)), language), [catalog, language])
+  const [permQuery, setPermQuery] = useState(''), [selectedOnly, setSelectedOnly] = useState(false), [openModules, setOpenModules] = useState<Set<string>>(() => new Set())
+  const needle = foldText(permQuery.trim(), language)
+  const shownModules = modules.map(([module, list]) => [module, list.filter(p => (!selectedOnly || value.permissions.includes(p)) &&
+    (!needle || permissionText(p, language).includes(needle) || foldText(permissionModuleName(module, language), language).includes(needle)))] as [string, string[]]).filter(([, list]) => list.length > 0)
   const option = new Map(catalog.permissions.map(p => [p.code, p]))
   const fromBundles = new Set(value.bundles.flatMap(b => catalog.bundles.find(x => x.code === b)?.permissions ?? []))
   return <>
@@ -369,17 +407,30 @@ function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: {
           {!b.grantable && <small data-state="not-grantable"> · {t.notGrantable}</small>}
         </div> })}
     </fieldset>
-    <fieldset><legend>{t.individualPermissions}</legend>
+    <fieldset className="user-admin-perm-picker"><legend>{t.individualPermissions}</legend>
       <p><small>{t.decisionHint}</small></p>
-      {modules.map(([module, list]) => <details key={module} data-module={module}>
-        <summary><SystemValue value={module}/> ({list.filter(p => value.permissions.includes(p)).length}/{list.length})</summary>
-        {list.map(p => { const o = option.get(p)!, checked = value.permissions.includes(p), id = `${prefix}-p-${p}`
-          return <div key={p}>
-            <input id={id} type="checkbox" checked={checked} disabled={!o.grantable && !checked}
+      {/* PO6-B: searchable, foldable permission groups; a search opens the matching groups. */}
+      <div className="user-admin-perm-toolbar">
+        <EnterpriseSearchField id={`${prefix}-perm-q`} label={t.permSearch} maxLength={80} value={permQuery} onChange={e => setPermQuery(e.target.value)}/>
+        <span className="form-inline-check"><input id={`${prefix}-perm-only`} type="checkbox" checked={selectedOnly} onChange={e => setSelectedOnly(e.target.checked)}/>
+          <label htmlFor={`${prefix}-perm-only`}>{t.permSelectedOnly}</label></span>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpenModules(new Set(shownModules.map(([m]) => m)))}>{t.permExpandAll}</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpenModules(new Set())}>{t.permCollapseAll}</Button>
+        <span className="user-admin-perm-count" data-count="selected-permissions">{fillText(t.permSelected, { selected: value.permissions.length, total: catalog.permissions.length })}</span>
+      </div>
+      {shownModules.length === 0 && <p data-state="empty">{t.permNoMatch}</p>}
+      {shownModules.map(([module, list]) => <details key={module} data-module={module} open={needle !== '' || openModules.has(module)}
+        onToggle={e => { const open = (e.currentTarget as HTMLDetailsElement).open; if (needle === '') setOpenModules(s => { const n = new Set(s); if (open) n.add(module); else n.delete(module); return n }) }}>
+        <summary>{permissionModuleName(module, language)} <span className="user-admin-perm-count">({list.filter(p => value.permissions.includes(p)).length}/{list.length})</span></summary>
+        <ul className="user-admin-perm-list">{list.map(p => { const o = option.get(p)!, checked = value.permissions.includes(p), id = `${prefix}-p-${p}`, about = permissionDescription(p, language)
+          return <li key={p} data-permission={p}>
+            <input id={id} type="checkbox" checked={checked} disabled={!o.grantable && !checked} aria-describedby={about ? id + '-d' : undefined}
               onChange={e => onChange({ ...value, permissions: toggle(value.permissions, p, e.target.checked) })}/>
-            <label htmlFor={id}><SystemValue value={p}/>{o.decisionAuthority && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}
-              {fromBundles.has(p) && <small> · {t.bundles}</small>}{!o.grantable && <small> · {t.notGrantablePermission}</small>}</label>
-          </div> })}
+            <label htmlFor={id}><span className="user-admin-perm-name">{permissionName(p, language)}</span>{o.decisionAuthority && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}
+              {fromBundles.has(p) && <small> · {t.permFromBundle}</small>}{!o.grantable && <small> · {t.notGrantablePermission}</small>}</label>
+            {about && <small id={id + '-d'} className="user-admin-perm-desc">{about}</small>}
+          </li> })}</ul>
+        <TechnicalDetails language={language}><span className="user-admin-perm-codes">{t.permCodes}: {list.map(p => <code key={p}>{p}</code>)}</span></TechnicalDetails>
       </details>)}
     </fieldset>
     <fieldset><legend>{t.vesselGrants}</legend>
@@ -406,14 +457,15 @@ function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: {
 const emptyGrant: GrantInput = { bundles: [], permissions: [], tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrants: [] }
 const sortedGrants = (g: VesselGrant[]) => [...g].sort((a, b) => a.vesselId.localeCompare(b.vesselId))
 
-function CreateForm({ t, catalog, disabled, run, deliveryConfigured }: { t: Copy; catalog: Catalog; disabled: boolean; run: (c: AdminCommand) => Promise<void>
-  deliveryConfigured: boolean }) {
+function CreateForm({ t, language, catalog, disabled, run, deliveryConfigured, onCancel }: { t: Copy; language: AppLocale; catalog: Catalog; disabled: boolean; run: (c: AdminCommand) => Promise<void>
+  deliveryConfigured: boolean; onCancel: () => void }) {
+  const pt = usePatternText(language)
   const [grant, setGrant] = useState<GrantInput>(emptyGrant)
   const [email, setEmail] = useState('')
   // IDENTITY-LOCAL-01: every account belongs to POSEIDON's own sign-in. The server takes only that issuer (the catalog names it) and
   // refuses an expected subject, so the person is asked for neither.
   const check = useFormAttempt([...email.trim() === '' || plausibleEmail(email.trim()) ? [] : [{ fieldId: 'ua-delivery-email', label: t.deliveryEmail, message: fieldErrorText({ x: ['invalid'] }, 'x') ?? '' }], ...bundleProblem(t, catalog, grant, 'ua-new')])
-  return <form aria-label={t.create} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+  return <RecordForm label={t.create} language={language}><form aria-label={t.create} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
     if (!disabled && check.pass()) void run(userAdminApi.create(catalog.trustedIssuer, null, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) }, email.trim() || null)) }}>
     <InviteFlow stage="details"/>
     <Summary check={check}/>
@@ -421,8 +473,9 @@ function CreateForm({ t, catalog, disabled, run, deliveryConfigured }: { t: Copy
     <p role="note">{t.invitationNote}</p>
     <div className="form-grid"><DeliveryEmailField t={t} id="ua-delivery-email" value={email} onChange={setEmail} configured={deliveryConfigured}/></div>
     <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-new" missing={check.shown.length > 0 && grant.bundles.length === 0}/>
-    <EnterpriseActions layout="form" aria-label={t.create}><Button type="submit" disabled={disabled}>{t.create}</Button></EnterpriseActions>
-  </form>
+    <RecordFormActions sticky label={t.create} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={onCancel}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={disabled}>{pt('form.save')}</Button>}/>
+  </form></RecordForm>
 }
 
 // DESIGN-D6-20261206 (Kullanicilar "davet akışı"): account and roles → one-time link → the person accepts with their own identity provider.
@@ -492,7 +545,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
   useEffect(() => { if (startEditing) editor.current?.scrollIntoView?.({ block: 'start' }) }, [startEditing])
   const [grant, setGrant] = useState<GrantInput>(() => ({ bundles: [...m.bundles], permissions: [...access.individualPermissions], tenantWideRead: m.tenantWideRead,
     tenantWideManage: m.tenantWideManage, activeCompanyId: access.activeCompanyId, vesselGrants: access.vesselGrants.map(v => ({ ...v })) }))
-  const check = useFormAttempt(bundleProblem(t, catalog, grant, 'ua-edit'))
+  const check = useFormAttempt(bundleProblem(t, catalog, grant, 'ua-edit')), pt = usePatternText(language)
   const transition = (action: 'suspend' | 'resume' | 'revoke' | 'security-suspend') => void run(userAdminApi.transition(m.id, action, m.version))
   return <>
     <section aria-label={t.summary} data-member={m.id}>
@@ -534,12 +587,13 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
     <div ref={editor}><Section label={t.editGrant}>
       {!access.editable ? <p role="note" data-state="edit-blocked" data-reason={access.editBlockedReason ?? ''}>{word(t, 'blocked_' + access.editBlockedReason)}</p>
         : !editing ? <Button type="button" disabled={disabled} onClick={() => setEditing(true)}>{t.editGrant}</Button>
-        : <form aria-label={t.editGrant} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+        : <RecordForm label={t.editGrant} language={language}><form aria-label={t.editGrant} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
             if (!disabled && m.grantRevision !== null && check.pass()) void run(userAdminApi.updateGrant(m.id, m.grantRevision, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) })) }}>
           <Summary check={check}/>
           <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-edit" missing={check.shown.length > 0}/>
-          <EnterpriseActions layout="form" aria-label={t.editGrant}><Button type="submit" disabled={disabled}>{t.save}</Button></EnterpriseActions>
-        </form>}
+          <RecordFormActions sticky label={t.editGrant} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={() => setEditing(false)}>{pt('entity.cancel')}</Button>}
+            submit={<Button type="submit" disabled={disabled}>{pt('form.save')}</Button>}/>
+        </form></RecordForm>}
     </Section></div>
     <Section label={t.history}>
       {access.history.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol reversed>{access.history.map(h => <li key={h.revision} data-revision={h.revision}>
@@ -553,7 +607,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
         {t.delegator} <Button type="button" variant="link" onClick={() => open(d.delegatorMembershipId)}>{member(d.delegatorMembershipId)}</Button> →{' '}
         {t.delegate} <Button type="button" variant="link" onClick={() => open(d.delegateMembershipId)}>{member(d.delegateMembershipId)}</Button>{' '}
         <Badge tone={d.state === 'Effective' ? 'info' : d.state === 'Pending' ? 'neutral' : 'warning'}>{d.state}</Badge>
-        <p>{word(t, 'reason_' + d.reasonCode)} · <DateTimeText value={d.validFrom}/> – <DateTimeText value={d.validUntil}/> · {d.permissions.map(p => <code key={p}>{p} </code>)}</p>
+        <p>{word(t, 'reason_' + d.reasonCode)} · <DateTimeText value={d.validFrom}/> – <DateTimeText value={d.validUntil}/> · {d.permissions.map(p => permissionName(p, language)).join(', ')}</p>
         {catalog.canManage && d.status === 'Active' && <Button type="button" variant="outline" disabled={disabled} onClick={() => void run(userAdminApi.revokeDelegation(d.id, d.version))}>{t.revoke}</Button>}
       </li>)}</ul>}
       {catalog.canManage && m.status === 'Active' && !m.self && <DelegationForm t={t} language={language} catalog={catalog} access={access} active={active} disabled={disabled} run={run}/>}
@@ -574,7 +628,9 @@ function DelegationForm({ t, language, catalog, access, active, disabled, run }:
   const check = useFormAttempt([...need(!delegate, 'ua-d-delegate', t.delegate), ...need(permissions.length === 0, `ua-d-p-${offered[0]}`, t.delegationPermissions), ...need(!validFrom, 'ua-d-from', t.validFrom), ...need(!validUntil, 'ua-d-until', t.validUntil),
     ...need(!reason, 'ua-d-reason', t.reason), ...need(!useCompany && vessels.length === 0, access.vesselGrants[0] ? `ua-d-v-${access.vesselGrants[0].vesselId}` : 'ua-d-company', t.vesselGrants)])
   const wrong = (id: string) => invalidProps(check.of(id), id + '-error'), note = (id: string) => <FieldError id={id + '-error'} message={check.of(id)}/>
-  return <form aria-label={t.createDelegation} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
+  const pt = usePatternText(language)
+  const reset = () => { setDelegate(''); setPermissions([]); setFrom(''); setUntil(''); setReason(''); setUseCompany(false); setVessels([]) }
+  return <RecordForm label={t.createDelegation} language={language}><form aria-label={t.createDelegation} noValidate className="form-sheet form-sheet--card" onSubmit={e => { e.preventDefault()
     if (!disabled && check.pass()) void run(userAdminApi.delegate(source.id, { delegateMembershipId: delegate, permissions: [...permissions].sort(), validFrom: validFrom!, validUntil: validUntil!,
       reasonCode: reason, companyId: useCompany ? access.activeCompanyId : null, vesselScope: sortedGrants(vessels) })) }}>
     <h4>{t.createDelegation}</h4>
@@ -585,7 +641,7 @@ function DelegationForm({ t, language, catalog, access, active, disabled, run }:
     <fieldset className="form-choices"><legend>{t.delegationPermissions}</legend>{note(`ua-d-p-${offered[0]}`)}
       {offered.length === 0 ? <p data-state="empty">{t.noPermissions}</p> : offered.map(p => <div key={p}>
         <input id={`ua-d-p-${p}`} type="checkbox" checked={permissions.includes(p)}
-          onChange={e => setPermissions(list => e.target.checked ? [...list, p] : list.filter(x => x !== p))}/><label htmlFor={`ua-d-p-${p}`}><SystemValue value={p}/></label></div>)}
+          onChange={e => setPermissions(list => e.target.checked ? [...list, p] : list.filter(x => x !== p))}/><label htmlFor={`ua-d-p-${p}`}>{permissionName(p, language)}</label></div>)}
     </fieldset>
     <div className="form-field"><label htmlFor="ua-d-from">{t.validFrom}</label><input id="ua-d-from" type="datetime-local" required {...wrong('ua-d-from')} value={from} onChange={e => setFrom(e.target.value)}/>{note('ua-d-from')}</div>
     <div className="form-field"><label htmlFor="ua-d-until">{t.validUntil}</label><input id="ua-d-until" type="datetime-local" required {...wrong('ua-d-until')} value={until} onChange={e => setUntil(e.target.value)}/>{note('ua-d-until')}</div>
@@ -604,6 +660,7 @@ function DelegationForm({ t, language, catalog, access, active, disabled, run }:
           onChange={e => setVessels(list => list.map(x => x.vesselId === g.vesselId ? { ...x, canEdit: e.target.checked } : x))}/>
           <label htmlFor={`ua-d-ve-${g.vesselId}`}>{t.canEdit}</label></>}
       </div> })}</fieldset>}</div>
-    <EnterpriseActions layout="form" aria-label={t.createDelegation}><Button type="submit" disabled={disabled}>{t.createDelegation}</Button></EnterpriseActions>
-  </form>
+    <RecordFormActions label={t.createDelegation} language={language} start={<Button type="button" variant="outline" disabled={disabled} onClick={reset}>{pt('entity.cancel')}</Button>}
+      submit={<Button type="submit" disabled={disabled}>{t.createDelegation}</Button>}/>
+  </form></RecordForm>
 }

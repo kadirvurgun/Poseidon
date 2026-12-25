@@ -133,7 +133,9 @@ describe('DEV-056 PMS command center', () => {
     expect(main.querySelector('[data-section="overdue_jobs"]')).toHaveTextContent('Stale data')
     const alerts = main.querySelector('[data-section="condition_alerts"]') as HTMLElement
     expect(within(alerts).getByText('Why')).toBeInTheDocument()
-    expect(alerts).toHaveTextContent('DEFECT_LIFECYCLE_NOT_STARTED')
+    // PO6-C (PO UAT 23.12.2026): the reason is named in words, never as the raw code.
+    expect(alerts).toHaveTextContent('Defect handling not started')
+    expect(alerts).not.toHaveTextContent('DEFECT_LIFECYCLE_NOT_STARTED')
   })
   it('shows a forbidden state when the server denies the vessel', async () => {
     transport(() => undefined)

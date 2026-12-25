@@ -56,9 +56,11 @@ export type SafetyEvent = { id: string; vesselId: string; eventNo: string; revis
   followUpSecret: string | null; provenance: string; sourceVersion: string }
 // canEdit and canWithdraw: the reporter's own steps on this report in its present state, as the server computes them for the record page.
 export type ListItem = { canEdit: boolean; canWithdraw: boolean; id: string; eventNo: string; state: string; reportingMode: string; category: string | null; summary: string | null; occurrencePrecision: string | null
-  occurredAt: string | null; occurrenceDate: string | null; severity: string | null; mine: boolean; origin: string; savedAt: string }
+  occurredAt: string | null; occurrenceDate: string | null; severity: string | null; mine: boolean; origin: string; savedAt: string
+  // A lower severity or a closure by one person waits for a second one.
+  waiting?: boolean }
 export type Blockers = { vesselId: string; state: typeof blockerStates[number]; items: { eventId: string; eventNo: string; category: string | null; severity: string | null; state: string
-  reason: string; blocking: boolean }[]; coverage: string[]; evaluatedAt: string }
+  reason: string; blocking: boolean; waiting?: boolean }[]; coverage: string[]; evaluatedAt: string }
 export type Capabilities = { vesselId: string; canRead: boolean; canReport: boolean; canTriage: boolean; canInvestigate: boolean; canReview: boolean; canWriteActions: boolean
   canVerifyActions: boolean; canReviewEffectiveness: boolean; canReadIdentity: boolean; anonymousChannel: string; offline: { available: boolean; state: string } }
 export type Page = { items: FleetItem[]; offset: number; limit: number; hasMore: boolean; blockers: Blockers; capabilities: Capabilities

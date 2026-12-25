@@ -29,6 +29,9 @@ import { useLeaveGuard } from './use-leave-guard';
 import { FieldError, RecordFacts, RecordForm, RecordFormActions, RecordFormSection, fieldErrorText, invalidProps, patternText, useFormAttempt, usePatternText, type FieldSize, type RecordFact } from '../components/patterns';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { TugJobGrid } from './TugFleet';
+import { tugJobStateLabel } from './TugJobLifecycle';
+import { tugJobStates, type TugJobState } from './tug-api';
+import { codeWord } from '../lib/code-label';
 import { DailyLogGrid, DrydockGrid } from './TugRecordGrids';
 import { RecordHead } from './OperationRecordView';
 import { safetyTugFleetApi, type DrydockRow, type LogRow } from './safety-tug-fleet-api';
@@ -233,8 +236,11 @@ type NewProps = PanelProps & { language: AppLocale; nav: RecordProps['nav']; can
 
 // ---- DEV-089 towage execution ----
 function JobPanel({ data, vessel, t, disabled, offline, run, open }: PanelProps & { data: JobView; open: (id: string) => void }) {
+  const [language] = useAppLanguage();
+  // PO6-C: the job state in the words of the tug job lifecycle ("Submitted" was printed raw).
+  const jobState = (tugJobStates as readonly string[]).includes(data.jobStatus) ? tugJobStateLabel(data.jobStatus as TugJobState, language) : codeWord(data.jobStatus, language);
   return <section aria-label={t.startGate}>
-    <p>{t.job}: <strong>{data.jobNumber}</strong> · {data.jobStatus}</p>
+    <p>{t.job}: <strong>{data.jobNumber}</strong> · <span data-state={data.jobStatus}>{jobState}</span></p>
     {data.tugs.length === 0 && <p role="status">{t.noAssignedTugs}</p>}
     {data.tugs.map(g => <StartGatePanel key={g.tugId} gate={g} job={data.jobId} vessel={vessel} t={t} disabled={disabled || offline} run={run} open={open}/>)}
   </section>;
@@ -355,7 +361,7 @@ function NewLog({ vessel, t, disabled, offline, run, language, nav, canWrite, cr
           {watches.map(w => <option key={w} value={w}>{label(t, 'watch_' + w)}</option>)}</select></Pair>
       </RecordFormSection>
       <RecordFormActions sticky label={t.createLog} start={<Button type="button" variant="outline" disabled={disabled} onClick={() => nav.go(nav.back)}>{patternText('entity.cancel')}</Button>}
-        submit={<Button type="submit" disabled={disabled}>{offline ? t.queueOffline : t.createLog}</Button>}/></form></RecordForm>}
+        submit={<Button type="submit" disabled={disabled}>{offline ? t.queueOffline : patternText('form.save')}</Button>}/></form></RecordForm>}
   </section>;
 }
 const numberOk = (v: string | null) => v === null || /^\d{1,9}(?:\.\d{1,2})?$/.test(v);
@@ -441,7 +447,7 @@ function NewPackage({ vessel, t, disabled, offline, run, language, nav, canWrite
   const [id] = useState(() => crypto.randomUUID());
   return <section aria-label={t.createPackage}><RecordHead language={language} nav={nav} title={t.createPackage}/>
     {!canWrite ? <p role="alert">{t.denied}</p> : <RecordFormActions sticky label={t.createPackage} start={<Button type="button" variant="outline" onClick={() => nav.go(nav.back)}>{patternText('entity.cancel')}</Button>}
-      submit={<Button type="button" disabled={disabled || offline} onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: created(id) })}>{t.createPackage}</Button>}/>}
+      submit={<Button type="button" disabled={disabled || offline} onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: created(id) })}>{patternText('form.save')}</Button>}/>}
   </section>;
 }
 // DESIGN-D5-20261206 (Takvim.dc.html "Havuzlama"): the packages on one time axis from their planned dates. A package without a

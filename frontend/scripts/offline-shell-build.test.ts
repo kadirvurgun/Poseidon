@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it, vi } from 'vitest'
-import { versionOfflineShell, type StaticArtifact } from './offline-shell-build'
+import { localeOfChunk, offlineShellTotalBudget, versionOfflineShell, type StaticArtifact } from './offline-shell-build'
 
 const template = readFileSync(fileURLToPath(import.meta.url).replace(/scripts[\\/]offline-shell-build\.test\.ts$/, 'public/offline-shell.js'), 'utf8')
 const fixtures: StaticArtifact[] = [
@@ -170,6 +170,11 @@ describe('public offline shell build and safe update lifecycle', () => {
     expect(() => source([fixtures[0]])).toThrow('offline_shell_inventory_invalid')
     expect(() => versionOfflineShell(template.replace("'__POSEIDON_STATIC_BUILD__'", "'bad'"), fixtures)).toThrow('offline_shell_template_invalid')
     expect(() => source([fixtures[0], { fileName: 'assets/large.js', bytes: new Uint8Array(8 * 1024 * 1024 + 1) }])).toThrow('offline_shell_inventory_invalid')
+    // REST-FRONTEND-20261224: back to 32 MiB for the precached shell (only the selected language is cached); per file stays 8 MiB.
+    expect(offlineShellTotalBudget).toBe(32 * 1024 * 1024)
+    const chunk = (n: number) => ({ fileName: `assets/part-${n}.js`, bytes: new Uint8Array(7 * 1024 * 1024) })
+    expect(() => source([...fixtures, chunk(1), chunk(2), chunk(3), chunk(4)])).not.toThrow()
+    expect(() => source([...fixtures, chunk(1), chunk(2), chunk(3), chunk(4), chunk(5)])).toThrow('offline_shell_inventory_invalid')
   })
   it('precaches only integrity-checked public bytes without credentials or forcing current tabs', async () => {
     const h = harness(); await h.lifecycle('install')
@@ -181,7 +186,8 @@ describe('public offline shell build and safe update lifecycle', () => {
     const h = harness(); h.stores.set('poseidon.offline.static.v1', new Map([['/index.html', new Response('old public shell')]]))
     h.network.set('/assets/app-a1.js', new Response('<html>private sign-in response</html>'))
     await expect(h.lifecycle('install')).rejects.toThrow('static_shell_integrity')
-    expect(h.cacheStorage.open).not.toHaveBeenCalled()
+    // OFFLINE-LOCALE-01: install may read the language preference cache, but never opens (writes) a build cache.
+    expect(h.cacheStorage.open.mock.calls.flat().filter(name => name !== 'poseidon.offline.preference')).toEqual([])
     expect(await h.stores.get('poseidon.offline.static.v1')!.get('/index.html')!.text()).toBe('old public shell')
   })
   it('cleans only obsolete owned public versions on natural activation, retaining unrelated caches', async () => {
@@ -222,6 +228,29 @@ describe('public offline shell build and safe update lifecycle', () => {
     h.network.set('/assets/app-a1.js', new Response('unexpected payload'))
     await expect(h.request('/assets/app-a1.js', 'GET', 'cors')).rejects.toThrow('static_shell_integrity')
     expect(cache.has('/assets/app-a1.js')).toBe(false); expect(cache.has('/index.html')).toBe(true)
+  })
+
+  // REST-FRONTEND-20261224 (OFFLINE-LOCALE-01): only TR/EN and the selected language are cached.
+  it('recognises per-language catalog and help chunks, and never a base, mixed or shared chunk', () => {
+    expect(localeOfChunk(['/r/frontend/src/i18n/messages/de.json', '/r/frontend/src/i18n/labels/de.json', '/r/frontend/src/i18n/presentation/de.json'])).toBe('de')
+    expect(localeOfChunk(['C:\\r\\frontend\\src\\help\\content\\zh-Hans\\help-zh-Hans.ts'])).toBe('zh-Hans')
+    expect(localeOfChunk(['/r/frontend/src/i18n/messages/pt-BR.json?import'])).toBe('pt-BR')
+    expect(localeOfChunk(['/r/frontend/src/i18n/messages/en-GB.json'])).toBe('en-GB')
+    for (const ids of [['/r/frontend/src/i18n/messages/tr.json'], ['/r/frontend/src/i18n/messages/en.json', '/r/frontend/src/help/content/en/help-en.ts'],
+      ['/r/frontend/src/i18n/messages/de.json', '/r/frontend/src/i18n/messages/fr.json'], ['/r/frontend/src/i18n/messages/de.json', '/r/frontend/src/App.tsx'],
+      ['/r/node_modules/i18next/dist/esm/i18next.js'], [], ['/r/frontend/src/i18n/messages/xx.json'], ['/r/frontend/src/help/content/xx/help-xx.ts'], ['/r/frontend/src/i18n/messages/../../secret.json']]) expect(localeOfChunk(ids), ids.join()).toBeNull()
+  })
+  it('keeps language chunks in the integrity manifest but out of the precache budget, and refuses base or oversized languages', () => {
+    const big = (locale: string, n: number) => ({ fileName: `assets/${locale}-${n}.js`, bytes: new Uint8Array(7 * 1024 * 1024), locale })
+    const worker = source([...fixtures, big('de', 1), big('fr', 1), big('ru', 1), big('hi', 1), big('ar', 1), big('es', 1)])
+    const manifest = JSON.parse(worker.match(/const manifest = (\[.*\])\n/)![1]) as { path: string; locale?: string }[]
+    expect(manifest.filter(x => x.locale).map(x => x.locale).sort()).toEqual(['ar', 'de', 'es', 'fr', 'hi', 'ru'])
+    expect(manifest.find(x => x.path === '/index.html')!.locale).toBeUndefined()
+    expect(() => source([...fixtures, { ...big('de', 1), locale: 'tr' }])).toThrow('offline_shell_inventory_invalid')
+    expect(() => source([...fixtures, { ...big('de', 1), locale: 'not a locale' }])).toThrow('offline_shell_inventory_invalid')
+    expect(() => source([...fixtures, big('de', 1), big('de', 2)])).toThrow('offline_shell_inventory_invalid')
+    // The language tag is part of the versioned manifest: moving a chunk into or out of the shell changes the cache version.
+    expect(cacheName(source([...fixtures, { fileName: 'assets/de-1.js', bytes: 'x' }]))).not.toBe(cacheName(source([...fixtures, { fileName: 'assets/de-1.js', bytes: 'x', locale: 'de' }])))
   })
 
   it('precaches the lazily loaded per-locale help guide chunks with the shell (USER-GUIDE-01 D1, UG-DOC-04)', () => {

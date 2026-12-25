@@ -5,6 +5,7 @@ import { CrewPlanningWorkspace, readPlanningRoute } from './CrewPlanningWorkspac
 import { crewPlanningApi, crewPlanningKeys } from './crew-planning-api'
 import { isSeparateWorkspaceDestination } from './workspace-search-api'
 import { changeAppLanguage } from '../i18n'
+import { standardBar } from '../test/form-action-bar'
 
 // SCREENS-CREW. Fictional people, vessel and records only.
 const id = '11111111-1111-4111-8111-111111111111', ref = '22222222-2222-4222-8222-222222222222', vessel = '33333333-3333-4333-8333-333333333333'
@@ -17,7 +18,7 @@ const definition = (patch: object = {}) => ({ id, code: 'DEMO.PUMP', state: 'DRA
 const view = (patch: object = {}, own: object = {}) => ({ definition: definition(patch), history: [{ revision: 1, state: 'DRAFT', action: 'SAVE', reason: null, actorIsYou: true, savedAt: '2026-12-01T08:00:00Z', content }], usage: [], preparedByYou: true, canEdit: true, canPublish: true, ...own })
 const measurement = (state: string, patch: object = {}) => ({ code: 'REST_24H', windowSeconds: 86400, minimumRestSeconds: 36000, state, lowestRestSeconds: null, lowestWindowEndUtc: null, completeCoverage: false, source: '90.01 paragraph:371', ...patch })
 const rest = (state: string, measurements: object[]) => ({ vesselId: vessel, periodStart: '2026-11-20T00:00:00Z', periodEnd: '2026-11-27T00:00:00Z', assessedAt: '2026-12-01T08:00:00Z',
-  rows: [{ member, coverage: 'INCOMPLETE', result: { state, measurements, workSeconds: 3600, restSeconds: 7200, unknownSeconds: 594000 } }],
+  rows: [{ member, coverage: 'INCOMPLETE', verdict: null, result: { state, measurements, workSeconds: 3600, restSeconds: 7200, unknownSeconds: 594000 } }],
   ledgers: [{ id: other, assignmentId: id, coverageStart: '2026-11-20T00:00:00Z', coverageEnd: '2026-11-21T00:00:00Z', state: 'SUBMITTED', revision: 2, version: 9 }], truncated: false,
   statedMinimums: [{ code: 'REST_24H', windowSeconds: 86400, minimumRestSeconds: 36000, source: '90.01 paragraph:371' }], ruleState: 'REVIEW', workCategories: ['WATCH'], canWrite: true, canVerify: true, qualifications: [] })
 const signal = () => new AbortController().signal
@@ -100,6 +101,15 @@ it('shows missing time as missing and never as rest or compliance', async () => 
   expect(container.querySelector('[data-rest][data-tone="info"]')).toBeNull()
 })
 
+it('shows the judgement of the approved rest rule in words and refuses one without an approved rule', async () => {
+  const measured = rest('INCOMPLETE_RECORD', [measurement('UNKNOWN')]), verdict = { state: 'NON_COMPLIANT', reason: 'WORK_REST_GAP_TOO_LONG' }, judged = { ...measured, rows: [{ ...measured.rows[0], verdict }] }
+  routes = { '/crew/work-rest': judged }; await expect(crewPlanningApi.workRest(vessel, null, signal())).rejects.toThrow()
+  routes = { '/crew/work-rest': { ...judged, ruleState: 'APPROVED' } }; expect((await crewPlanningApi.workRest(vessel, null, signal())).rows[0].verdict).toEqual(verdict)
+  // An older approved rule without a counting method: the rule needs review again and every row says exactly why.
+  const noMethod = { state: 'UNKNOWN', reason: 'WORK_REST_COUNT_METHOD_NOT_SET' }
+  for (const verdict of [noMethod, { state: 'UNKNOWN', reason: 'WORK_REST_SHORTEST_PERIOD_NOT_SET' }]) { routes = { '/crew/work-rest': { ...measured, rows: [{ ...measured.rows[0], verdict }] } }; expect((await crewPlanningApi.workRest(vessel, null, signal())).rows[0].verdict).toEqual(verdict) }
+  routes = { '/crew/work-rest': { ...measured, rows: [{ ...measured.rows[0], verdict: { ...noMethod, state: 'COMPLIANT' } }] } }; await expect(crewPlanningApi.workRest(vessel, null, signal())).rejects.toThrow()
+})
 it('sends a work and rest record in UTC and stops overlapping periods before sending', async () => {
   const user = userEvent.setup()
   routes = { '/crew/work-rest': rest('INCOMPLETE_RECORD', [measurement('UNKNOWN')]) }
@@ -260,4 +270,17 @@ it('offers the vessel step as a grid with the vessel kind, and a row opens that 
   expect(within(grid).getByText('Tug')).toBeTruthy()
   await userEvent.setup().dblClick(within(grid).getByText('DEMO-TUG · FICTIONAL tug'))
   await waitFor(() => expect(location.pathname).toBe(`/app/crew-eligibility/${vessel}`))
+})
+
+it('PO6-D: ends the draft edit of a definition with Cancel · Save fixed to the bottom; Cancel drops the change and closes the form', async () => {
+  const user = userEvent.setup()
+  routes = { [`competency-pool/${id}`]: view() }
+  open('competency-pool', `/${id}`)
+  const title = await waitFor(() => { const e = document.getElementById('definition-title'); if (!e) throw new Error('definition-title'); return e as HTMLInputElement })
+  const form = title.closest('form')!, box = form.closest('details')!
+  const shown = standardBar(form); expect(shown.order).toEqual(['Cancel', 'Save']); expect(shown.inForm).toBe(true)
+  box.open = true
+  await user.clear(title); await user.type(title, 'FICTIONAL unsaved title')
+  await user.click(within(shown.bar).getByRole('button', { name: 'Cancel', hidden: true }))
+  expect(title.value).toBe('FICTIONAL pump room entry'); expect(box.open).toBe(false); expect(writes).toHaveLength(0)
 })

@@ -105,13 +105,13 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
     it('keeps and explicitly discards local form edits through the shared guard without auto saving', async () => {
         const { fetch } = transport(), user = await open();
         await newFuel(user);
-        await user.click(screen.getByRole('button', { name: 'Back to records' }));
+        await user.click(screen.getByRole('button', { name: 'Back to list' }));
         await user.click(screen.getByRole('button', { name: 'Keep editing' }));
         expect(screen.getByLabelText('BDN number')).toHaveValue('PRIVATE declared BDN');
         const unload = new Event('beforeunload', { cancelable: true });
         window.dispatchEvent(unload);
         expect(unload.defaultPrevented).toBe(true);
-        await user.click(screen.getByRole('button', { name: 'Back to records' }));
+        await user.click(screen.getByRole('button', { name: 'Back to list' }));
         await user.click(screen.getByRole('button', { name: 'Discard draft' }));
         await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled());
         expect(screen.queryByLabelText('BDN number')).not.toBeInTheDocument();
@@ -145,7 +145,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         await newFuel(user);
         await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Operational source or access unavailable/);
-        expect(screen.getByRole('button', { name: 'Back to records' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Back to list' })).toBeDisabled();
         const unload = new Event('beforeunload', { cancelable: true });
         window.dispatchEvent(unload);
         expect(unload.defaultPrevented).toBe(true);
@@ -217,7 +217,7 @@ describe('OP-05 all-vessel fuel/bunker and port activity grid', () => {
         await user.click(screen.getByRole('button', { name: /^New/ }));
         await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/fuel-bunker-log/' + shipOpsVessel + '?new=1&list=all'));
         expect(await screen.findByRole('button', { name: 'Save draft' })).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Back to records' }));
+        await user.click(screen.getByRole('button', { name: 'Back to list' }));
         await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/fuel-bunker-log'));
     });
     it('a reader without write rights gets no New action on any ship', async () => {

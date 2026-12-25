@@ -294,7 +294,7 @@ public sealed class WorkspaceMenuLabelTests
         var menu = Grab("EnterpriseChrome.tsx", "'?([a-z0-9-]+)'?: \\{ tr: sourceText\\(\"tr\", \"pairs\\.(m_[0-9a-f]+)\"\\)");
         // Every destination key the server projection can emit (WorkspaceEndpoints.Destinations).
         var serverKeys = System.Text.RegularExpressions.Regex.Matches(
-                File.ReadAllText(Path.Combine(root.FullName, "backend", "Poseidon.Api", "WorkspaceEndpoints.cs")), "new\\s*(?:NavigationDto)?\\(\\s*\"([a-z0-9-]+)\"\\s*,\\s*\"/app/")
+                string.Concat(new[] { "WorkspaceEndpoints.cs", "CrewSelfServiceEndpoints.cs" }.Select(f => File.ReadAllText(Path.Combine(root.FullName, "backend", "Poseidon.Api", f)))), "new\\s*(?:NavigationDto)?\\(\\s*\"([a-z0-9-]+)\"\\s*,\\s*\"/app/")
             .Select(m => m.Groups[1].Value)
             // The command screens are projected from their registry, not written out as literals.
             .Concat(Poseidon.Domain.CommandDashboards.Screens.Select(s => s.Id)).Distinct().ToArray();

@@ -1,0 +1,3 @@
+/* NP-15 AIS map: colours come from theme tokens (THEME-TOKEN-GUARD-01); CSS wins over Leaflet's SVG presentation attributes. */
+.ais-map__graticule { stroke: var(--muted-foreground); }
+.ais-map__marker { stroke: var(--primary); fill: var(--chart-1); }

@@ -96,11 +96,40 @@ import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
+import { SupplierMasterWorkspace } from './product/SupplierMasterWorkspace';
+import { PurchaseRequisitionWorkspace } from './product/PurchaseRequisitionWorkspace';
+import { PurchaseRfqWorkspace } from './product/PurchaseRfqWorkspace';
+import { PurchaseOrderWorkspace } from './product/PurchaseOrderWorkspace';
+import { PurchaseLimitWorkspace } from './product/PurchaseLimitWorkspace';
+import { StockLedgerWorkspace, StockLocationsWorkspace } from './product/StockWorkspace';
+import { FinanceBudgetWorkspace } from './product/FinanceBudgetWorkspace';
+import { FinanceInvoiceWorkspace } from './product/FinanceInvoiceWorkspace';
+import { FinanceSettingsWorkspace } from './product/FinanceSettingsWorkspace';
+import { SupplierPortalLinksWorkspace } from './product/SupplierPortalLinksWorkspace';
+import { ApiKeysWorkspace } from './product/ApiKeysWorkspace';
+import { AisMapWorkspace } from './product/AisMapWorkspace';
+import { SupplierPortalPage } from './product/SupplierPortalPage';
+import { PayrollAllotmentsWorkspace, PayrollExpensesWorkspace, PayrollWorkspace } from './product/PayrollWorkspace';
+import { WageScalesWorkspace } from './product/WageScalesWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
+import { IntegrationProfileWorkspace } from './product/IntegrationProfileWorkspace';
+import { TugWeatherWorkspace } from './product/TugWeatherWorkspace';
+import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
+import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
+import { CredentialTypeWorkspace } from './product/CredentialTypeWorkspace';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
+import { VdrWorkspace } from './product/VdrWorkspace';
 import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
 import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityWorkspace';
+import { AppraisalTemplatesWorkspace } from './product/AppraisalTemplatesWorkspace';
+import { CrewAppraisalsWorkspace } from './product/CrewAppraisalsWorkspace';
+import { MobileInboxWorkspace } from './product/MobileInbox';
+import { MyProfileWorkspace, SelfServiceReviewsWorkspace } from './product/CrewSelfServiceWorkspace';
+import { RiskStartersWorkspace } from './product/RiskStartersWorkspace';
+import { MasterSmsReviewWorkspace } from './product/MasterSmsReviewWorkspace';
+import { EmissionsWorkspace } from './product/EmissionsWorkspace';
+import { EmissionFactorsWorkspace } from './product/EmissionFactorsWorkspace';
 import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { CompaniesWorkspace } from './product/CompaniesWorkspace';
@@ -158,6 +187,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // SCREENS-COMPLIANCE-1: 13.05 compliance, code library and change screens over one server read.
     ['RegulatoryScreensWorkspace', path => !!(readRegulatoryRoute(path).screen), () => <RegulatoryScreensWorkspace />],
     // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126 (read-only command and role screens over one server read).
+    // UXF-05: the integration hub opens on the integration profile grid (before the command dashboard that owned it).
+    ['IntegrationProfileWorkspace', path => /^\/app\/integration-hub(?:\/|$)/.test(path), () => <IntegrationProfileWorkspace />],
     ['CommandDashboardWorkspace', path => !!(readCommandRoute(path).screen), () => <CommandDashboardWorkspace />],
     ['ExecutiveDashboardWorkspace', path => /^\/app\/executive-dashboard(?:\/|$)/.test(path), () => <ExecutiveDashboardWorkspace />],
     ['AnalyticsReportsWorkspace', path => /^\/app\/analytics-reports(?:\/|$)/.test(path), () => <AnalyticsReportsWorkspace />],
@@ -178,6 +209,14 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RuleTrialWorkspace', path => /^\/app\/future-regulation-sandbox(?:\/|$)/.test(path), () => <RuleTrialWorkspace />],
     // RAD-012: emission regulation applicability (Uyum › Mevzuat).
     ['EmissionApplicabilityWorkspace', path => /^\/app\/emission-applicability(?:\/|$)/.test(path), () => <EmissionApplicabilityWorkspace />],
+    ['MasterSmsReviewWorkspace', path => /^\/app\/master-sms-review(?:\/|$)/.test(path), () => <MasterSmsReviewWorkspace />],
+    ['EmissionsWorkspace', path => /^\/app\/emissions(?:\/|$)/.test(path), () => <EmissionsWorkspace />],
+    ['EmissionFactorsWorkspace', path => /^\/app\/emission-factors(?:\/|$)/.test(path), () => <EmissionFactorsWorkspace />],
+    ['CrewAppraisalsWorkspace', path => /^\/app\/crew-appraisals(?:\/|$)/.test(path), () => <CrewAppraisalsWorkspace />],
+    ['MyProfileWorkspace', path => /^\/app\/my-profile\/?$/.test(path), () => <MyProfileWorkspace />],
+    ['SelfServiceReviewsWorkspace', path => /^\/app\/self-service-reviews\/?$/.test(path), () => <SelfServiceReviewsWorkspace />],
+    ['RiskStartersWorkspace', path => /^\/app\/risk-starters\/?$/.test(path), () => <RiskStartersWorkspace />],
+    ['AppraisalTemplatesWorkspace', path => /^\/app\/appraisal-templates(?:\/|$)/.test(path), () => <AppraisalTemplatesWorkspace />],
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
     // IDEAS-RISK (PO UAT 05.12.2026 U-01)
     ['IdeasWorkspace', path => /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$)/.test(path), () => <IdeasWorkspace />],
@@ -210,12 +249,43 @@ const appRoutes: readonly AppRouteRule[] = [
     ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
     // MD-04: the tenant part catalog (Tanımlamalar).
     ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
+    // NP-12: suppliers, stock and purchasing.
+    ['SupplierMasterWorkspace', path => /^\/app\/supplier-master(?:\/|$)/.test(path), () => <SupplierMasterWorkspace />],
+    ['StockLedgerWorkspace', path => /^\/app\/stock-ledger(?:\/|$)/.test(path), () => <StockLedgerWorkspace />],
+    ['StockLocationsWorkspace', path => /^\/app\/stock-locations(?:\/|$)/.test(path), () => <StockLocationsWorkspace />],
+    ['PurchaseRequisitionWorkspace', path => /^\/app\/purchase-requisitions(?:\/|$)/.test(path), () => <PurchaseRequisitionWorkspace />],
+    ['PurchaseRfqWorkspace', path => /^\/app\/purchase-rfqs(?:\/|$)/.test(path), () => <PurchaseRfqWorkspace />],
+    ['PurchaseOrderWorkspace', path => /^\/app\/purchase-orders(?:\/|$)/.test(path), () => <PurchaseOrderWorkspace />],
+    ['PurchaseLimitWorkspace', path => /^\/app\/purchase-approval-limits(?:\/|$)/.test(path), () => <PurchaseLimitWorkspace />],
+    // NP-13: finance (budgets, invoices with payments, settings) and the supplier portal.
+    ['FinanceBudgetWorkspace', path => /^\/app\/finance-budgets(?:\/|$)/.test(path), () => <FinanceBudgetWorkspace />],
+    ['FinanceInvoiceWorkspace', path => /^\/app\/finance-invoices(?:\/|$)/.test(path), () => <FinanceInvoiceWorkspace />],
+    ['FinanceSettingsWorkspace', path => /^\/app\/finance-settings(?:\/|$)/.test(path), () => <FinanceSettingsWorkspace />],
+    ['SupplierPortalLinksWorkspace', path => /^\/app\/supplier-portal-links(?:\/|$)/.test(path), () => <SupplierPortalLinksWorkspace />],
+    // NP-08 read-only API keys; NP-15 AIS positions and map.
+    ['ApiKeysWorkspace', path => /^\/app\/api-keys(?:\/|$)/.test(path), () => <ApiKeysWorkspace />],
+    ['AisMapWorkspace', path => /^\/app\/ais-map(?:\/|$)/.test(path), () => <AisMapWorkspace />],
+    // NP-13: the public supplier portal (no sign-in; the link secret is in the address fragment).
+    ['SupplierPortalPage', path => /^\/app\/supplier-portal\/?$/.test(path), () => <SupplierPortalPage />],
+    // NP-14: payroll (monthly pay accounts, crew expenses, allotments) and wage scales.
+    ['PayrollWorkspace', path => /^\/app\/payroll(?:\/|$)/.test(path), () => <PayrollWorkspace />],
+    ['PayrollExpensesWorkspace', path => /^\/app\/payroll-expenses(?:\/|$)/.test(path), () => <PayrollExpensesWorkspace />],
+    ['PayrollAllotmentsWorkspace', path => /^\/app\/payroll-allotments(?:\/|$)/.test(path), () => <PayrollAllotmentsWorkspace />],
+    ['WageScalesWorkspace', path => /^\/app\/wage-scales(?:\/|$)/.test(path), () => <WageScalesWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
+    ['TugWeatherWorkspace', path => /^\/app\/tug-weather(?:\/|$)/.test(path), () => <TugWeatherWorkspace />],
+    ['CredentialTypeWorkspace', path => /^\/app\/credential-types(?:\/|$)/.test(path), () => <CredentialTypeWorkspace />],
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
+    // NP-03: due date reminder rules and what became of every reminder.
+    ['DueNoticeDeliveries', path => /^\/app\/due-notices\/deliveries\/?$/.test(path), () => <DueNoticeDeliveries />],
+    ['DueNoticeWorkspace', path => /^\/app\/due-notices(?:\/|$)/.test(path), () => <DueNoticeWorkspace />],
+    // NP-07: the mobile approval inbox.
+    ['MobileInboxWorkspace', path => /^\/app\/approval-inbox\/?$/.test(path), () => <MobileInboxWorkspace />],
     // MD-03: the tenant equipment type catalog (Tanımlamalar).
     ['EquipmentTypeWorkspace', path => /^\/app\/equipment-types(?:\/|$)/.test(path), () => <EquipmentTypeWorkspace />],
     // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).
     ['DigitalAssetsWorkspace', path => /^\/app\/digital-assets(?:\/|$)/.test(path), () => <DigitalAssetsWorkspace />],
+    ['VdrWorkspace', path => /^\/app\/vdr(?:\/|$)/.test(path), () => <VdrWorkspace />],
     // RAD-003-B: the fleet cyber resilience center (overview, restore tests).
     ['CyberResilienceWorkspace', path => /^\/app\/cyber-resilience(?:\/|$)/.test(path), () => <CyberResilienceWorkspace />],
     // SET-01: first-time setup checklist (Altyapı).

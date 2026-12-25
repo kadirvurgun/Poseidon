@@ -62,18 +62,20 @@ export type Measurement = { code: string; windowSeconds: number; minimumRestSeco
   completeCoverage: boolean; source: string }
 const measurement = rec<Measurement>({ code: text, windowSeconds: int, minimumRestSeconds: int, state: one(measureStates), lowestRestSeconds: nul(int), lowestWindowEndUtc: nul(time), completeCoverage: bool, source: text })
 export type RestResult = { state: typeof restStates[number]; measurements: Measurement[]; workSeconds: number; restSeconds: number; unknownSeconds: number }
-export type RestRow = { member: Member; result: RestResult; coverage: 'COMPLETE' | 'INCOMPLETE' | 'NO_RECORD' }
+// The judgement with the approved company rule; null while no rule is approved.
+export type RestVerdict = { state: 'COMPLIANT' | 'NON_COMPLIANT' | 'UNKNOWN'; reason: string }
+export type RestRow = { member: Member; result: RestResult; coverage: 'COMPLETE' | 'INCOMPLETE' | 'NO_RECORD'; verdict: RestVerdict | null }
 export const ledgerStates = ['DRAFT', 'SUBMITTED', 'RETURNED', 'VERIFIED', 'WITHDRAWN'] as const
 export type Ledger = { id: string; assignmentId: string; coverageStart: string; coverageEnd: string; state: typeof ledgerStates[number]; revision: number; version: number }
 const ledger = rec<Ledger>({ id: guid, assignmentId: guid, coverageStart: time, coverageEnd: time, state: one(ledgerStates), revision: int, version: int })
 export type RestRule = { code: string; windowSeconds: number; minimumRestSeconds: number; source: string }
-export type WorkRest = { vesselId: string; periodStart: string; periodEnd: string; assessedAt: string; rows: RestRow[]; ledgers: Ledger[]; truncated: boolean; statedMinimums: RestRule[]; ruleState: 'REVIEW'
+export type WorkRest = { vesselId: string; periodStart: string; periodEnd: string; assessedAt: string; rows: RestRow[]; ledgers: Ledger[]; truncated: boolean; statedMinimums: RestRule[]; ruleState: 'REVIEW' | 'APPROVED'
   workCategories: string[]; canWrite: boolean; canVerify: boolean; qualifications: string[] }
-const workRest0 = rec<WorkRest>({ vesselId: guid, periodStart: time, periodEnd: time, assessedAt: time, truncated: bool, ledgers: arr(ledger, 500), ruleState: one(['REVIEW']), workCategories: list, canWrite: bool,
+const workRest0 = rec<WorkRest>({ vesselId: guid, periodStart: time, periodEnd: time, assessedAt: time, truncated: bool, ledgers: arr(ledger, 500), ruleState: one(['REVIEW', 'APPROVED']), workCategories: list, canWrite: bool,
   canVerify: bool, qualifications: list, statedMinimums: arr(rec<RestRule>({ code: text, windowSeconds: int, minimumRestSeconds: int, source: text }), 10),
-  rows: arr(rec<RestRow>({ member, coverage: one(['COMPLETE', 'INCOMPLETE', 'NO_RECORD']), result: rec<RestResult>({ state: one(restStates), measurements: arr(measurement, 10), workSeconds: int, restSeconds: int, unknownSeconds: int }) }), 100) })
+  rows: arr(rec<RestRow>({ member, verdict: nul(rec<RestVerdict>({ state: one(['COMPLIANT', 'NON_COMPLIANT', 'UNKNOWN']), reason: text })), coverage: one(['COMPLETE', 'INCOMPLETE', 'NO_RECORD']), result: rec<RestResult>({ state: one(restStates), measurements: arr(measurement, 10), workSeconds: int, restSeconds: int, unknownSeconds: int }) }), 100) })
 // "Minimum met" with incomplete coverage is contradictory and refused instead of shown.
-const consistent = (v: WorkRest) => v.rows.every(r => r.result.state !== 'STATED_MINIMUM_MET_RULE_NOT_APPROVED' || r.result.measurements.length > 0 && r.result.measurements.every(m => m.completeCoverage && m.lowestRestSeconds !== null))
+const consistent = (v: WorkRest) => v.rows.every(r => r.verdict === null || v.ruleState === 'APPROVED' || r.verdict.state === 'UNKNOWN' && ['WORK_REST_COUNT_METHOD_NOT_SET', 'WORK_REST_SHORTEST_PERIOD_NOT_SET'].includes(r.verdict.reason)) && v.rows.every(r => r.result.state !== 'STATED_MINIMUM_MET_RULE_NOT_APPROVED' || r.result.measurements.length > 0 && r.result.measurements.every(m => m.completeCoverage && m.lowestRestSeconds !== null))
 export const classifications = ['WORK', 'REST', 'UNKNOWN'] as const
 export type Segment = { startUtc: string; endUtc: string; classification: typeof classifications[number]; workCategory: string | null }
 export type LedgerView = { ledger: Ledger; segments: Segment[]; uncoveredSeconds: number; history: (HistoryRow & { origin: string; sourceReference: string | null })[]; preparedByYou: boolean; canWrite: boolean; canVerify: boolean }
@@ -160,5 +162,79 @@ export const crewPlanningApi = {
   rotationPlan: (vessel: string, id: string, signal: AbortSignal) => read(rotationDetail, `${crew(vessel)}/rotation-plans/${encodeURIComponent(id)}`, signal, v => same(vessel)(v) && v.plan.id === id),
   ocimf: (vessel: string, day: string, signal: AbortSignal) => read(ocimf, `${crew(vessel)}/ocimf-matrix${day ? `?date=${day}` : ''}`, signal, same(vessel)),
 }
+// NP-04 monthly rest-hour record (MLC A2.3, STCW A-VIII/1): one month in half-hour cells, day checks of the approved rule, signatures, A2.3.14 exceptions and the breach list.
+export const restCells = ['W', 'R', 'U', 'M'] as const
+export const restSignatureRoles = ['SEAFARER', 'MASTER'] as const
+export const restExceptionStates = ['REQUESTED', 'APPROVED', 'REJECTED'] as const
+const verdictStates = ['COMPLIANT', 'NON_COMPLIANT', 'UNKNOWN'] as const
+const gridRow: Check<string> = (v): v is string => typeof v === 'string' && /^[WRUM]{48}$/.test(v)
+export type RestDay = { date: string; workSeconds: number; restSeconds: number; unknownSeconds: number; restPeriods: number; longestRestSeconds: number; state: typeof verdictStates[number]; reason: string }
+const restDay = rec<RestDay>({ date, workSeconds: int, restSeconds: int, unknownSeconds: int, restPeriods: int, longestRestSeconds: int, state: one(verdictStates), reason: text })
+// NP-04: a master signature names the Master appointment it was given under and whether that appointment is still valid; both null for the seafarer.
+// REST-BACKEND-20261224 (MLC A2.3.12): a master signature given by a person authorized by the master names the authorization, the delegate's position and whether the
+// authorization still holds; authorityId/appointmentCurrent then describe the granting master's appointment.
+export type RestSignature = { id: string; role: typeof restSignatureRoles[number]; contentRevision: number; current: boolean; signerName: string | null; signerIsYou: boolean; signedAt: string
+  authorityId: string | null; appointmentCurrent: boolean | null; delegationId: string | null; onBehalfPosition: string | null; authorizationCurrent: boolean | null }
+const restSignature = rec<RestSignature>({ id: guid, role: one(restSignatureRoles), contentRevision: int, current: bool, signerName: nul(text), signerIsYou: bool, signedAt: time,
+  authorityId: nul(guid), appointmentCurrent: nul(bool), delegationId: nul(guid), onBehalfPosition: nul(text), authorizationCurrent: nul(bool) })
+export const restAuthorizationStates = ['ACTIVE', 'SCHEDULED', 'EXPIRED', 'REVOKED'] as const
+export type RestAuthorization = { id: string; delegateAssignmentId: string; delegatePositionCode: string | null; delegateName: string | null; validFrom: string; validTo: string
+  state: typeof restAuthorizationStates[number]; grantedByYou: boolean; forYou: boolean; reason: string | null; grantedAt: string; revokedAt: string | null; canRevoke: boolean; revision: number; version: number }
+export type RestAuthorizations = { vesselId: string; items: RestAuthorization[]; canAuthorize: boolean; maximumDays: number; qualifications: string[] }
+const restAuthorizations0 = rec<RestAuthorizations>({ vesselId: guid, canAuthorize: bool, maximumDays: int, qualifications: list,
+  items: arr(rec<RestAuthorization>({ id: guid, delegateAssignmentId: guid, delegatePositionCode: nul(text), delegateName: nul(text), validFrom: time, validTo: time, state: one(restAuthorizationStates),
+    grantedByYou: bool, forYou: bool, reason: nul(long), grantedAt: time, revokedAt: nul(time), canRevoke: bool, revision: int, version: int }), 100) })
+export type RestException = { id: string; assignmentId: string; periodStart: string; periodEnd: string; basis: string; reason: string; state: typeof restExceptionStates[number]; requestedByYou: boolean
+  requestedAt: string; decidedAt: string | null; decisionReason: string | null; revision: number; version: number }
+const restException = rec<RestException>({ id: guid, assignmentId: guid, periodStart: time, periodEnd: time, basis: text, reason: long, state: one(restExceptionStates), requestedByYou: bool,
+  requestedAt: time, decidedAt: nul(time), decisionReason: nul(long), revision: int, version: int })
+export type RestMonth = { vesselId: string; month: string; member: Member; ledger: Ledger | null; grid: string[]; days: RestDay[]; contentRevision: number | null; signatures: RestSignature[]
+  exceptions: RestException[]; ruleState: 'REVIEW' | 'APPROVED'; ruleReason: string; assessedAt: string; canWrite: boolean; canVerify: boolean; canSignAsSeafarer: boolean; canSignAsMaster: boolean; aligned: boolean; qualifications: string[]
+  signAsDelegate: boolean; canAuthorize: boolean }
+const restMonth0 = rec<RestMonth>({ vesselId: guid, month: text, member, ledger: nul(ledger), grid: arr(gridRow, 31), days: arr(restDay, 31), contentRevision: nul(int), signatures: arr(restSignature, 50),
+  exceptions: arr(restException, 100), ruleState: one(['REVIEW', 'APPROVED']), ruleReason: text, assessedAt: time, canWrite: bool, canVerify: bool, canSignAsSeafarer: bool, canSignAsMaster: bool, aligned: bool, qualifications: list,
+  signAsDelegate: bool, canAuthorize: bool })
+// A compliant day needs an approved rule; without one every listed day stays unknown.
+const restMonthConsistent = (v: RestMonth) => v.ruleState === 'APPROVED' || v.days.every(d => d.state === 'UNKNOWN')
+export type RestViolationRow = { member: Member; day: string; state: 'BREACH' | 'EXCEPTED_A2_3_14'; reason: string; excepted: boolean; exceptionId: string | null }
+export type RestViolations = { vesselId: string; month: string; rows: RestViolationRow[]; unknown: { member: Member; unknownDays: number; reason: string }[]; exceptions: RestException[]
+  ruleState: 'REVIEW' | 'APPROVED'; ruleReason: string; truncated: boolean; assessedAt: string; canRequestException: boolean; canDecideException: boolean; exceptionBases: string[]; qualifications: string[] }
+const restViolations0 = rec<RestViolations>({ vesselId: guid, month: text, truncated: bool, assessedAt: time, canRequestException: bool, canDecideException: bool, exceptionBases: list, qualifications: list,
+  ruleState: one(['REVIEW', 'APPROVED']), ruleReason: text, exceptions: arr(restException, 500),
+  rows: arr(rec<RestViolationRow>({ member, day: date, state: one(['BREACH', 'EXCEPTED_A2_3_14']), reason: text, excepted: bool, exceptionId: nul(guid) }), 5000),
+  unknown: arr(rec<RestViolations['unknown'][number]>({ member, unknownDays: int, reason: text }), 100) })
+const monthOf = (month: string) => /^\d{4}-\d{2}$/.test(month) ? month : ''
+export const restRecordApi = {
+  month: (vessel: string, assignment: string, month: string, signal: AbortSignal) =>
+    read(restMonth0, `${crew(vessel)}/work-rest/months?assignmentId=${encodeURIComponent(assignment)}&month=${monthOf(month)}`, signal, v => same(vessel)(v) && v.member.assignmentId === assignment && restMonthConsistent(v)),
+  violations: (vessel: string, month: string, signal: AbortSignal) =>
+    read(restViolations0, `${crew(vessel)}/work-rest/violations?month=${monthOf(month)}`, signal, v => same(vessel)(v) && (v.ruleState === 'APPROVED' || v.rows.length === 0)),
+  // A delegate signs on behalf of the master only while the authorization is current; the server decides, the list only shows.
+  authorizations: (vessel: string, signal: AbortSignal) => read(restAuthorizations0, `${crew(vessel)}/work-rest/authorizations`, signal, same(vessel)),
+  exportHref: (vessel: string, ledger: string, format: 'csv' | 'pdf') => `/api/v1/${crew(vessel)}/work-rest/ledgers/${encodeURIComponent(ledger)}/export?format=${format}`,
+  violationsHref: (vessel: string, month: string) => `/api/v1/${crew(vessel)}/work-rest/violations/export?month=${monthOf(month)}`,
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+export const monthDays = (month: string) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate() }
+export const monthStartIso = (month: string) => `${month}-01T00:00:00Z`
+// The inverse of the server grid: equal neighbouring cells become one segment, unknown and mixed cells none, nothing after "end".
+export function gridSegments(month: string, grid: string[], endMs: number): Segment[] {
+  const start = Date.parse(monthStartIso(month)), out: Segment[] = []; let open: string | null = null, from = 0
+  const iso = (ms: number) => { const d = new Date(ms); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:00Z` }
+  const close = (at: number) => { if (open && at > from) out.push({ startUtc: iso(from), endUtc: iso(at), classification: open === 'W' ? 'WORK' : 'REST', workCategory: null }); open = null }
+  for (let d = 0; d < grid.length; d++) for (let c = 0; c < 48; c++) {
+    const at = start + (d * 48 + c) * 1800000
+    if (at >= endMs) { close(Math.min(at, endMs)); return out }
+    const cell = grid[d][c]
+    if (cell !== 'W' && cell !== 'R') { close(at); continue }
+    if (open !== cell) { close(at); open = cell; from = at }
+  }
+  close(Math.min(start + grid.length * 86400000, endMs))
+  return out
+}
+// The end of the record of a month: the month end, or the last whole half hour before now.
+export const monthEndMs = (month: string, now: number) => Math.min(Date.parse(monthStartIso(month)) + monthDays(month) * 86400000, Math.floor(now / 1800000) * 1800000)
+
 export const planningCommand = (path: string, body: Record<string, unknown>): HrCommand => ({ key: crypto.randomUUID(), method: 'POST', path, body })
 export const crewPath = (vessel: string, path: string) => `${crew(vessel)}/${path}`

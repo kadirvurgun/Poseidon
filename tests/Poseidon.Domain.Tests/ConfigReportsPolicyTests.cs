@@ -40,6 +40,24 @@ public sealed class ConfigReportsPolicyTests
     }
 
     [Fact]
+    [Trait("Requirement", "UXF-07")]
+    public void Only_a_list_published_before_may_be_made_passive_as_a_whole()
+    {
+        var passive = List(new LookupItem("LOW", "Low", false, 1), new LookupItem("HIGH", "High", false, 2));
+        Assert.True(TenantDefinitionPolicy.Deactivated(passive));
+        Assert.False(TenantDefinitionPolicy.Deactivated(List()));
+        Assert.False(TenantDefinitionPolicy.Deactivated(List(new LookupItem("LOW", "Low", true, 1), new LookupItem("HIGH", "High", false, 2))));
+        // Never published: still needs an active value. Published before: the passive revision may be published (by another person).
+        Assert.Equal(["items"], TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.LookupList, passive, publishedBefore: false));
+        Assert.Empty(TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.LookupList, passive, publishedBefore: true));
+        // An empty list is never a passive list, and the name stays required.
+        Assert.Equal(["name", "items"], TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.LookupList, new(null, [], []), publishedBefore: true));
+        Assert.Equal(["name"], TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.LookupList, passive with { Name = null }, publishedBefore: true));
+        // A field set is not affected.
+        Assert.Equal(["fields"], TenantDefinitionPolicy.Missing(TenantDefinitionPolicy.FieldSet, new(null, [], []), publishedBefore: true));
+    }
+
+    [Fact]
     public void A_used_code_or_field_cannot_be_removed_and_a_published_field_keeps_its_type()
     {
         var published = List(new LookupItem("LOW", "Low", true, 1), new LookupItem("HIGH", "High", true, 2));
@@ -143,5 +161,43 @@ public sealed class ConfigReportsPolicyTests
         var table = ImportWorkbook.Parse(bytes);
         Assert.Equal(["vesselCode", "expiryDate"], table.Headers);
         Assert.Equal("MV-1", table.Rows[1][0]);
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-10")]
+    public void A_company_dataset_takes_no_vessel_and_a_delivery_is_retried_at_most_three_times()
+    {
+        var reviews = StandardReports.Find(StandardReports.ManagementReview)!;
+        Assert.Equal(["not_allowed"], ReportDesignPolicy.Errors("FICTIONAL", new(["reviewNo"], Guid.NewGuid(), null, null), reviews, [], [])["design.vesselId"]);
+        Assert.Empty(ReportDesignPolicy.Errors("FICTIONAL", new(["reviewNo", "state"], null, 30, "state"), reviews, [], []));
+        Assert.Empty(ReportDesignPolicy.Errors("FICTIONAL", new(["vesselCode"], Guid.NewGuid(), null, null), StandardReports.Find(StandardReports.TugUtilization)!, [], []));
+        Assert.Equal(3, ReportDesignPolicy.MaxDeliveryAttempts);
+        Assert.True(ReportDesignPolicy.RetryAfter(1) < ReportDesignPolicy.RetryAfter(2));
+        Assert.Equal(["PENDING", "SENT", "FAILED", "NOT_CONFIGURED"], ReportDesignPolicy.DeliveryStates);
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-10")]
+    public void A_failing_schedule_waits_longer_each_time_and_pauses_at_the_company_limit()
+    {
+        Assert.Equal(TimeSpan.FromMinutes(5), ReportDesignPolicy.Backoff(1));
+        Assert.Equal(TimeSpan.FromMinutes(10), ReportDesignPolicy.Backoff(2));
+        Assert.Equal(TimeSpan.FromHours(24), ReportDesignPolicy.Backoff(30));
+        Assert.Equal(TimeSpan.FromMinutes(5), ReportDesignPolicy.Backoff(-4));
+        Assert.Equal(5, ReportDesignPolicy.FailuresBeforePause(null));
+        Assert.Equal(5, ReportDesignPolicy.FailuresBeforePause(0));
+        Assert.Equal(5, ReportDesignPolicy.FailuresBeforePause(21));
+        Assert.Equal(3, ReportDesignPolicy.FailuresBeforePause(3));
+        Assert.Equal((1, Now.AddMinutes(5), false), ReportDesignPolicy.AfterFailure(0, 3, Now));
+        Assert.Equal((3, Now.AddMinutes(20), true), ReportDesignPolicy.AfterFailure(2, 3, Now));
+        Assert.Equal(4, ReportDesignPolicy.PauseReasons.Length);
+        Assert.Equal(CompanyRulePolicy.ApprovePermission, ReportDesignPolicy.ResumePermission);
+        // The company rule kind: draft without a limit, submission needs 1..20.
+        var rule = CompanyRuleContent.Empty with { Title = "FICTIONAL pause rule", Basis = Why };
+        Assert.Contains(CompanyRulePolicy.ReportSchedule, CompanyRulePolicy.Kinds);
+        Assert.Contains("minimum_present", CompanyRulePolicy.Missing(CompanyRulePolicy.ReportSchedule, rule));
+        Assert.DoesNotContain("minimum_present", CompanyRulePolicy.Missing(CompanyRulePolicy.ReportSchedule, rule with { MinimumPresent = 5 }));
+        Assert.True(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.ReportSchedule, rule with { MinimumPresent = 20 }));
+        Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.ReportSchedule, rule with { MinimumPresent = 21 }));
     }
 }

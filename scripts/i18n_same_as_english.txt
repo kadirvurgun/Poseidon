@@ -1,0 +1,567 @@
+# Values that are correctly identical to English (en.json) in a non-English frontend catalog.
+# Read by scripts/i18n_untranslated.py (violations / --all-catalogs); scripts/test_i18n_untranslated.py fails on any
+# other non-English value that equals the English one in messages, labels, common or presentation.
+# Format: <locale>|<English value>   ('*' = every locale). Lines starting with '#' are comments.
+# Language-neutral values (placeholders only, ALL-CAPS acronyms, unit tokens) are already skipped by the script.
+# I18N-REST-20261224: entries below were kept identical by the translator because the English form is the correct or
+# established word in that language (brand/product names, regulation names, loan words, unit symbols, letters).
+# Add an entry only with a reason; a plain untranslated English sentence is never allow-listed.
+
+# Every locale: brand and product names, emission rating letters, formula symbols, unit symbols.
+*|A
+*|B
+*|C
+*|Copilot
+*|D
+*|E
+*|FuelEU Maritime
+*|Google
+*|LDAP / Active Directory
+*|Logo
+*|MiB
+*|Microsoft
+*|Microsoft Dynamics 365 Business Central
+*|Microsoft Entra
+*|POSEIDON Copilot
+*|S-VDR
+*|SAP S/4HANA
+*|a
+*|c
+*|exp(d1)
+*|exp(d2)
+*|exp(d3)
+*|exp(d4)
+*|psi
+
+# Czech: words spelled the same in Czech and established loan words.
+cs|Agent
+cs|Alarm
+cs|Alias
+cs|Audit
+cs|Bearer token
+cs|Client ID
+cs|Client secret
+cs|Compliance
+cs|Detail
+cs|E-mail
+cs|Ethanol
+cs|Finance
+cs|Import
+cs|Incident
+cs|Interval
+cs|K (kelvin)
+cs|MPa
+cs|Manifest
+cs|Maximum
+cs|Mentoring
+cs|Metadata
+cs|Methanol
+cs|Minimum
+cs|Model
+cs|Offline
+cs|Online
+cs|Port
+cs|Program
+cs|Radar
+cs|Reference
+cs|Role
+cs|Server
+cs|Software
+cs|Tenant
+cs|Text
+cs|Trend
+cs|UNKNOWN (offline)
+cs|Video
+cs|Well-to-tank (gCO2e/MJ)
+cs|kPa
+cs|model
+cs|rev. {{n}}
+cs|server
+cs|°C (Celsius)
+
+# German: words spelled the same in German (Name, Status, Version, Filter, Dashboard ...) and established loan words.
+de|Adapter
+de|Administrator
+de|Agent
+de|Alarm
+de|Alias
+de|Audit
+de|Band
+de|Blocker
+de|Budget
+de|Budgets
+de|Code
+de|Compliance
+de|Cyber
+de|Dashboard
+de|Dashboards
+de|Deck
+de|Definition
+de|Detail
+de|Details
+de|Dimension
+de|Ethanol
+de|Fender
+de|Filter
+de|Format
+de|Gangway
+de|Gate
+de|Governance
+de|Import
+de|Information
+de|Links
+de|Login
+de|MPa
+de|Manifest
+de|Mentoring
+de|Methanol
+de|Name
+de|Navigation
+de|Normal
+de|Offline
+de|Online
+de|Optional
+de|Organisation
+de|Parameter
+de|Person
+de|Phase
+de|Pilot
+de|Plan
+de|Port
+de|Position
+de|Problem
+de|Product Owner
+de|Radar
+de|Regime
+de|Register
+de|Revision
+de|Revision {{revision}}
+de|Route
+de|Schema
+de|Scopes
+de|Server
+de|Simulator
+de|Software
+de|Standard
+de|Start
+de|Status
+de|System
+de|Tab
+de|Tank
+de|Tanker
+de|Team
+de|Text
+de|Trend
+de|Triage
+de|UNKNOWN (offline)
+de|Version
+de|Version {{revision}} · {{date}}
+de|Version {{revision}} · {{state}}
+de|Vibration
+de|Video
+de|Wind
+de|Workflow
+de|Workflows
+de|kPa
+de|°C (Celsius)
+
+# Spanish: words spelled the same in Spanish and established loan words.
+es|Alias
+es|Base
+es|Briefing
+es|Cheque
+es|Comparable
+es|Control
+es|Factor
+es|General
+es|Idea
+es|K (kelvin)
+es|MPa
+es|Manual
+es|Multi-tenant (SaaS)
+es|No
+es|Noon report
+es|Normal
+es|Personal
+es|Plan
+es|Product Owner
+es|Provisional
+es|Radar
+es|Roles
+es|Selector
+es|Software
+es|Tenants
+es|Total
+es|Visible
+es|bytes
+es|kPa
+es|rev. {{n}}
+es|°C (Celsius)
+
+# Finnish: words spelled the same in Finnish and established loan words.
+fi|Alias
+fi|Client ID
+fi|Client secret
+fi|Idea
+fi|K (kelvin)
+fi|MPa
+fi|Media
+fi|Noon report
+fi|Offline
+fi|UNKNOWN (offline)
+fi|Video
+fi|Well-to-tank (gCO2e/MJ)
+fi|kPa
+fi|°C (Celsius)
+
+# French: words spelled the same in French (Code, Type, Session, Version, Action, Date ...) and loan words.
+fr|11 Documentation
+fr|Absence
+fr|Absences
+fr|Absent
+fr|Accident
+fr|Action
+fr|Actions
+fr|Administration
+fr|Agent
+fr|Alias
+fr|Applicable
+fr|Assistant
+fr|Attention
+fr|Attestation
+fr|Audit
+fr|Base
+fr|Briefing
+fr|Budget
+fr|Budgets
+fr|Cause
+fr|Classification
+fr|Code
+fr|Commercial
+fr|Communication
+fr|Comparable
+fr|Condition
+fr|Conditions
+fr|Conditions ({{count}})
+fr|Confirmation
+fr|Contacts
+fr|Contribution
+fr|Correct
+fr|Correction
+fr|Corrective
+fr|Cyber
+fr|Cycle
+fr|D-2 (performance)
+fr|Date
+fr|Dates
+fr|Description
+fr|Descriptions
+fr|Dimension
+fr|Distance
+fr|Document
+fr|Documentation
+fr|Documents
+fr|E-mail
+fr|Exact
+fr|Exception
+fr|Exceptions (MLC A2.3.14)
+fr|Fatigue
+fr|Format
+fr|Graphite
+fr|Guide
+fr|Impact
+fr|Import
+fr|Important
+fr|Incident
+fr|Incident / accident
+fr|Information
+fr|Infrastructure
+fr|Inspection
+fr|Inspections
+fr|Instructions
+fr|Instrument
+fr|Invitation
+fr|Justification
+fr|K (kelvin)
+fr|Latitude
+fr|Litres
+fr|Longitude
+fr|Lot
+fr|MPa
+fr|Maintenance
+fr|Maximum
+fr|Menu
+fr|Message
+fr|Messages
+fr|Min / max
+fr|Minimum
+fr|Minutes
+fr|Mode
+fr|Module
+fr|Modules
+fr|Navigation
+fr|Net
+fr|Noon report
+fr|Normal
+fr|Note
+fr|Notes
+fr|Notifications
+fr|Observation
+fr|Observations
+fr|Organisation
+fr|Page
+fr|Page {{page}}
+fr|Pages
+fr|Parent
+fr|Participant
+fr|Participants
+fr|Personnel
+fr|Phase
+fr|Photo
+fr|Pilotage
+fr|Placement
+fr|Plan
+fr|Plans
+fr|Points
+fr|Port
+fr|Ports
+fr|Position
+fr|Possible
+fr|Product Owner
+fr|Programme
+fr|Programmes
+fr|Promotion
+fr|Provenance
+fr|Publication
+fr|Question
+fr|Questions
+fr|Quota
+fr|Radar
+fr|Scopes
+fr|Section
+fr|Sections
+fr|Session
+fr|Sessions
+fr|Signatures
+fr|Source
+fr|Source / provenance
+fr|Sources
+fr|Standard
+fr|Stock
+fr|Total
+fr|Type
+fr|Verdict
+fr|Version
+fr|Version {{revision}} · {{date}}
+fr|Version {{revision}} · {{state}}
+fr|Versions
+fr|Visible
+fr|Voyage
+fr|Workflows
+fr|actions
+fr|attention
+fr|cycles
+fr|description
+fr|information
+fr|kPa
+fr|minutes
+fr|points
+fr|tonnes
+fr|version {{n}}
+fr|{{count}} guides
+fr|{{format}} · {{width}}×{{height}} pixels · {{size}}
+fr|{{min}}–{{max}} minutes
+fr|§10 Maintenance
+fr|§11 Documentation
+fr|°C (Celsius)
+
+# Hindi: Latin-script names and symbols kept in Latin script.
+hi|LCV (MJ/g)
+hi|MPa
+hi|kPa
+
+# Hungarian: words spelled the same in Hungarian and established loan words.
+hu|Adapter
+hu|Alias
+hu|Audit
+hu|Bearer token
+hu|Build commit
+hu|E-mail
+hu|K (kelvin)
+hu|MPa
+hu|Maximum
+hu|Minimum
+hu|Offline
+hu|Online
+hu|Pilot
+hu|Platform
+hu|Port
+hu|Program
+hu|Radar
+hu|Trend
+hu|UNKNOWN (offline)
+hu|kPa
+hu|°C (Celsius)
+
+# Italian: established English loan words in Italian UIs (Account, Dashboard, Login, Password, Report ...).
+it|Account
+it|Alias
+it|Area
+it|Audit
+it|Base
+it|Baseline
+it|Bearer token
+it|Briefing
+it|Budget
+it|Checklist
+it|Client ID
+it|Client secret
+it|Cyber
+it|Dashboard
+it|Database
+it|E-mail
+it|Escalation
+it|File
+it|Follow-up
+it|Gate
+it|Governance
+it|Idea
+it|Input
+it|K (kelvin)
+it|Login
+it|MPa
+it|Mentoring
+it|Menu
+it|Min / max
+it|Multi-tenant (SaaS)
+it|Near miss
+it|No
+it|Noon report
+it|Offline
+it|Online
+it|Password
+it|Privacy
+it|Product Owner
+it|Quota
+it|Radar
+it|Record
+it|Regime
+it|Report
+it|Scenario
+it|Schema
+it|Server
+it|Slip (%)
+it|Software
+it|Standard
+it|Tenant
+it|Triage
+it|UNKNOWN (offline)
+it|Video
+it|Well-to-tank (gCO2e/MJ)
+it|feedback
+it|kPa
+it|rev. {{n}}
+it|server
+it|timeout
+it|°C (Celsius)
+
+# Brazilian Portuguese: words spelled the same and established loan words.
+pt-BR|Alias
+pt-BR|Base
+pt-BR|Briefing
+pt-BR|Checklist
+pt-BR|Checklists
+pt-BR|Cheque
+pt-BR|E-mail
+pt-BR|Item
+pt-BR|K (kelvin)
+pt-BR|Latitude
+pt-BR|Login
+pt-BR|Longitude
+pt-BR|MPa
+pt-BR|Manual
+pt-BR|Menu
+pt-BR|Multi-tenant (SaaS)
+pt-BR|Noon report
+pt-BR|Normal
+pt-BR|Offline
+pt-BR|Product Owner
+pt-BR|Radar
+pt-BR|Regime
+pt-BR|Regimes
+pt-BR|Slip (%)
+pt-BR|Software
+pt-BR|Status
+pt-BR|Tenants
+pt-BR|Total
+pt-BR|UNKNOWN (offline)
+pt-BR|Well-to-tank (gCO2e/MJ)
+pt-BR|bytes
+pt-BR|feedback
+pt-BR|kPa
+pt-BR|ok
+pt-BR|rev. {{n}}
+pt-BR|{{format}} · {{width}}×{{height}} pixels · {{size}}
+pt-BR|°C (Celsius)
+
+# Slovak: words spelled the same in Slovak and established loan words.
+sk|Agent
+sk|Alarm
+sk|Alias
+sk|Audit
+sk|Bearer token
+sk|Detail
+sk|E-mail
+sk|Filter
+sk|Import
+sk|Incident
+sk|Interval
+sk|K (kelvin)
+sk|MPa
+sk|Manifest
+sk|Maximum
+sk|Minimum
+sk|Model
+sk|Noon report
+sk|Offline
+sk|Online
+sk|Parameter
+sk|Port
+sk|Program
+sk|Radar
+sk|Register
+sk|Server
+sk|Tenant
+sk|Text
+sk|Trend
+sk|UNKNOWN (offline)
+sk|Video
+sk|Well-to-tank (gCO2e/MJ)
+sk|kPa
+sk|model
+sk|rev. {{n}}
+sk|server
+
+# Turkish: loan words used as is in Turkish (Risk, Plan, Normal, Tank, Model ...), unit symbols.
+tr|Alarm
+tr|Form
+tr|K (kelvin)
+tr|MPa
+tr|Model
+tr|Net
+tr|Normal
+tr|Pilot
+tr|Plan
+tr|Platform
+tr|Port
+tr|Program
+tr|Radar
+tr|Risk
+tr|Tank
+tr|Tanker
+tr|Test
+tr|Transfer
+tr|Video
+tr|kPa
+tr|model
+tr|rev. {{n}}

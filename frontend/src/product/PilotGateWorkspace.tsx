@@ -13,6 +13,7 @@ import { pilotGateApi, supportItems, supportStates, type PilotDecisionCode, type
 import { CommandNotice, GateBadge, pilotCopy, pilotWord, useOnline, usePilotCommand, type PilotCopy } from './UatWorkspace'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
+import { EntityGrid, type GridColumn } from '../components/patterns'
 import { problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
 
@@ -60,14 +61,33 @@ export function PilotGateWorkspace() {
 
 function Review({ t, data, disabled, run }: { t: PilotCopy; data: PilotGateView; disabled: boolean; run: (c: Command) => Promise<void> }) {
   const r = data.review
+  type Gate = PilotGateView['review']['gates'][number]
+  const gateColumns: GridColumn<Gate>[] = [
+    { key: 'gate', header: t.gate, value: g => pilotWord(t, 'g_' + g.gate), sortable: true, keep: true },
+    { key: 'state', header: t.state, value: g => g.state, text: g => pilotWord(t, 'gate_' + g.state), cell: g => <GateBadge state={g.state} t={t}/>, sortable: true, keep: true,
+      filter: { kind: 'select', options: [...new Set(r.gates.map(g => g.state))].map(s => ({ value: s, label: pilotWord(t, 'gate_' + s) })) } },
+    { key: 'source', header: t.source, value: g => g.source, cell: g => <SystemValue value={g.source}/> },
+    { key: 'reasons', header: t.reasons, value: g => g.reasons.join(', '),
+      cell: g => g.reasons.length === 0 ? '—' : <ul>{g.reasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul> },
+  ]
+  type Decision = PilotGateView['decisions'][number]
+  const decisionColumns: GridColumn<Decision>[] = [
+    { key: 'sequence', header: '#', value: d => d.sequence, sortable: true, align: 'end' },
+    { key: 'decision', header: t.decide, value: d => pilotWord(t, 'decision_' + d.decision), cell: d => <span data-decision={d.decision}>{pilotWord(t, 'decision_' + d.decision)}</span>, sortable: true, keep: true },
+    { key: 'recommendation', header: t.advisory, value: d => pilotWord(t, 'rec_' + d.recommendation) },
+    { key: 'validity', header: t.state, value: d => d.validity, text: d => pilotWord(t, 'validity_' + d.validity), keep: true,
+      cell: d => <Badge tone={d.validity === 'STALE' ? 'warning' : 'neutral'} data-validity={d.validity}>{pilotWord(t, 'validity_' + d.validity)}</Badge> },
+    { key: 'rationale', header: t.rationale, value: d => d.rationale },
+    { key: 'conditions', header: t.conditions, value: d => d.conditions.join('; '), cell: d => d.conditions.length > 0 ? <ul>{d.conditions.map(c => <li key={c}>{c}</li>)}</ul> : '' },
+  ]
   return <>
     <section aria-label={t.review}>
       <h2>{t.review}</h2>
       <p><Badge tone={r.recommendation === 'NO_GO_RECOMMENDED' ? 'danger' : 'info'} data-recommendation={r.recommendation}>{pilotWord(t, 'rec_' + r.recommendation)}</Badge> <small>{t.advisory}</small></p>
       <p>{t.openP0}: <strong data-count="p0">{r.openP0 === null ? t.unknown : r.openP0}</strong> · <DateTimeText value={data.assessedAt}/></p>
-      <table><thead><tr><th scope="col">{t.gate}</th><th scope="col">{t.state}</th><th scope="col">{t.source}</th><th scope="col">{t.reasons}</th></tr></thead>
-        <tbody>{r.gates.map(g => <tr key={g.gate} data-gate={g.gate}><td>{pilotWord(t, 'g_' + g.gate)}</td><td><GateBadge state={g.state} t={t}/></td><td><SystemValue value={g.source}/></td>
-          <td>{g.reasons.length === 0 ? '—' : <ul>{g.reasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul>}</td></tr>)}</tbody></table>
+      {/* UXF-09: the gates in the standard grid (read only; the states come from the gate sources, never from this screen). */}
+      <EntityGrid id="pilot-gates" label={t.review} columns={gateColumns} rows={r.gates} rowKey={g => g.gate} rowLabel={g => pilotWord(t, 'g_' + g.gate)}
+        selection="none" exportName="pilot-gates"/>
     </section>
     <section aria-label={t.support}>
       <h2>{t.support}</h2>
@@ -75,10 +95,8 @@ function Review({ t, data, disabled, run }: { t: PilotCopy; data: PilotGateView;
     </section>
     <section aria-label={t.decisions}>
       <h2>{t.decisions}</h2>
-      {data.decisions.length === 0 ? <p data-state="empty">{t.noDecisions}</p> :
-        <ul>{data.decisions.map(d => <li key={d.id} data-decision={d.decision} data-validity={d.validity}>#{d.sequence} · {pilotWord(t, 'decision_' + d.decision)} · {pilotWord(t, 'rec_' + d.recommendation)}
-          {' '}· <Badge tone={d.validity === 'STALE' ? 'warning' : 'neutral'}>{pilotWord(t, 'validity_' + d.validity)}</Badge> · {d.rationale}
-          {d.conditions.length > 0 && <ul>{d.conditions.map(c => <li key={c}>{c}</li>)}</ul>}</li>)}</ul>}
+      <EntityGrid id="pilot-decisions" label={t.decisions} columns={decisionColumns} rows={data.decisions} rowKey={d => d.id} rowLabel={d => `#${d.sequence} ${pilotWord(t, 'decision_' + d.decision)}`}
+        selection="none" exportName="pilot-decisions" emptyText={<span data-state="empty">{t.noDecisions}</span>}/>
       {data.canDecide ? <GoNoGoForm key={r.hash + data.sequence} t={t} data={data} disabled={disabled} run={run}/> : <p data-state="not-appointed">{t.notAppointed}</p>}
     </section>
   </>

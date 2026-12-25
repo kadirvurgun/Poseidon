@@ -70,6 +70,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['noon', 'operations', 'records', 'pairs.m_a2e0002000000009', 'ship', 'everyone'], // Öğle raporu
   ['fuel-rob', 'operations', 'records', 'pairs.m_a2e000200000000a', 'ship', 'everyone'], // Yakıt ve ROB
   ['environment-downtime', 'operations', 'records', 'pairs.m_a2e000200000000b', 'ship', 'everyone'], // Çevre ve duruşlar
+  // NP-05: a tug opens it too, to see why it is not rated.
+  ['energy-emissions', 'operations', 'records', 'pairs.m_e505000000000001', null, 'everyone'], // Enerji ve emisyon
   ['tug-center', 'tug', null, 'pairs.m_a2e000200000000d', 'tug', 'everyone'], // Römorkör merkezi
   ['tug-jobs', 'tug', null, 'pairs.m_a2e000200000000e', 'tug', 'everyone'], // İşler
   ['tug-prep', 'tug', null, 'pairs.m_a2e000200000000f', 'tug', 'everyone'], // Hazırlık
@@ -91,11 +93,15 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['reliability', 'technical', 'equipment', 'pairs.m_a2e000200000001f', null, 'technical'], // Güvenilirlik
   ['spares-stock', 'technical', 'supply', 'pairs.m_a2e0002000000020', null, 'technical'], // Yedek parça ve stok
   ['purchasing', 'technical', 'supply', 'pairs.m_a2e0002000000021', null, 'technical-office'], // Satın alma
+  ['finance', 'technical', 'supply', 'pairs.m_a130000000000005', null, 'technical-office'], // Finans (NP-13)
   ['crew-people', 'people', null, 'pairs.m_a2e0002000000022', null, 'people-office'], // Mürettebat
   ['competence', 'people', null, 'pairs.m_a2e0002000000023', null, 'people-office'], // Yetkinlik ve eğitim
   ['fitness', 'people', null, 'pairs.m_a2e0002000000024', null, 'everyone'], // Göreve uygunluk
   ['watch-rest', 'people', null, 'pairs.m_a2e0002000000025', null, 'everyone'], // Vardiya ve dinlenme
   ['welfare', 'people', null, 'pairs.m_a2e0002000000026', null, 'everyone'], // Refah ve MLC
+  ['payroll-page', 'people', null, 'pairs.m_a140000000000005', null, 'people-office'], // Bordro (NP-14)
+  // NP-06: the signed-in seafarer's own records.
+  ['my-profile-page', 'people', null, 'pairs.m_06a0000000000001', null, 'everyone'], // Profilim
   ['certificates', 'compliance', 'certs-surveys', 'pairs.m_a2e0002000000027', null, 'everyone'], // Sertifikalar
   ['surveys-psc', 'compliance', 'certs-surveys', 'pairs.m_a2e0002000000028', null, 'everyone'], // Sörvey ve PSC
   ['statutory-records', 'compliance', 'certs-surveys', 'pairs.m_a2e0002000000029', 'ship', 'everyone'], // Kanuni kayıtlar
@@ -118,15 +124,28 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['part-catalog-page', 'settings', 'definitions', 'pairs.m_d3f100000000000a', null, 'admin'], // Parça kataloğu
   // MD-03: the tenant training type catalog.
   ['training-types-page', 'settings', 'definitions', 'pairs.m_d3f100000000000c', null, 'admin'], // Eğitim tipleri
+  ['credential-types-page', 'settings', 'definitions', 'pairs.m_c7ed000000000001', null, 'admin'], // Belge türü kataloğu (STCW-02)
   // MD-03: the tenant equipment type catalog.
   ['equipment-types-page', 'settings', 'definitions', 'pairs.m_d3f10000000000e7', null, 'admin'], // Ekipman tipleri
   // MD-03: the company lists that other screens offer as a choice (versioned, approved by another person).
   ['ports-page', 'settings', 'definitions', 'pairs.m_d3f1000000000006', null, 'admin'], // Limanlar
   ['suppliers-page', 'settings', 'definitions', 'pairs.m_d3f1000000000007', null, 'admin'], // Tedarikçiler
+  // NP-12: master data of purchasing and stock.
+  ['stock-locations-page', 'settings', 'definitions', 'pairs.m_a120000000000003', null, 'technical-office'], // Stok yerleri
+  ['emission-factors-page', 'settings', 'definitions', 'pairs.m_e505000000000002', null, 'compliance'], // Emisyon faktörleri
+  ['purchase-approval-limits-page', 'settings', 'definitions', 'pairs.m_a120000000000007', null, 'technical-office'], // Sipariş onay limitleri
+  // NP-13: finance settings (base currency, match tolerances, portal link lifetime), approved by another person.
+  ['finance-settings-page', 'settings', 'definitions', 'pairs.m_a130000000000004', null, 'technical-office'], // Finans ayarları
+  // NP-14: wage scales per rank and pay component, approved by another person.
+  ['wage-scales-page', 'settings', 'definitions', 'pairs.m_a140000000000004', null, 'people-office'], // Ücret skalaları
+  // NP-11: the company's appraisal templates.
+  ['appraisal-templates-page', 'settings', 'definitions', 'pairs.m_11b0000000000002', null, 'people-office'], // Değerlendirme şablonları
   ['ptw-work-types-page', 'settings', 'definitions', 'pairs.m_d3f1000000000008', null, 'admin'], // İş izni iş türleri
   ['required-certificates-page', 'settings', 'definitions', 'pairs.m_d3f1000000000009', null, 'admin'], // Zorunlu sertifikalar
   ['companies-page', 'settings', 'definitions', 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
   ['code-lists', 'settings', 'definitions', 'pairs.m_c0f1a2b3c4d5e601', null, 'admin'], // Kod listeleri ve ek alanlar
+  // UXF-10: the company's notification escalation rules are a company definition (the notification page with its rule grid opens here).
+  ['notification-escalation-page', 'settings', 'definitions', 'pairs.m_e5c1000000000001', null, 'admin'], // Bildirim yükseltme kuralları
   // SET-01: the first-time setup checklist opens the Organizasyon group.
   ['setup-checklist-page', 'settings', 'organization', 'pairs.m_d3f100000000000b', null, 'admin'], // İlk kurulum
   ['companies-users', 'settings', 'organization', 'pairs.m_7c3d9a1e5b2f4a68', null, 'admin'], // Kullanıcılar ve yetkiler (UX-03: Şirketler moved to Tanımlar)
@@ -328,7 +347,7 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['integration-mapping', 'integrations', 'tab', "Alan eşlemeleri"],
   ['integration-events', 'integrations', 'tab', "Veri alışverişi kayıtları"],
   ['workflow-engine', 'workflow-notifications', 'page', "İş akışı ve onaylar"],
-  ['notification-escalation', 'workflow-notifications', 'tab', "Bildirimler"],
+  ['notification-escalation', 'notification-escalation-page', 'page', "Bildirimler"],
   ['system-health', 'system-status', 'page', "Sistem sağlığı"],
   ['production-readiness', 'system-status', 'tab', "Canlı kullanıma geçiş kontrolü"],
   ['audit', 'system-status', 'tab', "İşlem geçmişi"],
@@ -342,6 +361,9 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
 // Destinations that are not in the PO's 199-row export: each joins the page that delivers the same work.
 const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['action-plan', 'safety-reports', 'tab'],
+  ['tug-weather', 'tug-prep', 'tab'],
+  // PS-VDR-AN-01: voyage data recorder (device profiles, preservation of an event's recording) is a view of Olaylar ve bildirimler.
+  ['vdr', 'safety-reports', 'tab'],
   // UAT5 design 004 "Emniyet kayıtları": the cross-type list is a view of Emniyet genel bakış ("kayıtlı emniyet durumu").
   ['safety-register', 'safety-overview', 'tab'],
   ['risk-register', 'risk', 'tab'], ['risk-periodic-review', 'risk', 'tab'], ['risk-control-matrix', 'risk', 'tab'],
@@ -354,15 +376,34 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['import', 'integrations', 'tab'], ['data-reconciliation', 'integrations', 'tab'],
   // IDENTITY-LOCAL-01: built-in identity administration, tenancy/platform and the user's own account.
   // MD-01: vessel and tug definitions.
-  ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['equipment-types', 'equipment-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
+  ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['credential-types', 'credential-types-page', 'page'], ['equipment-types', 'equipment-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
   // OFF-09: offline policies (customer setting) are a tab of the system definitions page.
   ['offline-policy-settings', 'system-definitions', 'tab'],
+  // NP-03: due-date reminder rules sit beside the workflow and its notifications.
+  ['due-notices', 'workflow-notifications', 'tab'],
+  // NP-07: the mobile approval inbox, a view of the own inbox.
+  ['approval-inbox', 'inbox', 'tab'],
+  // NP-11: the Master's review beside the management review; appraisals beside the training plan.
+  ['master-sms-review', 'management-review-page', 'tab'], ['crew-appraisals', 'competence', 'tab'], ['appraisal-templates', 'appraisal-templates-page', 'page'],
+  // NP-06: the own profile page; drafts and correction requests are reviewed beside the crew list. NP-09: starter templates beside the risk library.
+  ['my-profile', 'my-profile-page', 'page'], ['self-service-reviews', 'crew-people', 'tab'], ['risk-starters', 'risk', 'tab'],
+  // NP-12 purchasing and stock.
+  ['purchase-requisitions', 'purchasing', 'tab'], ['purchase-rfqs', 'purchasing', 'tab'], ['purchase-orders', 'purchasing', 'tab'], ['stock-ledger', 'spares-stock', 'tab'],
+  ['supplier-master', 'suppliers-page', 'tab'], ['stock-locations', 'stock-locations-page', 'page'], ['purchase-approval-limits', 'purchase-approval-limits-page', 'page'],
+  // NP-13 finance and supplier portal.
+  ['finance-invoices', 'finance', 'page'], ['finance-budgets', 'finance', 'tab'], ['supplier-portal-links', 'finance', 'tab'], ['finance-settings', 'finance-settings-page', 'page'],
+  // NP-14 payroll and crew expenses.
+  // NP-08 read-only API keys beside the integration profiles; NP-15 AIS positions as a view of the fleet overview.
+  ['api-keys', 'integrations', 'tab'], ['ais-map', 'fleet-overview', 'tab'],
+  ['payroll', 'payroll-page', 'page'], ['payroll-expenses', 'payroll-page', 'tab'], ['payroll-allotments', 'payroll-page', 'tab'], ['wage-scales', 'wage-scales-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
   // RAD-003-B: the fleet cyber resilience center (restore tests of every vessel) is a view of the cyber security page.
   ['cyber-resilience', 'cyber', 'tab'],
   // RAD-012: emission regulation applicability.
   ['emission-applicability', 'applicability-page', 'tab'],
+  // NP-05: energy and emissions with the waste balance; the factor sets among the definitions.
+  ['emissions', 'energy-emissions', 'page'], ['emission-factors', 'emission-factors-page', 'page'],
   ['ports', 'ports-page', 'page'], ['suppliers', 'suppliers-page', 'page'], ['ptw-work-types', 'ptw-work-types-page', 'page'], ['required-certificates', 'required-certificates-page', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]
@@ -370,7 +411,9 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
 // PO 16.12.2026: a view that carries the name of its page IS the page. It is what the page row opens (whenever the caller may open it) and is
 // not listed a second time under that row.
 export const pageNamedViews: ReadonlySet<string> = new Set(['fleet-dashboard', 'voyage-live', 'tug-command', 'ptw-center', 'risk-assessment', 'emergency-readiness', 'crew',
-  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration'])
+  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers', 'emissions', 'emission-factors',
+  // PO6-C (PO UAT 23.12.2026): "Gemi çalışma alanı" opened a page titled "Gemim"; the vessel workspace view now carries the page name.
+  'my-vessel'])
 
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }
 /** Every view, sheet rows first, then the extra destinations. */
@@ -401,7 +444,7 @@ export type MenuViewGroupKind = 'tabs' | 'chips' | 'local'
 export type MenuViewGroup = Readonly<{ page: string; kind: MenuViewGroupKind; keys: readonly string[] }>
 const viewGroupRows: [page: string, kind: MenuViewGroupKind, keys: string[]][] = [
   ['today', 'tabs', menuViews.filter(view => view.page === 'today' && ['page', 'tab', 'role'].includes(view.placement)).map(view => view.key)],
-  ['inbox', 'chips', ['mobile-task-center', 'safety-inbox', 'my-safety-impact', 'recommendation-inbox']],
+  ['inbox', 'chips', ['mobile-task-center', 'approval-inbox', 'safety-inbox', 'my-safety-impact', 'recommendation-inbox']],
   ['vessel-workspace', 'chips', ['vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile']],
   // Two views of one page: the page row and one lone row under it said the same thing twice, so both stand in the page.
   ['voyage-center', 'chips', ['voyage-live', 'operations-workspace']],
@@ -409,7 +452,7 @@ const viewGroupRows: [page: string, kind: MenuViewGroupKind, keys: string[]][] =
   ['permits', 'chips', ['ptw-center', 'high-risk-work']],
   ['fitness', 'chips', ['crew-eligibility', 'safe-manning']],
   ['watch-rest', 'chips', ['watchkeeping', 'fatigue-intelligence']],
-  ['management-review-page', 'chips', ['management-review', 'management-governance']],
+  ['management-review-page', 'chips', ['management-review', 'management-governance', 'master-sms-review']],
   ['certificates', 'chips', ['certificate-command-center', 'statutory-readiness', 'ism-certification', 'mlc-certification', 'isps-security']],
   ['regulatory-center', 'chips', ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix']],
   ['regulatory-center', 'chips', ['regulatory-change-register', 'regulatory-versioning', 'regulatory-impact', 'regulatory-change-radar', 'future-regulation-sandbox']],

@@ -4,13 +4,16 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { DefinitionFacts, DefinitionPanel, type GridColumn } from '../components/patterns';
+import { DefinitionFacts, DefinitionPanel, RecordFormActions, type GridColumn } from '../components/patterns';
 import { codeLabel } from '../lib/code-label';
 import { ListGrid } from './ListGrid';
 import { ListHeader } from './ListHeader';
 import { operationCopy } from './OperationGrid';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { EnterpriseActions } from './EnterprisePatterns';
+import { openField, useFormRules } from './form-rules';
+import { leaveThen } from './leave-guard';
+import { useLeaveGuard } from './use-leave-guard';
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { assignmentRoles, send, towConditions, towKinds, tugReadinessApi, type AssignmentList, type Authority, type CheckResult, type Command, type CrewReadiness,
@@ -22,13 +25,14 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { weatherListHref } from './tug-weather-api';
 import { EntityBackLink } from './EntityWorkspace';
 import { presentationText } from '../i18n/presentation';
 import { isListKey, listStateNow, readPathRecord, vesselListHref, withRecordState } from './operation-record-route';
 import { TugJobGrid, tugFleetCopy, TugVesselGrid } from './TugFleet';
 
-const base = localizedCopy('TugReadiness_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), fieldOps = localizedCopy('FieldOps_tsx_copy');
-const copyOf = (language: AppLocale) => ({ ...base[language], ...tugRecordCopy(language), proposedBy: parameter[language].author, certificate: fieldOps[language].link_CERTIFICATE });
+const base = localizedCopy('TugReadiness_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), fieldOps = localizedCopy('FieldOps_tsx_copy'), weather = localizedCopy('TugWeather_tsx_copy');
+const copyOf = (language: AppLocale) => ({ ...base[language], ...tugRecordCopy(language), proposedBy: parameter[language].author, certificate: fieldOps[language].link_CERTIFICATE, weatherRecords: weather[language].records });
 type Copy = ReturnType<typeof copyOf>;
 export const tugReadinessScreens = ['tug-assignment', 'tug-readiness', 'tug-equipment-readiness', 'tug-crew-readiness'] as const;
 type Screen = typeof tugReadinessScreens[number];
@@ -62,9 +66,11 @@ function Checks({ checks, t }: { checks: ReadinessCheck[]; t: Copy }) {
   return <table className="tug-readiness-checks"><thead><tr><th scope="col">{t.category}</th><th scope="col">{t.result}</th><th scope="col">{t.reasonCode}</th></tr></thead>
     <tbody>{checks.map((c, i) => <tr key={`${c.category}-${c.reason}-${i}`}><td>{categoryLabel(t, c.category)}</td><td><ResultBadge result={c.result} t={t}/></td><td><SystemValue value={c.reason}/></td></tr>)}</tbody></table>;
 }
-function AuthorityPicker({ id, authorities, value, onChange, t, disabled }: { id: string; authorities: Authority[]; value: string; onChange: (v: string) => void; t: Copy; disabled: boolean }) {
+function AuthorityPicker({ id, authorities, value, onChange, t, disabled, field }: { id: string; authorities: Authority[]; value: string; onChange: (v: string) => void; t: Copy; disabled: boolean
+  /** UXF-10: the error props of a form that names its open fields. */
+  field?: { 'aria-invalid'?: boolean; 'aria-describedby'?: string } }) {
   return <><label htmlFor={id}>{t.authority}</label>
-    <select id={id} required value={value} disabled={disabled} onChange={e => onChange(e.target.value)}>
+    <select id={id} required value={value} disabled={disabled} {...field} onChange={e => onChange(e.target.value)}>
       <option value="">—</option>{authorities.map(a => <option key={a.id} value={a.id}>{(t as Record<string, string>)['duty_' + a.duty] ?? a.duty}</option>)}</select></>;
 }
 
@@ -84,7 +90,8 @@ export function TugReadinessWorkspace() {
     addEventListener('online', on); addEventListener('offline', off); addEventListener('popstate', pop);
     return () => { removeEventListener('online', on); removeEventListener('offline', off); removeEventListener('popstate', pop); };
   }, []);
-  const move = (href: string) => { if (retained || busy) return; history.pushState(null, '', href); setRoute(tugReadinessRoute(window.location.href)); setNotice(''); setReload(n => n + 1); };
+  // UXF-10: a move inside the screen asks first while a form holds unsaved values.
+  const move = (href: string) => { if (retained || busy) return; leaveThen(() => { history.pushState(null, '', href); setRoute(tugReadinessRoute(window.location.href)); setNotice(''); setReload(n => n + 1); }); };
   useEffect(() => {
     const c = new AbortController();
     (async () => {
@@ -173,24 +180,31 @@ function AssignmentPanel({ data, vessel, t, disabled, run, move }: PanelProps & 
   const owners = names.directory?.roles.filter(r => r.eligible) ?? [], transit = distance !== '' || eta !== '';
   const valid = !!tug && !!role && !!start && !!end && !!owner && (why === '' || why.trim().length >= 10) && (distance === '' || /^\d{1,5}(?:\.\d{1,2})?$/.test(distance)) && (eta === '' || /^\d{1,5}$/.test(eta) && Number(eta) <= 43200) && transit === (source.trim() !== '');
   const iso = (local: string) => { const d = new Date(local); return Number.isNaN(d.getTime()) ? '' : d.toISOString().replace(/\.\d{3}Z$/, 'Z'); };
-  return <section aria-label={t.screenAssignment}>
+  // UXF-10: the same rules as `valid`, named field by field when Propose is pressed.
+  const [language] = useAppLanguage(), at = 'tug-assignment-';
+  const check = useFormRules([!tug && openField(at + 'tug', t.tug, 'required', language), !start && openField(at + 'start', t.start, 'required', language), !end && openField(at + 'end', t.end, 'required', language),
+    !role && openField(at + 'role', t.role, 'required', language), !owner && openField(at + 'owner', t.ownerRole, 'required', language), why !== '' && why.trim().length < 10 && openField(at + 'why', t.decisionReason, 10, language),
+    distance !== '' && !/^\d{1,5}(?:\.\d{1,2})?$/.test(distance) && openField(at + 'distance', t.distance, 'invalid', language), eta !== '' && !(/^\d{1,5}$/.test(eta) && Number(eta) <= 43200) && openField(at + 'eta', t.eta, 'invalid', language),
+    transit !== (source.trim() !== '') && openField(at + 'source', t.etaSource, transit ? 'required' : 'invalid', language)], language);
+  const guard = useLeaveGuard(data.canPropose && !!(tug || start || end || role || owner || why || distance || eta || source));
+  return <section aria-label={t.screenAssignment}>{guard}
     {data.items.length === 0 && <p>{t.empty}</p>}
     {data.items.map(item => <AssignmentItemView key={item.assignment.id} item={item} vessel={vessel} t={t} disabled={disabled} run={run} move={move}/>)}
-    {data.canPropose && <form className="tug-assignment-propose" onSubmit={e => { e.preventDefault();
-      const s = iso(start), f = iso(end); if (!valid || !s || !f) return;
+    {data.canPropose && <form className="tug-assignment-propose" noValidate onSubmit={e => { e.preventDefault();
+      const s = iso(start), f = iso(end); if (!check.pass() || !valid || !s || !f) return;
       void run(tugReadinessApi.propose(vessel, { clientId: crypto.randomUUID(), jobId: data.jobId, expectedJobVersion: data.jobVersion, tugId: tug, plannedStart: s, plannedEnd: f, role, ownerRole: owner,
         decisionReason: why.trim() || null, distanceNm: distance === '' ? null : Number(distance), etaMinutes: eta === '' ? null : Number(eta), etaSource: source.trim() || null })); }}>
-      <h2>{t.propose}</h2>
-      <label htmlFor="tug-assignment-tug">{t.tug}</label><select id="tug-assignment-tug" required value={tug} onChange={e => setTug(e.target.value)}><option value="">—</option>{data.tugs.map(x => <option key={x.id} value={x.id}>{names.directory ? names.tug(x.id) : x.code}</option>)}</select>
-      <label htmlFor="tug-assignment-start">{t.start}</label><input id="tug-assignment-start" type="datetime-local" required value={start} onChange={e => setStart(e.target.value)}/>
-      <label htmlFor="tug-assignment-end">{t.end}</label><input id="tug-assignment-end" type="datetime-local" required value={end} onChange={e => setEnd(e.target.value)}/>
-      <label htmlFor="tug-assignment-role">{t.role}</label><select id="tug-assignment-role" required value={role} onChange={e => setRole(e.target.value)}><option value="">—</option>{assignmentRoles.map(r => <option key={r} value={r}>{t['role_' + r as keyof Copy]}</option>)}</select>
-      <label htmlFor="tug-assignment-owner">{t.ownerRole}</label><select id="tug-assignment-owner" required value={owner} onChange={e => setOwner(e.target.value)}><option value="">—</option>{owners.map(r => <option key={r.id} value={r.id}>{names.role(r.id)}</option>)}</select>
-      <label htmlFor="tug-assignment-why">{t.decisionReason}</label><textarea id="tug-assignment-why" maxLength={2000} value={why} aria-invalid={why !== '' && why.trim().length < 10} onChange={e => setWhy(e.target.value)}/>
-      <label htmlFor="tug-assignment-distance">{t.distance}</label><input id="tug-assignment-distance" inputMode="decimal" maxLength={8} value={distance} onChange={e => setDistance(e.target.value.trim())}/>
-      <label htmlFor="tug-assignment-eta">{t.eta}</label><input id="tug-assignment-eta" inputMode="numeric" maxLength={5} value={eta} onChange={e => setEta(e.target.value.trim())}/>
-      <label htmlFor="tug-assignment-source">{t.etaSource}</label><input id="tug-assignment-source" maxLength={200} required={transit} aria-describedby="tug-assignment-transit" value={source} onChange={e => setSource(e.target.value)}/><small id="tug-assignment-transit">{t.transitHint}</small>
-      <EnterpriseActions layout="form" aria-label={t.propose}><Button type="submit" disabled={disabled || !valid}>{t.propose}</Button></EnterpriseActions>
+      <h2>{t.propose}</h2>{check.summary}
+      <label htmlFor="tug-assignment-tug">{t.tug}</label><select id="tug-assignment-tug" required {...check.field(at + 'tug')} value={tug} onChange={e => setTug(e.target.value)}><option value="">—</option>{data.tugs.map(x => <option key={x.id} value={x.id}>{names.directory ? names.tug(x.id) : x.code}</option>)}</select>{check.error(at + 'tug')}
+      <label htmlFor="tug-assignment-start">{t.start}</label><input id="tug-assignment-start" type="datetime-local" required {...check.field(at + 'start')} value={start} onChange={e => setStart(e.target.value)}/>{check.error(at + 'start')}
+      <label htmlFor="tug-assignment-end">{t.end}</label><input id="tug-assignment-end" type="datetime-local" required {...check.field(at + 'end')} value={end} onChange={e => setEnd(e.target.value)}/>{check.error(at + 'end')}
+      <label htmlFor="tug-assignment-role">{t.role}</label><select id="tug-assignment-role" required {...check.field(at + 'role')} value={role} onChange={e => setRole(e.target.value)}><option value="">—</option>{assignmentRoles.map(r => <option key={r} value={r}>{t['role_' + r as keyof Copy]}</option>)}</select>{check.error(at + 'role')}
+      <label htmlFor="tug-assignment-owner">{t.ownerRole}</label><select id="tug-assignment-owner" required {...check.field(at + 'owner')} value={owner} onChange={e => setOwner(e.target.value)}><option value="">—</option>{owners.map(r => <option key={r.id} value={r.id}>{names.role(r.id)}</option>)}</select>{check.error(at + 'owner')}
+      <label htmlFor="tug-assignment-why">{t.decisionReason}</label><textarea id="tug-assignment-why" maxLength={2000} value={why} {...check.field(at + 'why')} aria-invalid={why !== '' && why.trim().length < 10} onChange={e => setWhy(e.target.value)}/>{check.error(at + 'why')}
+      <label htmlFor="tug-assignment-distance">{t.distance}</label><input id="tug-assignment-distance" inputMode="decimal" maxLength={8} {...check.field(at + 'distance')} value={distance} onChange={e => setDistance(e.target.value.trim())}/>{check.error(at + 'distance')}
+      <label htmlFor="tug-assignment-eta">{t.eta}</label><input id="tug-assignment-eta" inputMode="numeric" maxLength={5} {...check.field(at + 'eta')} value={eta} onChange={e => setEta(e.target.value.trim())}/>{check.error(at + 'eta')}
+      <label htmlFor="tug-assignment-source">{t.etaSource}</label><input id="tug-assignment-source" maxLength={200} required={transit} {...check.field(at + 'source', 'tug-assignment-transit')} value={source} onChange={e => setSource(e.target.value)}/><small id="tug-assignment-transit">{t.transitHint}</small>{check.error(at + 'source')}
+      <RecordFormActions label={t.propose} language={language} submit={<Button type="submit" disabled={disabled}>{t.propose}</Button>}/>
     </form>}
   </section>;
 }
@@ -198,7 +212,9 @@ function AssignmentPanel({ data, vessel, t, disabled, run, move }: PanelProps & 
 function AssignmentItemView({ item, vessel, t, disabled, run, move }: PanelProps & { item: AssignmentList['items'][number]; move: (href: string) => void }) {
   const a = item.assignment, names = useTugNames(), [language] = useAppLanguage();
   const [authority, setAuthority] = useState(item.authorities.length === 1 ? item.authorities[0].id : ''), [reason, setReason] = useState(''), [withdrawReason, setWithdrawReason] = useState('');
-  return <article className="tug-assignment-item" aria-label={`${t.tug} ${names.tug(a.tugId)}`}><h3>{names.tug(a.tugId)}</h3>
+  const withdrawId = `withdraw-reason-${a.id}`, withdraw = useFormRules([!withdrawReason.trim() && openField(withdrawId, t.reason, 'required', language)], language);
+  const guard = useLeaveGuard(item.canWithdraw && withdrawReason.trim() !== '');
+  return <article className="tug-assignment-item" aria-label={`${t.tug} ${names.tug(a.tugId)}`}>{guard}<h3>{names.tug(a.tugId)}</h3>
     <p>{t.state}: <Badge tone={a.state === 'Cancelled' ? 'warning' : 'neutral'}>{t['state_' + a.state as keyof Copy]}</Badge> · {t.masterAck}: <Badge tone={a.masterAck === 'Rejected' ? 'danger' : a.masterAck === 'Accepted' ? 'info' : 'warning'} data-ack={a.masterAck}>{t['ack_' + a.masterAck as keyof Copy]}</Badge></p>
     <p>{t.role}: {t['role_' + a.role as keyof Copy]} · {t.start}: <DateTimeText value={a.plannedStart}/> · {t.end}: <DateTimeText value={a.plannedEnd}/></p>
     <dl className="tug-assignment-facts"><dt>{t.recordNo}</dt><dd><SystemValue value={a.id.slice(0, 8)}/></dd><dt>{t.ownerRole}</dt><dd>{a.ownerRole ? names.role(a.ownerRole) : t.unknownValue}</dd><dt>{t.proposedBy}</dt><dd>{a.proposedBy ? <bdi>{names.person(a.proposedBy)}</bdi> : t.unknownValue}</dd>
@@ -216,9 +232,9 @@ function AssignmentItemView({ item, vessel, t, disabled, run, move }: PanelProps
         <Button type="button" variant="outline" disabled={disabled || !authority || !reason.trim()} onClick={() => void run(tugReadinessApi.respond(vessel, a, 'REJECT', authority, reason.trim()))}>{t.reject}</Button>
         <Button type="button" disabled={disabled || !authority} onClick={() => void run(tugReadinessApi.respond(vessel, a, 'ACCEPT', authority, reason.trim() || null))}>{t.accept}</Button>
       </EnterpriseActions></form>}
-    {item.canWithdraw && <form onSubmit={e => { e.preventDefault(); if (withdrawReason.trim()) void run(tugReadinessApi.withdraw(vessel, a, withdrawReason.trim())); }} aria-label={t.withdraw}>
-      <label htmlFor={`withdraw-reason-${a.id}`}>{t.reason}</label><textarea id={`withdraw-reason-${a.id}`} required maxLength={2000} value={withdrawReason} onChange={e => setWithdrawReason(e.target.value)}/>
-      <EnterpriseActions layout="form" aria-label={t.withdraw}><Button type="submit" variant="destructive" disabled={disabled || !withdrawReason.trim()}>{t.withdraw}</Button></EnterpriseActions></form>}
+    {item.canWithdraw && <form noValidate onSubmit={e => { e.preventDefault(); if (withdraw.pass() && withdrawReason.trim()) void run(tugReadinessApi.withdraw(vessel, a, withdrawReason.trim())); }} aria-label={t.withdraw}>{withdraw.summary}
+      <label htmlFor={withdrawId}>{t.reason}</label><textarea id={withdrawId} required maxLength={2000} {...withdraw.field(withdrawId)} value={withdrawReason} onChange={e => setWithdrawReason(e.target.value)}/>{withdraw.error(withdrawId)}
+      <RecordFormActions label={t.withdraw} language={language} submit={<Button type="submit" variant="destructive" disabled={disabled}>{t.withdraw}</Button>}/></form>}
   </article>;
 }
 
@@ -228,8 +244,12 @@ function ReadinessPanel({ data, vessel, t, disabled, run }: PanelProps & { data:
   // TugReadinessDecisionPolicy (60.02 paragraph 201): GO only on READY; CONDITIONAL needs a source-permitted condition set
   // that no source defines yet, so the server refuses it (tug_go_not_permitted). The UI must not offer what the server refuses.
   const goAllowed = data.state === 'READY';
-  const names = useTugNames();
-  return <section aria-label={t.screenReadiness}>
+  const names = useTugNames(), [language] = useAppLanguage();
+  // UXF-10: decision, authority and reason are named when Record is pressed without them. GO stays closed unless the assessment is READY.
+  const check = useFormRules([!decision && openField('tug-decision-no-go', t.decide, 'required', language), !authority && openField('decision-authority', t.authority, 'required', language),
+    !reason.trim() && openField('decision-reason', t.reason, 'required', language)], language);
+  const guard = useLeaveGuard(data.canDecide && (decision !== '' || reason.trim() !== ''));
+  return <section aria-label={t.screenReadiness}>{guard}
     <p data-tug={data.assignment.tugId}><strong>{names.tug(data.assignment.tugId)}</strong> · <a href={`/app/tug-job-detail/${data.assignment.jobId}?vessel=${vessel}`}>{t.jobRecord}</a></p>
     <p>{t.assessment}: <StateBadge state={data.state} t={t}/> <small>{t.advisory}</small></p>
     <dl className="tug-readiness-bp"><dt>{t.bpRequired}</dt><dd>{data.requiredBollardPull ?? t.unknownValue}</dd><dt>{t.bpAvailable}</dt><dd>{data.availableBollardPull ?? t.unknownValue}</dd>
@@ -238,19 +258,19 @@ function ReadinessPanel({ data, vessel, t, disabled, run }: PanelProps & { data:
     {data.reviewReasons.length > 0 && <><h2>{t.reviewReasons}</h2><ul>{data.reviewReasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul></>}
     {data.conditions.length > 0 && <><h2>{t.conditions}</h2><ul>{data.conditions.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul></>}
     <table className="tug-readiness-categories"><thead><tr><th scope="col">{t.category}</th><th scope="col">{t.result}</th></tr></thead>
-      <tbody>{data.categories.map(c => <tr key={c.category}><td>{categoryLabel(t, c.category)}</td><td><ResultBadge result={c.result} t={t}/></td></tr>)}</tbody></table>
+      <tbody>{data.categories.map(c => <tr key={c.category}><td>{categoryLabel(t, c.category)}</td><td><ResultBadge result={c.result} t={t}/>{c.category === 'weather' && <> <a href={weatherListHref(vessel, data.assignment.jobId)}>{t.weatherRecords}</a></>}</td></tr>)}</tbody></table>
     <h2>{t.decisions}</h2>
     {data.decisions.length === 0 ? <p>{t.noDecisions}</p> : <ul>{data.decisions.map(d => <li key={d.id} data-decision={d.decision}>{d.decision === 'GO' ? t.go : t.noGo} · {t[d.assessedState]} · {d.reason} · <bdi>{names.person(d.actorId)}</bdi> · <DateTimeText value={d.recordedAt}/></li>)}</ul>}
-    {data.canDecide && <form onSubmit={e => { e.preventDefault(); if (decision && authority && reason.trim()) void run(tugReadinessApi.decide(vessel, data, decision, authority, reason.trim())); }} aria-label={t.decide}>
-      <h2>{t.decide}</h2>
-      <fieldset><legend>{t.decide}</legend>
-        <label><input type="radio" name="tug-decision" value="NO_GO" checked={decision === 'NO_GO'} onChange={() => setDecision('NO_GO')}/>{t.noGo}</label>
+    {data.canDecide && <form noValidate onSubmit={e => { e.preventDefault(); if (!check.pass() || decision === 'GO' && !goAllowed) return; if (decision && authority && reason.trim()) void run(tugReadinessApi.decide(vessel, data, decision, authority, reason.trim())); }} aria-label={t.decide}>
+      <h2>{t.decide}</h2>{check.summary}
+      <fieldset><legend>{t.decide}</legend>{check.error('tug-decision-no-go')}
+        <label><input id="tug-decision-no-go" {...check.field('tug-decision-no-go')} type="radio" name="tug-decision" value="NO_GO" checked={decision === 'NO_GO'} onChange={() => setDecision('NO_GO')}/>{t.noGo}</label>
         <label><input type="radio" name="tug-decision" value="GO" checked={decision === 'GO'} disabled={!goAllowed} aria-describedby="tug-go-hint" onChange={() => setDecision('GO')}/>{t.go}</label>
       </fieldset>
       {!goAllowed && <p id="tug-go-hint" data-state={data.state === 'CONDITIONAL' ? 'go-conditional' : 'go-blocked'}>{data.state === 'CONDITIONAL' ? t.goConditional : t.notice_goBlocked}</p>}
-      <AuthorityPicker id="decision-authority" authorities={data.authorities} value={authority} onChange={setAuthority} t={t} disabled={disabled}/>
-      <label htmlFor="decision-reason">{t.reason}</label><textarea id="decision-reason" required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)}/>
-      <EnterpriseActions layout="form" aria-label={t.decide}><Button type="submit" disabled={disabled || !decision || !authority || !reason.trim() || decision === 'GO' && !goAllowed}>{t.record}</Button></EnterpriseActions>
+      <AuthorityPicker id="decision-authority" authorities={data.authorities} value={authority} onChange={setAuthority} t={t} disabled={disabled} field={check.field('decision-authority')}/>{check.error('decision-authority')}
+      <label htmlFor="decision-reason">{t.reason}</label><textarea id="decision-reason" required maxLength={2000} {...check.field('decision-reason')} value={reason} onChange={e => setReason(e.target.value)}/>{check.error('decision-reason')}
+      <RecordFormActions label={t.decide} language={language} submit={<Button type="submit" disabled={disabled || decision === 'GO' && !goAllowed}>{t.record}</Button>}/>
     </form>}
     <h2>{t.checks}</h2><Checks checks={data.checks} t={t}/>
   </section>;
@@ -264,6 +284,11 @@ function EquipmentPanel({ data, tug, t, lang, disabled, run }: Omit<PanelProps, 
   const set = (patch: Partial<TowInputs>) => setForm(f => ({ ...f, ...patch }));
   const blank = (v: string) => v.trim() === '' ? null : v.trim();
   const valid = form.kind !== '' && (form.swlTonnes === null || /^\d{1,6}(?:\.\d{1,2})?$/.test(form.swlTonnes));
+  // UXF-10: the same rules as `valid`, named when Save is pressed; Cancel stands first and lets go without the question.
+  const tow = useFormRules([form.kind === '' && openField('tow-kind', t.kind, 'required', lang), form.swlTonnes !== null && !/^\d{1,6}(?:\.\d{1,2})?$/.test(form.swlTonnes) && openField('tow-swl', t.swl, 'invalid', lang)], lang);
+  const towLive = useRef(true), towGuard = useLeaveGuard(!!editing && JSON.stringify(form) !== JSON.stringify(editing === 'new' ? emptyTow() : editing.inputs), towLive);
+  const closeTow = () => { towLive.current = false; setEditing(null); };
+  useEffect(() => { if (editing) towLive.current = true; }, [editing]);
   const names = useTugNames(), [open, setOpen] = useState<string | null>(null), row = data.assessment.items.find(i => i.id === open) ?? null;
   const title = (r: TowRow) => [t['kind_' + r.inputs.kind as keyof Copy], r.inputs.label].filter(Boolean).join(' · '), critical = (r: TowRow) => r.inputs.critical === null ? t.criticalUnknown : r.inputs.critical ? t.yes : t.no;
   const show = (r: TowRow) => { setOpen(r.id); setVerifyReason(''); }, edit = (r: TowRow) => { setOpen(null); setEditing(r); setForm(r.inputs); };
@@ -290,12 +315,12 @@ function EquipmentPanel({ data, tug, t, lang, disabled, run }: Omit<PanelProps, 
             <Button type="button" variant="outline" disabled={disabled || !authority || !verifyReason.trim()} onClick={() => void run(tugReadinessApi.verifyTow(tug, row, 'NOT_VERIFIED', authority, verifyReason.trim()))}>{t.notVerified}</Button>
             <Button type="button" disabled={disabled || !authority} onClick={() => void run(tugReadinessApi.verifyTow(tug, row, 'VERIFIED', authority, verifyReason.trim() || null))}>{t.verified}</Button>
           </EnterpriseActions></form>}</DefinitionPanel> : null}/>
-    {data.canWrite && editing && <form className="tug-tow-form" aria-label={t.save} onSubmit={e => { e.preventDefault(); if (!valid) return;
+    {towGuard}{data.canWrite && editing && <form className="tug-tow-form" noValidate aria-label={t.save} onSubmit={e => { e.preventDefault(); if (!tow.pass() || !valid) return;
       const id = editing === 'new' ? crypto.randomUUID() : editing.id;
-      void run(tugReadinessApi.saveTow(tug, id, editing === 'new' ? null : editing.version, form)).then(ok => { if (ok) setEditing(null); }); }}>
-      <label htmlFor="tow-kind">{t.kind}</label><select id="tow-kind" required disabled={editing !== 'new'} value={form.kind} onChange={e => set({ kind: e.target.value })}><option value="">—</option>{towKinds.map(k => <option key={k} value={k}>{t['kind_' + k as keyof Copy]}</option>)}</select>
+      void run(tugReadinessApi.saveTow(tug, id, editing === 'new' ? null : editing.version, form)).then(ok => { if (ok) closeTow(); }); }}>{tow.summary}
+      <label htmlFor="tow-kind">{t.kind}</label><select id="tow-kind" required disabled={editing !== 'new'} {...tow.field('tow-kind')} value={form.kind} onChange={e => set({ kind: e.target.value })}><option value="">—</option>{towKinds.map(k => <option key={k} value={k}>{t['kind_' + k as keyof Copy]}</option>)}</select>{tow.error('tow-kind')}
       <label htmlFor="tow-label">{t.label}</label><input id="tow-label" maxLength={200} value={form.label ?? ''} onChange={e => set({ label: blank(e.target.value) })}/>
-      <label htmlFor="tow-swl">{t.swl}</label><input id="tow-swl" inputMode="decimal" value={form.swlTonnes ?? ''} onChange={e => set({ swlTonnes: blank(e.target.value) })}/>
+      <label htmlFor="tow-swl">{t.swl}</label><input id="tow-swl" inputMode="decimal" {...tow.field('tow-swl')} value={form.swlTonnes ?? ''} onChange={e => set({ swlTonnes: blank(e.target.value) })}/>{tow.error('tow-swl')}
       <label htmlFor="tow-last">{t.lastTest}</label><input id="tow-last" type="date" value={form.lastTestDate ?? ''} onChange={e => set({ lastTestDate: blank(e.target.value) })}/>
       <label htmlFor="tow-next">{t.nextTest}</label><input id="tow-next" type="date" value={form.nextTestDue ?? ''} onChange={e => set({ nextTestDue: blank(e.target.value) })}/>
       <label htmlFor="tow-condition">{t.condition}</label><select id="tow-condition" value={form.condition} onChange={e => set({ condition: e.target.value })}>{towConditions.map(c => <option key={c} value={c}>{t['cond_' + c as keyof Copy]}</option>)}</select>
@@ -305,7 +330,7 @@ function EquipmentPanel({ data, tug, t, lang, disabled, run }: Omit<PanelProps, 
       <TugChoicePicker id="tow-certificate" label={t.certificate} field="CERTIFICATE" vessel={tug} disabled={disabled} value={form.certificateId} onChange={certificateId => set({ certificateId })}/>
       <label htmlFor="tow-notes">{t.notes}</label><textarea id="tow-notes" maxLength={2000} value={form.notes ?? ''} onChange={e => set({ notes: blank(e.target.value) })}/>
       <p>{t.declarationHint}</p>
-      <EnterpriseActions layout="form" aria-label={t.save}><Button type="button" variant="outline" disabled={disabled} onClick={() => setEditing(null)}>{t.cancel}</Button><Button type="submit" disabled={disabled || !valid}>{t.save}</Button></EnterpriseActions>
+      <RecordFormActions label={t.save} language={lang} start={<Button type="button" variant="outline" disabled={disabled} onClick={closeTow}>{t.cancel}</Button>} submit={<Button type="submit" disabled={disabled}>{t.save}</Button>}/>
     </form>}
     <h2>{t.checks}</h2><Checks checks={data.assessment.checks} t={t}/>
   </section>;

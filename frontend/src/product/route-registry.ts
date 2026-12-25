@@ -32,7 +32,7 @@ const screens: Record<string, RouteEntry> = {
   help: none, 'accept-invitation': none, 'ship-demo': p, 'data-reconciliation': req,
   // Tug and towage: vessel in the query; tug-job-detail carries the job in its path and the tug in its query.
   'tug-command': q(), 'tug-job-board': q(), 'tug-job-intake': q(), 'tug-job-detail': none, 'tug-assignment': q(), 'tug-readiness': q(),
-  'tug-equipment-readiness': q(), 'tug-crew-readiness': q(), 'towage-plan': q(), 'towage-risk-briefing': q(), 'towage-execution': q(),
+  'tug-equipment-readiness': q(), 'tug-crew-readiness': q(), 'tug-weather': none, 'towage-plan': q(), 'towage-risk-briefing': q(), 'towage-execution': q(),
   'tug-daily-log': q(), 'tug-operation-history': q(), 'tug-operations-offline': q(), 'tug-demo-journey': q(), 'drydock-planning': q(),
   'system-health': q(), 'notification-escalation': q(), 'offline-conflict-center': q(), 'offline-policy-settings': none,
   'safety-events': q(), 'confidential-reporting': q(), 'data-trust-center': q(), 'industry-assurance': q(), 'executive-dashboard': q(),
@@ -69,14 +69,33 @@ const screens: Record<string, RouteEntry> = {
   'fleet-groups': none,
   'vessel-types': none,
   'part-catalog': none,
-  'training-types': none,
+  'training-types': none, 'credential-types': none, 'due-notices': none, 'approval-inbox': none,
+  // NP-12: every purchasing and stock page owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
+  'supplier-master': none, 'stock-ledger': none, 'stock-locations': none, 'purchase-requisitions': none, 'purchase-rfqs': none, 'purchase-orders': none, 'purchase-approval-limits': none,
+  // NP-13: finance and supplier portal pages own their address; the public supplier portal reads its link from the fragment.
+  'finance-budgets': none, 'finance-invoices': none, 'supplier-portal-links': none, 'finance-settings': none, 'supplier-portal': none,
+  // NP-14: payroll pages own their address.
+  payroll: none, 'payroll-expenses': none, 'payroll-allotments': none, 'wage-scales': none,
   'equipment-types': none,
   // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'digital-assets': none,
+  // PS-VDR-AN-01: the VDR page owns its address (?tab=, ?device=, /<caseId>?vessel=).
+  vdr: none,
+  'api-keys': none, 'ais-map': q(),
   // RAD-003-B: the cyber resilience center owns its address (/tests, grid query).
   'cyber-resilience': none,
   // RAD-012: the emission applicability page owns its address (grid query, /<vessel>).
   'emission-applicability': none,
+  // NP-05: the fuel report page owns ?vessel=&record=&mode=; the factor sets own ?set=&new=&mode=.
+  'emissions': none, 'emission-factors': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'appraisal-templates': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'crew-appraisals': none,
+  // NP-06 / NP-09: the own profile, the self-service review queue and the starter templates read no address parameter.
+  'my-profile': fixed, 'self-service-reviews': fixed, 'risk-starters': fixed,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'master-sms-review': none,
   'setup-checklist': none,
   // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
   ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,

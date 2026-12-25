@@ -189,7 +189,10 @@ public static class RegulatoryQualificationEndpoints
                 var e = new RegulatoryFactAttestation { TenantId = a.TenantId, Id = Guid.NewGuid(), RuleId = rule, QualificationRevision = prior.Revision,
                     VesselId = fact.VesselId, ProfileRevision = profile.Revision, FieldsJson = JsonSerializer.Serialize(fact.Fields.Order(), Json), ActorId = a.Id, RoleId = grant.RoleId,
                     AuthorityId = grant.Id, AuthorityHash = authorityHash, Hash = RegisterStorage.Hash(JsonSerializer.Serialize(new { fact, prior.Hash, profile.ContentJson, authorityHash }, Json)), SavedAt = now, ValidUntil = fact.ValidUntil };
-                db.RegulatoryFactAttestations.Add(e); await db.SaveChangesAsync(ct);
+                db.RegulatoryFactAttestations.Add(e);
+                // NP-01 QA4: an attested fact that makes a rule NOT_APPLICABLE is a loosening; it waits for a second person (CurrentRegulatoryContext.Stale).
+                await ReadinessEasing.Note(db, ReadinessEasingPolicy.RegulatoryFact, fact.VesselId, e.Id, new RegulatoryFactBefore(rule, [.. fact.Fields.Order()]), a.Id, now, ct);
+                await db.SaveChangesAsync(ct);
                 outcome = new { e.Id, e.RuleId, e.QualificationRevision, e.VesselId, e.ProfileRevision, fields = fact.Fields, e.Hash, e.SavedAt, e.ValidUntil };
             } else {
                 if (cmd!.RuleRevision != r.Revision || cmd.ExpectedVersion != (head?.Version ?? 0)) return await Fail(h, 409, "version_conflict");
@@ -207,6 +210,11 @@ public static class RegulatoryQualificationEndpoints
                 var failure = RegulatoryQualificationPolicy.Transition(prior?.State, cmd.State, content, prior?.AuthorId != a.Id && r.ActorId != a.Id,
                     prior?.ActorId != a.Id, cmd.Evidence, DateOnly.FromDateTime(now.UtcDateTime), r.RuleJson == null ? new("DRAFT", "9999-12-31") : ApplicabilityEngine.Parse(r.RuleJson).Lifecycle);
                 if (failure != null) return await Fail(h, 409, failure);
+                // NP-01/02 safety QA6: IN_FORCE is the step that lets the qualified content (tug calculation, eligibility criteria, owning document roles, control age and
+                // acknowledgement) decide RELEASE and GO. It compares persons both ways (PersonAccounts.Distinct) with the draft author, the rule author and the previous step.
+                // NP-01/02 safety QA7, finding 5: every author of the rule up to the revision under review, not only the latest one.
+                if (cmd.State == "IN_FORCE" && await PersonAccounts.Distinct(db, a.Id, [prior!.AuthorId, prior.ActorId, .. await db.RuleRevisions.AsNoTracking().Where(x => x.Id == r.Id && x.Revision <= r.Revision).Select(x => (Guid?)x.ActorId).Distinct().ToArrayAsync(ct)], ct) is { } distinct)
+                    return await Fail(h, 409, distinct == PersonAccounts.SamePerson ? "independent_reviewer_required" : distinct);
                 if (content.OwnerId != null) {
                     var owners = h.RequestServices.GetRequiredService<FederationSettings>().People(a.TenantId).Where(m => m.ActorId == content.OwnerId && m.ActorKind == "Human" &&
                         ActorResolver.TrustedRoleContext(m.RoleReferences)?.Split(',').Contains(content.OwnerRole?.ToString("D")) == true &&

@@ -60,6 +60,7 @@ public sealed class DirectoryAuthorizationResultHandler : IAuthorizationMiddlewa
             "GetWorkspace" => "WorkspaceRead",
             "SearchWorkspace" => "WorkspaceSearch",
             "GetAuditHistory" => "AuditQuery",
+            "GetUsageHealth" => "UsageHealthRead",
             "GetAuditRecord" => "AuditDetail",
             "GetAuditRevision" => "AuditRevision",
             "ListVesselFiles" => "FileList",

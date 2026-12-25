@@ -6,11 +6,12 @@ import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ListHeader } from './ListHeader'
 import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns'
+import { RecordFormActions } from '../components/patterns'
 import * as api from './api'
 import { isGuid } from './identifiers'
 import { decodeTodayVessels } from './today-api'
 import { criticalities, criticalSpareApi, freezeDecision, freezeProposal, freezeSpare, quantity, rejectReasons,
-  hazardStates, spareStatuses, type SpareCount, type CriticalSpare, type CriticalSparePage, type RejectReason, type Requisition, type RequisitionPage, type SpareDefinition, type SupplyCommand } from './critical-spares-api'
+  hazardStates, spareStatuses, stockStates, type SpareCount, type CriticalSpare, type CriticalSparePage, type RejectReason, type Requisition, type RequisitionPage, type SpareDefinition, type SupplyCommand } from './critical-spares-api'
 import { owners, snapshot, type Snapshot } from './technical-api'
 import { codeName, detailsCopy, ownerRoleName } from './technical-details'
 import { ChosenList, CodeSelect, linkFacts, ReferenceField } from './TechnicalDetailFields'
@@ -28,6 +29,7 @@ import { FleetOrders, FleetSpares } from './TechnicalFleetScreens'
 import { operationCopy } from './OperationGrid'
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel'
 
 // DEV-110 / T-SUP2-001 critical-spares + technical-requisition screens. The server projects stock,
 // decides low stock and computes the proposal; approval is a different human and only creates an
@@ -169,13 +171,13 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
   if (!page.data) return <div role="alert"><p>{page.error === 403 ? t.denied : page.error === 404 ? t.notFound : t.loadError}</p><Button variant="outline" disabled={!online} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>
   const data = page.data, selected = id ? data.items.find(s => s.id === id) : undefined, proposes = (s: CriticalSpare) => data.canPropose === true && s.stock.state === 'LOW_STOCK' && s.definition.status !== 'RETIRED' && !s.openRequisitionId
   const propose = (s: CriticalSpare) => void command.run(() => freezeProposal(vessel, s)), refused = command.message && <p role="alert">{command.message}{command.failure?.code && command.failure.status !== 409 ? <> <SystemValue value={command.failure.code}/></> : null}</p>
-  const stock = (s: CriticalSpare) => <Badge tone={stockTone(s.stock.state)} data-state={s.stock.state}>{t[`stock${s.stock.state}`]}</Badge>
+  const stock = (s: CriticalSpare) => <><Badge tone={stockTone(s.stock.state)} data-state={s.stock.state}>{t[`stock${s.stock.state}`]}</Badge>{s.waiting && <WaitingBadge language={language}/>}</>
   const columns: Column<CriticalSpare>[] = [[t.part, s => `${s.definition.partNumber} · ${s.definition.name}`, { keep: true, value: s => `${s.definition.partNumber} · ${s.definition.name}` }],
     [x.equipment, s => equipmentName(sources, s.definition.assetId, language), { value: s => equipmentName(sources, s.definition.assetId, language) }],
     [t.criticality, s => t[`crit${s.definition.criticality}`], { keep: true, value: s => s.definition.criticality, options: criticalities.map(value => ({ value, label: t[`crit${value}`] })) }],
     [t.equipmentCriticality, s => s.equipmentCriticality === 'UNKNOWN' ? t.unknown : criticalityName(s.equipmentCriticality, language), { value: s => criticalityName(s.equipmentCriticality, language) }],
-    [t.stock, stock, { keep: true, value: s => s.stock.state, options: (['LOW_STOCK', 'ABOVE_MINIMUM', 'STOCK_UNKNOWN'] as const).map(value => ({ value, label: t[`stock${value}`] })) }],
-    [t.projected, s => <>{s.stock.projected ?? '—'} {s.definition.unit}</>, { keep: true, value: s => s.stock.projected }], [t.minMax, s => <>{s.definition.minQuantity ?? t.unconfigured} / {s.definition.maxQuantity ?? t.unconfigured}</>],
+    [t.stock, stock, { keep: true, value: s => s.stock.state, options: stockStates.map(value => ({ value, label: t[`stock${value}`] })) }],
+    [t.projected, s => s.stock.state === 'CONSUMPTION_UNRESOLVED' && s.stock.consumedSinceCount !== null ? <>{x.s.counted}: {s.count?.quantity ?? '—'} {s.definition.unit}<br/>{x.s.consumed}: {s.stock.consumedSinceCount} {s.definition.unit}</> : <>{s.stock.projected ?? '—'} {s.definition.unit}</>, { keep: true, value: s => s.stock.projected }], [t.minMax, s => <>{s.definition.minQuantity ?? t.unconfigured} / {s.definition.maxQuantity ?? t.unconfigured}</>],
     [d.shortage, s => s.stock.shortage === null ? t.unknown : `${s.stock.shortage} ${s.definition.unit}`, { value: s => s.stock.shortage }], [t.demand, s => String(s.openWorkOrderDemand), { value: s => s.openWorkOrderDemand }], [d.riskImpact, s => s.definition.riskImpact, { value: s => s.definition.riskImpact }],
     [x.s.responsible, s => ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language), { value: s => ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language) }],
     [t.openRequisition, s => s.openRequisitionId ? <Badge tone="info">{t.openRequisition}</Badge> : x.p.none, { value: s => s.openRequisitionId ? 1 : 0 }]]
@@ -194,6 +196,7 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
         {here.mode === 'remove' && s.canEdit && !retired && <div className="technical-banner"><p>{deactivateLabel(language)}: {f.partNumber} · {f.name}</p><EnterpriseActions align="start" aria-label={deactivateLabel(language)}>
           <Button type="button" disabled={!online || command.busy} onClick={() => void command.run(() => freezeSpare(vessel, s, { ...f, status: 'RETIRED' }, s.count))}>{command.pending ? t.retrySame : deactivateLabel(language)}</Button>
           <Button type="button" variant="outline" disabled={command.busy} onClick={() => { command.clear(); show(s.id) }}>{t.cancel}</Button></EnterpriseActions></div>}
+        <ReadinessChangePanel vessel={s.vesselId} kind="CRITICAL_SPARE" id={s.id} version={s.version} language={language} onChanged={() => setReload(n => n + 1)}/>
         <p className="work-order-hint">{t.qualification}</p>
         <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts([['preferred_supplier', f.preferredSupplier]])}><Panel title={t.part}><Facts x={x} rows={[[t.partNumber, <SystemValue key="n" value={f.partNumber}/>], [t.name, f.name], ...columns.slice(1, 11).map(([heading, cell]) => [heading, cell(s)] as const),
           [x.s.counted, s.count && <>{s.count.quantity} {f.unit} · <DateTimeText value={s.count.countedAt}/></>], [d.batchNo, s.count?.batchNo], [d.expiresOn, s.count?.expiresOn], [x.s.f_REORDER, f.reorderPoint ?? t.unconfigured], [d.partCode, f.partCode], [x.s.f_MANUFACTURER, f.manufacturer], [x.location, f.location],
@@ -263,10 +266,11 @@ export function SpareForm({ vessel, sources, record, t, busy, retrying, onSave, 
     {mode && count && <><label>{d.batchNo}<input value={batchNo} maxLength={120} onChange={e => setBatchNo(e.target.value)}/></label>
       <label>{d.expiresOn}<input type="date" value={expiresOn} onChange={e => setExpiresOn(e.target.value)}/></label></>}
     <p className="work-order-hint">{mode === 'CORRECT' ? t.correctCountHint : t.countHint}</p>
-    <EnterpriseActions aria-label={t.save}>
-      <Button type="button" variant="outline" disabled={busy && !retrying} onClick={onCancel}>{t.cancel}</Button>
-      <Button type="submit" disabled={busy || !valid}>{retrying ? t.retrySame : t.save}</Button>
-    </EnterpriseActions>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window (a direct child of the form). An uncertain save keeps its
+        "retry the same command" wording, so that the person knows the same command is sent again. */}
+    <RecordFormActions sticky language={language} label={t.save}
+      start={<Button type="button" variant="outline" disabled={busy && !retrying} onClick={onCancel}>{t.cancel}</Button>}
+      submit={<Button type="submit" disabled={busy || !valid}>{retrying ? t.retrySame : t.save}</Button>}/>
   </form>
 }
 

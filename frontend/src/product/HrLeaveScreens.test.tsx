@@ -34,7 +34,7 @@ const employment = { id: employmentId, personId, legalEntityId: companyId, emplo
   revision: 2, version: 3, stateChanges: null, person }
 const leaveType = { id: typeId, legalEntityId: companyId, code: 'SYN', name: 'FICTIONAL leave', balanceMode: 'CompanyLedger', state: 'Active', approvedAt: from, revision: 2, version: 5, allowedActions: ['Retired'], stateChanges: [] }
 const caps = { legalEntityRead: false, legalEntityWrite: false, personRead: true, personWrite: false, personVerify: false, identityWrite: false, employmentRead: true, employmentWrite: false,
-  employmentApprove: false, organizationRead: false, organizationWrite: false, organizationApprove: false, assignmentRead: false, assignmentWrite: false, assignmentApprove: false, actualRecord: false }
+  employmentApprove: false, organizationRead: false, organizationWrite: false, organizationApprove: false, assignmentRead: false, assignmentWrite: false, assignmentApprove: false, actualRecord: false, credentialRead: false }
 const all = { read: true, write: true, approve: true, cancelApprove: true, typeWrite: true, balanceWrite: true, balanceApprove: true, calendarRead: true, absenceRead: true, absenceCapture: true, absenceVerify: true }
 const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof all
 const item = (patch: object = {}) => ({ kind: 'PlannedLeave', personId, person, legalEntityId: companyId, from, to, zoneId: 'UTC', state: 'Approved', recordId: id, ...patch })

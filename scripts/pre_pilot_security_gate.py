@@ -67,7 +67,22 @@ ANONYMOUS_IDENTITY_COMMANDS = {
     ('POST', '/api/v1/auth/ldap'): 'LdapSignIn',
     ('POST', '/api/v1/auth/invitation/accept'): 'MembershipInvitationAccept',
     ('POST', '/api/v1/invitations/preview'): 'MembershipInvitationPreview',
+    # NP-13 supplier portal (docs/phases/NP-13.md): an external supplier has no session; a revocable, time-limited link whose
+    # secret travels in the body (only its SHA-256 hash is stored) is the credential. Same exact operation + anonymous command
+    # profile (CSRF) rule, per-network rate limit, every request security-audited; a submission changes nothing until a company
+    # user accepts it. Not a human security review: a pilot or production release still needs one.
+    ('POST', '/api/v1/supplier-portal/view'): 'SupplierPortalView',
+    ('POST', '/api/v1/supplier-portal/quotes'): 'SupplierPortalQuote',
+    ('POST', '/api/v1/supplier-portal/invoices'): 'SupplierPortalInvoice',
 }
+# NP-08 public read API (docs/phases/NP-08-15.md): the only non-session authentication path. A route is admitted with it only as a GET
+# under /api/v1/public/, with exactly the PublicApiRead policy (PoseidonApiKey scheme) and the NATIVE-API-KEY-READ-1 profile (READ,
+# authentication REQUIRED, never anonymous). Any drift in either direction (the policy or profile elsewhere, another method, another
+# policy set, an anonymous entry, or a /api/v1/public/ route on another profile) is CRITICAL. Not a human security review: a pilot or
+# production release still needs one.
+API_KEY_PROFILE = 'NATIVE-API-KEY-READ-1'
+API_KEY_POLICY = 'PublicApiRead'
+API_KEY_PREFIX = '/api/v1/public/'
 MEANING = ('Aggregated pre-pilot security evidence. PASS means 0 unresolved critical/high for the checked '
            'scope with every required check run; it is not a pilot GO, penetration test or human sign-off.')
 
@@ -188,6 +203,13 @@ def route_matrix(registry, tests):
                                     f"{entry['profileId']} {entry.get('securityOperationId')} (expected {ANONYMOUS_IDENTITY_PROFILE} {identity_operation})"))
         if profile is None:
             findings.append(finding('high', 'UNKNOWN_OR_UNASSIGNED_PROFILE', subject, entry['profileId']))
+        api_key = (entry['profileId'] == API_KEY_PROFILE or API_KEY_POLICY in entry.get('authorizationPolicies', [])
+                   or path.startswith(API_KEY_PREFIX))
+        if api_key and (entry['profileId'] != API_KEY_PROFILE or method != 'GET' or anonymous or not path.startswith(API_KEY_PREFIX)
+                        or entry.get('authorizationPolicies') != [API_KEY_POLICY] or profile is None
+                        or profile.get('kind') != 'READ' or profile.get('authentication') != 'REQUIRED'):
+            findings.append(finding('critical', 'API_KEY_ROUTE_MISMATCH', subject,
+                                    f"{method} {entry['profileId']} {entry.get('authorizationPolicies')} (expected GET {API_KEY_PROFILE} ['{API_KEY_POLICY}'] under {API_KEY_PREFIX})"))
         if anonymous and not public and not identity_command:
             findings.append(finding('critical', 'UNEXPECTED_ANONYMOUS_ROUTE', subject, 'anonymous route outside the reviewed public set'))
         if public and (not anonymous or entry['profileId'] not in PUBLIC_PROFILES):

@@ -255,3 +255,22 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
     expect(await screen.findByText(note)).toBeVisible()
   })
 })
+
+// PO6-D (PO UAT 23.12.2026 "Filtre, sıralama ve sayfalama yok"): the draft list reads every page and the grid sorts, filters and pages it.
+describe('PO6-D draft grid', () => {
+  const named = (n: number, title: string, kind: 'Source' | 'Requirement' = 'Source'): Draft => ({ ...draft, current: { ...draft.current, kind, id: `10000000-0000-0000-0000-${String(100 + n).padStart(12, '0')}`, content: { ...blankContent(), [kind === 'Source' ? 'title' : 'instrument']: { state: 'Known', value: title } } } })
+  it.each(['sources', 'requirements'] as const)('offers sort, Filter and the page navigator for %s', async kind => {
+    const k = kind === 'sources' ? 'Source' : 'Requirement', first = Array.from({ length: 25 }, (_, n) => named(n, `FICTIONAL source ${String(n).padStart(2, '0')}`, k)), second = [named(30, 'FICTIONAL source 30', k)]
+    const fetch = vi.fn(async (url: string) => response(url.includes('offset=25') ? { items: second, offset: 25, limit: 25, hasMore: false } : { items: first, offset: 0, limit: 25, hasMore: true }))
+    vi.stubGlobal('fetch', fetch); history.replaceState(null, '', `/app/${kind}`)
+    render(<RegulatoryRegister {...props()} kind={kind} id={null} />)
+    await waitFor(() => expect(document.querySelectorAll('tr[data-row-key]')).toHaveLength(25))
+    expect(fetch.mock.calls.map(([url]) => String(url)).filter(u => !u.includes('/history')).some(u => u.includes('offset=25'))).toBe(true)
+    expect(document.querySelectorAll('.entity-grid__sort').length).toBeGreaterThanOrEqual(4)
+    expect(document.querySelector('.entity-grid__filter-toggle')).not.toBeNull()
+    const pager = screen.getByRole('navigation', { name: 'Pages' })
+    expect(pager).toHaveTextContent('Page 1 of 2')
+    await userEvent.setup().click(within(pager).getByRole('button', { name: 'Next' }))
+    expect(document.querySelectorAll('tr[data-row-key]')).toHaveLength(1)
+  })
+})

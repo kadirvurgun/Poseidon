@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
 using Poseidon.Persistence.Seeding;
 using Testcontainers.PostgreSql;
 using Xunit;
@@ -37,6 +40,15 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.All(await first.TowagePlans.Where(p => tugs.Contains(p.VesselId)).ToArrayAsync(ct), p => Assert.Equal("DRAFT", p.State));
         Assert.All(await first.TowageBriefings.Where(b => tugs.Contains(b.VesselId)).ToArrayAsync(ct), b => Assert.Equal("DRAFT", b.State));
         Assert.Empty(await first.TowageExecutions.Where(x => tugs.Contains(x.VesselId)).ToArrayAsync(ct));
+        // NP-02: one FICTIONAL forecast per tug, without all values and outside any future window, so it can never make a weather check pass.
+        var weather = await first.TugWeatherRecords.ToArrayAsync(ct); Assert.Equal(tugs.Order(), weather.Select(w => w.VesselId).Order());
+        Assert.All(weather, w => { Assert.Equal((Guid.Empty, 1L, (decimal?)null), (w.CreatedBy, w.Revision, w.VisibilityMiles)); Assert.StartsWith("FICTIONAL", w.Source, StringComparison.Ordinal); Assert.True(w.ValidTo < DateTimeOffset.UtcNow); });
+        Assert.Equal(weather.Length, await first.TugWeatherRevisions.CountAsync(ct));
+        // Second safety QA: the package does not roll back while weather history exists, and nothing has changed after the refusal. Down runs newest first:
+        // the NP-14 payroll package, whose FICTIONAL wage scale draft the fixture also seeds, refuses before the weather package is reached; either way nothing changes.
+        var refusal = await Assert.ThrowsAnyAsync<Exception>(() => first.GetService<IMigrator>().MigrateAsync("20261214023823_CyberInventoryRuleKind", ct));
+        var refused = Assert.IsType<PostgresException>(refusal as PostgresException ?? refusal.InnerException); Assert.Equal("55000", refused.SqlState); Assert.StartsWith("payroll_rollback_refused", refused.MessageText, StringComparison.Ordinal);
+        Assert.Equal(weather.Length, await first.TugWeatherRevisions.CountAsync(ct));
         var rules = await first.CompanyRules.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count() * Poseidon.Domain.CompanyRulePolicy.Kinds.Length, rules.Length);
         // MD-02: FICTIONAL fleet groups and a starter type catalog, all Active; no vessel is classified by the fixture.
         Assert.Equal(seed.Tenants.Count() * FleetClassificationFixtures.Groups.Length, await first.FleetGroups.CountAsync(g => g.Status == "Active", ct));
@@ -62,6 +74,12 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.Empty(await first.WorkOrderExecutions.ToArrayAsync(ct));
         Assert.Equal(seed.Vessels.Count(), await first.CriticalSpares.CountAsync(ct));
         Assert.Equal(seed.Vessels.Count(), await first.VesselCertificates.CountAsync(ct));
+        // STCW-01: at most one FICTIONAL incomplete person document draft per tenant; never submitted, verified or given an expiry.
+        var personDocs = await first.PersonCredentials.Where(c => c.Provenance == "SyntheticUnverified").ToArrayAsync(ct);
+        Assert.InRange(personDocs.Length, 1, seed.Tenants.Count());
+        Assert.All(personDocs, c => { Assert.Equal(Poseidon.Domain.PersonCredentialStates.Draft, c.State); Assert.Null(c.ExpiryDate); Assert.Null(c.EvidenceFileId);
+            Assert.Null(c.SubmittedAt); Assert.StartsWith("FICTIONAL", c.TypeCode, StringComparison.Ordinal); });
+        Assert.Equal(0, await first.PersonCredentialVerifications.CountAsync(ct));
         var hrRules = await first.HrRuleSets.ToArrayAsync(ct);
         Assert.NotEmpty(hrRules);
         Assert.All(hrRules, r => { Assert.Equal("Draft", r.State); Assert.Null(r.ApprovedBy); Assert.StartsWith("FICTIONAL", r.Name, StringComparison.Ordinal); });
@@ -104,6 +122,14 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.Equal(ships, await first.Voyages.CountAsync(v => v.Code == UatMasterDataFixtures.VoyageCode, ct));
         var ports = await first.CompanyRules.Where(r => r.Kind == Poseidon.Domain.CompanyRulePolicy.Ports).ToArrayAsync(ct);
         Assert.All(ports, r => { Assert.Equal("DRAFT", r.State); Assert.Null(r.ApprovedAt); Assert.Contains("TRMER", r.ContentJson, StringComparison.Ordinal); });
+        // NP-11: one unfinished review draft per vessel and one appraisal template draft per tenant. No step of a person, and nobody is appraised.
+        var reviews = await first.SmsReviews.ToArrayAsync(ct); Assert.Equal(seed.Vessels.Count(), reviews.Length); Assert.All(reviews, r => { Assert.Equal("DRAFT", r.State); Assert.Null(r.ReviewedOn); }); Assert.Empty(await first.SmsReviewActions.ToArrayAsync(ct));
+        var templates = await first.AppraisalTemplates.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count(), templates.Length); Assert.All(templates, t => { Assert.Equal("DRAFT", t.State); Assert.Null(t.ApprovedBy); Assert.Contains("FICTIONAL", t.ContentJson, StringComparison.Ordinal); });
+        Assert.Empty(await first.CrewAppraisals.ToArrayAsync(ct));
+        // NP-06/NP-09: a FICTIONAL draft and request per synthetic person, never reviewed or answered, and a starter template draft per tenant; no matrix.
+        var selfDrafts = await first.CrewCredentialDrafts.ToArrayAsync(ct); Assert.NotEmpty(selfDrafts); Assert.All(selfDrafts, d => Assert.Equal(("DRAFT", "SyntheticUnverified", (Guid?)null), (d.State, d.Provenance, d.ReviewedBy)));
+        Assert.Empty(await first.CrewCredentialDraftFiles.ToArrayAsync(ct)); Assert.All(await first.CrewCorrectionRequests.ToArrayAsync(ct), r => Assert.Equal(("OPEN", (Guid?)null), (r.State, r.DecidedBy)));
+        var starterCopies = await first.RiskStarterCopies.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count(), starterCopies.Length); Assert.All(starterCopies, x => Assert.Equal("TEMPLATE", x.TargetKind));
     }
 
     [Fact]

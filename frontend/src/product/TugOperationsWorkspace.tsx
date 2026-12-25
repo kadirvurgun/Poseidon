@@ -20,12 +20,14 @@ import { navigateTo } from './app-navigation';
 import { hasPresentationText } from '../i18n/presentation';
 import { businessProblemMessage } from './request-problem';
 import { TugVesselGrid, tugFleetCopy } from './TugFleet';
-import { DefinitionFacts, DefinitionPanel, RecordFormSection, type GridColumn } from '../components/patterns';
+import { DefinitionFacts, DefinitionPanel, RecordFormActions, RecordFormSection, type GridColumn } from '../components/patterns';
 import { ListGrid, occurring } from './ListGrid';
 import { operationCopy, operationVesselLabel } from './OperationGrid';
 import { tugFleetApi, type TugFleetVessel } from './tug-api';
 import { tugLabel } from './tug-labels';
 import { openField, useFormRules } from './form-rules';
+import { useLeaveGuard } from './use-leave-guard';
+import { JobNumber } from './TugJobNumber';
 
 // S10 WP-B screens: DEV-091 tug-operation-history (13.02 screen 185), DEV-092 tug-operations-offline (Tug Ops offline
 // queue) and DEV-119 tug-demo-journey. Server authority only: nothing here starts, releases, verifies or resolves on
@@ -105,7 +107,7 @@ function HistoryPanel({ vessel, job, t, offline, language }: { vessel: string; j
   const tugs = vessel ? names.directory?.tugs ?? [] : fleet, picked = items.find(i => i.jobId === open) ?? null;
   const columns: GridColumn<HistoryItem>[] = [
     { key: 'vessel', header: operationCopy(language).vessel, value: i => tugName(i.vesselId), sortable: true, filter: occurring(items, i => tugName(i.vesselId), v => v) },
-    { key: 'job', keep: true, header: t.job, value: i => [i.jobNumber, i.assistedVessel].filter(Boolean).join(' · '), sortable: true, cell: i => <span><strong>{i.jobNumber}</strong>{i.assistedVessel && <> · {i.assistedVessel}</>}</span> },
+    { key: 'job', keep: true, header: t.job, value: i => [i.jobNumber, i.assistedVessel].filter(Boolean).join(' · '), sortable: true, cell: i => <span><strong><JobNumber value={i.jobNumber}/></strong>{i.assistedVessel && <> · {i.assistedVessel}</>}</span> },
     { key: 'type', header: tugFleetCopy(language).jobType, value: i => i.jobType === null ? null : tugLabel(i.jobType, language), sortable: true },
     { key: 'at', header: t.when, value: i => i.at, sortable: true, cell: i => <DateTimeText value={i.at}/> },
     { key: 'outcome', keep: true, header: t.outcome, value: i => i.outcome, text: i => label(t, 'state_' + i.outcome), sortable: true, cell: i => <Tone state={i.outcome} t={t}/> },
@@ -226,7 +228,10 @@ function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnaps
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(timer); }, []);
   const expired = Date.parse(snapshot.expiresAt) <= now;
-  return <section aria-label={t.snapshot}>
+  // UXF-10: typed text that is not yet queued is asked about before the page is left (a queued capture clears its field).
+  const asking = !!snapshot.briefing && snapshot.briefing.participant && !snapshot.briefing.acknowledged && snapshot.briefing.state === 'ISSUED';
+  const guard = useLeaveGuard(asking && ack === 'DISPUTE' && reason.trim() !== '' || note.trim() !== '' || summary.trim() !== '');
+  return <section aria-label={t.snapshot}>{guard}
     <h2>{t.snapshot}</h2>
     <p>{t.job}: <strong>{snapshot.job.jobNumber}</strong> · <SystemValue value={snapshot.job.status}/> · {t.leaseUntil}: <DateTimeText value={snapshot.expiresAt}/></p>
     {expired && <p role="alert">{t.leaseExpired}</p>}
@@ -238,7 +243,7 @@ function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnaps
         <EnterpriseField htmlFor="tof-ack" label={t.ackChoice}><select id="tof-ack" value={ack} onChange={e => setAck(e.target.value as 'ACK' | 'DISPUTE')}>
           <option value="ACK">{t.ack}</option><option value="DISPUTE">{t.dispute}</option></select></EnterpriseField>
         {ack === 'DISPUTE' && <EnterpriseField size="full" htmlFor="tof-ack-reason" label={t.reason}><textarea id="tof-ack-reason" {...acks.field('tof-ack-reason')} minLength={10} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)}/>{acks.error('tof-ack-reason')}</EnterpriseField>}</RecordFormSection>
-        <EnterpriseActions layout="form" aria-label={t.ackBriefing}><Button type="submit" disabled={disabled || expired}>{t.queueCapture}</Button></EnterpriseActions></form>}
+        <RecordFormActions label={t.ackBriefing} submit={<Button type="submit" disabled={disabled || expired}>{t.queueCapture}</Button>}/></form>}
     {snapshot.executions.length > 0 && <form className="form-sheet" noValidate aria-label={t.recordEvent} onSubmit={e => { e.preventDefault(); if (!x || !events.pass()) return;
       onCapture({ executionEvent: { executionId: x.id, baseState: x.state, baseSequence: x.sequence,
         event: { kind, occurredAt: new Date().toISOString(), value: null, unit: null, result: null, text: note.trim(), reference: null, weather: null } } }); setNote(''); }}>{events.summary}
@@ -248,14 +253,14 @@ function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnaps
       <EnterpriseField htmlFor="tof-kind" label={t.eventKind}><select id="tof-kind" value={kind} onChange={e => setKind(e.target.value)}>
         {(x?.recordableKinds ?? []).filter(k => ['NOTE', 'TOWLINE_CONNECTED', 'TOWLINE_RELEASED'].includes(k)).map(k => <option key={k} value={k}>{label(t, 'kind_' + k)}</option>)}</select></EnterpriseField>
       <EnterpriseField size="full" htmlFor="tof-note" label={t.note}><textarea id="tof-note" {...events.field('tof-note')} maxLength={4000} value={note} onChange={e => setNote(e.target.value)}/>{events.error('tof-note')}</EnterpriseField></RecordFormSection>
-      <EnterpriseActions layout="form" aria-label={t.recordEvent}><Button type="submit" disabled={disabled || expired || !x?.canRecord}>{t.queueCapture}</Button></EnterpriseActions></form>}
+      <RecordFormActions label={t.recordEvent} submit={<Button type="submit" disabled={disabled || expired || !x?.canRecord}>{t.queueCapture}</Button>}/></form>}
     {snapshot.writableTugs.length > 0 && <form className="form-sheet" noValidate aria-label={t.dailyEntry} onSubmit={e => { e.preventDefault(); const l = snapshot.dailyLogs.find(d => d.id === log); if (!daily.pass() || !l) return;
       onCapture({ dailyEntry: { logId: l.id, tugId: l.tugId, baseVersion: l.version, logDate: l.logDate, watch: l.watch, content: { ...l.content, dailySummary: summary.trim() } } }); setSummary(''); }}>{daily.summary}
       <RecordFormSection columns title={t.dailyEntry}>
       <EnterpriseField htmlFor="tof-log" label={t.dailyLog}><select id="tof-log" {...daily.field('tof-log')} value={log} onChange={e => setLog(e.target.value)}>
         <option value="">—</option>{snapshot.dailyLogs.filter(d => d.state === 'DRAFT' || d.state === 'RETURNED').map(d => <option key={d.id} value={d.id}>{formatDay(d.logDate)} {codeLabel(d.watch)} · {codeLabel(d.state)}</option>)}</select>{daily.error('tof-log')}</EnterpriseField>
       <EnterpriseField size="full" htmlFor="tof-summary" label={t.dailySummary}><textarea id="tof-summary" {...daily.field('tof-summary')} maxLength={4000} value={summary} onChange={e => setSummary(e.target.value)}/>{daily.error('tof-summary')}</EnterpriseField></RecordFormSection>
-      <EnterpriseActions layout="form" aria-label={t.dailyEntry}><Button type="submit" disabled={disabled || expired}>{t.queueCapture}</Button></EnterpriseActions></form>}
+      <RecordFormActions label={t.dailyEntry} submit={<Button type="submit" disabled={disabled || expired}>{t.queueCapture}</Button>}/></form>}
   </section>;
 }
 
@@ -269,7 +274,7 @@ function QueueRow({ capture, t, disabled, onResolve }: { capture: QueuedCapture;
       <p>{t.conflictFields}: {capture.outcome.conflictFields.map(f => <code key={f}>{label(t, 'field_' + f)} </code>)}</p>
       <fieldset className="form-choices"><legend>{t.resolve}</legend>{check.error(first)}{capture.outcome.choices.map((c, i) => <label key={c}><input {...(i === 0 ? { id: first, ...check.field(first) } : {})} type="radio" name={`res-${capture.commandId}`} value={c} checked={choice === c}
         onChange={() => setChoice(c)}/>{label(t, 'choice_' + c)}</label>)}</fieldset>
-      <EnterpriseActions layout="form" aria-label={t.resolve}><Button type="submit" disabled={disabled}>{t.resolve}</Button></EnterpriseActions></form>}
+      <RecordFormActions label={t.resolve} submit={<Button type="submit" disabled={disabled}>{t.resolve}</Button>}/></form>}
   </li>;
 }
 

@@ -31,7 +31,7 @@ internal sealed class DataTrustSignalSource : IDataTrustSignalSource
     public async Task<DataTrustSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct)
     {
         if (!CanRead(actor)) return Unavailable;
-        var heads = await db.ControlEvidenceHeads.AsNoTracking().Where(x => x.VesselId == vessel && (x.Kind == "Evidence" || x.Kind == "Control"))
+        var heads = await db.ControlEvidenceHeads.AsNoTracking().Where(x => x.VesselId == vessel && (x.Kind == "Evidence" && x.WithdrawnAt == null || x.Kind == "Control")) // a withdrawn draft is no input any more
             .OrderBy(x => x.Kind).ThenBy(x => x.Id).Take(MaxSubjects + 1).Select(x => new { x.Kind, x.Id, x.Revision, x.ControlState }).ToArrayAsync(ct);
         var truncated = heads.Length > MaxSubjects; heads = heads.Take(MaxSubjects).ToArray();
         var ids = heads.Select(x => x.Id).ToArray();

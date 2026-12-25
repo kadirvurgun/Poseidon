@@ -9,6 +9,7 @@ import { session as readSession, type Session } from './api'
 import { useEnterpriseNavigation } from './enterprise-navigation'
 import { matchesSearch } from '../components/patterns/DefinitionGrid'
 import { SettingsPublication } from './SettingsPublication'
+import { AiTranslationSettingCard } from './AiTranslationSettingCard'
 
 /**
  * DESIGN-D6-20261206 (Ayarlar.dc.html): the settings centre. Categories group existing administration screens; an item is listed
@@ -22,7 +23,7 @@ const item = (id: string, href: string, title: Title, requires = id): SettingsIt
 export const settingsCatalog: readonly SettingsCategory[] = [
   // UX-03 (docs/analysis/product-ux-gap-20261211.md §2): the customer's own master data comes first.
   { id: 'definitions', icon: Database, items: [item('vessel-registry', '/app/vessel-registry', { pair: 'pairs.m_d3f1000000000001' }),
-    item('fleet-groups', '/app/fleet-groups', { pair: 'pairs.m_d3f1000000000004' }), item('vessel-types', '/app/vessel-types', { pair: 'pairs.m_d3f1000000000005' }), item('part-catalog', '/app/part-catalog', { pair: 'pairs.m_d3f100000000000a' }), item('training-types', '/app/training-types', { pair: 'pairs.m_d3f100000000000c' }), item('equipment-types', '/app/equipment-types', { pair: 'pairs.m_d3f10000000000e7' }),
+    item('fleet-groups', '/app/fleet-groups', { pair: 'pairs.m_d3f1000000000004' }), item('vessel-types', '/app/vessel-types', { pair: 'pairs.m_d3f1000000000005' }), item('part-catalog', '/app/part-catalog', { pair: 'pairs.m_d3f100000000000a' }), item('training-types', '/app/training-types', { pair: 'pairs.m_d3f100000000000c' }), item('credential-types', '/app/credential-types', { pair: 'pairs.m_c7ed000000000001' }), item('equipment-types', '/app/equipment-types', { pair: 'pairs.m_d3f10000000000e7' }),
     item('ports', '/app/ports', { pair: 'pairs.m_d3f1000000000006' }), item('suppliers', '/app/suppliers', { pair: 'pairs.m_d3f1000000000007' }), item('ptw-work-types', '/app/ptw-work-types', { pair: 'pairs.m_d3f1000000000008' }), item('required-certificates', '/app/required-certificates', { pair: 'pairs.m_d3f1000000000009' }),
     item('companies', '/app/companies', { pair: 'pairs.m_3ff4996c5348b429' }), item('competency-pool', '/app/competency-pool', { pair: 'pairs.m_5300a0b000000001' }), item('system-lookups', '/app/system-lookups', { pair: 'pairs.m_c0f1a2b3c4d5e601' })] },
   { id: 'access', icon: Users, items: [item('setup-checklist', '/app/setup-checklist', { pair: 'pairs.m_d3f100000000000b' }), item('user-admin', '/app/user-admin', { pair: 'pairs.m_7c3d9a1e5b2f4a68' }), item('permission-matrix', '/app/permission-matrix', { pair: 'pairs.m_c0f1a2b3c4d5e604' }),
@@ -35,7 +36,8 @@ export const settingsCatalog: readonly SettingsCategory[] = [
   { id: 'process', icon: GitBranch, items: [item('workflow-engine', '/app/workflow-engine', { pair: 'pairs.m_1305000000000171' })] },
   { id: 'notify', icon: Bell, items: [item('notification-escalation', '/app/notification-escalation', { pair: 'pairs.m_11fcfe7e5ea66ca5' })] },
   { id: 'integration', icon: Plug, items: [item('integration-hub', '/app/integration-hub', { pair: 'pairs.m_5c0a1d3e7b9f2603' }), item('connector-catalog', '/app/connector-catalog', { pair: 'pairs.m_1305000000000161' }),
-    item('integration-mapping', '/app/integration-mapping', { pair: 'pairs.m_1305000000000162' }), item('integration-events', '/app/integration-events', { pair: 'pairs.m_1305000000000163' })] },
+    item('integration-mapping', '/app/integration-mapping', { pair: 'pairs.m_1305000000000162' }), item('integration-events', '/app/integration-events', { pair: 'pairs.m_1305000000000163' }),
+    item('api-keys', '/app/api-keys', { pair: 'pairs.m_a080000000000001' })] },
   { id: 'ai', icon: Sparkles, items: [item('regulatory-ai-governance', '/app/regulatory-ai-governance', { pair: 'pairs.m_13b0000000000004' }), item('poseidon-copilot', '/app/poseidon-copilot', { pair: 'pairs.m_13b0000000000008' })] },
   // The controlled import is opened per vessel (excel-migration/:vessel): the fleet list is the way in.
   { id: 'import', icon: Upload, items: [item('excel-migration', '/app/fleet', { copy: 'itemImport' }, 'fleet')] },
@@ -64,7 +66,7 @@ function useSettingsAccess(given: Session | null | undefined) {
   const navigation = useEnterpriseNavigation(current)
   const granted = useMemo(() => new Set(navigation.destinations.map(d => d.key)), [navigation.destinations])
   // No session yet reads as loading, never as "nothing granted".
-  return { granted, actorId: current?.actorId ?? null, loading: !current || navigation.loading, failed: navigation.failed }
+  return { granted, actorId: current?.actorId ?? null, csrf: current?.csrfToken ?? null, loading: !current || navigation.loading, failed: navigation.failed }
 }
 
 const go = (onNavigate: (href: string) => void) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -116,6 +118,8 @@ export function SettingsHub({ session, language, onNavigate }: { session?: Sessi
             </li> })}</ul>}
         {!access.loading && !access.failed && access.granted.has('tenant-configuration') &&
           <SettingsPublication actorId={access.actorId} language={language} onNavigate={onNavigate} canOpenAudit={access.granted.has('audit')}/>}
+        {/* UXF-02: the company switch ai.translation.enabled ("Yapay zekâ ile çeviri"). */}
+        {!access.loading && !access.failed && access.granted.has('tenant-configuration') && <AiTranslationSettingCard language={language} csrf={access.csrf}/>}
       </div>
     </div>
   </section>

@@ -3,7 +3,8 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { documentRevision, documents, saveDocument, type DocumentDraft, type DocumentPage } from './document-api';
 import { Button } from '../components/ui/button';
-import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns';
+import { RecordFormActions } from '../components/patterns';
+import { EnterpriseField } from './EnterprisePatterns';
 import { VesselFiles } from './VesselFiles';
 export function VesselDocuments({ vessel, language, csrf, onDirty, onSaving }: {
     vessel: string;
@@ -93,10 +94,11 @@ export function VesselDocuments({ vessel, language, csrf, onDirty, onSaving }: {
         <Button type="button" variant="outline" disabled={locked} onClick={() => { setSelection(null); setTitle(''); setEditing(true); onDirty(true); }}>{localizedText(en, "pairs.m_2b5534c53533dedd")}</Button>
         {selected && <Button type="button" variant="outline" disabled={locked} onClick={() => { setTitle(selected.title ?? ''); setEditing(true); onDirty(true); }}>{localizedText(en, "pairs.m_f60f2e5fb8b9965d")}</Button>}
       </>}
-      {(editing || attempt) && <form className="form-sheet" onSubmit={e => { e.preventDefault(); void save(); }}>
+      {(editing || attempt) && <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void save(); }}>
         <div className="form-grid"><EnterpriseField htmlFor="vessel-document-title" label={localizedText(en, "pairs.m_4886ca26929a09e6")}><input id="vessel-document-title" maxLength={200} value={title} disabled={!!attempt || busy} onChange={e => setTitle(e.target.value)}/></EnterpriseField></div>
-        <EnterpriseActions layout="form"><Button type="button" variant="outline" disabled={busy} onClick={() => { setAttempt(null); setEditing(false); onDirty(false); }}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>
-        <Button type="submit" disabled={busy}>{attempt ? (localizedText(en, "pairs.m_b226a56a95b28790")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button></EnterpriseActions>
+        {/* UXF-10: the shared action row (cancel first, save last). The title is optional (POL-DEFAULT-01 draft), so nothing is named before saving. */}
+        <RecordFormActions label={localizedText(en, "pairs.m_e9c1e56ebf003d9d")} start={<Button type="button" variant="outline" disabled={busy} onClick={() => { setAttempt(null); setEditing(false); onDirty(false); }}>{localizedText(en, "pairs.m_dad8ecb8343080c2")}</Button>}
+          submit={<Button type="submit" disabled={busy}>{attempt ? (localizedText(en, "pairs.m_b226a56a95b28790")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button>}/>
       </form>}
       {selected && !editing && !attempt && <article aria-label={localizedText(en, "pairs.m_1ba81bb163b24c4d")}>
         <h3>{selected.title || (localizedText(en, "pairs.m_fc0743be647c8ad7"))}</h3><p>{localizedText(en, "pairs.m_9063738166a73fc0")} {selected.revision} · {localizedText(en, "pairs.m_b980704b1fa89cd9")}</p>

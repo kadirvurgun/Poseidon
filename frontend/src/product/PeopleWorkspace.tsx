@@ -7,6 +7,7 @@ import type { GridColumn, GridQuery } from '../components/patterns'
 import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, RefreshButton } from './EnterprisePatterns'
 import { formHref } from './form-target'
 import { ListGrid, occurring } from './ListGrid'
+import { usePageSort } from './page-sort'
 import { session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
@@ -27,6 +28,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { EntityCard } from '../components/cards/entity-card'
 import { cardsCopy, monogram } from '../components/cards/cards-copy'
 import { navigateTo } from './app-navigation';
+import { credentialCodes, credentialCopy, PersonCredentials } from './HrPersonCredentials'
 
 // SCREENS-HR "Personel ve organizasyon" (13.05 people-workspace; 52.01 HR01, HR03, HR04, HR05, paragraph:952-971).
 // The person is the one crew person master; names, employments and plans appear only as far as the server sends them.
@@ -62,7 +64,8 @@ export function PeopleWorkspace() {
     : route.view === 'settings' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang], ...ruleCopy[lang], ...placementCopy[lang] }
     : route.view === 'employment' ? { ...shiftCopy[lang], ...hrCopy[lang], ...leaveCopy[lang], ...placementCopy[lang], ...contractCopy[lang] }
     : route.view === 'contracts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...placementCopy[lang], ...contractCopy[lang] }
-    : route.view === 'shifts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...shiftCopy[lang] } : hrCopy[lang]
+    : route.view === 'shifts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...shiftCopy[lang] }
+    : route.view === 'person' ? { ...hrCopy[lang], ...credentialCodes(lang) } : hrCopy[lang]
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [query, setQuery] = useState(emptyQuery)
   const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
   const go = useCallback((href: string) => { history.pushState(null, '', href); setRoute(readPeopleRoute(window.location.href)); refresh() }, [refresh])
@@ -117,6 +120,7 @@ export function PeopleWorkspace() {
   </div>
 }
 
+const noPeople: readonly Person[] = []
 function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; setQuery: (q: PeopleQuery) => void }) {
   const { t, ws, reload, refresh, go, language, disabled } = ctx, can = ws.capabilities
   const { data: page, error, loading } = useHrData(`people:${reload}:${JSON.stringify(query)}`, signal => hrApi.people(query, signal))
@@ -127,29 +131,32 @@ function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; se
     const timer = setTimeout(() => setQuery({ ...query, q: text.trim(), offset: 0 }), 400)
     return () => clearTimeout(timer)
   }, [text, query, setQuery])
-  const grid: GridQuery = { q: text, sort: null, dir: 'asc', page: 1, pageSize: 25, filters: { type: query.personType, state: query.masterState, company: query.legalEntityId } }
-  const change = (next: GridQuery) => {
-    setText(next.q.slice(0, 100))
-    const wanted = { personType: next.filters.type ?? '', masterState: next.filters.state ?? '', legalEntityId: next.filters.company ?? '' }
-    if (wanted.personType !== query.personType || wanted.masterState !== query.masterState || wanted.legalEntityId !== query.legalEntityId) setQuery({ ...query, ...wanted, offset: 0 })
-  }
   const columns = useMemo<GridColumn<Person>[]>(() => [
-    { key: 'name', header: t.person, value: p => p.displayName, cell: p => <><PersonName t={t} person={p}/> <bdi dir="ltr"><SystemValue value={p.id.slice(0, 8)}/></bdi></> },
-    { key: 'type', header: t.f_personType, value: p => p.personType, cell: p => value(t, p.personType), filter: { kind: 'select', options: personTypes.map(v => ({ value: v, label: value(t, v) })) } },
-    { key: 'state', header: t.f_masterState, value: p => p.masterState, cell: p => <StateBadge t={t} state={p.masterState}/>, filter: { kind: 'select', options: masterStates.map(v => ({ value: v, label: value(t, v) })) } },
-    { key: 'company', header: t.employments, value: p => p.employments?.[0]?.legalEntityId ?? null,
+    { key: 'name', header: t.person, value: p => p.displayName, sortable: true, cell: p => <><PersonName t={t} person={p}/> <bdi dir="ltr"><SystemValue value={p.id.slice(0, 8)}/></bdi></> },
+    { key: 'type', header: t.f_personType, value: p => p.personType, text: p => value(t, p.personType), sortable: true, cell: p => value(t, p.personType), filter: { kind: 'select', options: personTypes.map(v => ({ value: v, label: value(t, v) })) } },
+    { key: 'state', header: t.f_masterState, value: p => p.masterState, text: p => value(t, p.masterState), sortable: true, cell: p => <StateBadge t={t} state={p.masterState}/>, filter: { kind: 'select', options: masterStates.map(v => ({ value: v, label: value(t, v) })) } },
+    { key: 'company', header: t.employments, value: p => p.employments?.[0]?.legalEntityId ?? null, sortable: true, text: p => { const first = p.employments?.[0]; return first ? String(companyName(ws, first.legalEntityId)) : '' },
       ...(ws.capabilities.employmentRead ? { filter: { kind: 'select' as const, options: ws.legalEntities.map(c => ({ value: c.id, label: `${c.code} · ${c.name}` })) } } : {}),
       cell: p => p.employments === null ? t.hidden : p.employments.length === 0 ? t.noEmployment
         : p.employments.map(e => <div key={e.id}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/></div>) },
     ...(ws.capabilities.assignmentRead ? [{ key: 'plan', header: t.currentPlan, cell: (p: Person) => p.currentPlans?.map(d => <div key={d.assignmentId}>{d.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, d.vesselId)} · {positionName(ws, t, d.positionId)}
       {' · '}{showTime(language, d.plannedTo, null, t)}</div>) }] : []),
   ], [t, ws, language])
+  // PO6-D (UAT 23.12.2026 "Sıralama yok"): names are stored encrypted and the server has no sort order; the column headers sort the page in view.
+  const order = usePageSort(page?.items ?? noPeople, columns, language)
+  const grid: GridQuery = { q: text, sort: order.sort, dir: order.dir, page: 1, pageSize: 25, filters: { type: query.personType, state: query.masterState, company: query.legalEntityId } }
+  const change = (next: GridQuery) => {
+    if (order.take(next)) return
+    setText(next.q.slice(0, 100))
+    const wanted = { personType: next.filters.type ?? '', masterState: next.filters.state ?? '', legalEntityId: next.filters.company ?? '' }
+    if (wanted.personType !== query.personType || wanted.masterState !== query.masterState || wanted.legalEntityId !== query.legalEntityId) setQuery({ ...query, ...wanted, offset: 0 })
+  }
   return <>
     <DueNotice ctx={ctx}/>
     {error ? <HrState t={t} loading={false} error={error} retry={refresh}/> : <section aria-label={t.people}><h2>{t.people}</h2>
       {page?.windowTruncated && <p role="status" data-state="truncated">{t.truncated}</p>}
       {page && !page.searchAvailable && <p role="note" data-state="search-unavailable">{t.searchUnavailable}</p>}
-      <ListGrid id="people" label={t.people} language={language} mode="server" rows={page?.items ?? []} columns={columns} rowKey={p => p.id} rowLabel={p => p.displayName ?? p.id.slice(0, 8)} loading={loading} emptyText={t.empty}
+      <ListGrid id="people" label={t.people} language={language} mode="server" rows={order.rows} columns={columns} rowKey={p => p.id} rowLabel={p => p.displayName ?? p.id.slice(0, 8)} loading={loading} emptyText={t.empty}
         query={grid} onQueryChange={change} searchable={page?.searchAvailable !== false} searchPlaceholder={t.searchHint} onOpen={p => go(`${base}/${p.id}`)}
         create={can.personWrite && { label: t.newPerson, blocked: blockedText(t, disabled), run: () => go(`${base}/new`) }}
         commands={can.personWrite ? [{ key: 'edit', kind: 'edit', run: ([p]) => go(formHref(`${base}/${p.id}`, 'hr-type')) }] : []}
@@ -198,10 +205,10 @@ function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
     facts={[{ id: 'employments', label: t.employments, value: employments ? employments.items.length : null }, { id: 'assignments', label: t.assignments, value: assignments ? assignments.items.length : null },
       { id: 'crew', label: t.crewRecords, value: person.crewRecords ? person.crewRecords.length : null }]}
     tabMode="sections" tabs={[{ id: 'person-general', label: k.overview }, { id: 'person-employments', label: t.employments }, { id: 'person-assignments', label: t.assignments },
-      { id: 'person-crew', label: t.crewRecords }, { id: 'person-history', label: t.fieldHistory }]}>
+      { id: 'person-credentials', label: credentialCopy[language].title }, { id: 'person-crew', label: t.crewRecords }, { id: 'person-history', label: t.fieldHistory }]}>
     <div id="person-general" className="entity-card-section">
     <Facts items={[[t.f_personType, value(t, person.personType)], [t.f_masterState, <StateBadge key="s" t={t} state={person.masterState}/>]]}/>
-    {person.canEdit && <HrForm t={t} id="hr-type" label={t.editType} submit={t.save} disabled={disabled} fields={[
+    {person.canEdit && <HrForm t={t} id="hr-type" cancellable label={t.editType} submit={t.save} disabled={disabled} fields={[
       { name: 'personType', kind: 'select', required: true, options: options(t, personTypes), initial: person.personType }, ...sourceFields(t), { ...reasonField(t), required: false }]}
       onSubmit={v => void run(hrCommand('PUT', `people/${id}`, { expectedVersion: person.version, personType: v.personType, sourceKind: v.sourceKind, sourceRef: v.sourceRef, reason: v.reason }))}/>}
     {person.canVerify && person.masterState === 'Draft' && <HrForm t={t} id="hr-verify" label={t.verify} submit={t.verify} disabled={disabled} fields={[reasonField(t)]}
@@ -213,7 +220,7 @@ function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
           <Button type="button" variant="link" onClick={() => go(`${base}/employment/${e.id}`)}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi></Button> <StateBadge t={t} state={e.state}/>
           <p>{value(t, e.employmentType)} · {showTime(language, e.startAt, zone, t)} – {e.endAt ? showTime(language, e.endAt, zone, t) : t.openEnded}</p></li> })}</ul>}
       {employments?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
-      {can.employmentWrite && <HrForm t={t} id="hr-employment" label={t.addEmployment} submit={t.saveDraft} disabled={disabled} fields={[
+      {can.employmentWrite && <HrForm t={t} id="hr-employment" cancellable label={t.addEmployment} submit={t.saveDraft} disabled={disabled} fields={[
         { name: 'legalEntityId', kind: 'select', required: true, options: ws.legalEntities.map(c => [c.id, `${c.code} · ${c.name} (${value(t, c.status)})`] as const) },
         { name: 'employeeNo', required: true, max: 64 }, { name: 'employmentType', kind: 'select', required: true, options: options(t, employmentTypes) },
         { name: 'zoneId', kind: 'zone', required: true }, { name: 'startAt', kind: 'time', required: true }, { name: 'endAt', kind: 'time' }]}
@@ -222,6 +229,7 @@ function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
     </section>
     <section id="person-assignments" className="entity-card-section" aria-label={t.assignments}><h3>{t.assignments}</h3>
       {assignments ? <AssignmentRows ctx={ctx} rows={assignments.items} truncated={assignments.truncated}/> : <p data-state="hidden">{t.hidden}</p>}</section>
+    {ws.capabilities.credentialRead && <PersonCredentials ctx={ctx} person={id}/>}
     <section id="person-crew" className="entity-card-section" aria-label={t.crewRecords}><h3>{t.crewRecords}</h3><p>{t.crewRecordsHint}</p>
       {person.crewRecords === null ? <p data-state="hidden">{t.hidden}</p> : person.crewRecords.length === 0 ? <p data-state="empty">{t.empty}</p>
         : <ul className="hr-list">{person.crewRecords.map(c => <li key={c.assignmentId}>

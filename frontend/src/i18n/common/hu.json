@@ -3,6 +3,7 @@
   "chooseLanguage": "Válasszon nyelvet",
   "languageLoading": "Nyelv betöltése…",
   "languageLoadFailed": "A nyelv nem tölthető be. A korábbi választás megmaradt.",
+  "languageOfflineFallback": "{{language}} még nem érhető el offline ezen az eszközön. Amíg az eszköz újra online nem lesz, angol nyelven jelenik meg.",
   "skipToContent": "Ugrás a fő tartalomra",
   "save": "Mentés",
   "cancel": "Mégse",

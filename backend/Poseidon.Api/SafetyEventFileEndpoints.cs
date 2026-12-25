@@ -103,6 +103,9 @@ public static class SafetyEventFileEndpoints
         return SafetyEventReader.Visible(a, e, reporter) ? (e, reporter) : (null, false);
     }
     // Nobody who put a file into the investigation decides about it.
+    // NP-01 safety QA7, finding 4: every account that put a file into the investigation, for the person comparison.
+    internal static async Task<Guid?[]> InvestigationUploaders(PoseidonDbContext db, Guid ev, CancellationToken ct) =>
+        await db.SafetyEventFiles.AsNoTracking().Where(f => f.EventId == ev && f.Purpose == SafetyEventFile.Investigation && f.UploadedBy != null).Select(f => f.UploadedBy).Distinct().ToArrayAsync(ct);
     internal static Task<bool> InvestigationUploader(PoseidonDbContext db, Guid ev, Guid actor, CancellationToken ct) =>
         db.SafetyEventFiles.AsNoTracking().AnyAsync(f => f.EventId == ev && f.Purpose == SafetyEventFile.Investigation && f.UploadedBy == actor, ct);
 

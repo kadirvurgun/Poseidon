@@ -4,7 +4,7 @@ import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DefinitionGrid, DefinitionPanel, matchesSearch, type GridCommand } from '../components/patterns'
+import { DefinitionGrid, DefinitionPanel, EntityGrid, matchesSearch, type GridCommand, type GridFilter } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
 import type { FieldSize } from '../components/patterns/RecordFacts'
 import { DecisionForm, openField, useDecisionForm, type DecisionFormState } from './decision-form'
@@ -22,6 +22,7 @@ import { TrainingTypeLink, TrainingTypeSelect, trainingTypeSelectCopy, useTraini
 import type { TrainingTypeRef } from './training-types-api'
 import './ideas-risk.css'
 import './hr-talent.css'
+import { crewRoleText } from '../lib/crew-role'
 
 // HR-PARTIAL-SCREENS-20261207 (PO UAT U-01): position-definitions, training-plan, crew-qualification-review and crew-hr-dashboard.
 // 53.01 paragraph:102 (training.plan / training.record / training.verify) and paragraph:849. The server decides who sees and who may act;
@@ -115,9 +116,12 @@ const load = (route: Route, signal: AbortSignal): Promise<Data> =>
 export function HrTalentWorkspace() {
   const [language, setLanguage] = useAppLanguage(), t = hrTalentCopy[language], offline = useOffline()
   const [route, go] = usePageRoute(inside, readTalentRoute), title = word(t, 'view_', route.view)
-  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ route: Route; attempt: number; value: Data } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
-  // Data loaded for an earlier route or attempt is never shown: it is dropped here instead of being reset inside the effect.
-  const data = loaded && loaded.route === route && loaded.attempt === attempt ? loaded.value : null
+  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ key: string; attempt: number; value: Data } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  // PO6-A: only what the read depends on reloads the list. Choosing a row (`id`) keeps the list, its search and the editing intent of a row
+  // menu; before, every row choice reloaded the page and `Düzenle` arrived as the read-only panel.
+  const loadKey = JSON.stringify({ view: route.view, state: route.state, vessel: route.vessel, person: route.person, invalid: route.invalid })
+  // Data loaded for an earlier read or attempt is never shown: it is dropped here instead of being reset inside the effect.
+  const data = loaded && loaded.key === loadKey && loaded.attempt === attempt ? loaded.value : null
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
   // UAT3 B-13: the session is read on its own, so the top context bar (fleet, company, role, sign out) is shown like on the other
   // HR pages even while the list loads or when it fails; before, a failed list also withheld the session from the chrome.
@@ -127,12 +131,13 @@ export function HrTalentWorkspace() {
     return () => controller.abort()
   }, [attempt])
   useEffect(() => {
-    if (route.invalid) return
+    const read = { ...JSON.parse(loadKey) as Omit<Route, 'id'>, id: null }
+    if (read.invalid) return
     const controller = new AbortController(), signal = controller.signal
-    load(route, signal).then(value => { if (!signal.aborted) { setFailed(null); setLoaded({ route, attempt, value }) } })
+    load(read, signal).then(value => { if (!signal.aborted) { setFailed(null); setLoaded({ key: loadKey, attempt, value }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [route, attempt])
+  }, [loadKey, attempt])
   const command = useTalentCommand(user?.csrfToken, () => setAttempt(n => n + 1))
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const busy = command.busy || offline || command.pending !== null, me = user?.actorId ?? null
@@ -193,8 +198,11 @@ function Positions({ t, language, data, route, me, go, busy, send }: ViewProps<P
       onSelect={key => openRow(key)} commands={commands} titleHeader={t.titleField} rowTitle={x => x.title} rowMeta={x => x.code}
       categories={[{ key: '', label: t.all }, ...positionStates.map(s => ({ key: s, label: word(t, 'st_', s) }))]} category={route.state ?? ''} onCategory={key => go(list(key || null))}
       search={query} onSearch={setQuery} empty={data.items.length === 0 ? <StateMessage kind="empty" title={t.noPositions}>{t.noPositionsText}</StateMessage> : undefined}
-      columns={[{ key: 'department', header: t.department, cell: x => x.department ?? t.notRecorded }, { key: 'rank', header: t.rankLevel, cell: x => x.rankLevel ?? t.notRecorded },
-        { key: 'linked', header: t.linkedPositions, cell: x => x.linkedPositionIds.length }, { key: 'state', header: t.state, cell: x => <Status t={t} prefix="st_" code={x.state}/> }]}
+      // PO6-D (UAT 23.12.2026 "Filtre düğmesi yok"): the columns carry their own filters, so the grid offers its Filter button.
+      columns={[{ key: 'department', header: t.department, cell: x => x.department ?? t.notRecorded, value: x => x.department ?? '', filter: occurring(data.items, x => x.department, v => v) as GridFilter },
+        { key: 'rank', header: t.rankLevel, cell: x => x.rankLevel ?? t.notRecorded, value: x => x.rankLevel ?? '', filter: occurring(data.items, x => x.rankLevel, v => v) as GridFilter },
+        { key: 'linked', header: t.linkedPositions, cell: x => x.linkedPositionIds.length, value: x => x.linkedPositionIds.length, align: 'end' },
+        { key: 'state', header: t.state, cell: x => <Status t={t} prefix="st_" code={x.state}/>, value: x => x.state, filter: { kind: 'select', options: positionStates.map(s => ({ value: s, label: word(t, 'st_', s) })) } }]}
       panel={panel}/>
     {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
   </section>
@@ -246,7 +254,7 @@ function PositionSide({ startEditing, t, language, data, position, me, busy, sen
         <tbody>{data.vesselPositions.map(p => {
           const linkedHere = p.definitionId === position.id, other = p.definitionId && !linkedHere ? data.items.find(x => x.id === p.definitionId)?.code ?? t.otherPosition : null
           const expectedVersion = p.revision > 0 ? p.version : null
-          return <tr key={p.crewPositionId}><td>{p.vesselName}</td><td>{p.code}{p.rank ? ` · ${p.rank}` : ''}</td><td>{linkedHere ? position.code : other ?? t.notLinked}</td>
+          return <tr key={p.crewPositionId}><td>{p.vesselName}</td><td>{crewRoleText(p.code, p.rank, language as Locale)}</td><td>{linkedHere ? position.code : other ?? t.notLinked}</td>
             <td>{writable && (linkedHere ? <Button size="sm" variant="outline" disabled={busy} onClick={() => send('POST', `position-links/${p.crewPositionId}`, { expectedVersion, definitionId: null })}>{t.unlink}</Button>
               : position.state === 'Active' && <Button size="sm" variant="outline" disabled={busy} onClick={() => send('POST', `position-links/${p.crewPositionId}`, { expectedVersion, definitionId: position.id })}>{t.link}</Button>)}</td></tr>
         })}</tbody></table>}
@@ -319,10 +327,15 @@ function Training({ t, language, data, route, me, go, busy, send }: ViewProps<Tr
     <section className="ir-panel" aria-labelledby="hr-training-gaps">
       <h2 id="hr-training-gaps">{t.gaps}</h2>
       {data.gapState === 'Value' ? (data.gaps.length === 0 ? <StateMessage kind="success" title={t.noGaps}>{t.noGapsText}</StateMessage>
-        : <table className="ir-table"><thead><tr><th scope="col">{t.person}</th><th scope="col">{t.requirement}</th><th scope="col">{t.crewPosition}</th><th scope="col">{t.gapReason}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
-          <tbody>{data.gaps.map(g => <tr key={g.assignmentId + g.requirementId}><td>{personName(t, g.person)}</td><td>{g.reference}</td><td>{g.positionCode ?? t.notRecorded}</td>
-            <td><Status t={t} prefix="gr_" code={g.reason}/></td>
-            <td>{data.capabilities.trainingPlan && <Button size="sm" variant="outline" disabled={busy} onClick={() => setCreating(g)}>{t.planGap}</Button>}</td></tr>)}</tbody></table>)
+        : <EntityGrid id="hr-training-gaps-grid" label={t.gaps} language={language as Locale} rows={data.gaps} selection="single" exportName="training-gaps"
+            rowKey={g => g.assignmentId + g.requirementId} rowLabel={g => `${personName(t, g.person)} · ${g.reference}`}
+            columns={[
+              { key: 'person', header: t.person, value: g => personName(t, g.person), sortable: true, filter: { kind: 'text' }, keep: true },
+              { key: 'requirement', header: t.requirement, value: g => g.reference, sortable: true, filter: { kind: 'text' } },
+              { key: 'position', header: t.crewPosition, value: g => g.positionCode ? crewRoleText(g.positionCode, null, language as Locale) : t.notRecorded, sortable: true },
+              { key: 'reason', header: t.gapReason, value: g => g.reason, text: g => word(t, 'gr_', g.reason), cell: g => <Status t={t} prefix="gr_" code={g.reason}/>, sortable: true },
+            ]}
+            commands={data.capabilities.trainingPlan ? [{ key: 'plan', kind: 'custom', selection: 'one', label: t.planGap, disabledReason: () => busy ? t.saving : null, run: ([g]) => setCreating(g) }] : []}/>)
         : <StateMessage kind={data.gapState === 'NotRequested' ? 'info' : 'unknown'} title={word(t, 'gap_', data.gapState)}>{word(t, 'gapText_', data.gapState)}</StateMessage>}
       {data.gapState === 'NotRequested' && <p><Button variant="outline" onClick={() => go('/app/training-position-matrix')}>{t.toMatrix}</Button></p>}
       {data.gapsTruncated && <p className="ir-note">{t.listTruncated}</p>}
@@ -431,7 +444,7 @@ function Reviews({ t, language, data, route, me, go, busy, send }: ViewProps<Qua
         onOpen={show} create={data.capabilities.qualificationWrite && { label: t.openReview, blocked: busy ? t.saving : null, run: () => setOpening(true) }}
         toolbar={<div className="list-toolbar" role="group" aria-label={t.filters}><StateFilter t={t} route={route} values={reviewStates} prefix="rst_" go={go}/></div>}
         panel={opening ? <DefinitionPanel title={t.openReview} stage="draft" onClose={() => setOpening(false)} language={language as Locale} testId="hr-review-new"><OpenReviewForm t={t} busy={busy} onCancel={() => setOpening(false)} send={(m, p, b) => { setOpening(false); send(m, p, b) }}/></DefinitionPanel> : null}
-        columns={[{ key: 'person', header: t.person, value: x => personName(t, x.person), sortable: true }, { key: 'subject', header: t.subject, value: x => x.subject, sortable: true }, { key: 'position', header: t.positionDefinition, value: x => x.positionCode, cell: x => x.positionCode ?? t.notRecorded, sortable: true },
+        columns={[{ key: 'person', header: t.person, value: x => personName(t, x.person), sortable: true }, { key: 'subject', header: t.subject, value: x => x.subject, sortable: true }, { key: 'position', header: t.positionDefinition, value: x => x.positionCode ? crewRoleText(x.positionCode, null, language as Locale) : null, cell: x => x.positionCode ? crewRoleText(x.positionCode, null, language as Locale) : t.notRecorded, sortable: true },
           { key: 'state', header: t.state, value: x => x.state, text: x => word(t, 'rst_', x.state), cell: x => <Status t={t} prefix="rst_" code={x.state}/>, sortable: true }, { key: 'openedAt', header: t.openedAt, value: x => x.openedAt, cell: x => showInstant(language, x.openedAt), sortable: true }]}
         commands={[{ key: 'decide', kind: 'custom', selection: 'one', label: t.decide, hidden: x => !x.allowedActions.includes('Decide'), run: ([x]) => show(x) }]}/>
       {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
@@ -454,7 +467,7 @@ function ReviewSide({ t, language, review, me, busy, send }: { t: HrTalentCopy; 
   return <aside className="ir-panel ir-side" aria-labelledby="qr-side-title">
     <h2 id="qr-side-title">{personName(t, review.person)} · {review.subject}</h2>
     <p><Status t={t} prefix="rst_" code={review.state}/></p>
-    <Facts rows={[[t.positionDefinition, review.positionCode], [t.openedBy, who(t, review.openedBy, me)], [t.openedAt, showInstant(language, review.openedAt)]]}/>
+    <Facts rows={[[t.positionDefinition, review.positionCode && crewRoleText(review.positionCode, null, language as Locale)], [t.openedBy, who(t, review.openedBy, me)], [t.openedAt, showInstant(language, review.openedAt)]]}/>
     {review.allowedActions.includes('Decide') ? <ReviewDecisionForm t={t} review={review} busy={busy} send={send}/>
  : (review.state === 'Open' || review.state === 'NeedsInfo') && <p className="ir-note">{review.openedBy === me ? t.notYourDecision : t.noDecideRight}</p>}
     <h3>{t.decisions}</h3>

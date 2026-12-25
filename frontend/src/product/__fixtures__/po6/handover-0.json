@@ -1,0 +1,65 @@
+{
+  "handover": {
+    "id": "aac32aab-fc36-0018-e0bd-c34fc4d79976",
+    "state": "DRAFT",
+    "revision": 1,
+    "acceptedRevision": null,
+    "version": 1122,
+    "content": {
+      "department": "DECK",
+      "watchStart": null,
+      "watchEnd": null,
+      "outgoingAssignmentId": null,
+      "incomingAssignmentId": null,
+      "navigationState": null,
+      "traffic": null,
+      "visibility": null,
+      "machinery": null,
+      "openOperations": null,
+      "standingOrders": null,
+      "notes": "FICTIONAL handover draft"
+    },
+    "missingFields": [
+      "watchStart",
+      "watchEnd",
+      "navigationState",
+      "machinery",
+      "openOperations",
+      "standingOrders"
+    ],
+    "preparedByYou": false,
+    "savedAt": "2026-12-23T13:57:29.095672+00:00",
+    "cancelled": false
+  },
+  "history": [
+    {
+      "revision": 1,
+      "state": "DRAFT",
+      "action": "SAVE",
+      "reason": null,
+      "standingOrdersAcknowledged": false,
+      "takenOverAt": null,
+      "actorId": "00000000-0000-0000-0000-000000000000",
+      "actorIsYou": false,
+      "savedAt": "2026-12-23T13:57:29.095672+00:00",
+      "content": {
+        "department": "DECK",
+        "watchStart": null,
+        "watchEnd": null,
+        "outgoingAssignmentId": null,
+        "incomingAssignmentId": null,
+        "navigationState": null,
+        "traffic": null,
+        "visibility": null,
+        "machinery": null,
+        "openOperations": null,
+        "standingOrders": null,
+        "notes": "FICTIONAL handover draft"
+      }
+    }
+  ],
+  "historyTruncated": false,
+  "canPrepare": true,
+  "canSign": true,
+  "canAccept": true
+}

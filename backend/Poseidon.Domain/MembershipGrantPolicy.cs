@@ -38,30 +38,37 @@ public static class MembershipRoleBundles
             "departure.readiness.read", "crew.read", "crew.eligibility.read", "crew.safe_manning.read", "crew.competence.read",
             "equipment.read", "maintenance.read", "workorder.read", "defect.read", "certificate.read",
             "hse.risk.read", "hse.risk.write", "hse.risk.acknowledge", "hse.safety_event.read", "hse.safety_event.report",
-            "hse.emergency.read", "hse.emergency.write", "departure.context.write", "operations.port.read", "operations.port.write",
+            "hse.emergency.read", "hse.emergency.write", "hse.sms_review.read", "hse.sms_review.write", "departure.context.write", "operations.port.read", "operations.port.write",
             "hse.ptw.read", "hse.ptw.write", "hse.ptw.gas.record", "improvement.idea.submit",
             // UAT4: preparing a SIMOPS review of overlapping permits (50.01 Rev3 paragraphs 831-833, 837-838); the review decision is never bundled.
-            "hse.simops.create", "hse.simops.update", "hse.simops.submit", "hse.simops.revise", "hse.simops.withdraw"),
+            "hse.simops.create", "hse.simops.update", "hse.simops.submit", "hse.simops.revise", "hse.simops.withdraw",
+            // PS-VDR-AN-01 G17: the master opens and reports preservation on his own vessel; reporting gives no audio access and no verification.
+            "vdr.profile.read", "vdr.task.open", "vdr.task.report", "vdr.timeline.read"),
         Bundle("tug-master", "13.03 §3 paragraph:50-56",
             "directory.read", "workspace.search", "mode.tug", "tug.read", "tug.write", "tug.plan.write",
             "notification.read", "notification.acknowledge", "document.acknowledge",
             "crew.read", "crew.eligibility.read", "crew.safe_manning.read", "crew.competence.read",
             "equipment.read", "defect.read", "hse.risk.read", "hse.risk.write", "hse.risk.acknowledge",
-            "hse.safety_event.read", "hse.safety_event.report", "hse.emergency.read", "hse.emergency.write", "hse.ptw.read", "hse.ptw.write", "hse.ptw.gas.record", "improvement.idea.submit"),
+            "hse.safety_event.read", "hse.safety_event.report", "hse.emergency.read", "hse.emergency.write", "hse.sms_review.read", "hse.sms_review.write", "hse.ptw.read", "hse.ptw.write", "hse.ptw.gas.record", "improvement.idea.submit",
+            "vdr.profile.read", "vdr.task.open", "vdr.task.report", "vdr.timeline.read"),
         Bundle("dpa-hseq", "13.03 §4 paragraph:57-78",
             "directory.read", "workspace.search", "notification.read",
             "hse.risk.read", "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.suggest", "hse.high_risk_work.read", "hse.ptw.read",
             "hse.simops.create", "hse.simops.update", "hse.simops.submit", "hse.simops.revise", "hse.simops.withdraw",
             "hse.safety_event.read", "hse.safety_event.triage", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write",
             "assurance.inspection.read", "assurance.evidence.write", "assurance.finding.link", "control.read", "evidence.read",
-            "hse.emergency.read", "hse.emergency.support", "hse.emergency.dpa.acknowledge", "departure.readiness.read", "improvement.idea.submit", "improvement.benefit.write"),
+            "hse.emergency.read", "hse.emergency.support", "hse.emergency.dpa.acknowledge", "hse.sms_review.read", "hse.sms_review.dpa.respond", "departure.readiness.read", "improvement.idea.submit", "improvement.benefit.write",
+            // PS-VDR-AN-01 G17: DPA figures and exception review, and the investigator's import, timeline and finding draft. Verification is assigned individually.
+            "vdr.profile.read", "vdr.dashboard.read", "vdr.exception.review", "vdr.package.import", "vdr.timeline.read", "vdr.finding.draft"),
         Bundle("chief-engineer", "13.03 §5 paragraph:79-85",
             "directory.read", "workspace.search", "notification.read",
             "equipment.read", "equipment.write", "equipment.history.read", "maintenance.read", "maintenance.write", "maintenance.history.read",
             "maintenance.measurement.write", "maintenance.postponement.request", "maintenance.observation.write",
             "workorder.read", "workorder.write", "workorder.execute", "defect.read", "defect.write",
             "service.report.read", "service.report.write", "spare.read", "spare.write", "requisition.propose",
-            "drydock.read", "drydock.write", "daily.engine.read", "daily.engine.write", "daily.engine.review", "certificate.read", "hse.ptw.read", "hse.ptw.write"),
+            "drydock.read", "drydock.write", "daily.engine.read", "daily.engine.write", "daily.engine.review", "certificate.read", "hse.ptw.read", "hse.ptw.write",
+            // PS-VDR-AN-01 G17: the technical owner proposes the device profile and annual test plan.
+            "vdr.profile.read", "vdr.profile.edit"),
         Bundle("crew-oow", "13.03 §6 paragraph:86-91",
             "directory.read", "notification.read", "notification.acknowledge", "document.acknowledge",
             "daily.deck.read", "daily.deck.write", "daily.engine.read", "daily.engine.write",
@@ -72,7 +79,9 @@ public static class MembershipRoleBundles
         Bundle("regulatory-assurance", "13.03 §8 paragraph:97-101",
             "directory.read", "workspace.search", "regulatory.draft.read", "regulatory.draft.write", "regulatory.review.read",
             "applicability.read", "applicability.evaluate", "rules.write", "control.read", "control.write",
-            "evidence.read", "evidence.write", "assurance.inspection.read", "certificate.read"),
+            "evidence.read", "evidence.write", "assurance.inspection.read", "certificate.read",
+            // PS-VDR-AN-01 §02: the regulatory owner assesses carriage applicability separately from the device record.
+            "vdr.profile.read", "vdr.applicability.assess"),
         Bundle("tenant-admin", "13.03 §9 paragraph:102-106",
             "directory.read", "directory.write", "workspace.search", "membership.read", "membership.manage",
             "audit.read", "config.read", "config.draft", "system.health.read", "notification.read",
@@ -124,7 +133,7 @@ public static class MembershipRoleBundles
         permission.EndsWith(".sign", StringComparison.Ordinal) || permission.EndsWith(".verdict", StringComparison.Ordinal) ||
         permission.EndsWith(".effectiveness", StringComparison.Ordinal) || permission.EndsWith(".finalize", StringComparison.Ordinal) ||
         permission is "membership.security.suspend" or "certificate.verify.record" or "regulatory.qualify" or "regulatory.facts.attest" or
-            "crew.catalog.govern" or "uat.attest" or "import.reconciliation.sign" or "record.purge.approve" or "workorder.close" or
+            "crew.catalog.govern" or "crew.appraisal.review" or "uat.attest" or "import.reconciliation.sign" or "record.purge.approve" or "workorder.close" or
             "defect.close" or "hse.ptw.close" or "workorder.release" or "certificate.renewal.complete" or "document.publish" or "workflow.publish" or "integration.run.activate" or "integration.run.review" or "reward.program.publish" or "incident.learning.publish" or "hse.risk_template.publish" or "competence.catalog.publish" or "operations.watch.accept" or "operations.voyage.close" or "cargo.observation.review" or "cyber.ot.authorize" or "crew.rotation.review" or "crew.rotation.apply" or
             "hse.risk_method.publish" or "hse.moc.review" or "hse.simops.review.return" or "hse.simops.review.reject" or "applicability.override.approve" or "applicability.override.revoke" or "rules.review" or "config.approve" or "role.publish";
 

@@ -15,7 +15,7 @@ import { CrewCatalog } from './CrewCatalog';
 import { OfflineApplicationPanel } from './OfflineApplicationPanel';
 import { CrewPersonalFiles } from './CrewPersonalFiles';
 import { CrewPersonalProfile } from './CrewPersonalProfile';
-import { CertificatePanel } from './CertificatePanel';
+import { CrewPersonCredentialSummary } from './HrPersonCredentials';
 import { CrewCompetencePanel } from './CrewComplianceWorkspace';
 import { CrewSuitabilityPanel } from './CrewSuitabilityPanel';
 import { useEffect, useRef, useState } from 'react';
@@ -24,6 +24,7 @@ import type { Session } from './directory-contract';
 import * as crew from './crew-api';
 import { EnterpriseActions, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns';
 import { EntityCard } from '../components/cards/entity-card';
+import { RecordFormActions } from '../components/patterns';
 import { monogram } from '../components/cards/cards-copy';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { navigateTo } from './app-navigation';
@@ -60,12 +61,11 @@ export function CrewWorkspace({ vessel, assignment }: {
     const [generation, setGeneration] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(0);
-    const [certificateDirty, setCertificateDirty] = useState(false);
     const [profileDirty, setProfileDirty] = useState(false);
     const [fileDirty, setFileDirty] = useState(false);
     const [offlineDirty, setOfflineDirty] = useState(false);
     const [catalogDirty, setCatalogDirty] = useState(false), [catalogOpen, setCatalogOpen] = useState(false);
-    const childDirty = certificateDirty || profileDirty || fileDirty || offlineDirty || catalogDirty;
+    const childDirty = profileDirty || fileDirty || offlineDirty || catalogDirty;
     const [personMode, setPersonMode] = useState(false);
     const [conversion, setConversion] = useState(false);
     const [positionVersion, setPositionVersion] = useState<string | null>(null);
@@ -255,7 +255,7 @@ export function CrewWorkspace({ vessel, assignment }: {
         <label>{t.from}<input type="date" value={editor.command.from ?? ''} onChange={e => change('from', e.target.value)}/></label><label>{t.to}<input type="date" value={editor.command.to ?? ''} onChange={e => change('to', e.target.value)}/></label>
         <label>{t.contract}<input type="date" value={editor.command.contractEndDate ?? ''} onChange={e => change('contractEndDate', e.target.value)}/></label>{page?.declarationPolicy && <label>{localizedText(language, "pairs.m_0a0d99752eb81b8e")}<select value={editor.command.declaredStatus ?? ''} onChange={e => change('declaredStatus', e.target.value)}><option value="">{localizedText(language, "pairs.m_c61f94b717836eaf")}</option>{page.declarationPolicy.statuses.map(status => <option key={status}>{status}</option>)}</select></label>}
         <label>{localizedText(language, "pairs.m_bde6f213fcb482b3")}<input placeholder="2026-11-02T10:00:00+03:00" value={editor.command.sourceObservedAt ?? ''} onChange={e => change('sourceObservedAt', e.target.value)}/></label><label>{t.watch}<input maxLength={64} value={editor.command.watchGroup ?? ''} onChange={e => change('watchGroup', e.target.value)}/></label></>}
-      </EnterpriseFormGrid><EnterpriseActions layout="form" aria-label={localizedText(language, "pairs.m_ae1f2ff34e96c6a8")}><Button variant="outline" disabled={saving || result === 'uncertain'} onClick={() => { setEditor(null); setResult('idle'); setGeneration(v => v + 1); }}>{result === 'conflict' ? t.reload : t.cancel}</Button><Button type="submit" disabled={saving || !online || result === 'conflict'}>{result === 'uncertain' ? t.retry : t.save}</Button></EnterpriseActions></form>}
+      </EnterpriseFormGrid><RecordFormActions sticky label={localizedText(language, "pairs.m_ae1f2ff34e96c6a8")} language={language} start={<Button type="button" variant="outline" disabled={saving || result === 'uncertain'} onClick={() => { setEditor(null); setResult('idle'); setGeneration(v => v + 1); }}>{result === 'conflict' ? t.reload : t.cancel}</Button>} submit={<Button type="submit" disabled={saving || !online || result === 'conflict'}>{result === 'uncertain' ? t.retry : t.save}</Button>}/></form>}
       {destination && <dialog ref={dialog} aria-label={t.dirty} onCancel={() => { navigationCommit.current = null; setDestination(null); }}><p>{t.dirty}</p><button autoFocus disabled={saving || result === 'uncertain'} onClick={() => { navigationCommit.current?.(); navigationCommit.current = null; navigateTo(destination); }}>{t.reload}</button><button onClick={() => { navigationCommit.current = null; setDestination(null); }}>{t.cancel}</button></dialog>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <details className="crew-enterprise-disclosure"><summary>{localizedText(language, "pairs.m_ff2239b7ea2f296a")}</summary><div><CrewIdentityHistory key={`identity:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/></div></details>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <details className="crew-enterprise-disclosure"><summary>{localizedText(language, "pairs.m_44f33c577ce6a69b")}</summary><div><CrewAssignmentHistory key={`assignment-history:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/></div></details>}
@@ -265,6 +265,6 @@ export function CrewWorkspace({ vessel, assignment }: {
       {assignment && detail && user && !editor && !paused && online && error === 0 && <CrewOwningInputs key={`owning-inputs:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/>}
       {assignment && detail && user && !editor && !paused && error === 0 && <CrewPersonalProfile key={`profile:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language} csrf={user.csrfToken} onDirty={setProfileDirty}/>}
       {assignment && row && detail && user && !editor && !paused && error === 0 && <CrewPersonalFiles key={`files:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} person={row.personId} language={language} csrf={user.csrfToken} onDirty={setFileDirty}/>}
-      {assignment && detail && user && !editor && !paused && error === 0 && <CertificatePanel key={`${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} person={row?.personId} language={language} csrf={user.csrfToken} onDirty={setCertificateDirty}/>}
+      {assignment && row && detail && user && !editor && !paused && error === 0 && <CrewPersonCredentialSummary key={`credentials:${user.actorId}:${user.tenantId}:${row.personId}`} person={row.personId} language={language}/>}
     </main></div>;
 }

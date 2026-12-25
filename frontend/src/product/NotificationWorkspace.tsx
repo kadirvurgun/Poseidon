@@ -19,6 +19,8 @@ import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns';
+// UXF-10: tenant escalation rule definitions (grid + form) on the same Settings › Bildirim kuralları page; the engine does not read them.
+import { NotificationEscalationRules } from './NotificationEscalationRules';
 const notificationGridCopy = localizedCopy('NotificationGrid_copy');
 const noticeStates = ['Open', 'Escalated', 'Acknowledged', 'SourceChanged', 'SourceUnavailable'] as const;
 export function NotificationWorkspace() {
@@ -94,6 +96,7 @@ export function NotificationWorkspace() {
         {identity?.epoch === epoch && identity.failed && <p role="alert">{localizedText(en, "pairs.m_91c20124a7cba29e")}</p>}
         {lastUser?.authenticated && lastUser.canRead && selected ? <NotificationInbox key={`${lastUser.tenantId}:${lastUser.actorId}:${selected}`} vessel={selected} session={lastUser} authorized={authorized} epoch={epoch} language={language} onDirty={setDirty} onSaving={setSaving} onNavigate={href => guard(() => navigateTo(href))}/> : <p role="status">{localizedText(en, "pairs.m_8d136d6f07e152ed")}</p>}
       </>}
+      {lastUser?.authenticated && lastUser.canRead && <NotificationEscalationRules key={`${lastUser.tenantId}:${lastUser.actorId}`} session={lastUser} language={language}/>}
       {pending && <DraftConfirmation language={language} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setDirty(false); setPending(null); action(); }}/>}
     </main></div>;
 }
@@ -216,11 +219,14 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
         categories={[{ key: '', label: g.all, count: inbox.items.length }, ...noticeStates.filter(k => inbox.items.some(row => row.state === k)).map(k => ({ key: k, label: state[k], count: inbox.items.filter(row => row.state === k).length }))]}
         category={chip} onCategory={setChip}
         columns={[{ key: 'severity', header: g.severity, cell: row => <Badge tone={row.severity === 'Critical' ? 'danger' : row.severity === 'Warning' ? 'warning' : 'info'}>{severity[row.severity]}</Badge> },
-          { key: 'state', header: patternText('status', undefined, language), cell: row => <Badge tone={row.state === 'SourceUnavailable' ? 'warning' : undefined}>{state[row.state]}</Badge> },
-          { key: 'due', header: localizedText(en, "pairs.m_0320b67d378f439d"), cell: row => row.dueDate ?? localizedText(en, "pairs.m_a5a7675bd7000dbd") }]}
+          { key: 'state', header: patternText('status', undefined, language), cell: row => <><Badge tone={row.state === 'SourceUnavailable' ? 'warning' : undefined}>{state[row.state]}</Badge>{row.state === 'Open' && row.escalationIssue === 'TargetUnavailable' && <> <Badge tone="warning">{g.escalationIssueShort}</Badge></>}</> },
+          { key: 'due', header: localizedText(en, "pairs.m_0320b67d378f439d"), cell: row => row.dueDate ? <DateTimeText value={row.dueDate}/> : localizedText(en, "pairs.m_a5a7675bd7000dbd") }]}
         panel={opened && <DefinitionPanel key={opened.id} title={noticeTitle(opened)} eyebrow={g.notice} code={<SystemValue value={opened.ruleKey}/>} onClose={() => setOpenId('')} language={language} testId="notification-detail">
           <p><Badge tone={opened.severity === 'Critical' ? 'danger' : opened.severity === 'Warning' ? 'warning' : 'info'}>{severity[opened.severity]}</Badge> <Badge tone={opened.state === 'SourceUnavailable' ? 'warning' : undefined}>{state[opened.state]}</Badge></p>
-          <dl><div><dt>{g.rule}</dt><dd><SystemValue value={opened.ruleKey}/> · {opened.policyVersion}</dd></div><div><dt>{localizedText(en, "pairs.m_b4f1fa82036ef943")}</dt><dd>{opened.sourceId} / {opened.sourceRevision}</dd></div><div><dt>{localizedText(en, "pairs.m_0320b67d378f439d")}</dt><dd>{opened.dueDate ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div><div><dt>{localizedText(en, "pairs.m_715ff08122f31c54")}</dt><dd><DateTimeText value={opened.createdAt}/></dd></div></dl>
+          <dl><div><dt>{g.rule}</dt><dd><SystemValue value={opened.ruleKey}/> · {opened.policyVersion}</dd></div><div><dt>{localizedText(en, "pairs.m_b4f1fa82036ef943")}</dt><dd>{opened.sourceId} / {opened.sourceRevision}</dd></div><div><dt>{localizedText(en, "pairs.m_0320b67d378f439d")}</dt><dd>{opened.dueDate ? <DateTimeText value={opened.dueDate}/> : localizedText(en, "pairs.m_a5a7675bd7000dbd")}</dd></div><div><dt>{localizedText(en, "pairs.m_715ff08122f31c54")}</dt><dd><DateTimeText value={opened.createdAt}/></dd></div></dl>
+          {/* FINAL-CLEANUP-20261223: a tenant escalation rule escalated this notice (to a role or a person), or its target is unavailable and nothing escalated. */}
+          {opened.state === 'Escalated' && opened.escalationRuleId && opened.escalationTarget && <p data-testid="notification-escalation-rule">{opened.escalationTarget === 'PERSON' ? g.escalatedPerson : g.escalatedRole}</p>}
+          {opened.state === 'Open' && opened.escalationIssue === 'TargetUnavailable' && <p role="alert" data-testid="notification-escalation-issue">{g.escalationTargetUnavailable}</p>}
           {opened.state === 'SourceUnavailable' && <p role="status">{localizedText(en, "pairs.m_a7e3db96511147bb")}</p>}{opened.mandatory && <p>{localizedText(en, "pairs.m_3c434b6124a9f388")}</p>}
           <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_7057c8120005393a")}><Button variant="outline" asChild><a href={`/app/maintenance-plan/${vessel}?id=${opened.sourceId}`} onClick={event => { event.preventDefault(); onNavigate(`/app/maintenance-plan/${vessel}?id=${opened.sourceId}`); }}>{localizedText(en, "pairs.m_acae4f614bfa637f")}</a></Button>{inbox.canAcknowledge && <Button disabled={locked || change !== null || !['Open', 'Escalated'].includes(opened.state)} onClick={() => void send({ kind: 'acknowledge', id: opened.id, key: crypto.randomUUID(), body: JSON.stringify({ expectedVersion: opened.version }) })}>{localizedText(en, "pairs.m_db571ded695c47a7")}</Button>}</EnterpriseActions>
         </DefinitionPanel>}/>}

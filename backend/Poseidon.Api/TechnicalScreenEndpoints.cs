@@ -23,7 +23,8 @@ public sealed record AssetNextDue(string State, string Reason, string? Date, str
 public sealed record AssetReturnToService(Guid DefectId, DateTimeOffset RecordedAt, string[] DecidedBy);
 public sealed record AssetReliabilityEntry(Guid AssetId, string? Code, string? Name, string? SystemFamily, string? Maker, string? Model, string? SerialNumber,
     string Criticality, string Status, Guid? ResponsibleRoleId, string? LastMaintenance, AssetNextDue? NextDue, AssetOpenDefect[]? OpenDefects,
-    long Revision, DateTimeOffset? SavedAt, AssetDetails? Details, string? Notes, string[] Requirements, string? Condition, string[]? VerifiedBy, AssetReturnToService? ReturnToService);
+    long Revision, DateTimeOffset? SavedAt, AssetDetails? Details, string? Notes, string[] Requirements, string? Condition, string[]? VerifiedBy, AssetReturnToService? ReturnToService, bool Waiting = false);
+// Criticality and Condition are what the readiness checks count: a lower criticality or a better reading that one person wrote waits for a second person (ReadinessEasing), and Waiting says so.
 public sealed record AssetReliabilityView(Guid VesselId, string State, string? Reason, string MaintenanceState, string HistoryState, string DefectState,
     DateTimeOffset AsOf, AssetReliabilityEntry[] Items, string ConditionState);
 
@@ -151,23 +152,27 @@ public static partial class TechnicalScreenEndpoints
         var requirements = (plans ?? []).Where(p => p.Row.Inputs.ApplicableRequirement != null).GroupBy(p => p.Row.AssetId).ToDictionary(g => g.Key, g => g.Select(p => p.Row.Inputs.ApplicableRequirement!).Distinct().Order(StringComparer.Ordinal).ToArray());
         var conditionRead = MeasurementPointEndpoints.CanRead(actor); var condition = conditionRead ? await Condition(h, db, vessel, now, ct) : null;
         var releases = DefectEndpoints.CanRead(actor) ? await Releases(h, db, vessel, ct) : [];
+        var counted = await ReadinessEasing.Equipment(db, vessel, ct);
         return new(vessel, Available, null, maintenanceState, historyState, defectState, now, assets.Select(a => new AssetReliabilityEntry(a.Id, a.Code, a.Name, a.SystemFamily,
-            a.Maker, a.Model, a.SerialNumber, EquipmentCriticality.Of(a.Criticality), a.Status, a.ResponsibleRoleId, last.GetValueOrDefault(a.Id), due.GetValueOrDefault(a.Id),
+            a.Maker, a.Model, a.SerialNumber, counted.TryGetValue(a.Id, out var held) ? held.Criticality : EquipmentCriticality.Of(a.Criticality), a.Status, a.ResponsibleRoleId, last.GetValueOrDefault(a.Id), due.GetValueOrDefault(a.Id),
             defects == null ? null : defects.GetValueOrDefault(a.Id) ?? [], a.Revision, saved.TryGetValue(a.Id, out var at) ? at : null, a.Details, a.Notes, requirements.GetValueOrDefault(a.Id) ?? [],
-            condition?.GetValueOrDefault(a.Id), serviced.GetValueOrDefault(a.Id), releases.GetValueOrDefault(a.Id))).ToArray(), !conditionRead ? AccessRequired : condition == null ? Unknown : Available);
+            condition?.GetValueOrDefault(a.Id).Band, serviced.GetValueOrDefault(a.Id), releases.GetValueOrDefault(a.Id), held.Waiting || condition?.GetValueOrDefault(a.Id).Waiting == true)).ToArray(), !conditionRead ? AccessRequired : condition == null ? Unknown : Available);
     }
 
     // Condition is the worst current band of the measurement points of the equipment. One point without a current band makes the whole unknown, unless another one warns.
     // Null: there are more points than are read at once. No condition is shown then, because a warning could be among the rest.
-    private static async Task<Dictionary<Guid, string>?> Condition(HttpContext h, PoseidonDbContext db, Guid vessel, DateTimeOffset now, CancellationToken ct)
+    private static async Task<Dictionary<Guid, (string Band, bool Waiting)>?> Condition(HttpContext h, PoseidonDbContext db, Guid vessel, DateTimeOffset now, CancellationToken ct)
     {
         var settings = h.RequestServices.GetRequiredService<MaintenanceObservationSettings>();
         var points = await db.MeasurementPoints.AsNoTracking().Where(p => p.VesselId == vessel && p.Kind != PmsMeasurementPolicy.RunningHours).OrderBy(p => p.Id).Take(Limit * 4 + 1).ToArrayAsync(ct); if (points.Length > Limit * 4) return null; var ids = points.Select(p => p.Id).ToArray();
         var latest = (await db.MeasurementReadings.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.PointId)).GroupBy(r => r.PointId)
             .Select(g => g.OrderByDescending(r => r.MeasuredAt).ThenByDescending(r => r.RecordedAt).ThenByDescending(r => r.Id).First()).ToArrayAsync(ct)).ToDictionary(r => r.PointId);
+        // A better reading or wider limits that one person wrote after a warning or an alarm: the worse band counts until a second person confirms.
+        var pending = await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Measurement, ct);
         return points.GroupBy(p => p.AssetId).ToDictionary(g => g.Key, g => {
-            var bands = g.Select(p => MeasurementPointEndpoints.Project(p, latest.GetValueOrDefault(p.Id), settings, now).Band).ToArray();
-            return new[] { PmsMeasurementPolicy.Alarm, PmsMeasurementPolicy.Warning }.FirstOrDefault(bands.Contains) ?? (bands.Any(b => b is not (PmsMeasurementPolicy.Normal or PmsMeasurementPolicy.Caution)) ? Unknown : bands.Contains(PmsMeasurementPolicy.Caution) ? PmsMeasurementPolicy.Caution : PmsMeasurementPolicy.Normal);
+            var held = g.SelectMany(p => ReadinessEasing.Measurements(p, latest.GetValueOrDefault(p.Id), pending[p.Id], settings).Select(b => ReadinessEasing.Band(settings, p, b.Code, b.Value))).OfType<string>().ToArray();
+            var bands = g.Select(p => MeasurementPointEndpoints.Project(p, latest.GetValueOrDefault(p.Id), settings, now).Band).Concat(held).ToArray();
+            return (new[] { PmsMeasurementPolicy.Alarm, PmsMeasurementPolicy.Warning }.FirstOrDefault(bands.Contains) ?? (bands.Any(b => b is not (PmsMeasurementPolicy.Normal or PmsMeasurementPolicy.Caution)) ? Unknown : bands.Contains(PmsMeasurementPolicy.Caution) ? PmsMeasurementPolicy.Caution : PmsMeasurementPolicy.Normal), held.Length > 0);
         });
     }
     // Only a decision that still holds: a defect that was opened again or changed after it has no return to service. The newest one of each equipment is read.

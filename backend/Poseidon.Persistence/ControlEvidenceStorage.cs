@@ -19,6 +19,10 @@ public sealed class ControlEvidenceHead : ITenantEntity
     // successor candidate is drafted/reviewed/approved and only moves on the successor's PUBLISH
     // (audited, SupersedesRevision on the event). RETIRE clears it. Always null for Evidence.
     public long? PublishedRevision { get; set; }
+    // Evidence only: the author took back a draft that was never submitted. All revisions stay; a withdrawn record takes no further revision and counts nowhere. The reason is private.
+    public DateTimeOffset? WithdrawnAt { get; set; }
+    public Guid? WithdrawnBy { get; set; }
+    public string? WithdrawalReason { get; set; }
 }
 // Append-only DEV-028 lifecycle history. Revision is the per-control event sequence; the
 // exact control revision it binds is ControlRevision. Rationale is private (never audited).
@@ -122,10 +126,11 @@ public static class ControlEvidenceStorage
         model.Entity<ControlEvidenceHead>(b => {
             b.HasKey(x => new { x.TenantId, x.VesselId, x.Kind, x.Id }); b.Property(x => x.Kind).HasMaxLength(16); b.Property(x => x.Version).IsRowVersion();
             b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
-            b.Property(x => x.ControlState).HasMaxLength(16);
+            b.Property(x => x.ControlState).HasMaxLength(16); b.Property(x => x.WithdrawalReason).HasMaxLength(2000);
             b.ToTable("ControlEvidenceHeads", t => {
                 t.HasCheckConstraint("CK_ControlEvidenceHeads", "\"Kind\" IN ('Control','Evidence') AND \"Revision\" > 0");
                 t.HasCheckConstraint("CK_ControlEvidenceHeads_ControlState", StateConstraint);
+                t.HasCheckConstraint("CK_ControlEvidenceHeads_Withdrawal", "(\"WithdrawnAt\" IS NULL AND \"WithdrawnBy\" IS NULL AND \"WithdrawalReason\" IS NULL) OR (\"Kind\" = 'Evidence' AND \"WithdrawnAt\" IS NOT NULL AND \"WithdrawnBy\" IS NOT NULL AND \"WithdrawalReason\" IS NOT NULL AND length(btrim(\"WithdrawalReason\")) > 0)");
             });
         });
         model.Entity<ControlStateEvent>(b => {

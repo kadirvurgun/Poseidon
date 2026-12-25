@@ -2,6 +2,7 @@ import { localizedText } from "../i18n/messages";
 import { presentationLabel } from "../i18n/labels";
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
+import { RecordFormActions } from '../components/patterns';
 import { DateTimeText } from '../components/DateTimeText';
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
 import { OfflineCaptureMetadata, OfflineQueueSummary } from './OfflineQueueSummary';
@@ -204,7 +205,7 @@ export function TugOfflinePanel({ job, vessel, language, onDirty }: {
         } }); }}>
       <EnterpriseFormGrid columns disabled={busy}><EnterpriseField size="short" rowStart htmlFor={`${fid}-start`} label={localizedText(en, "pairs.m_65839c1bf1d0da96")}><input id={`${fid}-start`} type="datetime-local" step="1" value={start} onChange={e => { setStart(e.target.value); setDirty(true); }}/></EnterpriseField>
         <EnterpriseField size="short" htmlFor={`${fid}-end`} label={localizedText(en, "pairs.m_b5896013c8b89991")}><input id={`${fid}-end`} type="datetime-local" step="1" value={end} onChange={e => { setEnd(e.target.value); setDirty(true); }}/></EnterpriseField></EnterpriseFormGrid>
-      <EnterpriseActions aria-label={localizedText(en, "pairs.m_04ba784116a2cf40")}><Button type="submit" disabled={busy}>{localizedText(en, "pairs.m_c06237d67b5bdf8e")}</Button></EnterpriseActions></form>
+      <RecordFormActions label={localizedText(en, "pairs.m_04ba784116a2cf40")} language={language} submit={<Button type="submit" disabled={busy}>{localizedText(en, "pairs.m_c06237d67b5bdf8e")}</Button>}/></form>
       {pending.length === 0 && <p>{localizedText(en, "pairs.m_b12762cacd67e426")}</p>}
       <OfflineSyncStrip view={{ online, ...offlineSyncCounts(pending), lastSyncAt: app?.context.serverTime ?? null }} language={language}/>
       <OfflineQueueSummary captures={pending} language={language}/><ol className="offline-capture-list">{pending.map(p => { const order = replayOrder.get(p.commandId); return <li key={p.commandId}>{p.commandId} · {p.outcome?.result === 'Committed' ? (localizedText(en, "pairs.m_7eec2adba8b1cdfb")) : p.outcome ? (localizedText(en, "pairs.m_7c7b4472a50a0056")) : p.refusal ? offlineRefusalTitle(language) : (localizedText(en, "pairs.m_c85b0869794fddb8"))}

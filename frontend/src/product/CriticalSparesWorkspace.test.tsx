@@ -61,6 +61,10 @@ describe('DEV-110 critical spares and requisitions', () => {
     await screen.findByRole('option', { name: 'SYN Supplier' }); await user.selectOptions(screen.getByLabelText('Preferred supplier'), maker)
     await user.selectOptions(screen.getByRole('combobox', { name: /^Responsible role/ }), role); await user.type(screen.getByLabelText('Reorder point'), '1')
     expect(screen.getByRole('button', { name: t.save })).toBeDisabled()
+    // PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window, a direct child of the form.
+    const bar = screen.getByRole('group', { name: t.save })
+    expect(bar).toHaveClass('record-form-actions--sticky'); expect(bar.parentElement?.tagName).toBe('FORM')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual([t.cancel, t.save])
     await user.clear(screen.getByLabelText('Reorder point')); await user.type(screen.getByLabelText('Reorder point'), '4')
     await user.click(screen.getByRole('checkbox', { name: t.recordCount })); await user.clear(screen.getByLabelText(t.countedQuantity)); await user.type(screen.getByLabelText(t.countedQuantity), '3'); await user.type(screen.getByLabelText('Batch on the part'), 'SYN-LOT')
     await user.click(screen.getByRole('button', { name: t.save }))
@@ -80,6 +84,11 @@ describe('DEV-110 critical spares and requisitions', () => {
     expect(JSON.parse(send.mock.calls[0][0].body).count).toEqual({ quantity: '10', countedAt: '2026-11-20T07:00:00Z', batchNo: 'SYN-LOT', expiresOn: '2027-01-01', expected: null })
   })
 
+  it('shows the balance and the use side by side when nobody can tell whether the ledger holds the use', async () => {
+    const spare = spareFixture(); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([{ ...spare, count: { ...spare.count!, quantity: '3' }, stock: { ...spare.stock, state: 'CONSUMPTION_UNRESOLVED', counted: '3', consumedSinceCount: '2', projected: null, proposedQuantity: null } }]))
+    render(<SparesView vessel={executionVessel} online t={t}/>); const row = (await screen.findByText('Consumption unresolved', { selector: '[data-state]' })).closest('tr')!
+    expect(row.textContent).toMatch(new RegExp(`: 3 ${spare.definition.unit}.*: 2 ${spare.definition.unit}`)); expect(screen.queryByRole('button', { name: t.propose })).not.toBeInTheDocument()
+  })
   it('proposes no requisition for a retired spare', async () => {
     const spare = spareFixture(); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([{ ...spare, definition: { ...spare.definition, status: 'RETIRED' } }]))
     render(<SparesView vessel={executionVessel} online t={t}/>); const row = await gridRow(spare.definition.partNumber); expect(await rowActions(row)).toEqual(['View', 'Edit'])

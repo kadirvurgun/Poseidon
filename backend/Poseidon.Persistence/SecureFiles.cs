@@ -15,6 +15,8 @@ public sealed class FileStage : ITenantEntity
     public string? StorageReference { get; set; }
     public Guid? DocumentId { get; set; }
     public long? DocumentRevision { get; set; }
+    // NP-14 (QA): a private receipt uploaded for one crew expense claim (PersonalKind PayrollReceipt); never an ordinary vessel file.
+    public Guid? ExpenseClaimId { get; set; }
     public Guid TenantId { get; set; }
     public Guid Id { get; set; }
     public Guid VesselId { get; set; }

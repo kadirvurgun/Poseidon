@@ -11,6 +11,7 @@ export const ackStates = ['NOT_APPLICABLE', 'PENDING', 'COMPLETE', 'DISPUTED'] a
 export const riskStates = ['READY', 'ATTENTION', 'BLOCKED', 'REVIEW_REQUIRED'] as const
 export const positions = ['CENTRE_LEAD_FORWARD', 'CENTRE_LEAD_AFT', 'PORT_BOW', 'STARBOARD_BOW', 'PORT_QUARTER', 'STARBOARD_QUARTER', 'ALONGSIDE_PORT', 'ALONGSIDE_STARBOARD', 'ESCORT', 'STANDBY'] as const
 export const methods = ['TOWING_ON_LINE', 'PUSH_PULL', 'PUSHING_ONLY', 'MADE_FAST_ALONGSIDE', 'ESCORT'] as const
+export const gearKinds = ['Winch', 'TowHook', 'Towline', 'EmergencyRelease', 'FiFi'] as const
 export const lineSources = ['TUG_LINE', 'SHIP_LINE'] as const
 export const limitParameters = ['WIND_SPEED', 'SIGNIFICANT_WAVE_HEIGHT', 'CURRENT', 'VISIBILITY', 'SPEED_THROUGH_WATER', 'MIN_BOLLARD_PULL_MARGIN'] as const
 export const scenarios = ['TUG_PROPULSION_LOSS', 'SHIP_PROPULSION_OR_STEERING_LOSS', 'TOWLINE_PARTING', 'COMMUNICATION_LOSS', 'GIRTING_OR_CAPSIZE_RISK', 'LIMITS_EXCEEDED', 'PERSON_OVERBOARD', 'FIRE_OR_FLOODING', 'OTHER'] as const
@@ -19,7 +20,9 @@ export const highRiskTypes = ['HOT_WORK', 'ENCLOSED_SPACE', 'WORKING_ALOFT', 'EL
 export const nextActions = ['RESOLVE_STOP', 'RENEW_EXPIRED', 'COMPLETE_REQUIRED', 'REASSESS', 'WAIT_SOURCE', 'OPEN_OWNER', 'NONE'] as const
 
 export type TugRole = { tugId: string; position: string | null; method: string | null; coordinating: boolean; lineSource: string | null; connectionPoint: string | null
-  towlineItemId: string | null; emergencyReleaseItemId: string | null }
+  towlineItemId: string | null; emergencyReleaseItemId: string | null
+  // The towing gear this work needs from the tug. Left out: the plan does not say it, which is not the same as "nothing".
+  requiredEquipment?: string[] | null }
 export type Limit = { parameter: string; value: string | null; sourceRef: string | null }
 export type Item = { id: string; description: string }
 export type PlanContent = { tugs: TugRole[]; informationExchange: string | null; limits: Limit[]
@@ -84,7 +87,8 @@ function planContent(c: unknown): PlanContent {
   if (!object(c) || !list(c.tugs, 12) || !opt(c.informationExchange) || !list(c.limits, 12) || !object(c.communication) || !object(c.emergencyRelease) ||
     !list(c.contingencies, 30) || !object(c.snapBack) || !(c.snapBack.zonesMarked === null || typeof c.snapBack.zonesMarked === 'boolean') || !items(c.snapBack.controls)) fail()
   for (const t of c.tugs as unknown[]) if (!object(t) || !guid(t.tugId) || !(t.position === null || oneOf(t.position, positions)) || !(t.method === null || oneOf(t.method, methods)) ||
-    typeof t.coordinating !== 'boolean' || !(t.lineSource === null || oneOf(t.lineSource, lineSources)) || !opt(t.connectionPoint, 200) || !optGuid(t.towlineItemId) || !optGuid(t.emergencyReleaseItemId)) fail()
+    typeof t.coordinating !== 'boolean' || !(t.lineSource === null || oneOf(t.lineSource, lineSources)) || !opt(t.connectionPoint, 200) || !optGuid(t.towlineItemId) || !optGuid(t.emergencyReleaseItemId) ||
+    !(t.requiredEquipment == null || list(t.requiredEquipment, 5) && t.requiredEquipment.every(k => oneOf(k, gearKinds)))) fail()
   for (const l of c.limits as unknown[]) if (!object(l) || !oneOf(l.parameter, limitParameters) || !opt(l.value, 12) || !opt(l.sourceRef, 200)) fail()
   for (const x of c.contingencies as unknown[]) if (!object(x) || !guid(x.id) || !oneOf(x.scenario, scenarios) || !text(x.action)) fail()
   const m = c.communication, e = c.emergencyRelease

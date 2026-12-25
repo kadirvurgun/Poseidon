@@ -29,12 +29,15 @@ public static class VesselReferences
             typeof(MembershipCommandReceipt), typeof(NotificationReceipt), typeof(PmsCommandReceipt), typeof(RiskCommandReceipt), typeof(SafetyEventReceipt), typeof(TechnicalRecordReceipt), typeof(TechnicalSupplyReceipt),
             typeof(TowageReceipt), typeof(TugOperationOfflineOutcome), typeof(TugReadinessReceipt), typeof(VoiceEventDraftReceipt));
         Because(receipt, "RecordId", typeof(DepartureReceipt), typeof(PilotProgramReceipt), typeof(PilotReceipt), typeof(RegulatoryReviewReceipt), typeof(TugReadinessReceipt));
-        Because(other, "RecordId", typeof(CyberRevision), typeof(DailyOfflineEnrollment), typeof(DynamicFieldValueSet), typeof(InboxNotice), typeof(PilotChecklistLink), typeof(RecordCancellation), typeof(ShipOpsLifecycleEvent));
+        Because(other, "RecordId", typeof(CyberRevision), typeof(DailyOfflineEnrollment), typeof(DynamicFieldValueSet), typeof(InboxNotice), typeof(PilotChecklistLink), typeof(RecordCancellation), typeof(ShipOpsLifecycleEvent), typeof(DueNoticeEmission), typeof(ReadinessChange));
+        Because("Names the company risk method or template the starter was copied into.", "TargetId", typeof(RiskStarterCopy));
         Because(other, "SubjectId", typeof(HrChecklist), typeof(HrStateChange), typeof(RewardEvent), typeof(WorkflowInstance));
         Because("Names a regulatory source or a service report.", "SourceId", typeof(ApplicabilityOverride), typeof(RecommendationReview), typeof(RegulatoryReviewItem));
         Because("Names a source, requirement, control or evidence of the pack.", "ResourceId", typeof(AuditPackItem));
         Because("Names the shift assignment this one was made from.", "OriginId", typeof(HrShiftAssignment));
         Because("Names the first revision of the definition.", "RootId", typeof(RewardDefinition));
+        Because("Names the integration run whose finished event was delivered; delivery history of an outbound profile, never a vessel.", "SourceId", typeof(IntegrationProfileDelivery));
+        Because("Names the VDR source package (PACKAGE) or the tug job (TUG_JOB) linked to the event; never a vessel.", "TargetId", typeof(VdrCaseLink));
         return all;
     }
     // Suffixes that can mean a vessel: a craft by another word, or a reference whose target depends on a kind.

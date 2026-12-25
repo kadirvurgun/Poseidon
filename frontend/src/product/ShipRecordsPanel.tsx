@@ -2,6 +2,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { DefinitionPanel, FormActionBar, RecordFormSection, type GridColumn } from '../components/patterns'
 import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { ApiError, session as readSession, type Session } from './api'
@@ -17,7 +18,12 @@ import './hr.css'
 import { presentTitle } from '../lib/synthetic-text'
 import { isVersionConflict } from './request-problem'
 import { RecordHead } from './OperationRecordView'
+import { ListGrid } from './ListGrid'
 import type { RecordNav } from './operation-record-route'
+import { CheckedForm } from './checked-form'
+import { openField } from './form-rules'
+import { FormErrorSummary } from '../components/a11y/FormErrorSummary'
+import { fieldErrorText, fixFieldsText, usePatternText } from '../components/patterns'
 
 // SHIP-RECORD-BOOKS (62.02 §4-5, 62.01 §13-14, 60.01, 59.03): the record books and ship records behind nine command screens. Every value
 // is what a person on board wrote; unknown stays unknown and a total with an unknown part is unknown. An electronic book is a company
@@ -125,7 +131,7 @@ export function ShipRecordPanel({ kind, vessel, language, nav }: { kind: RecordK
     {(fresh || !data) && <RecordHead language={language} nav={nav} title={fresh ? `${v.newRecord}: ${say(v, 'k_' + kind, kind)}` : ''}/>}
     {!data ? <HrState t={v} loading={list.loading} error={list.error} retry={refresh}/>
       : !fresh ? <Detail ctx={ctx} id={nav.record} fields={data.fields} nav={nav}/>
-      : data.canWrite ? <ReferenceNames vessel={vessel} kind={kind} records={[]}><RecordForm ctx={ctx} fields={data.fields} record={null} open/></ReferenceNames> : <p role="alert">{v.forbidden}</p>}
+      : data.canWrite ? <ReferenceNames vessel={vessel} kind={kind} records={[]}><RecordForm ctx={ctx} fields={data.fields} record={null} open onCancel={() => nav.go(nav.back)}/></ReferenceNames> : <p role="alert">{v.forbidden}</p>}
   </section>
 }
 /** The company acceptance, the signed lines and the export of one record book of the chosen vessel, under its grid. */
@@ -148,17 +154,33 @@ function KindView({ ctx }: { ctx: Ctx }) {
   const { v, vessel, kind, reload, language } = ctx, [offset, setOffset] = useState(0), [open, setOpen] = useState<string | null>(null)
   const list = useHrData(`${vessel}:${kind}:${offset}:${reload}`, signal => shipRecordsApi.list(vessel, kind, offset, signal)), data = list.data
   if (!data) return <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/>
+  const picked = data.items.find(r => r.id === open), people = crewFields.filter(f => data.fields.some(x => x.key === f) && data.items.some(r => r.content.fields[f] !== undefined))
+  const recordTitle = (r: ShipRecord) => `${r.category ? optionText(v, r.category) : say(v, 'k_' + kind, kind)} · ${r.occurredAt ? showInstant(language, r.occurredAt, v) : v.timeNotRecorded}`
   return <ReferenceNames vessel={vessel} kind={kind} records={data.items.map(i => i.content.fields)}>
     <p className="technical-note">{say(v, 'about_' + kind, '')}</p>
     {data.book && <BookHead ctx={ctx} list={data}/>}
     {data.canWrite && <RecordForm ctx={ctx} fields={data.fields} record={null}/>}
-    {data.items.length === 0 ? <p role="status" data-state="empty">{v.nothing}</p> : <ul className="hr-list">{data.items.map(r => <li key={r.id} data-record={r.id} data-state={r.state}>
-      <Button type="button" variant="link" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
-        <bdi>{r.category ? optionText(v, r.category) : say(v, 'k_' + kind, kind)} · {r.occurredAt ? showInstant(language, r.occurredAt, v) : v.timeNotRecorded}</bdi></Button>{' '}
-      <StateBadge v={v} state={r.state}/>{isBook(kind) && <> <TotalText v={v} r={r}/></>}{r.componentResult && <> <ResultBadge v={v} result={r.componentResult}/></>}
-      {open === r.id && <Detail ctx={ctx} id={r.id} fields={data.fields}/>}</li>)}</ul>}
-    <p>{offset > 0 && <Button type="button" variant="outline" size="sm" onClick={() => setOffset(Math.max(0, offset - 25))}>{v.previous}</Button>}{' '}
-      {data.hasMore && <Button type="button" variant="outline" size="sm" onClick={() => setOffset(offset + 25)}>{v.more}</Button>}</p>
+    {/* PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar"): the records of a book are the standard grid (search, sort, column filters, paging
+        of the listed page; the server pages by 25). View opens the record with its steps beside the list. A person is shown by name and
+        readable position, never by a technical code; a total with an unknown part stays unknown. */}
+    <ListGrid id={`ship-records-${kind.toLowerCase()}`} label={say(v, 'k_' + kind, kind)} language={language} rows={data.items} rowKey={r => r.id} rowLabel={r => recordTitle(r)}
+      onOpen={r => setOpen(r.id)} openOnClick activeKey={open} exportName={`ship-records-${kind.toLowerCase()}`} emptyText={<span data-state="empty">{v.nothing}</span>}
+      columns={[
+        { key: 'record', header: say(v, 'colRecord', say(v, 'k_' + kind, kind)), keep: true, value: r => r.category ? optionText(v, r.category) : say(v, 'k_' + kind, kind), sortable: true, filter: { kind: 'text' },
+          cell: r => <bdi data-record={r.id}>{r.category ? optionText(v, r.category) : say(v, 'k_' + kind, kind)}</bdi> },
+        { key: 'at', header: say(v, 'f_' + timeField(kind), say(v, 'colTime', '')), value: r => r.occurredAt ?? '', sortable: true, cell: r => r.occurredAt ? showInstant(language, r.occurredAt, v) : v.timeNotRecorded },
+        ...people.map((field): GridColumn<ShipRecord> => ({ key: 'person_' + field, header: say(v, 'f_' + field, field),
+          value: r => r.content.fields[field]?.state === 'Known' ? r.content.fields[field].value : null,
+          cell: r => { const f = r.content.fields[field]; return f?.state === 'Known' ? factValue(field, f.value) : f?.state === 'Unknown' ? v.unknown : '—' } })),
+        { key: 'state', header: say(v, 'colState', ''), value: r => r.state, text: r => say(v, 'st_' + r.state, r.state), sortable: true,
+          filter: { kind: 'select', options: [...new Set(data.items.map(r => r.state))].map(s => ({ value: s, label: say(v, 'st_' + s, s) })) },
+          cell: r => <><StateBadge v={v} state={r.state}/>{r.componentResult && <> <ResultBadge v={v} result={r.componentResult}/></>}</> },
+        ...(isBook(kind) ? [{ key: 'total', header: v.total, value: (r: ShipRecord) => r.total ? `${r.total.quantity} ${r.total.unit}` : v.totalUnknown, cell: (r: ShipRecord) => <TotalText v={v} r={r}/> }] : []),
+      ]}
+      panel={picked ? <DefinitionPanel key={picked.id} title={recordTitle(picked)} eyebrow={say(v, 'k_' + kind, kind)} language={language} onClose={() => setOpen(null)} testId="ship-record-panel">
+        <Detail ctx={ctx} id={picked.id} fields={data.fields}/></DefinitionPanel> : null}
+      footer={(offset > 0 || data.hasMore) ? <p>{offset > 0 && <Button type="button" variant="outline" size="sm" onClick={() => setOffset(Math.max(0, offset - 25))}>{v.previous}</Button>}{' '}
+        {data.hasMore && <Button type="button" variant="outline" size="sm" onClick={() => setOffset(offset + 25)}>{v.more}</Button>}</p> : undefined}/>
   </ReferenceNames>
 }
 
@@ -194,12 +216,14 @@ function BookExport({ v, vessel, kind }: { v: Copy; vessel: string; kind: Record
       link.href = url; link.download = `poseidon-${kind.toLowerCase().replaceAll('_', '-')}.csv`; link.click(); URL.revokeObjectURL(url)
     } catch { setFailed('request_failed') } finally { setBusy(false) }
   }
-  return <form className="hr-form" aria-label={v.export} onSubmit={download} data-export={kind}>
-    <label>{v.exportFrom} <input type="date" value={from} onChange={e => setFrom(e.target.value)}/></label>{' '}
-    <label>{v.exportTo} <input type="date" value={to} onChange={e => setTo(e.target.value)}/></label>{' '}
-    <Button type="submit" size="sm" variant="outline" disabled={busy || invalid}>{v.export}</Button> <small>{v.exportNote}</small>
+  // UXF-10: Export stays open; a reversed window is named on Export and nothing is read.
+  return <CheckedForm className="hr-form" aria-label={v.export} onSubmit={e => void download(e)} data-export={kind}
+    extra={[invalid && { fieldId: `export-${kind}-to`, label: v.exportTo, message: fieldErrorText({ to: ['end_before_start'] }, 'to') ?? '' }]}>
+    <label>{v.exportFrom} <input id={`export-${kind}-from`} type="date" value={from} onChange={e => setFrom(e.target.value)}/></label>{' '}
+    <label>{v.exportTo} <input id={`export-${kind}-to`} type="date" value={to} onChange={e => setTo(e.target.value)}/></label>{' '}
+    <Button type="submit" size="sm" variant="outline" disabled={busy}>{v.export}</Button> <small>{v.exportNote}</small>
     {failed && <p role="alert" data-code={failed}>{v.exportFailed} {say(v, 'code_' + failed, '')}</p>}
-  </form>
+  </CheckedForm>
 }
 function StateBadge({ v, state }: { v: Copy; state: string }) {
   return <Badge tone={state === 'VERIFIED' ? 'info' : ['RETRACTED', 'WITHDRAWN'].includes(state) ? 'neutral' : 'warning'} data-status={state}>{say(v, 'st_' + state, state)}</Badge>
@@ -233,7 +257,7 @@ function Detail({ ctx, id, fields, nav }: { ctx: Ctx; id: string; fields: FieldD
   const r = d.record, names = [r.content.fields, ...(r.accepted ? [r.accepted.fields] : []), ...d.history.map(h => h.content.fields)], removal = r.actions.find(a => removeSteps.includes(a))
   const head = nav && <RecordHead language={language} nav={nav} title={<bdi>{r.category ? optionText(v, r.category) : say(v, 'k_' + kind, kind)} · {r.occurredAt ? showInstant(language, r.occurredAt, v) : v.timeNotRecorded}</bdi>} badges={<StateBadge v={v} state={r.state}/>}
     edit={r.canEdit && nav.mode !== 'edit' ? () => nav.go(nav.href(r.id, 'edit')) : null} remove={removal && nav.mode !== 'remove' ? { label: say(v, 'a_' + removal, removal), run: () => nav.go(nav.href(r.id, 'remove')) } : null}/>
-  if (nav?.mode === 'edit' && r.canEdit) return <ReferenceNames vessel={vessel} kind={kind} records={names}>{head}<RecordForm key={r.version} ctx={ctx} fields={fields} record={r}/></ReferenceNames>
+  if (nav?.mode === 'edit' && r.canEdit) return <ReferenceNames vessel={vessel} kind={kind} records={names}>{head}<RecordForm key={r.version} ctx={ctx} fields={fields} record={r} onCancel={() => nav.go(nav.href(r.id))}/></ReferenceNames>
   return <ReferenceNames vessel={vessel} kind={kind} records={names}>{head}
     {nav?.mode === 'remove' && removal && <Steps ctx={ctx} r={{ ...r, actions: [removal] }} open/>}
     <div className="hr-detail" data-detail={r.id}>
@@ -269,12 +293,14 @@ function Steps({ ctx, r, open }: { ctx: Ctx; r: ShipRecord; open?: boolean }) {
 function ReasonStep({ ctx, id, action, withCause, onSend, open }: { open?: boolean; ctx: Ctx; id: string; action: string; withCause: boolean; onSend: (cause: string | null, reason: string | null) => void }) {
   const { v, disabled } = ctx, [reason, setReason] = useState(''), [cause, setCause] = useState(''), label = say(v, 'a_' + action, action), base = `step-${action}-${id}`
   const valid = reason.trim().length >= 10 && (!withCause || cause !== '')
-  return <details className="hr-form" open={open}><summary>{label}</summary><form aria-label={label} noValidate onSubmit={e => { e.preventDefault(); if (valid && !disabled) onSend(withCause ? cause : null, reason.trim()) }}>
+  // UXF-10: the step button stays open; a missing cause or a reason shorter than 10 characters is named on press and nothing is sent.
+  return <details className="hr-form" open={open}><summary>{label}</summary><CheckedForm aria-label={label} onSubmit={e => { e.preventDefault(); if (valid && !disabled) onSend(withCause ? cause : null, reason.trim()) }}
+    extra={[withCause && cause === '' && openField(base + '-cause', v.cause, 'required'), reason.trim().length < 10 && openField(base + '-reason', v.reason, 10)]}>
     {withCause && <p><label htmlFor={base + '-cause'}>{v.cause} *</label><select id={base + '-cause'} value={cause} onChange={e => setCause(e.target.value)}><option value="">{v.choose}</option>
       {causes.map(c => <option key={c} value={c}>{say(v, 'c_' + c, c)}</option>)}</select></p>}
     <p><label htmlFor={base + '-reason'}>{v.reason} *</label><textarea id={base + '-reason'} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} aria-describedby={base + '-hint'}/>
       <small id={base + '-hint'}>{v.reasonHint}</small></p>
-    <Button type="submit" disabled={disabled || !valid}>{label}</Button></form></details>
+    <Button type="submit" disabled={disabled}>{label}</Button></CheckedForm></details>
 }
 
 // The editor writes Known with a value, Unknown with a reason, or leaves a field unanswered. Times are UTC.
@@ -282,13 +308,17 @@ type FactDraft = { mode: '' | 'Known' | 'Unknown'; value: string; reason: string
 type AmountDraft = { by: 'tank' | 'name'; tankId: string; name: string; quantity: string; unit: string; quality: typeof qualities[number] }
 const toInput = (f: FieldDef, value: string | null) => value === null ? '' : f.type === 'Instant' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? value.slice(0, 16) : value
 const fromInput = (f: FieldDef, d: FactDraft) => f.type === 'Instant' ? d.original !== null && toInput(f, d.original) === d.value ? d.original : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d.value) ? d.value + 'Z' : d.value : d.value.trim()
-function RecordForm({ ctx, fields, record, open }: { ctx: Ctx; fields: FieldDef[]; record: ShipRecord | null; open?: boolean }) {
+function RecordForm({ ctx, fields, record, open, onCancel }: { ctx: Ctx; fields: FieldDef[]; record: ShipRecord | null; open?: boolean; onCancel?: () => void }) {
   const { v, vessel, kind, disabled, run } = ctx, id = useMemo(() => record?.id ?? crypto.randomUUID(), [record]), base = `ship-${kind}-${id}`
-  const [facts, setFacts] = useState<Record<string, FactDraft>>(() => Object.fromEntries(fields.map(f => { const fact = record?.content.fields[f.key]
-    return [f.key, { mode: fact?.state ?? '', value: toInput(f, fact?.value ?? null), reason: fact?.reason ?? '', original: fact?.value ?? null }] })))
-  const [amounts, setAmounts] = useState<AmountDraft[]>(() => (record?.content.amounts ?? []).map(a => ({ by: a.tankId ? 'tank' : 'name', tankId: a.tankId ?? '', name: a.name ?? '', quantity: a.quantity ?? '',
-    unit: a.unit ?? (kind === 'BWM' ? 'm3' : ''), quality: a.quality })))
-  const [invalid, setInvalid] = useState<string[]>([])
+  const initialFacts = (): Record<string, FactDraft> => Object.fromEntries(fields.map(f => { const fact = record?.content.fields[f.key]
+    return [f.key, { mode: fact?.state ?? '', value: toInput(f, fact?.value ?? null), reason: fact?.reason ?? '', original: fact?.value ?? null }] }))
+  const initialAmounts = (): AmountDraft[] => (record?.content.amounts ?? []).map(a => ({ by: a.tankId ? 'tank' : 'name', tankId: a.tankId ?? '', name: a.name ?? '', quantity: a.quantity ?? '',
+    unit: a.unit ?? (kind === 'BWM' ? 'm3' : ''), quality: a.quality }))
+  const [facts, setFacts] = useState<Record<string, FactDraft>>(initialFacts)
+  const [amounts, setAmounts] = useState<AmountDraft[]>(initialAmounts)
+  const [invalid, setInvalid] = useState<string[]>([]), [tries, setTries] = useState(0), pt = usePatternText()
+  // UXF-10: Save stays open; a Known answer without a value and an amount without a tank or a name are named in the summary on top of the form.
+  const problems = invalid.map(key => key === 'amounts' ? { fieldId: `${base}-amounts`, label: v.amounts, message: v.required } : { fieldId: `${base}-${key}`, label: say(v, 'f_' + key, key), message: v.required })
   const draft: ShipContent = { fields: Object.fromEntries(Object.entries(facts).filter(([, d]) => d.mode === 'Known').map(([k, d]) => [k, { state: 'Known' as const, value: d.value, reason: null }])), amounts: [] }
   const shown = fields.filter(f => applies(f, draft)), set = (key: string, patch: Partial<FactDraft>) => setFacts(x => ({ ...x, [key]: { ...x[key], ...patch } }))
   const day = (() => { const f = fields.find(x => x.key === timeField(kind)), d = f && facts[f.key]; return d?.mode === 'Known' && /^\d{4}-\d{2}-\d{2}/.test(d.value) ? d.value.slice(0, 10) : null })()
@@ -304,38 +334,49 @@ function RecordForm({ ctx, fields, record, open }: { ctx: Ctx; fields: FieldDef[
       quantity: a.quality === 'MISSING' ? null : a.quantity.trim() || null, unit: a.unit.trim() || null, quality: a.quality }))
     if (rows.some(a => a.tankId === null && a.name === null)) bad.push('amounts')
     setInvalid(bad)
+    if (bad.length > 0) setTries(n => n + 1)
     if (bad.length === 0) void run(shipRecordSave(vessel, kind, id, record?.version ?? null, { fields: out, amounts: rows }))
   }
-  return <details className="hr-form" open={open || record !== null}><summary>{record ? v.editRecord : v.newRecord}</summary>
-    <form aria-label={record ? v.editRecord : v.newRecord} noValidate onSubmit={submit}>
-      <p className="technical-note">{v.draftNote} {v.utcHint}</p>
-      {shown.map(f => { const d = facts[f.key], fid = `${base}-${f.key}`, label = say(v, 'f_' + f.key, f.key) + (f.need === 'OPTIONAL' ? '' : ' *'), bad = invalid.includes(f.key)
-        return <fieldset key={f.key} data-field={f.key} data-need={f.need}><legend>{label}{f.unit && <small> ({f.unit})</small>}</legend>
-          <select aria-label={fill(v.answerOf, { field: label })} value={d.mode} onChange={e => set(f.key, { mode: e.target.value as FactDraft['mode'] })}>
-            <option value="">{v.notAnswered}</option><option value="Known">{v.known}</option><option value="Unknown">{v.unknown}</option></select>
-          {d.mode === 'Known' && (f.type === 'Reference'
-            ? <RecordReferenceSelect id={fid} vessel={vessel} kind={kind} field={f.key} label={label} value={d.value || null} disabled={disabled} invalid={bad}
-              depends={crewFields.includes(f.key) ? { date: day } : {}} onChange={value => set(f.key, { value })}/>
-            : f.type === 'Select' ? <select id={fid} aria-label={label} aria-invalid={bad} value={d.value} onChange={e => set(f.key, { value: e.target.value })}><option value="">{v.choose}</option>
-              {f.options.map(o => <option key={o} value={o}>{optionText(v, o)}</option>)}</select>
-            : f.type === 'Narrative' ? <textarea id={fid} aria-label={label} aria-invalid={bad} maxLength={4000} value={d.value} onChange={e => set(f.key, { value: e.target.value })}/>
-            : <input id={fid} aria-label={label} aria-invalid={bad} autoComplete="off" value={d.value} onChange={e => set(f.key, { value: e.target.value })}
-              type={f.type === 'Instant' ? 'datetime-local' : f.type === 'Date' ? 'date' : 'text'} inputMode={f.type === 'Number' ? 'decimal' : undefined} maxLength={f.type === 'Text' ? 200 : 40}/>)}
-          {d.mode === 'Unknown' && <input aria-label={fill(v.reasonOf, { field: label })} placeholder={v.unknownReason} maxLength={1000} value={d.reason} onChange={e => set(f.key, { reason: e.target.value })}/>}
-          {bad && <small data-invalid>{v.required}</small>}</fieldset> })}
-      {isBook(kind) && <fieldset data-field="amounts"><legend>{v.amounts}</legend><p className="technical-note">{v.amountsNote}</p>
+  // PO6-D: Cancel drops what was typed and closes the form; a form of its own page goes back to the record or the list.
+  const box = useRef<HTMLDetailsElement>(null)
+  const cancel = () => { setFacts(initialFacts()); setAmounts(initialAmounts()); setInvalid([]); if (box.current && !open && record === null) box.current.open = false; onCancel?.() }
+  const field = (f: FieldDef) => { const d = facts[f.key], fid = `${base}-${f.key}`, label = say(v, 'f_' + f.key, f.key) + (f.need === 'OPTIONAL' ? '' : ' *'), bad = invalid.includes(f.key)
+    return <div key={f.key} className="form-field" data-field={f.key} data-need={f.need} data-size={f.type === 'Narrative' ? 'full' : undefined}>
+      <span id={fid + '-label'} className="form-field__label">{label}{f.unit && <small> ({f.unit})</small>}</span>
+      <select aria-label={fill(v.answerOf, { field: label })} value={d.mode} onChange={e => set(f.key, { mode: e.target.value as FactDraft['mode'] })}>
+        <option value="">{v.notAnswered}</option><option value="Known">{v.known}</option><option value="Unknown">{v.unknown}</option></select>
+      {d.mode === 'Known' && (f.type === 'Reference'
+        ? <RecordReferenceSelect id={fid} vessel={vessel} kind={kind} field={f.key} label={label} value={d.value || null} disabled={disabled} invalid={bad}
+          depends={crewFields.includes(f.key) ? { date: day } : {}} onChange={value => set(f.key, { value })}/>
+        : f.type === 'Select' ? <select id={fid} aria-label={label} aria-invalid={bad} value={d.value} onChange={e => set(f.key, { value: e.target.value })}><option value="">{v.choose}</option>
+          {f.options.map(o => <option key={o} value={o}>{optionText(v, o)}</option>)}</select>
+        : f.type === 'Narrative' ? <textarea id={fid} aria-label={label} aria-invalid={bad} maxLength={4000} value={d.value} onChange={e => set(f.key, { value: e.target.value })}/>
+        : <input id={fid} aria-label={label} aria-invalid={bad} autoComplete="off" value={d.value} onChange={e => set(f.key, { value: e.target.value })}
+          type={f.type === 'Instant' ? 'datetime-local' : f.type === 'Date' ? 'date' : 'text'} inputMode={f.type === 'Number' ? 'decimal' : undefined} maxLength={f.type === 'Text' ? 200 : 40}/>)}
+      {d.mode === 'Unknown' && <input aria-label={fill(v.reasonOf, { field: label })} placeholder={v.unknownReason} maxLength={1000} value={d.reason} onChange={e => set(f.key, { reason: e.target.value })}/>}
+      {bad && <small data-invalid>{v.required}</small>}</div> }
+  // PO6-D: a long record is split into titled sections that stand in two columns on a wide screen: what the record needs, what may be added, the narratives.
+  const groups = [[v.secMain, shown.filter(f => f.need !== 'OPTIONAL' && f.type !== 'Narrative')], [v.secMore, shown.filter(f => f.need === 'OPTIONAL' && f.type !== 'Narrative')],
+    [v.secNotes, shown.filter(f => f.type === 'Narrative')]] as const
+  return <details ref={box} className="hr-form" open={open || record !== null}><summary>{record ? v.editRecord : v.newRecord}</summary>
+    <form className="form-sheet" aria-label={record ? v.editRecord : v.newRecord} noValidate onSubmit={submit}>
+      <FormErrorSummary title={fixFieldsText(pt, problems.length)} errors={problems} attempt={tries}/>
+      <p className="form-section__description">{v.draftNote} {v.utcHint}</p>
+      {groups.map(([title, list]) => list.length > 0 && <RecordFormSection key={title} columns title={title}>{list.map(field)}</RecordFormSection>)}
+      {isBook(kind) && <RecordFormSection columns="rows" title={v.amounts} description={v.amountsNote}><div id={`${base}-amounts`} data-field="amounts" className="ship-amounts">
         {amounts.map((a, i) => { const patch = (p: Partial<AmountDraft>) => setAmounts(x => x.map((y, n) => n === i ? { ...y, ...p } : y)), aid = `${base}-amount-${i}`
           return <div key={i} className="technical-actions" data-amount={i}>
             <select aria-label={v.tankOrName} value={a.by} onChange={e => patch({ by: e.target.value as AmountDraft['by'] })}><option value="tank">{v.tank}</option><option value="name">{v.namedAmount}</option></select>
-            {a.by === 'tank' ? <RecordReferenceSelect id={aid} vessel={vessel} kind={kind} field="tank_id" label={v.tank} value={a.tankId || null} disabled={disabled} onChange={tankId => patch({ tankId })}/>
+            {a.by === 'tank' ? <RecordReferenceSelect id={aid} vessel={vessel} kind={kind} field="tank_id" label={v.tank} value={a.tankId || null} known={false} disabled={disabled} onChange={tankId => patch({ tankId })}/>
               : <input aria-label={v.namedAmount} maxLength={200} value={a.name} onChange={e => patch({ name: e.target.value })}/>}
             <select aria-label={v.quality} value={a.quality} onChange={e => patch({ quality: e.target.value as AmountDraft['quality'] })}>{qualities.map(q => <option key={q} value={q}>{say(v, 'q_' + q, q)}</option>)}</select>
             {a.quality !== 'MISSING' && <input aria-label={v.quantity} inputMode="decimal" maxLength={20} value={a.quantity} onChange={e => patch({ quantity: e.target.value })}/>}
             <input aria-label={v.unit} maxLength={24} value={a.unit} readOnly={kind === 'BWM'} onChange={e => patch({ unit: e.target.value })}/>
             <Button type="button" variant="outline" size="sm" onClick={() => setAmounts(x => x.filter((_, n) => n !== i))}>{v.remove}</Button></div> })}
-        {amounts.length < 100 && <Button type="button" variant="outline" size="sm" onClick={() => setAmounts(x => [...x, { by: 'tank', tankId: '', name: '', quantity: '', unit: kind === 'BWM' ? 'm3' : '', quality: 'MEASURED' }])}>{v.addAmount}</Button>}
-        {invalid.includes('amounts') && <small data-invalid>{v.required}</small>}</fieldset>}
-      <Button type="submit" disabled={disabled}>{v.save}</Button>
+        {/* PO6-D: the add button keeps the height of a small button: it stands in a row of its own and is never stretched by the grid of the form. */}
+        {amounts.length < 100 && <div className="technical-actions" data-add-amount=""><Button type="button" variant="outline" size="sm" onClick={() => setAmounts(x => [...x, { by: 'tank', tankId: '', name: '', quantity: '', unit: kind === 'BWM' ? 'm3' : '', quality: 'MEASURED' }])}>{v.addAmount}</Button></div>}
+        {invalid.includes('amounts') && <small data-invalid>{v.required}</small>}</div></RecordFormSection>}
+      <FormActionBar language={ctx.language} onCancel={cancel} saveDisabled={disabled} problems={problems}/>
     </form></details>
 }
 

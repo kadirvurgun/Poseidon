@@ -12,8 +12,10 @@ import { isGuid } from './identifiers'
 import { send, type Command } from './tug-readiness-api'
 import { uatApi, uatOutcomes, uatScopes, uatSeverities, type GateState, type UatCatalog, type UatFinding, type UatRunDetail, type UatScope, type UatSummary } from './pilot-gate-api'
 import { SystemValue } from '../components/CodeLabel'
+import { EntityGrid, type GridColumn, type GridCommand } from '../components/patterns'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
+import { scenarioText } from '../lib/seed-text'
 
 // S11 WP-D DEV-074 (ship) / DEV-094 (tug) role UAT records. Facilitators record participant outcomes and findings;
 // another human attests a run. The summary compares human evidence to the human-agreed threshold; it is never a UAT
@@ -127,6 +129,27 @@ export function UatWorkspace() {
   const disabled = cmd.busy || offline || !!cmd.retained && cmd.notice !== 'uncertain'
   const scenarios = catalog?.scenarios.filter(s => s.scope === route.scope) ?? []
   const roles = route.scope === 'SHIP' ? catalog?.shipRoles ?? [] : catalog?.tugRoles ?? []
+  type ScenarioRow = { id: string; journey: string; passProof: string; attestedRuns: number; passPercent: number | null }
+  const scenarioRows: ScenarioRow[] = scenarios.map(s => { const o = summary?.gate.scenarios.find(x => x.scenarioId === s.id)
+    return { id: s.id, journey: scenarioText(s.id, 'journey', s.journey, lang), passProof: scenarioText(s.id, 'passProof', s.passProof, lang), attestedRuns: o?.attestedRuns ?? 0, passPercent: o?.passPercent ?? null } })
+  const scenarioColumns: GridColumn<ScenarioRow>[] = [
+    { key: 'scenario', header: t.scenario, value: s => `${s.id} ${s.journey}`, cell: s => <><SystemValue value={s.id}/> {s.journey}</>, sortable: true, keep: true },
+    { key: 'proof', header: t.passProof, value: s => s.passProof },
+    { key: 'attested', header: t.attestedRuns, value: s => s.attestedRuns, sortable: true, align: 'end' },
+    // A scenario without an attested run reads "not executed", never 0 % or a pass.
+    { key: 'rate', header: t.passRate, value: s => s.passPercent, text: s => s.passPercent == null ? t.notExecuted : `${s.passPercent}%`,
+      cell: s => s.passPercent == null ? t.notExecuted : `${s.passPercent}%`, sortable: true, align: 'end', keep: true },
+  ]
+  type RunRow = UatSummary['runs'][number]
+  const runColumns: GridColumn<RunRow>[] = [
+    { key: 'role', header: t.role, value: r => r.role, sortable: true, filter: { kind: 'text' }, keep: true },
+    { key: 'environment', header: t.environment, value: r => r.environment, sortable: true },
+    { key: 'build', header: t.build, value: r => r.buildCommit, cell: r => <SystemValue value={r.buildCommit}/> },
+    { key: 'pseudonym', header: t.pseudonym, value: r => r.participantPseudonym, sortable: true },
+    { key: 'state', header: t.state, value: r => r.state, text: r => pilotWord(t, 'run_' + r.state) + (r.provenance === 'SyntheticUnverified' ? ' ' + t.synthetic : ''), keep: true,
+      cell: r => <span data-run-state={r.state}><Badge tone="neutral">{pilotWord(t, 'run_' + r.state)}</Badge>{r.provenance === 'SyntheticUnverified' && <> <Badge tone="warning">{t.synthetic}</Badge></>}</span> },
+  ]
+  const runCommands: GridCommand<RunRow>[] = [{ key: 'view', kind: 'view', run: rows => { if (rows[0]) move(uatHref(route.scope, rows[0].id)) } }]
   return <div className="product-shell enterprise-shell uat-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="uat-main"/>
     <main id="uat-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="role-uat">
@@ -149,16 +172,15 @@ export function UatWorkspace() {
           {summary.threshold ? <p data-state="threshold">{t.threshold}: {summary.threshold.minScenarioPassPercent}% · {t.maxMajors}: {summary.threshold.maxOpenMajorFindings} · {t.designConformance}: {summary.threshold.requireDesignConformance ? t.yes : t.no} · <SystemValue value={summary.threshold.agreementReference}/></p>
             : <p role="status" data-state="threshold-unset">{t.thresholdUnset}</p>}
           {summary.gate.reasons.length > 0 && <ul aria-label={t.reasons}>{summary.gate.reasons.map(r => <li key={r}><SystemValue value={r}/></li>)}</ul>}
-          <table><thead><tr><th scope="col">{t.scenario}</th><th scope="col">{t.passProof}</th><th scope="col">{t.attestedRuns}</th><th scope="col">{t.passRate}</th></tr></thead>
-            <tbody>{scenarios.map(s => { const o = summary.gate.scenarios.find(x => x.scenarioId === s.id)
-              return <tr key={s.id} data-scenario={s.id}><td><SystemValue value={s.id}/> {s.journey}</td><td>{s.passProof}</td><td>{o?.attestedRuns ?? 0}</td><td>{o?.passPercent == null ? t.notExecuted : `${o.passPercent}%`}</td></tr> })}</tbody></table>
+          {/* UXF-09: the scenario summary in the standard grid (read only: the outcomes come from attested human runs). */}
+          <EntityGrid id="uat-scenarios" label={t.uatGate} columns={scenarioColumns} rows={scenarioRows} rowKey={row => row.id} rowLabel={row => row.id}
+            selection="none" language={lang} exportName={`uat-scenarios-${route.scope.toLowerCase()}`}/>
         </section>
         {summary.canRecordThreshold && <ThresholdForm key={'t' + summary.thresholdSequence} t={t} summary={summary} disabled={disabled} run={cmd.run}/>}
         <section aria-label={t.runs}><h2>{t.runs}</h2>
-          {summary.runs.length === 0 ? <p data-state="empty">{t.noRuns}</p> :
-            <ul>{summary.runs.map(r => <li key={r.id} data-run-state={r.state}><Button variant="link" onClick={() => move(uatHref(route.scope, r.id))}>
-              {r.role} · {r.environment} · <SystemValue value={r.buildCommit}/> · {r.participantPseudonym}</Button> <Badge tone="neutral">{pilotWord(t, 'run_' + r.state)}</Badge>
-              {r.provenance === 'SyntheticUnverified' && <Badge tone="warning">{t.synthetic}</Badge>}</li>)}</ul>}
+          <EntityGrid id="uat-runs" label={t.runs} columns={runColumns} rows={summary.runs} rowKey={r => r.id} rowLabel={r => `${r.role} · ${r.participantPseudonym}`}
+            selection="single" commands={runCommands} onOpen={r => move(uatHref(route.scope, r.id))} activeKey={route.run} language={lang}
+            exportName={`uat-runs-${route.scope.toLowerCase()}`} emptyText={<span data-state="empty">{t.noRuns}</span>}/>
           {summary.canRecord && <RunForm t={t} scope={route.scope} roles={roles} environments={catalog?.environments ?? []} disabled={disabled} run={cmd.run}/>}
         </section>
         {detail && <RunPanel key={detail.run.id + detail.run.version + detail.results.length + detail.findings.length} t={t} detail={detail}

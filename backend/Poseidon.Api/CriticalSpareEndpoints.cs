@@ -20,7 +20,7 @@ public sealed record TechnicalRequisitionDecisionCommand([property:JsonRequired]
 
 public sealed record CriticalSpareDto(Guid Id,Guid VesselId,long Revision,uint Version,CriticalSpareDefinition Definition,CriticalSpareCount? Count,SpareStockProjection Stock,
     string EquipmentCriticality,int OpenWorkOrderDemand,Guid? OpenRequisitionId,string Transition,string SourceVersion,string Hash,DateTimeOffset SavedAt,string Provenance,
-    bool CurrentRevision,bool CanEdit,string VesselCode,string VesselName);
+    bool CurrentRevision,bool CanEdit,string VesselCode,string VesselName,bool Waiting=false);
 // OP-02: without a vessel filter the page holds the spares of every vessel in scope. CanPropose and CanApprove decide for one vessel and are null
 // then (never a blanket yes); CanWrite is "on some vessel" and Vessels carries the create predicate per vessel. LowStock/ReviewRequired count the
 // returned page, as before. Coverage says when the vessels were cut.
@@ -36,7 +36,7 @@ public sealed record TechnicalRequisitionDto(Guid Id,Guid VesselId,Guid SpareId,
 public sealed record TechnicalRequisitionPageDto(TechnicalRequisitionDto[] Items,int Offset,int Limit,bool HasMore,OperationVesselDto[] Vessels,string[] Coverage);
 
 // Read-only spare gap contract for other modules (WP-C PMS command center critical_spare_gaps).
-public sealed record SpareGapFact(Guid SpareId,long Revision,string PartNumber,string Name,string Criticality,string StockState,string? Projected,string? Minimum,bool OpenRequisition);
+public sealed record SpareGapFact(Guid SpareId,long Revision,string PartNumber,string Name,string Criticality,string StockState,string? Projected,string? Minimum,bool OpenRequisition,bool Waiting=false);
 public interface ISpareGapSource
 {
     Task<SpareGapFact[]> ReadAsync(PoseidonDbContext db,TrustedActor actor,Guid vessel,CancellationToken ct);
@@ -47,9 +47,10 @@ internal sealed class SpareGapReader:ISpareGapSource
         if(!CriticalSpareEndpoints.CanRead(actor) || db.TenantId!=actor.TenantId || !await actor.Scope(db.Vessels.AsNoTracking()).AnyAsync(v=>v.Id==vessel,ct))return [];
         var rows=await CriticalSpareEndpoints.CurrentRevisions(db,vessel).OrderBy(r=>r.SpareId).Take(500).ToArrayAsync(ct);
         var consumption=await CriticalSpareEndpoints.Consumption(db,vessel,ct);
-        var open=await db.TechnicalRequisitions.AsNoTracking().Where(r=>r.VesselId==vessel && r.State=="PROPOSED").Select(r=>r.SpareId).ToArrayAsync(ct);
-        return rows.Select(r=>{var c=CriticalSpareEndpoints.Content(r);var p=CriticalSparePolicy.Project(c,consumption==null?null:consumption.GetValueOrDefault(r.SpareId)??[]);
-            return new SpareGapFact(r.SpareId,r.Revision,c.Definition.PartNumber,c.Definition.Name,c.Definition.Criticality,p.State,p.Projected,p.Minimum,open.Contains(r.SpareId));})
+        var open=await db.TechnicalRequisitions.AsNoTracking().Where(r=>r.VesselId==vessel && r.State=="PROPOSED").Select(r=>r.SpareId).ToArrayAsync(ct);var ledger=await SpareLedger.Read(db,vessel,ct);
+        var pending=await ReadinessEasing.Pending(db,vessel,ReadinessEasingPolicy.Spare,ct);
+        return rows.Select(r=>{var c=CriticalSpareEndpoints.Content(r);var (p,criticality,waiting)=ReadinessEasing.Spare(c,consumption==null?null:consumption.GetValueOrDefault(r.SpareId)??[],ledger.GetValueOrDefault(r.SpareId),pending[r.SpareId]);
+            return new SpareGapFact(r.SpareId,r.Revision,c.Definition.PartNumber,c.Definition.Name,criticality,p.State,p.Projected,p.Minimum,open.Contains(r.SpareId),waiting);})
             .Where(f=>f.StockState!="ABOVE_MINIMUM").ToArray();
     }
 }
@@ -95,16 +96,21 @@ public static class CriticalSpareEndpoints
     private static Task<Vessel> Named(PoseidonDbContext db,Guid vessel,CancellationToken ct)=>db.Vessels.AsNoTracking().SingleAsync(v=>v.Id==vessel,ct);
     private static readonly string[] Submitted=["EVIDENCE_SUBMITTED","VERIFIED","CLOSED"];
     private static readonly string[] Open=["RELEASED","IN_PROGRESS","EVIDENCE_SUBMITTED"];
-    // Catalogued consumption on current submitted work orders. More rows than the bound -> null (unresolved).
+    // Catalogued consumption on work orders that were submitted, also when the work was returned afterwards (NP-02 QA4: the spares left the store).
+    // More rows than the bound -> null (unresolved).
     internal static async Task<Dictionary<Guid,List<SpareConsumption>>?> Consumption(PoseidonDbContext db,Guid vessel,CancellationToken ct) {
-        var rows=await WorkOrderExecutionEndpoints.Current(db,vessel).Where(r=>Submitted.Contains(r.State)).Take(CriticalSparePolicy.MaxConsumption+1).ToArrayAsync(ct);
+        var rows=await WorkOrderExecutionEndpoints.Current(db,vessel).Where(r=>Submitted.Contains(r.State) ||
+            r.State=="IN_PROGRESS" && db.WorkOrderExecutionRevisions.Any(x=>x.VesselId==vessel && x.WorkOrderId==r.WorkOrderId && x.State=="EVIDENCE_SUBMITTED")).Take(CriticalSparePolicy.MaxConsumption+1).ToArrayAsync(ct);
         if(rows.Length>CriticalSparePolicy.MaxConsumption)return null;
+        // NP-02 QA5: until another person verified it, every submitted revision of the execution is read; the highest quantity counts.
+        var open=rows.Where(r=>r.State is not ("VERIFIED" or "CLOSED")).Select(r=>r.WorkOrderId).ToArray();
+        var submitted=open.Length==0?[]:(await db.WorkOrderExecutionRevisions.AsNoTracking().Where(x=>x.VesselId==vessel && open.Contains(x.WorkOrderId) && x.State=="EVIDENCE_SUBMITTED").ToArrayAsync(ct))
+            .GroupBy(x=>x.WorkOrderId).ToDictionary(g=>g.Key,g=>(IReadOnlyCollection<WorkOrderExecutionContent>)[..g.Select(WorkOrderExecutionEndpoints.Content)]);
         var result=new Dictionary<Guid,List<SpareConsumption>>();
         foreach(var row in rows) {
-            var c=WorkOrderExecutionEndpoints.Content(row);if(c.Submission==null)continue;
-            foreach(var use in c.Evidence.Spares.Where(s=>s.SpareId!=null)) {
-                if(!result.TryGetValue(use.SpareId!.Value,out var list))result[use.SpareId.Value]=list=[];
-                list.Add(new(row.WorkOrderId,use.Quantity,c.Submission.RecordedAt));
+            foreach(var (spare,quantity,at) in WorkOrderExecutionPolicy.SparesUsed(WorkOrderExecutionEndpoints.Content(row),submitted.GetValueOrDefault(row.WorkOrderId) ?? [])) {
+                if(!result.TryGetValue(spare,out var list))result[spare]=list=[];
+                list.Add(new(row.WorkOrderId,quantity,at));
             }
         }
         return result;
@@ -125,13 +131,14 @@ public static class CriticalSpareEndpoints
         var consumption=await Consumption(db,vessel,ct);var demand=await Demand(db,vessel,ct);
         var ids=rows.Select(r=>r.SpareId).Distinct().ToArray();
         var open=await db.TechnicalRequisitions.AsNoTracking().Where(r=>r.VesselId==vessel && r.State=="PROPOSED" && ids.Contains(r.SpareId)).ToDictionaryAsync(r=>r.SpareId,r=>r.Id,ct);
-        var named=await Named(db,vessel,ct);
+        var named=await Named(db,vessel,ct);var ledger=await SpareLedger.Read(db,vessel,ct);var pending=await ReadinessEasing.Pending(db,vessel,ReadinessEasingPolicy.Spare,ct);
         var result=new List<CriticalSpareDto>();
         foreach(var row in rows) {
-            var c=Content(row);var stock=CriticalSparePolicy.Project(c,consumption==null?null:consumption.GetValueOrDefault(row.SpareId)??[]);
+            // A linked spare shows the stock of the ledger in the place of a declared count.
+            var (c,use)=SpareLedger.Apply(Content(row),consumption==null?null:consumption.GetValueOrDefault(row.SpareId)??[],ledger.GetValueOrDefault(row.SpareId));var stock=CriticalSparePolicy.Project(c,use);
             result.Add(new(row.SpareId,row.VesselId,row.Revision,checked((uint)row.RecordVersion),c.Definition,c.Count,stock,await EquipmentCriticality(db,vessel,c.Definition.AssetId,ct),
                 demand.GetValueOrDefault(row.SpareId),open.TryGetValue(row.SpareId,out var o)?o:null,row.Transition,row.SourceVersion,row.Hash,row.SavedAt,row.Provenance,
-                current(row),current(row) && CanWrite(a,vessel),named.Code,named.Name));
+                current(row),current(row) && CanWrite(a,vessel),named.Code,named.Name,ReadinessEasing.Spare(Content(row),consumption==null?null:consumption.GetValueOrDefault(row.SpareId)??[],ledger.GetValueOrDefault(row.SpareId),pending[row.SpareId]).Waiting));
         }
         return result.ToArray();
     }
@@ -319,9 +326,19 @@ public static class CriticalSpareEndpoints
                 (await DailyOperationsEndpoints.References(h).Describe(new(db,e.Actor,e.Vessel,"Spare",now),"preferred_supplier",new("Known",supplier),h.RequestAborted)).State!="Current")return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable","preferredSupplier"));
             if(command.Definition.ResponsibleRoleId is {} role && role!=before?.Definition.ResponsibleRoleId && !TechnicalEndpoints.EligibleOwners(h,e.Vessel).Contains(role))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable","responsibleRoleId"));
             var consumption=await Consumption(db,e.Vessel,h.RequestAborted);var count=CriticalSparePolicy.Counted(command.Count,before,consumption==null?null:consumption.GetValueOrDefault(command.Id)??[]);
+            if(head!=null && (await SpareLedger.Read(db,e.Vessel,h.RequestAborted)).GetValueOrDefault(head.Id) is {} ledger) {
+                // The form sends back the stock it was shown; any other count belongs into the stock ledger, and so does the unit of the linked part.
+                var shown=SpareLedger.Apply(before!,null,ledger).Content.Count;
+                var changed=command.Count is {} sent && !(sent.Quantity==shown?.Quantity && sent.CountedAt==shown.CountedAt)?"count":command.Definition.Unit!=before!.Definition.Unit?"unit":null;
+                if(changed!=null)return (null,0,0,null,await Fail(h,e.AuditAction,409,"stock_in_ledger",changed));
+                count=before!.Count;
+            }
             if(head==null){head=new(){TenantId=e.Actor.TenantId,VesselId=e.Vessel,Id=command.Id};db.CriticalSpares.Add(head);}else head.Revision++;
             await db.SaveChangesAsync(h.RequestAborted);
-            var json=JsonSerializer.Serialize(new CriticalSpareContent(command.Definition,count),Json);var transition=routeId==null?"CREATE":"UPDATE";
+            // A lower minimum or criticality, another unit and more stock than before wait for a second person.
+            var next=new CriticalSpareContent(command.Definition,count);
+            if(before!=null && CriticalSparePolicy.MayEase(before,next,consumption==null?null:consumption.GetValueOrDefault(head.Id)??[]))await ReadinessEasing.Note(db,ReadinessEasingPolicy.Spare,e.Vessel,head.Id,new SpareBefore(before,null,false),e.Actor.Id,now,h.RequestAborted);
+            var json=JsonSerializer.Serialize(next,Json);var transition=routeId==null?"CREATE":"UPDATE";
             var row=new CriticalSpareRevision{TenantId=e.Actor.TenantId,VesselId=e.Vessel,SpareId=head.Id,Revision=head.Revision,RecordVersion=head.Version,Transition=transition,
                 AssetId=command.Definition.AssetId,ContentJson=json,SourceVersion=CriticalSparePolicy.SourceVersion,ActorId=e.Actor.Id,SavedAt=now,
                 Hash=RegisterStorage.Hash(JsonSerializer.Serialize(new{e.Vessel,head.Id,head.Revision,transition,json},Json))};
@@ -345,7 +362,7 @@ public static class CriticalSpareEndpoints
             if(await db.TechnicalRequisitions.AnyAsync(x=>x.VesselId==e.Vessel && x.SpareId==command.SpareId && x.State=="PROPOSED",h.RequestAborted))
                 return (null,0,0,null,await Fail(h,e.AuditAction,409,"requisition_already_open"));
             var content=Content(spare);var consumption=await Consumption(db,e.Vessel,h.RequestAborted);
-            var projection=CriticalSparePolicy.Project(content,consumption==null?null:consumption.GetValueOrDefault(command.SpareId)??[]);
+            var projection=SpareLedger.Project(content,consumption==null?null:consumption.GetValueOrDefault(command.SpareId)??[],(await SpareLedger.Read(db,e.Vessel,h.RequestAborted)).GetValueOrDefault(command.SpareId));
             var (proposal,problem)=CriticalSparePolicy.Propose(command.SpareId,spare.Revision,content,projection,await EquipmentCriticality(db,e.Vessel,content.Definition.AssetId,h.RequestAborted),
                 (await Demand(db,e.Vessel,h.RequestAborted)).GetValueOrDefault(command.SpareId),e.Actor.Id,now);
             if(problem!=null)return (null,0,0,null,await Fail(h,e.AuditAction,422,problem));

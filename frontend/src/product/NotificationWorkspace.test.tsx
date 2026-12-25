@@ -1,3 +1,4 @@
+import { formatDay } from '../lib/datetime'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -23,7 +24,7 @@ it('shows scoped severity/source/due state and mandatory routing even when advis
   expect(screen.getByRole('heading', { name: 'Maintenance due' })).toBeVisible()
   expect(screen.getByText('Mandatory route · cannot be muted')).toBeVisible()
   expect(screen.getByRole('checkbox')).toBeChecked()
-  expect(detail.getByText('2026-11-05')).toBeVisible()
+  expect(detail.getByText(formatDay('2026-11-05'))).toBeVisible()
   expect(screen.getByText(/in-app delivery only/)).toBeVisible()
   expect(screen.queryByRole('button', { name: /mute critical/i })).not.toBeInTheDocument()
 })
@@ -34,6 +35,24 @@ it('lists notices in a grid, filters them by state and closes the side panel on 
   const grid = await screen.findByRole('table'); expect(within(grid).getAllByRole('row')).toHaveLength(3)
   fireEvent.click(screen.getByRole('button', { name: /^Acknowledged/ })); expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
   fireEvent.keyDown(screen.getByTestId('notification-detail'), { key: 'Escape' }); expect(screen.queryByTestId('notification-detail')).toBeNull()
+})
+it('FINAL-CLEANUP-20261223 names a tenant-rule escalation and shows an unavailable rule target instead of hiding it', async () => {
+  const first = notificationInbox().items[0], rule = '10000000-0000-4000-8000-000000000009'
+  vi.mocked(service.loadInbox).mockResolvedValue({ ...notificationInbox(), items: [{ ...first, state: 'Escalated', escalationRuleId: rule, escalationTarget: 'PERSON', escalationIssue: null }] })
+  const view = render(<NotificationInbox {...props()} />)
+  expect(within(await screen.findByTestId('notification-detail')).getByTestId('notification-escalation-rule')).toHaveTextContent('escalated to the person named in a company escalation rule')
+  view.unmount()
+  vi.mocked(service.loadInbox).mockResolvedValue({ ...notificationInbox(), items: [{ ...first, state: 'Open', escalationRuleId: rule, escalationTarget: null, escalationIssue: 'TargetUnavailable' }] })
+  render(<NotificationInbox {...props()} />)
+  expect(await screen.findByTestId('notification-escalation-issue')).toHaveTextContent('target is no longer available')
+  expect(within(screen.getByRole('table')).getByText('Escalation target unavailable')).toBeVisible()
+})
+it('FINAL-CLEANUP-20261223 rejects an escalation issue or target without the rule that caused it', () => {
+  const first = notificationInbox().items[0]
+  expect(() => service.decodeInbox({ ...notificationInbox(), items: [{ ...first, escalationIssue: 'TargetUnavailable' }] }, noticeVessel, 0)).toThrow()
+  expect(() => service.decodeInbox({ ...notificationInbox(), items: [{ ...first, escalationTarget: 'ROLE' }] }, noticeVessel, 0)).toThrow()
+  expect(() => service.decodeInbox({ ...notificationInbox(), items: [{ ...first, escalationTarget: 'TEAM', escalationRuleId: noticeId }] }, noticeVessel, 0)).toThrow()
+  expect(service.decodeInbox(notificationInbox(), noticeVessel, 0).items[0].escalationIssue).toBeNull()
 })
 it('does not infer acknowledgement or preference write authority from read access', async () => {
   vi.mocked(service.loadInbox).mockResolvedValue({ ...notificationInbox(), canAcknowledge: false, canWritePreference: false })

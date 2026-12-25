@@ -57,6 +57,7 @@ internal static class PmsCommandCenterSourceMapping
             var why = new List<PmsWhy> { new("SPARE_STOCK_STATE", f.StockState) };
             if (f.Criticality == "UNKNOWN") why.Add(new("SPARE_CRITICALITY_UNKNOWN"));
             else if (f.Criticality == "CRITICAL_DECLARED") why.Add(new("SPARE_DECLARED_CRITICAL"));
+            if (f.Waiting) why.Add(new(Poseidon.Domain.ReadinessEasingPolicy.Why));
             if (f.OpenRequisition) why.Add(new("REQUISITION_PROPOSED_PENDING_HUMAN_DECISION"));
             string severity; string freshness;
             if (f.StockState == "LOW_STOCK")

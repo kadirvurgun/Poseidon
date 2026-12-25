@@ -6,7 +6,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PoseidonMark } from './PoseidonMark';
-import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, Bell, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
@@ -30,12 +30,16 @@ import { UserMenu } from './UserMenu';
 import '../identity/identity.css';
 import './sign-in.css';
 import { HelpPanel } from '../help/HelpPanel';
+import { CopilotChatDrawer, CopilotChatToggle } from './CopilotChat';
+import { copilotChat, forgetCopilotChats, setActiveChatOwner, useCopilotChat } from './copilot-chat-store';
+import { loadAiSettingsOnce } from './ai-translation-api';
 import { preloadHelp } from '../help/help-content';
 import { localizedCopy } from '../i18n/messages';
 import './enterprise.css';
 import './design-shell.css';
 import './enterprise-rail.css';
 import './app-shell.css';
+import './control-alignment.css';
 const labels: Record<string, {
     tr: string;
     en: string;
@@ -96,6 +100,16 @@ const labels: Record<string, {
     'applicability': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3008"), icon: ShieldCheck, group: 'assurance' },
     // RAD-012: emission regulation applicability (candidate regimes on the shared engine).
     'emission-applicability': { tr: sourceText("tr", "pairs.m_e1a5000000000001"), en: sourceText("en", "pairs.m_e1a5000000000001"), icon: ShieldCheck, group: 'assurance' },
+    // NP-05: energy and emissions, and the factor sets of the company.
+    'emissions': { tr: sourceText("tr", "pairs.m_e505000000000001"), en: sourceText("en", "pairs.m_e505000000000001"), icon: Gauge, group: 'operations' },
+    'emission-factors': { tr: sourceText("tr", "pairs.m_e505000000000002"), en: sourceText("en", "pairs.m_e505000000000002"), icon: ClipboardList, group: 'workspace' },
+    'master-sms-review': { tr: sourceText("tr", "pairs.m_11a0000000000001"), en: sourceText("en", "pairs.m_11a0000000000001"), icon: ShieldCheck, group: 'assurance' },
+    'crew-appraisals': { tr: sourceText("tr", "pairs.m_11b0000000000001"), en: sourceText("en", "pairs.m_11b0000000000001"), icon: Users, group: 'operations' },
+    // NP-06 / NP-09.
+    'my-profile': { tr: sourceText("tr", "pairs.m_06a0000000000001"), en: sourceText("en", "pairs.m_06a0000000000001"), icon: Users, group: 'operations' },
+    'self-service-reviews': { tr: sourceText("tr", "pairs.m_06a0000000000002"), en: sourceText("en", "pairs.m_06a0000000000002"), icon: Users, group: 'operations' },
+    'risk-starters': { tr: sourceText("tr", "pairs.m_09a0000000000001"), en: sourceText("en", "pairs.m_09a0000000000001"), icon: ClipboardList, group: 'operations' },
+    'appraisal-templates': { tr: sourceText("tr", "pairs.m_11b0000000000002"), en: sourceText("en", "pairs.m_11b0000000000002"), icon: ClipboardList, group: 'operations' },
     'regulatory-source-governance': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3009"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3009"), icon: ShieldCheck, group: 'assurance' },
     'ism-requirements': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300a"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300a"), icon: BookOpen, group: 'assurance' },
     'ism-atomic': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300b"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300b"), icon: BookOpen, group: 'assurance' },
@@ -115,7 +129,7 @@ const labels: Record<string, {
     'operational-control-library': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3102"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3102"), icon: FileCheck2, group: 'assurance' },
     'verification-gates': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3103"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3103"), icon: FileCheck2, group: 'assurance' },
     'applicability-rule-builder': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3104"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3104"), icon: FileCheck2, group: 'assurance' },
-    'my-vessel': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2501"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2501"), icon: Ship, group: 'operations' },
+    'my-vessel': { tr: sourceText("tr", "pairs.m_a2e0002000000005"), en: sourceText("en", "pairs.m_a2e0002000000005"), icon: Ship, group: 'operations' },
     'tug-workspace': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2502"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2502"), icon: Anchor, group: 'operations' },
     'operations-workspace': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2503"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2503"), icon: LayoutDashboard, group: 'operations' },
     'ship-operations': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2504"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2504"), icon: ClipboardList, group: 'operations' },
@@ -164,7 +178,7 @@ const labels: Record<string, {
     'safety-culture-pulse': { tr: sourceText("tr", "pairs.m_13b0000000000006"), en: sourceText("en", "pairs.m_13b0000000000006"), icon: ShieldCheck, group: 'assurance' },
     'customer-value': { tr: sourceText("tr", "pairs.m_13b0000000000007"), en: sourceText("en", "pairs.m_13b0000000000007"), icon: Gauge, group: 'workspace' },
     'poseidon-copilot': { tr: sourceText("tr", "pairs.m_13b0000000000008"), en: sourceText("en", "pairs.m_13b0000000000008"), icon: BookOpen, group: 'assurance' },
-    'mobile-task-center': { tr: sourceText("tr", "pairs.m_13a0000000000001"), en: sourceText("en", "pairs.m_13a0000000000001"), icon: ClipboardList, group: 'workspace' },
+    'mobile-task-center': { tr: sourceText("tr", "pairs.m_a2e0002000000002"), en: sourceText("en", "pairs.m_a2e0002000000002"), icon: ClipboardList, group: 'workspace' },
     'seafarer-welfare': { tr: sourceText("tr", "pairs.m_13a0000000000002"), en: sourceText("en", "pairs.m_13a0000000000002"), icon: Users, group: 'operations' },
     'confidential-reporting': { tr: sourceText("tr", "pairs.m_13a0000000000003"), en: sourceText("en", "pairs.m_13a0000000000003"), icon: ShieldCheck, group: 'assurance' },
     'qr-asset-scan': { tr: sourceText("tr", "pairs.m_13a0000000000004"), en: sourceText("en", "pairs.m_13a0000000000004"), icon: Wrench, group: 'operations' },
@@ -178,6 +192,7 @@ const labels: Record<string, {
     'cyber-readiness': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f260b"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f260b"), icon: ShieldCheck, group: 'assurance' },
     'cyber-readiness-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f260c"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f260c"), icon: ShieldCheck, group: 'assurance' },
     'digital-assets': { tr: sourceText("tr", "pairs.m_4ad0050000000001"), en: sourceText("en", "pairs.m_4ad0050000000001"), icon: ShieldCheck, group: 'assurance' },
+    vdr: { tr: sourceText("tr", "pairs.m_7d4c000000000001"), en: sourceText("en", "pairs.m_7d4c000000000001"), icon: ShieldCheck, group: 'assurance' },
     'cyber-resilience': { tr: sourceText("tr", "pairs.m_4ad0030000000001"), en: sourceText("en", "pairs.m_4ad0030000000001"), icon: ShieldCheck, group: 'assurance' },
     'psc-readiness-2026': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2701"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2701"), icon: ShieldCheck, group: 'assurance' },
     'statutory-readiness': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2702"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2702"), icon: FileCheck2, group: 'assurance' },
@@ -233,6 +248,7 @@ const labels: Record<string, {
     'tug-readiness': { tr: sourceText("tr", "pairs.m_ea1a685b360fc1b6"), en: sourceText("en", "pairs.m_ea1a685b360fc1b6"), icon: ShieldCheck, group: 'operations' },
     'tug-equipment-readiness': { tr: sourceText("tr", "pairs.m_5151864934be8fa1"), en: sourceText("en", "pairs.m_5151864934be8fa1"), icon: Wrench, group: 'operations' },
     'tug-crew-readiness': { tr: sourceText("tr", "pairs.m_13bb4091a158976a"), en: sourceText("en", "pairs.m_13bb4091a158976a"), icon: Users, group: 'operations' },
+    'tug-weather': { tr: sourceText("tr", "pairs.m_a7e2000000000001"), en: sourceText("en", "pairs.m_a7e2000000000001"), icon: Waves, group: 'operations' },
     'towage-plan': { tr: sourceText("tr", "pairs.m_378130a9c426194c"), en: sourceText("en", "pairs.m_378130a9c426194c"), icon: ClipboardList, group: 'operations' },
     'towage-execution': { tr: sourceText("tr", "pairs.m_a7ff6a594ad31c81"), en: sourceText("en", "pairs.m_a7ff6a594ad31c81"), icon: Anchor, group: 'operations' },
     'tug-daily-log': { tr: sourceText("tr", "pairs.m_073dee70df0d133e"), en: sourceText("en", "pairs.m_073dee70df0d133e"), icon: ClipboardList, group: 'operations' },
@@ -251,9 +267,33 @@ const labels: Record<string, {
     'fleet-groups': { tr: sourceText("tr", "pairs.m_d3f1000000000004"), en: sourceText("en", "pairs.m_d3f1000000000004"), icon: Ship, group: 'workspace' },
     'vessel-types': { tr: sourceText("tr", "pairs.m_d3f1000000000005"), en: sourceText("en", "pairs.m_d3f1000000000005"), icon: Ship, group: 'workspace' },
     'part-catalog': { tr: sourceText("tr", "pairs.m_d3f100000000000a"), en: sourceText("en", "pairs.m_d3f100000000000a"), icon: ClipboardList, group: 'workspace' },
+    'credential-types': { tr: sourceText("tr", "pairs.m_c7ed000000000001"), en: sourceText("en", "pairs.m_c7ed000000000001"), icon: ClipboardList, group: 'workspace' },
     'training-types': { tr: sourceText("tr", "pairs.m_d3f100000000000c"), en: sourceText("en", "pairs.m_d3f100000000000c"), icon: ClipboardList, group: 'workspace' },
+    'due-notices': { tr: sourceText("tr", "pairs.m_d3f10000000000f3"), en: sourceText("en", "pairs.m_d3f10000000000f3"), icon: Bell, group: 'workspace' },
+    'approval-inbox': { tr: sourceText("tr", "pairs.m_07a0000000000001"), en: sourceText("en", "pairs.m_07a0000000000001"), icon: Bell, group: 'workspace' },
     'equipment-types': { tr: sourceText("tr", "pairs.m_d3f10000000000e7"), en: sourceText("en", "pairs.m_d3f10000000000e7"), icon: ClipboardList, group: 'workspace' },
     'setup-checklist': { tr: sourceText("tr", "pairs.m_d3f100000000000b"), en: sourceText("en", "pairs.m_d3f100000000000b"), icon: ClipboardList, group: 'workspace' },
+    // NP-12: suppliers, stock and purchasing.
+    'supplier-master': { tr: sourceText("tr", "pairs.m_a120000000000001"), en: sourceText("en", "pairs.m_a120000000000001"), icon: ClipboardList, group: 'workspace' },
+    'stock-ledger': { tr: sourceText("tr", "pairs.m_a120000000000002"), en: sourceText("en", "pairs.m_a120000000000002"), icon: ClipboardList, group: 'operations' },
+    'stock-locations': { tr: sourceText("tr", "pairs.m_a120000000000003"), en: sourceText("en", "pairs.m_a120000000000003"), icon: ClipboardList, group: 'workspace' },
+    'purchase-requisitions': { tr: sourceText("tr", "pairs.m_a120000000000004"), en: sourceText("en", "pairs.m_a120000000000004"), icon: ClipboardList, group: 'operations' },
+    'purchase-rfqs': { tr: sourceText("tr", "pairs.m_a120000000000005"), en: sourceText("en", "pairs.m_a120000000000005"), icon: ClipboardList, group: 'operations' },
+    'purchase-orders': { tr: sourceText("tr", "pairs.m_a120000000000006"), en: sourceText("en", "pairs.m_a120000000000006"), icon: ClipboardList, group: 'operations' },
+    'purchase-approval-limits': { tr: sourceText("tr", "pairs.m_a120000000000007"), en: sourceText("en", "pairs.m_a120000000000007"), icon: ClipboardList, group: 'workspace' },
+    // NP-13: finance and supplier portal.
+    'finance-budgets': { tr: sourceText("tr", "pairs.m_a130000000000001"), en: sourceText("en", "pairs.m_a130000000000001"), icon: ClipboardList, group: 'operations' },
+    'finance-invoices': { tr: sourceText("tr", "pairs.m_a130000000000002"), en: sourceText("en", "pairs.m_a130000000000002"), icon: ClipboardList, group: 'operations' },
+    'supplier-portal-links': { tr: sourceText("tr", "pairs.m_a130000000000003"), en: sourceText("en", "pairs.m_a130000000000003"), icon: ClipboardList, group: 'operations' },
+    'finance-settings': { tr: sourceText("tr", "pairs.m_a130000000000004"), en: sourceText("en", "pairs.m_a130000000000004"), icon: ClipboardList, group: 'workspace' },
+    // NP-14: payroll and wage scales.
+    'payroll': { tr: sourceText("tr", "pairs.m_a140000000000001"), en: sourceText("en", "pairs.m_a140000000000001"), icon: ClipboardList, group: 'operations' },
+    'payroll-expenses': { tr: sourceText("tr", "pairs.m_a140000000000002"), en: sourceText("en", "pairs.m_a140000000000002"), icon: ClipboardList, group: 'operations' },
+    'payroll-allotments': { tr: sourceText("tr", "pairs.m_a140000000000003"), en: sourceText("en", "pairs.m_a140000000000003"), icon: ClipboardList, group: 'operations' },
+    'wage-scales': { tr: sourceText("tr", "pairs.m_a140000000000004"), en: sourceText("en", "pairs.m_a140000000000004"), icon: ClipboardList, group: 'workspace' },
+    // NP-08 API keys; NP-15 AIS positions and map.
+    'api-keys': { tr: sourceText("tr", "pairs.m_a080000000000001"), en: sourceText("en", "pairs.m_a080000000000001"), icon: Upload, group: 'workspace' },
+    'ais-map': { tr: sourceText("tr", "pairs.m_a150000000000001"), en: sourceText("en", "pairs.m_a150000000000001"), icon: Ship, group: 'operations' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },
@@ -406,7 +446,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const helpWasOpen = useRef(false);
     useEffect(() => { preloadHelp(language); }, [language]);
     // v6 system-branding: tenant name and text mark, read once per page by main.tsx (tenant-branding.ts).
-    const branding = useTenantBranding();
+    const branding = useTenantBranding(session?.authenticated === true);
     useEffect(() => {
         if (helpOpen) { helpWasOpen.current = true; return; }
         if (helpWasOpen.current) { helpWasOpen.current = false;
@@ -529,11 +569,24 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     useEffect(() => { if (currentPage) rememberRecentPage(owner, currentPage); }, [currentPage, owner]);
     const labelOf = (key: string) => screenLabel(key, language);
     const copilot = navigation.destinations.find(item => item.key === 'poseidon-copilot');
+    // UXF-01: the assistant is a side panel of every page for whoever may open /app/poseidon-copilot; that page shows the same conversation full width.
+    const chatOwner = copilot && session?.authenticated ? owner : null;
+    const chat = useCopilotChat(chatOwner);
+    const onCopilotPage = currentKey === 'poseidon-copilot';
+    useEffect(() => { setActiveChatOwner(chatOwner); }, [chatOwner]);
+    // QA PR #82: a signed-out session (expired, ended in another tab) leaves no conversation behind; another person in this tab sees only their own.
+    const signedOut = session?.authenticated === false;
+    useEffect(() => { if (signedOut) forgetCopilotChats(); else if (owner) forgetCopilotChats(owner); }, [signedOut, owner]);
+    // QA PR #82: the company switch ai.chat.enabled (Ayarlar › Yapay zekâ asistanı) hides the panel; the server refuses the chat as well.
+    const chatPossible = !!copilot && session?.authenticated === true;
+    const [chatOff, setChatOff] = useState(false);
+    useEffect(() => { if (!chatPossible) return; let live = true; void loadAiSettingsOnce().then(s => { if (live) setChatOff(s?.chatEnabled === false); }); return () => { live = false; }; }, [chatPossible]);
+    const chatShown = chatOwner && !chatOff ? chatOwner : null;
     const allowAll = navigation.destinations.some(item => allMenuKeys.includes(item.key));
     const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
     const v2 = v2Copy[language];
     const helpTrigger = <Button ref={helpButton} variant="ghost" size="icon-sm" className="help-trigger" aria-label={helpCopy[language].open} aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}><CircleHelp aria-hidden="true"/></Button>;
-    const brand = <a className="enterprise-brand app-topbar__brand" href="/app" onClick={event => { event.preventDefault(); move(home ?? '/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span className="app-topbar__brand-text">POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>;
+    const brand = <a className="enterprise-brand app-topbar__brand" href="/app" onClick={event => { event.preventDefault(); move(home ?? '/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span className="app-topbar__brand-text">POSEIDON{' '}<small data-tenant-name={branding?.configured ? '' : undefined}>{branding?.configured && branding.displayName ? branding.displayName : presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && (branding.logo ? <img className="enterprise-tenant-logo" src={branding.logo.url} alt="" height={32} data-testid="tenant-logo"/> : <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>)}</a>;
     // DESIGN-02 (PO 14.12.2026): one 48 px top bar over the full width (brand · search · scope · notices · help · user menu),
     // the sidebar beneath it holds ALL navigation (pages and the views of the open page), and a single breadcrumb line opens
     // the content. There is no page-tab bar any more.
@@ -549,14 +602,14 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-topbar-actions">
         {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
         <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
-        {copilot && !inUserMenu && <Button variant="ghost" size="icon-sm" title={v2.copilot} className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span className="sr-only">{v2.copilot}</span></a></Button>}
+        {chatShown && !onCopilotPage && !inUserMenu && <CopilotChatToggle owner={chatShown} language={language} open={chat.open} onToggle={() => copilotChat.setOpen(chatShown, !chat.open)}/>}
         <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
         {!inUserMenu && helpTrigger}
         {!inUserMenu && <LanguageSelector locale={language} onChange={onLanguageChange} className="app-topbar__language" />}
         {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined} guardSignOut={guardSignOut}
           tools={inUserMenu ? close => <>
             <button ref={helpButton} type="button" className="user-menu__item" aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => { close(); setHelpOpen(true); }}><CircleHelp aria-hidden="true"/>{helpCopy[language].open}</button>
-            {copilot && <a className="user-menu__item" href={copilot.href} onClick={event => { event.preventDefault(); close(); move(copilot.href); }}><Sparkles aria-hidden="true"/>{v2.copilot}</a>}
+            {chatShown && !onCopilotPage && <button type="button" className="user-menu__item" aria-expanded={chat.open} aria-controls="copilot-drawer" onClick={() => { close(); copilotChat.setOpen(chatShown, !chat.open); }}><Sparkles aria-hidden="true"/>{v2.copilot}</button>}
             <div className="user-menu__section user-menu__language"><LanguageSelector locale={language} onChange={onLanguageChange}/></div>
           </> : undefined}
           // DESIGN-04: the role view (menu lens) selector; it chooses which menu the sidebar shows and is absent for a single choice.
@@ -586,6 +639,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       </div>
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
+    {chatShown && chat.open && !onCopilotPage && createPortal(<CopilotChatDrawer owner={chatShown} language={language} vessel={vessel} onNavigate={href => move(href)} onClose={() => { copilotChat.setOpen(chatShown, false); document.querySelector<HTMLElement>('.copilot-chat__toggle, .app-topbar .user-menu__trigger')?.focus(); }} onExpand={() => move(copilot!.href)}/>, document.querySelector('.product-shell') ?? document.body)}
     {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuPaletteScreens(menuItems, language, vesselKind)} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}
   </>;
 }

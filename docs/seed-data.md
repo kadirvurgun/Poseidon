@@ -20,6 +20,15 @@ seeded.** Each row has its first SAVE revision; writes go through the audited ad
 deterministic id and vessel code; operator edits are kept. Unit test of the guard (`RetiredVesselGuardTests`) was executed; the
 real-PostgreSQL API tests `DigitalAssetInventoryTests` are AUTHORED, execution DEFERRED (CI).
 
+## PS-VDR-AN-01 — VDR profiles (`vdr.Devices`), opt-in
+
+`VdrFixtures` is loaded only with `--demo-fixtures`, after the digital inventory. Per synthetic vessel it adds one FICTIONAL, incomplete
+VDR profile and its first SAVE revision: a ship declares `VDR` with a FICTIONAL maker and model (`KURGUSAL VR-1`) and six channels
+marked `UNVERIFIED`; a tug declares `UNKNOWN` with an explanation. **No serial number, installation date, file profile, annual test,
+certificate, preservation task, package, sample, statement or review is seeded; applicability stays `REVIEW_REQUIRED` (a CHECK
+constraint forbids anything else on a synthetic row).** Add-missing by vessel; operator edits are kept. Real-PostgreSQL API tests
+`VdrApiTests` are AUTHORED, execution DEFERRED (CI).
+
 ## MD-03 — tenant training type catalog (`core.TrainingTypes`), opt-in
 
 `TrainingTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-04 part catalog fixtures. Per seeded tenant it adds three
@@ -564,3 +573,31 @@ recovery code, token, session, external login, profile, identity policy revision
 credential is only ever set by a person (invitation acceptance, a reset link) or by the operator CLI `identity set-password`, which reads the
 password from stdin. Deterministic ids (SHA-256 of tenant + code); add-missing only, operator edits are kept. Real-PostgreSQL execution of the
 fixture is DEFERRED to the bundle gate (CI).
+
+## NP-02 — towage weather example (`tug.WeatherRecords`, `tug.WeatherRevisions`), opt-in
+
+`TugWeatherFixtures` is loaded only with `--demo-fixtures`. For the synthetic towage job of each seeded tug it adds one FICTIONAL forecast whose
+window lies in the past and whose visibility and current are empty, so it can never make a weather check pass; it is a DRAFT that nobody verified. `CompanyRuleFixtures` adds one
+FICTIONAL **draft** each of `TUG_WEATHER_LIMITS` and `CREW_REST_RULE` (the latter with a counting method, a shortest rest period of 1 hour and a FICTIONAL reference); nothing is approved. No GO, no verified evidence. Deterministic id; add-missing only, a corrected or
+withdrawn record is kept. Real-PostgreSQL execution: `DemoFixtureCommandPostgresTests`.
+
+## NP-03 — due date reminder rules (`engagement.DueNoticeRules`), opt-in
+
+`DueNoticeFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds five clearly FICTIONAL rules, one for each source (vessel
+certificate, crew certificate, drill, planned training, temporary change), all as incomplete **Draft** revisions with provenance
+`SyntheticUnverified` and no writer. The unanswered questions stay unanswered, so a person has to complete a rule and a second person has to approve
+it before anything is sent. **No approval, raised reminder, delivery, e-mail address, preference or command receipt is seeded.** Deterministic ids;
+add-missing only, an existing rule is kept.
+
+## NP-11 — Master's SMS review and crew appraisal templates, opt-in
+
+With `--demo-fixtures` only. `SmsReviewFixtures` adds one FICTIONAL, unfinished review draft per vessel (no section answered, nothing submitted, acknowledged or
+accepted). `CrewAppraisalFixtures` adds one FICTIONAL appraisal template draft `FIC-APPRAISAL` per tenant, without a company basis, so it cannot be submitted as it is.
+No appraisal of a person, rating, comment, acknowledgement, approval or interval approval is seeded. Deterministic ids (SHA-256); add-missing only, operator edits are kept.
+
+## NP-06 / NP-09 — Crew self-service and starter risk templates, opt-in
+
+With `--demo-fixtures` only. `SelfServiceFixtures` adds, for each synthetic crew person of `CrewFixtures`, one FICTIONAL certificate DRAFT without a document and
+one FICTIONAL open correction request (`SyntheticUnverified`). No account link, file, review, verification or answer is seeded, so no draft ever counts as a certificate.
+Per tenant it copies the starter proposal `RT-STARTER-HOT-WORK` into one FICTIONAL risk template DRAFT `FICTIONAL-STARTER-HOT-WORK` with its `RiskStarterCopies` record;
+it has no approval owner, so it cannot be submitted as it is, and nothing is published. No risk method (matrix) is seeded. Deterministic ids (SHA-256); add-missing only.

@@ -181,7 +181,9 @@ public static class AccountMembershipStorage
         "MembershipSecuritySuspend", "DelegationCreate", "DelegationRevoke", "MembershipCreate", "MembershipGrantUpdate",
         "MembershipInvitationReissue", "MembershipInvitationAccept", "InvitationLifetimeUpdate",
         // UAT5-ACCESS tenant role governance.
-        "TenantRoleCreate", "TenantRoleDraftSave", "TenantRoleRevise", "TenantRolePublish", "TenantRoleDiscard", "TenantRoleAssign", "TenantRoleUnassign"];
+        "TenantRoleCreate", "TenantRoleDraftSave", "TenantRoleRevise", "TenantRolePublish", "TenantRoleDiscard", "TenantRoleAssign", "TenantRoleUnassign",
+        // UXF-10 custom role retire.
+        "TenantRoleRetire"];
 
     internal static void Configure(ModelBuilder model)
     {
@@ -310,7 +312,7 @@ public static class AccountMembershipStorage
             b.ToTable("MembershipCommandReceipts", IdentitySchema, t => t.HasCheckConstraint("CK_MembershipCommandReceipts_Action",
                 "\"Action\" IN ('MembershipImport','MembershipSuspend','MembershipResume','MembershipRevoke','MembershipSecuritySuspend','DelegationCreate','DelegationRevoke','MembershipCreate','MembershipGrantUpdate'," +
                 "'MembershipInvitationReissue','MembershipInvitationAccept','InvitationLifetimeUpdate','TenantRoleCreate','TenantRoleDraftSave','TenantRoleRevise'," +
-                "'TenantRolePublish','TenantRoleDiscard','TenantRoleAssign','TenantRoleUnassign')"));
+                "'TenantRolePublish','TenantRoleDiscard','TenantRoleAssign','TenantRoleUnassign','TenantRoleRetire')"));
             b.HasKey(x => new { x.TenantId, x.ActorId, x.Key });
             b.Property(x => x.Key).HasMaxLength(80);
             b.Property(x => x.Action).HasMaxLength(32);

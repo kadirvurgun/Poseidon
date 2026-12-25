@@ -11,7 +11,7 @@ export const inventoryStatuses = ['IMPLEMENTED', 'OWNER_SCREEN', 'NOT_IMPLEMENTE
 export const scopes = ['VESSEL', 'COMPANY', 'TENANT', 'GLOBAL'] as const
 export const effectiveStates = ['EVALUATED', 'SELECTOR_REQUIRED', 'SCOPE_REQUIRED', 'NOT_AUTHORIZED', 'OWNER_SCREEN', 'NOT_IMPLEMENTED'] as const
 export const resolutionStatuses = ['RESOLVED', 'UNCONFIGURED', 'AMBIGUOUS', 'BLOCKED', 'UNKNOWN'] as const
-export const revisionStates = ['IN_REVIEW', 'APPROVED', 'REJECTED', 'UNDECIDED'] as const
+export const revisionStates = ['IN_REVIEW', 'APPROVED', 'REJECTED', 'UNDECIDED', 'WITHDRAWN'] as const
 export const valueModes = ['VALUE', 'INHERIT'] as const
 export type Scope = typeof scopes[number]
 export type ValueMode = typeof valueModes[number]
@@ -21,12 +21,14 @@ export type EffectiveSummary = { status: typeof resolutionStatuses[number]; valu
 export type InventoryItem = { ordinal: number; key: string; classification: typeof classifications[number]; ownerDomain: string; ownerDocument: string | null
   sourceLocator: string; risk: typeof risks[number] | null; valueType: string | null; unit: string | null; minimum: string | null; maximum: string | null
   allowedScopes: Scope[]; requiredSelectors: string[]; fallback: string; sourceDefault: string | null; status: typeof inventoryStatuses[number]; writable: boolean
-  managedAt: string | null; effectiveState: typeof effectiveStates[number]; effective: EffectiveSummary | null }
+  managedAt: string | null; effectiveState: typeof effectiveStates[number]; effective: EffectiveSummary | null
+  // UXF-03: the latest step (proposal or decision) on the tenant-wide value and its open proposal, when the server reports them.
+  lastChangedAt: string | null; pendingChangeId: string | null }
 // `unreadable` holds the definitions whose server record broke the contract (an unknown enum value, a new field): they are
 // never shown or edited, but the rest of the inventory stays usable and the page asks for a technical review (UAT2 T04).
 export type Inventory = { items: InventoryItem[]; unreadable: string[]; source: { path: string; sha256: string }; canResolve: boolean; canDraft: boolean; canApprove: boolean
   canReject: boolean }
-export type Decision = { id: string; outcome: 'APPROVED' | 'REJECTED'; deciderId: string; decidedAt: string; selectedFrom: string | null; reason: string }
+export type Decision = { id: string; outcome: 'APPROVED' | 'REJECTED' | 'WITHDRAWN'; deciderId: string; decidedAt: string; selectedFrom: string | null; reason: string }
 export type Revision = { id: string; sequence: number; definitionVersion: number; valueMode: ValueMode; value: ParameterValue; effectiveFrom: string; effectiveTo: string | null
   reason: string; authorId: string; authoredAt: string; provenance: string; contentHash: string; state: typeof revisionStates[number]; decision: Decision | null }
 export type ChangeRoot = { id: string; key: string; scopeKind: Scope; scopeId: string; applicability: Record<string, string>; revision: number; version: number }
@@ -80,8 +82,11 @@ function summaryOf(v: Record<string, unknown>): EffectiveSummary {
 export const ownerScreen = (v: unknown): v is string => typeof v === 'string' && v.length <= 200 && /^\/app(?:\/[a-z0-9][a-z0-9-]*)+$/.test(v)
 const itemKeys = ['ordinal', 'key', 'classification', 'ownerDomain', 'ownerDocument', 'sourceLocator', 'risk', 'valueType', 'unit', 'minimum', 'maximum', 'allowedScopes',
   'requiredSelectors', 'fallback', 'sourceDefault', 'status', 'writable', 'managedAt', 'effectiveState', 'effective'] as const
+// UXF-03 adds lastChangedAt + pendingChangeId; a server of the previous release omits both (mixed deployment).
+const itemKeysV2 = [...itemKeys, 'lastChangedAt', 'pendingChangeId'] as const
 function item(v: unknown): InventoryItem {
-  if (!exact(v, itemKeys) || !int(v.ordinal, 1) || !parameterKey(v.key) || !oneOf(v.classification, classifications) || !short(v.ownerDomain) || !orNull(v.ownerDocument, short) ||
+  const v2 = exact(v, itemKeysV2)
+  if (!v2 && !exact(v, itemKeys) || !object(v) || v2 && (!orNull(v.lastChangedAt, time) || !orNull(v.pendingChangeId, isGuid)) || !int(v.ordinal, 1) || !parameterKey(v.key) || !oneOf(v.classification, classifications) || !short(v.ownerDomain) || !orNull(v.ownerDocument, short) ||
     !short(v.sourceLocator) || !orNull(v.risk, (x): x is typeof risks[number] => oneOf(x, risks)) || !orNull(v.valueType, short) || !orNull(v.unit, short) ||
     !orNull(v.minimum, short) || !orNull(v.maximum, short) || !short(v.fallback) || !orNull(v.sourceDefault, short) || !oneOf(v.status, inventoryStatuses) || !bool(v.writable) ||
     !orNull(v.managedAt, ownerScreen) || !oneOf(v.effectiveState, effectiveStates)) fail()
@@ -93,7 +98,7 @@ function item(v: unknown): InventoryItem {
   return { ordinal: v.ordinal, key: v.key, classification: v.classification, ownerDomain: v.ownerDomain, ownerDocument: v.ownerDocument, sourceLocator: v.sourceLocator, risk: v.risk,
     valueType: v.valueType, unit: v.unit, minimum: v.minimum, maximum: v.maximum, allowedScopes: list(v.allowedScopes, x => scope(x) ? x : fail(), 4),
     requiredSelectors: strings(v.requiredSelectors), fallback: v.fallback, sourceDefault: v.sourceDefault, status: v.status, writable: v.writable, managedAt: v.managedAt,
-    effectiveState: v.effectiveState, effective }
+    effectiveState: v.effectiveState, effective, lastChangedAt: v2 ? v.lastChangedAt as string | null : null, pendingChangeId: v2 ? v.pendingChangeId as string | null : null }
 }
 export function decodeInventory(v: unknown): Inventory {
   if (!exact(v, ['items', 'source', 'canResolve', 'canDraft', 'canApprove', 'canReject']) || !exact(v.source, ['path', 'sha256']) || !text(v.source.path) || !hash(v.source.sha256) ||
@@ -119,14 +124,15 @@ function revision(v: unknown): Revision {
   let decision: Decision | null = null
   if (v.decision !== null) {
     const d = v.decision
-    if (!exact(d, ['id', 'outcome', 'deciderId', 'decidedAt', 'selectedFrom', 'reason']) || !isGuid(d.id) || !oneOf(d.outcome, ['APPROVED', 'REJECTED'] as const) || !isGuid(d.deciderId) ||
+    if (!exact(d, ['id', 'outcome', 'deciderId', 'decidedAt', 'selectedFrom', 'reason']) || !isGuid(d.id) || !oneOf(d.outcome, ['APPROVED', 'REJECTED', 'WITHDRAWN'] as const) || !isGuid(d.deciderId) ||
       !time(d.decidedAt) || !orNull(d.selectedFrom, time) || !text(d.reason) || (d.outcome === 'APPROVED') !== (d.selectedFrom !== null)) fail()
     decision = { id: d.id, outcome: d.outcome, deciderId: d.deciderId, decidedAt: d.decidedAt, selectedFrom: d.selectedFrom, reason: d.reason }
   }
   const value = parameterValue(v.value)
   // INHERIT never carries a value; a decided revision reports exactly its decision outcome.
-  if ((v.valueMode === 'VALUE') !== (value !== null) || (decision !== null ? v.state !== decision.outcome : v.state === 'APPROVED' || v.state === 'REJECTED') ||
-    decision !== null && decision.deciderId === v.authorId) fail()
+  // Nobody decides an own proposal; only its author withdraws it (UXF-03).
+  if ((v.valueMode === 'VALUE') !== (value !== null) || (decision !== null ? v.state !== decision.outcome : v.state === 'APPROVED' || v.state === 'REJECTED' || v.state === 'WITHDRAWN') ||
+    decision !== null && (decision.outcome === 'WITHDRAWN') !== (decision.deciderId === v.authorId)) fail()
   return { id: v.id, sequence: v.sequence, definitionVersion: v.definitionVersion, valueMode: v.valueMode, value, effectiveFrom: v.effectiveFrom, effectiveTo: v.effectiveTo, reason: v.reason,
     authorId: v.authorId, authoredAt: v.authoredAt, provenance: v.provenance, contentHash: v.contentHash, state: v.state, decision }
 }
@@ -196,12 +202,14 @@ export function contextQuery(c: Context): URLSearchParams {
   if (Object.keys(c.applicability).length) p.set('applicability', base64url(JSON.stringify(c.applicability)))
   return p
 }
-export type Proposal = Context & { definitionVersion: number; expectedVersion: number; valueMode: ValueMode; value: ParameterValue; effectiveFrom: string | null; effectiveTo: string | null; reason: string }
+export type Proposal = Context & { definitionVersion: number; expectedVersion: number; valueMode: ValueMode; value: ParameterValue; effectiveFrom: string | null; effectiveTo: string | null; reason: string
+  // UXF-03: the author's own open proposal that this edited one replaces in the same transaction.
+  replacesRevisionId?: string | null }
 const command = (path: string, body: Record<string, unknown>): AdminCommand => ({ key: crypto.randomUUID(), path, body })
 export const parameterApi = {
   inventory: async (signal: AbortSignal) => decodeInventory(await request<unknown>('parameter-inventory', signal)),
   definitions: async (signal: AbortSignal) => decodeDefinitions(await request<unknown>('parameter-definitions', signal)),
-  changes: async (query: { key?: string; state?: 'PENDING' | 'SCHEDULED' | ''; offset?: number }, signal: AbortSignal) => {
+  changes: async (query: { key?: string; state?: 'PENDING' | 'SCHEDULED' | 'PLANNED' | ''; offset?: number }, signal: AbortSignal) => {
     const p = new URLSearchParams()
     if (query.key) p.set('key', query.key)
     if (query.state) p.set('state', query.state)
@@ -223,9 +231,12 @@ export const parameterApi = {
   },
   propose: (p: Proposal) => command('parameter-changes', { expectedVersion: p.expectedVersion, key: p.key, definitionVersion: p.definitionVersion, scopeKind: p.scopeKind,
     ...p.scopeKind !== 'TENANT' ? { scopeId: p.scopeId } : {}, applicability: p.applicability, valueMode: p.valueMode, ...p.valueMode === 'VALUE' ? { value: p.value } : {},
-    effectiveFrom: p.effectiveFrom, effectiveTo: p.effectiveTo, reason: p.reason }),
+    effectiveFrom: p.effectiveFrom, effectiveTo: p.effectiveTo, reason: p.reason, ...p.replacesRevisionId ? { replacesRevisionId: p.replacesRevisionId } : {} }),
   decide: (change: ChangeRoot, revisionId: string, outcome: 'approve' | 'reject', reason: string) =>
     command(`parameter-changes/${change.id}/commands/${outcome}`, { expectedVersion: change.version, revisionId, reason }),
+  // UXF-03: the author takes back an own open proposal (recorded as WITHDRAWN; nothing is deleted).
+  withdraw: (change: Pick<ChangeRoot, 'id' | 'version'>, revisionId: string, reason: string) =>
+    command(`parameter-changes/${change.id}/commands/withdraw`, { expectedVersion: change.version, revisionId, reason }),
 }
 
 // Sends one parameter command; the server's fieldErrors ({path, code}) are kept for inline display.

@@ -1,3 +1,4 @@
+import { gridRow } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -82,6 +83,16 @@ it('shows data trust signals with provenance and freshness and never a ready sta
   expect(screen.getByText('No freshness policy')).toBeTruthy()
   expect(screen.getByText(/1 subjects you cannot read/)).toBeTruthy()
   expect(screen.queryByText(/^Ready$/i)).toBeNull()
+})
+
+it('UXF-09: data trust subjects open in the standard grid with search and CSV; an empty profile list says so', async () => {
+  history.replaceState(null, '', `/app/data-trust-center?vessel=${vessel}`)
+  render(<DataTrustCenterWorkspace/>)
+  const row = await gridRow('FICTIONAL hose test record')
+  expect(row).toHaveTextContent('No freshness policy')
+  expect(document.querySelector('[data-grid-id="data-trust-subject-grid"] input[type="search"]')).not.toBeNull()
+  expect(document.querySelector('[data-grid-id="data-trust-subject-grid"] [data-command="export"]')).not.toBeNull()
+  expect(document.querySelector('[data-grid-id="data-trust-profile-grid"] [data-state="empty"]')).not.toBeNull()
 })
 
 it('labels an audit pack as a system compilation, shows superseded revisions and only counts excluded items', async () => {

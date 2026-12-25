@@ -24,6 +24,20 @@ public sealed class TowageTests
         [new(Crew, "DECK_CREW", Tug)]);
     private static TowagePlanFacts Approved(TowagePlanContent c, long revision = 4, long job = 2) => new(Guid.NewGuid(), revision, TowagePlanPolicy.Approved, revision, job, c);
 
+    // QA NP-01/02 finding 6 (60.02 paragraph 196): only the current approved plan says what a tug needs; nothing is "not required" by a click.
+    [Fact]
+    public void Only_the_current_approved_plan_says_which_equipment_a_tug_needs() {
+        TowagePlanFacts Plan(string[]? named, string method = "TOWING_ON_LINE", string line = "TUG_LINE") => Approved(CompletePlan() with { Tugs = [CompletePlan().Tugs[0] with { Method = method, LineSource = line, RequiredEquipment = named }] });
+        Assert.Equal(["EmergencyRelease", "FiFi", "Towline", "Winch"], TowagePlanPolicy.RequiredEquipment(Plan(["Winch", "FiFi"]), Tug, 2)!.Order()); Assert.Equal(["EmergencyRelease", "TowHook"], TowagePlanPolicy.RequiredEquipment(Plan(["TowHook"], line: "SHIP_LINE"), Tug, 2)!.Order());
+        Assert.Empty(TowagePlanPolicy.RequiredEquipment(Plan([], "PUSHING_ONLY"), Tug, 2)!);
+        // No list, a line that nothing holds, another tug, another revision of the request, no approval.
+        var plan = Plan(["Winch"]); Assert.Null(TowagePlanPolicy.RequiredEquipment(Plan(null), Tug, 2)); Assert.Null(TowagePlanPolicy.RequiredEquipment(Plan(["FiFi"]), Tug, 2)); Assert.Null(TowagePlanPolicy.RequiredEquipment(null, Tug, 2));
+        Assert.Null(TowagePlanPolicy.RequiredEquipment(plan, Other, 2)); Assert.Null(TowagePlanPolicy.RequiredEquipment(plan, Tug, 3)); Assert.Null(TowagePlanPolicy.RequiredEquipment(plan with { State = TowagePlanPolicy.InReview }, Tug, 2)); Assert.Null(TowagePlanPolicy.RequiredEquipment(plan with { ApprovedRevision = 3 }, Tug, 2));
+        Assert.True(TowagePlanPolicy.ValidDraft(plan.Content)); foreach (var wrong in new string[][] { ["Winch", "Winch"], ["Fender"], ["winch"] }) Assert.False(TowagePlanPolicy.ValidDraft(Plan(wrong).Content));
+        // An older plan keeps its text, and so its hash.
+        Assert.DoesNotContain("RequiredEquipment", System.Text.Json.JsonSerializer.Serialize(CompletePlan()), StringComparison.OrdinalIgnoreCase);
+    }
+
     // ---------------- DEV-087 plan ----------------
     [Fact]
     public void Incomplete_draft_is_storable_but_submit_lists_every_missing_section() {

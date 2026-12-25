@@ -10,18 +10,25 @@ namespace Poseidon.Domain;
 // (the four-eyes rule of the parameter register, 54.01). A published revision is never edited; a new revision replaces it from its
 // effective time on. A code that a record uses is never removed, only made inactive.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record LookupItem([property: JsonRequired] string Code, [property: JsonRequired] string Label, [property: JsonRequired] bool Active, [property: JsonRequired] int Order)
+public sealed record LookupItem([property: JsonRequired] string Code, [property: JsonRequired] string Label, [property: JsonRequired] bool Active, [property: JsonRequired] int Order,
+    // UXF-08: optional English wording of the label; omitted when null so stored content reads and writes as before.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? LabelEn = null)
 { public override string ToString() => nameof(LookupItem); }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record DynamicFieldDefinition([property: JsonRequired] string Key, [property: JsonRequired] string Label, [property: JsonRequired] string Type,
     [property: JsonRequired] bool Required, string? ListCode, [property: JsonRequired] int Order, [property: JsonRequired] bool Active, string? Help,
-    DynamicFieldCondition? VisibleWhen = null, DynamicFieldCondition? RequiredWhen = null)
+    DynamicFieldCondition? VisibleWhen = null, DynamicFieldCondition? RequiredWhen = null,
+    // UXF-08: optional English wording of the label and the help text (omitted when null).
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? LabelEn = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? HelpEn = null)
 { public override string ToString() => nameof(DynamicFieldDefinition); }
 // One shape for both kinds; the field the kind does not use stays empty.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 // Severities: the rules of a SEVERITY_POLICY (UAT4-SEVERITY-POLICY-20261207); empty for the other kinds.
 public sealed record TenantDefinitionContent(string? Name, [property: JsonRequired] LookupItem[] Items, [property: JsonRequired] DynamicFieldDefinition[] Fields,
-    SeverityRule[]? Severities = null)
+    SeverityRule[]? Severities = null,
+    // UXF-08: optional English wording of the list name (omitted when null).
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NameEn = null)
 { public override string ToString() => nameof(TenantDefinitionContent); }
 
 public static class TenantDefinitionPolicy
@@ -63,6 +70,7 @@ public static class TenantDefinitionPolicy
         void Add(string path, string code) { if (!errors.TryGetValue(path, out var list)) errors[path] = list = []; if (!list.Contains(code)) list.Add(code); }
         if (c == null) { Add("$", "invalid_body"); return Done(); }
         if (c.Name != null && !Label(c.Name, MaxLabel)) Add("name", "invalid_text");
+        if (c.NameEn != null && !Label(c.NameEn, MaxLabel)) Add("nameEn", "invalid_text");
         if (kind != SeverityPolicy && c.Severities is { Length: > 0 }) Add("severities", "not_allowed");
         if (kind == SeverityPolicy)
         {
@@ -80,6 +88,7 @@ public static class TenantDefinitionPolicy
                 if (item == null) { Add($"items[{i}]", "invalid_body"); continue; }
                 if (!ItemCodeFormat.IsMatch(item.Code ?? "")) Add($"items[{i}].code", "invalid_code");
                 if (!Label(item.Label, MaxLabel)) Add($"items[{i}].label", "invalid_text");
+                if (item.LabelEn != null && !Label(item.LabelEn, MaxLabel)) Add($"items[{i}].labelEn", "invalid_text");
                 if (item.Order is < 0 or > 9999) Add($"items[{i}].order", "out_of_range");
             }
             if (c.Items.All(i => i != null) && !Unique(c.Items.Select(i => i.Code))) Add("items", "duplicate_code");
@@ -98,6 +107,8 @@ public static class TenantDefinitionPolicy
                 if (f.Type == Lookup ? f.ListCode == null || !(ListCodeFormat.IsMatch(f.ListCode) || SystemLists.ContainsKey(f.ListCode)) : f.ListCode != null)
                     Add($"fields[{i}].listCode", f.Type == Lookup ? "required" : "not_allowed");
                 if (f.Help != null && !Label(f.Help, MaxHelp)) Add($"fields[{i}].help", "invalid_text");
+                if (f.LabelEn != null && !Label(f.LabelEn, MaxLabel)) Add($"fields[{i}].labelEn", "invalid_text");
+                if (f.HelpEn != null && !Label(f.HelpEn, MaxHelp)) Add($"fields[{i}].helpEn", "invalid_text");
                 if (f.Order is < 0 or > 9999) Add($"fields[{i}].order", "out_of_range");
             }
             if (c.Fields.All(f => f != null) && !Unique(c.Fields.Select(f => f.Key))) Add("fields", "duplicate_code");
@@ -113,6 +124,13 @@ public static class TenantDefinitionPolicy
         : kind == LookupList
         ? [.. (c.Name == null ? new[] { "name" } : []), .. (c.Items.Any(i => i.Active) ? [] : new[] { "items" })]
         : [.. (c.Fields.Length == 0 ? new[] { "fields" } : [])];
+
+    // UXF-07 (PO 21.12.2026 "Pasifleştir"): a list that was published before may be made passive as a whole: every value stays and is
+    // inactive, so records keep the codes they hold and no new selection is possible. A list that was never published still needs an
+    // active value. The revision goes through the same four-eyes publication as every other change.
+    public static bool Deactivated(TenantDefinitionContent c) => c.Items.Length > 0 && c.Items.All(i => !i.Active);
+    public static string[] Missing(string kind, TenantDefinitionContent c, bool publishedBefore) =>
+        kind == LookupList && publishedBefore && Deactivated(c) ? [.. Missing(kind, c).Where(m => m != "items")] : Missing(kind, c);
 
     // Changes a later revision may not make to what an earlier published revision has: a code or key is never removed while
     // a record uses it, and a published field keeps its type and list (stored values keep their meaning).
@@ -135,6 +153,8 @@ public static class TenantDefinitionPolicy
     }
 
     // selfApproval (SYSADMIN-02, SystemAdministratorSelfApproval): the tenant's system administrator may publish its own definition.
+    // The severity policy says which open events stop a departure: there the second person is never left out.
+    public static bool SecondPersonOnly(string kind) => kind == SeverityPolicy;
     public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing, DateTimeOffset? effectiveFrom, DateTimeOffset now,
         bool selfApproval = false) =>
         !Decisions.Contains(decision) || !RiskPolicy.Reason(reason) || effectiveFrom is { } from && (from < now.AddMinutes(-5) || from > now.AddYears(2)) ? "invalid_request"

@@ -8,39 +8,47 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bu sayfa başka sistemlerden gelen ve bir kişiyi bekleyen verileri listeler. E-posta ve bildirim sorunlarını, bağlantı tanımlarını ve alan eşlemelerini de gösterir. Onaylı bağlantıların çalışmalarını da listeler.
+Şirketinizin dış sistemlerle (ERP, web kancası, REST API, SFTP, e-posta) bağlantılarını **entegrasyon profili** olarak tanımladığınız sayfadır. Profiller bir tabloda listelenir; buradan yeni profil oluşturur, görüntüler, düzenler, bağlantıyı test eder, etkinleştirir, pasifleştirir veya silersiniz. Bağlayıcı kataloğu, alan eşleştirmeleri ve aktarım çalıştırmaları **Gelişmiş entegrasyon araçları** bölümünden açılır.
 
 ## Kim kullanır
-- **Tenant Admin ve Support / Engineering:** gönderilemeyen e-postaları ve geciken bildirim servisini bulmak için.
-- **Regulatory / Assurance:** inceleme bekleyen denetim aktarımlarını bulmak için.
+- **Tenant Admin ve Support / Engineering:** profilleri tanımlar, test eder ve etkinleştirir.
+- **Regulatory / Assurance:** gelişmiş araçlardaki inceleme bekleyen aktarımları ve çalıştırmaları izler.
 
 ## Başlamadan önce
-- Şu kaynaklardan en az birinin okuma yetkisi gerekir: veri mutabakatı, denetimler, sistem sağlığı veya bağlantı tanımları.
-- Sayfa yalnız, sahibi olan modülde zaten okuyabildiğiniz kayıtları gösterir.
+- Entegrasyonları yönetme yetkiniz yoksa tabloyu ve profilleri görüntüleyebilirsiniz; Yeni, Düzenle, Test, Etkinleştir, Pasifleştir ve Sil size açık değildir.
+- Karşı sistemin adresini (https) ve operatörün gizli değer kasasındaki kaydın adını hazır bulundurun. Parola, belirteç veya anahtar bu sayfaya yazılmaz.
+- ERP bağlantısı için karşı sistemin SAP S/4HANA, Microsoft Dynamics 365 Business Central veya Logo olduğunu bilin.
 
 ## Adım adım
-1. Sayfayı açın. Bir gemi seçin veya tüm gemilerde bırakın.
-2. **Onay bekleyen mutabakat raporları** bölümünde en eski rapordan başlayın.
-3. **İnceleme bekleyen denetim aktarımları** bölümünden denetimi açın.
-4. Sayfanızda varsa **Gönderilemeyen davet e-postaları** bölümünde hata kodunu okuyun.
-5. **Bağlantı tanımları** ve **Alan eşlemesi tanımları** bölümlerinde hangi metnin taslak olduğuna, hangisinin inceleme beklediğine bakın.
-6. **Bir kişiyi bekleyen bağlantı çalışmaları** bölümünde çalışmayı açıp inceleyin veya başarısız çalışmayı düzeltin.
-7. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.
-8. Sayfaya dönüp **Yenile** düğmesine basın.
+1. Sayfayı açın. Tabloda arayın; durum, tür ve yön filtreleriyle listeyi daraltın.
+2. **Yeni** düğmesine basın. Formun **Genel** bölümünde adı, şirketi, bağlantı türünü, yönü ve zamanlamayı seçin.
+3. **Bağlantı** bölümünde adresi, kimlik doğrulama yöntemini ve gizli değer kaydının adını girin. **Kaydet** ile profil taslak olarak kaydedilir; eksik alanlar listelenir.
+4. Tür **ERP sistemi** ise **ERP sistemi** alanını seçin. Profilin **Eşleştirme** sekmesi o sistemin **ERP eşleme şablonunu** gösterir: tedarikçi, satın alma siparişi, sipariş satırı ve satın alma faturası için POSEIDON alanı, ERP alanı, zorunluluk ve yön (POSEIDON → ERP veya ERP → POSEIDON).
+5. Giden bir profilde formun **Eşleştirme** bölümünde **Gönderilecek olaylar** kutularını işaretleyin (gelen profillerde olay seçilmez). Profil görünümündeki **Olaylar** sekmesi gönderilenleri listeler.
+6. **Bağlantıyı test et** düğmesine basın. Sunucu gerçek bir istek gönderir; sonuç **Son bağlantı testi** sütununda görünür.
+7. Eksik kalmayan ve aynı sürümü başarıyla test edilmiş profili **Etkinleştir** ile açın. Değiştirmek veya silmek için önce **Pasifleştir**'e basın.
+8. Gelişmiş eşleme veya çalıştırma incelemesi için **Gelişmiş entegrasyon araçları** bölümündeki **Bağlayıcı kataloğu**, **Alan eşleştirmeleri** veya **Aktarım çalıştırmaları ve olaylar** bağlantısını açın.
 
 ## Durumlar ne anlama gelir
-- **Onay bekliyor:** veri sahibi raporu imzalamamıştır.
-- **İnceleme bekliyor:** aktarımı başka bir kişi kabul veya reddetmelidir.
-- **Metin onaylandı:** ikinci bir kişi tanımın metnini uygun buldu. Ayrıca başka bir kişi onu kullanıma almalıdır.
-- **Bu bilginin kaynağı yapılandırılmadı:** üründe bu bilgi için kayıt yoktur. Durum bilinmiyor.
+- **Taslak:** profil kaydedildi ama henüz etkin değil; eksik alanları olabilir.
+- **Etkin:** seçilen olaylar dış sisteme gönderilir.
+- **Pasif:** gönderim durdu; profil yeniden düzenlenebilir.
+- **Doğrulanmadı (ERP eşleme şablonu):** şablon gerçek bir müşteri sistemiyle test edilmedi. Alan adlarını müşterinin sürümünde doğrulayın; başarılı bir bağlantı testi de şablonu doğrulanmış yapmaz.
+- **Profil o zamandan beri değişti, yeniden test edin:** son test eski bir sürüme aittir.
 
 ## Yapamazsınız / dikkat
-- Çalışma listeleri için `integration.run.read` izni ve şirketin bütün gemilerine erişim gerekir. Başarılı bir çalışma, sonrakinin de çalışacağını kanıtlamaz.
-- Sayfa yalnız okur. Hiçbir kaydı değiştirmez ve yetki vermez.
+- Etkin profil değiştirilemez ve silinemez; önce pasifleştirin.
+- Operatör şirket içi ağ adreslerine de izin vermediyse yalnız https ve genel internet adresleri kabul edilir; yönlendirmeler izlenmez, 10 saniyede yanıt gelmezse test zaman aşımı sayılır.
+- Oturum açan bir bağlantı testi ve etkinleştirme yalnız sunucu yöneticisinin izin verdiği adresler listesindeki adreslerle yapılır; **İzinli adres listesi** alanı adresin listede olup olmadığını gösterir.
+- Örnek (kurgusal) kayıt etkinleştirilemez.
+- Bağlantı testi şimdilik yalnız HTTPS bağlantılarında vardır.
+- Silme kalıcıdır; profilin teslim geçmişi de silinir.
+- Kayıt sonrası profilin şirketi değiştirilemez.
 
 ## Sorun olursa
-- **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.
-- **Bu veri için yetkiniz yok:** rolünüzü kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
-- **Beklediğiniz kayıt listede yok:** her liste en çok 25 kayıt gösterir. Kaydı sahibi olan ekranda arayın.
+- **Profil siz bakarken değişti:** güncel sürüm yüklendi; değişikliğinizi tekrar girin.
+- **Bu sürümün başarılı bağlantı testini yapın:** profili değiştirdiyseniz testi yeniden çalıştırın.
+- **Eşleme şablonları yüklenemedi:** bağlantınızı kontrol edip sayfayı yenileyin.
+- **Bu şirkette aynı adda başka bir profil var:** farklı bir ad verin.
 
 ## İlgili sayfalar

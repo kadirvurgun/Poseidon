@@ -1,0 +1,20 @@
+/* NP-07: the mobile approval inbox and the camera capture. Touch targets are at least 44 px (WCAG 2.5.5); colours come from the tokens only. */
+/* PO 23.12.2026: tasks and notices are the standard grid; the inbox takes the page width so that the columns are not cut. */
+.mobile-inbox { display: grid; gap: 1.25rem; min-width: 0; }
+.mobile-inbox__note { display: block; font-size: 0.8125rem; color: var(--muted-foreground); }
+.mobile-inbox .entity-grid .mobile-inbox__actions { margin-top: 0; flex-wrap: nowrap; }
+.mobile-inbox__list { display: grid; gap: 0.75rem; padding: 0; margin: 0; list-style: none; }
+.mobile-inbox__card { display: grid; gap: 0.35rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg, 0.75rem); background: var(--card); color: var(--card-foreground); }
+.mobile-inbox__card[data-phase="OVERDUE"], .mobile-inbox__card[data-phase="ESCALATED"] { border-inline-start: 4px solid var(--destructive); }
+.mobile-inbox__card small { color: var(--muted-foreground); }
+.mobile-inbox__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem; }
+.mobile-inbox__action { min-height: 44px; min-width: 44px; padding-inline: 1rem; }
+.mobile-inbox__decision { display: grid; gap: 0.75rem; margin-top: 0.5rem; }
+.mobile-inbox__votes { display: grid; gap: 0.5rem; border: 0; padding: 0; margin: 0; }
+.mobile-inbox__vote { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding-inline: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-md, 0.5rem); }
+.mobile-inbox__vote input { width: 1.25rem; height: 1.25rem; }
+.camera-capture { display: grid; gap: 0.6rem; }
+.camera-capture__video { width: 100%; max-height: 60vh; border-radius: var(--radius-md, 0.5rem); background: var(--muted); }
+.camera-capture__keep { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
+.camera-capture__file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 640px) { .mobile-inbox__actions > * { flex: 1 1 100%; } }

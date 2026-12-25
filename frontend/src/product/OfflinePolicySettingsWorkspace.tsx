@@ -3,6 +3,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { EntityGrid, type GridColumn, type GridCommand } from '../components/patterns/EntityGrid'
+import { RecordFacts, RecordForm, RecordFormActions, usePatternText } from '../components/patterns'
 import { DateTimeText } from '../components/DateTimeText'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
@@ -64,6 +65,9 @@ function Failure({ c, error, retry }: { c: Copy; error: ApiError; retry: () => v
 function PolicyList({ c, csrf, go }: { c: Copy; csrf: string | null; go: (href: string) => void }) {
   const [language] = useAppLanguage()
   const settings = useSettings()
+  const p = usePatternText(language)
+  // UXF-09: View opens the read-only facts of one module beside the grid (the modules have no record address of their own).
+  const [viewing, setViewing] = useState<OfflinePolicyModule | null>(null)
   const columns = useMemo<GridColumn<OfflinePolicyModuleRow>[]>(() => [
     { key: 'module', header: c.colModule, value: r => moduleLabel(c, r.module), sortable: true },
     { key: 'operator', header: c.colOperator, value: r => r.operatorAvailable ? duration(c, r.operatorLeaseSeconds) : c.operatorOff,
@@ -86,8 +90,16 @@ function PolicyList({ c, csrf, go }: { c: Copy; csrf: string | null; go: (href: 
   if (settings.loading) return <StateMessage kind="loading" title={c.loading}/>
   if (settings.error || !settings.data) return <Failure c={c} error={settings.error ?? new ApiError(0, 'network')} retry={settings.reload}/>
   const data = settings.data
-  const commands: GridCommand<OfflinePolicyModuleRow>[] = data.canPropose ? [{ key: 'propose', kind: 'new', label: c.propose,
-    disabledReason: () => data.pending ? c.pendingExists : null, run: () => go(`${offlinePolicySettingsPath}/new`) }] : []
+  const commands: GridCommand<OfflinePolicyModuleRow>[] = [...data.canPropose ? [{ key: 'propose', kind: 'new' as const, label: c.propose,
+    disabledReason: () => data.pending ? c.pendingExists : null, run: () => go(`${offlinePolicySettingsPath}/new`) }] : [],
+    { key: 'view', kind: 'view', run: rows => { if (rows[0]) setViewing(rows[0].module) } }]
+  const viewed = viewing ? data.modules.find(m => m.module === viewing) ?? null : null
+  const historyColumns: GridColumn<OfflinePolicyRevision>[] = [
+    { key: 'revision', header: c.historyTitle, value: r => r.revision, text: r => fill(c.revisionText, { revision: r.revision }), cell: r => fill(c.revisionText, { revision: r.revision }), sortable: true, keep: true },
+    // An unreadable revision says so; it is never shown as a plain decided state.
+    { key: 'state', header: p('status'), value: r => stateLabel(c, r.state) + (r.contentState === 'UNREADABLE' ? ' · ' + c.unreadableState : ''), sortable: true, keep: true,
+      cell: r => <span data-state={r.state}>{stateLabel(c, r.state)}{r.contentState === 'UNREADABLE' && <> · <Badge tone="danger">{c.unreadableState}</Badge></>} · <DateTimeText value={r.decidedAt ?? r.proposedAt}/></span> },
+  ]
   return <>
     <p className="technical-note" role="status" data-testid="offline-policy-approved">
       {data.approved ? <>{fill(c.approvedLine, { revision: data.approved.revision })} <DateTimeText value={data.approved.decidedAt}/></> : c.noApproved}
@@ -96,14 +108,31 @@ function PolicyList({ c, csrf, go }: { c: Copy; csrf: string | null; go: (href: 
     <p className="technical-note" data-testid="offline-policy-reference-help">{c.referenceHelp}</p>
     {data.pending && <PendingProposal c={c} revision={data.pending} approved={data.approved} catalog={data.modules} csrf={csrf} onDecided={settings.reload}/>}
     <EntityGrid id="offline-policy-modules" label={c.gridLabel} columns={columns} rows={data.modules} rowKey={r => r.module} rowLabel={r => moduleLabel(c, r.module)}
-      commands={commands} selection="none" emptyText={c.empty} exportName="offline-policies" language={language}/>
+      commands={commands} selection="single" onOpen={r => setViewing(r.module)} activeKey={viewing} emptyText={c.empty} exportName="offline-policies" language={language}/>
+    {viewed && <ModuleFacts c={c} row={viewed} close={p('panel.close')} onClose={() => setViewing(null)}/>}
     {data.history.length > 0 && <section aria-labelledby="offline-policy-history" className="technical-panel">
       <h2 id="offline-policy-history">{c.historyTitle}</h2>
-      <ol data-testid="offline-policy-history">{data.history.map(r => <li key={r.id} data-state={r.state}>
-        {fill(c.revisionText, { revision: r.revision })} · {stateLabel(c, r.state)}{r.contentState === 'UNREADABLE' && <> · <Badge tone="danger">{c.unreadableState}</Badge></>} · <DateTimeText value={r.decidedAt ?? r.proposedAt}/>
-      </li>)}</ol>
+      <div data-testid="offline-policy-history"><EntityGrid id="offline-policy-history-grid" label={c.historyTitle} columns={historyColumns} rows={data.history} rowKey={r => r.id}
+        rowLabel={r => fill(c.revisionText, { revision: r.revision })} selection="none" exportName="offline-policy-history" language={language}/></div>
     </section>}
   </>
+}
+
+function ModuleFacts({ c, row, close, onClose }: { c: Copy; row: OfflinePolicyModuleRow; close: string; onClose: () => void }) {
+  return <section className="technical-panel" aria-labelledby="offline-policy-module-view" data-testid="offline-policy-module-view">
+    <h2 id="offline-policy-module-view">{moduleLabel(c, row.module)}</h2>
+    <RecordFacts groups={[{ items: [
+      { key: 'operator', label: c.colOperator, value: row.operatorAvailable ? <>{duration(c, row.operatorLeaseSeconds)}{row.operatorQuota !== null && <> · {fill(c.quotaText, { n: row.operatorQuota })}</>}</> : c.operatorOff },
+      { key: 'tenant', label: c.colTenant, value: row.approved === null ? c.tenantNone : row.approved.enabled ? c.tenantOpen : c.tenantClosed },
+      { key: 'effective', label: c.colEffective, value: <Badge tone={row.effectiveEnabled ? 'info' : 'neutral'}>{row.effectiveEnabled ? c.effectiveOpen : c.effectiveClosed}</Badge> },
+      { key: 'lease', label: c.colLease, value: duration(c, row.effectiveLeaseSeconds), size: 'short' },
+      { key: 'quota', label: c.colQuota, value: row.effectiveQuota === null ? '—' : String(row.effectiveQuota), size: 'short' },
+      { key: 'completion', label: c.colCompletion, value: completionText(c, row) },
+      { key: 'reference', label: c.colReference, value: row.approved?.classificationReference ?? '—' },
+      { key: 'source', label: c.colSource, value: row.source === 'TENANT_SETTING' ? c.sourceTenant : c.sourceOperator },
+    ] }]}/>
+    <RecordFormActions label={close} start={<Button type="button" variant="outline" onClick={onClose}>{close}</Button>}/>
+  </section>
 }
 
 const completionValue = (c: Copy, r: Pick<OfflineModuleSetting, 'module' | 'allowCompletionRequest'>) =>
@@ -160,6 +189,7 @@ function PendingProposal({ c, revision, approved, catalog, csrf, onDecided }: {
     } finally { setBusy(false) }
   }
   const any = revision.canApprove || revision.canReject || revision.canWithdraw
+  const p = usePatternText()
   return <section className="technical-panel" aria-labelledby="offline-policy-pending" data-testid="offline-policy-pending">
     <h2 id="offline-policy-pending">{fill(c.pendingTitle, { revision: revision.revision })} <Badge tone="warning">{c.state_proposed}</Badge></h2>
     <p>{revision.proposedByMe ? c.pendingMine : c.pendingOther} · <DateTimeText value={revision.proposedAt}/></p>
@@ -175,11 +205,11 @@ function PendingProposal({ c, revision, approved, catalog, csrf, onDecided }: {
         <textarea id="offline-policy-decision-reason" value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}/>
       </div></div>
       {failure && <p role="alert">{failure}</p>}
-      <div className="vessel-registry__actions">
-        {revision.canApprove && <Button disabled={busy} onClick={() => void decide('APPROVE')}>{c.approve}</Button>}
-        {revision.canReject && <Button variant="outline" disabled={busy} onClick={() => void decide('REJECT')}>{c.reject}</Button>}
-        {revision.canWithdraw && <Button variant="outline" disabled={busy} onClick={() => void decide('WITHDRAW')}>{c.withdraw}</Button>}
-      </div>
+      {/* UXF-09: the shared action bar. Withdraw at the start, Reject and Approve at the end; each stays only where the server allows it. */}
+      <RecordFormActions label={p('panel.actions')}
+        start={revision.canWithdraw ? <Button variant="outline" disabled={busy} onClick={() => void decide('WITHDRAW')}>{c.withdraw}</Button> : undefined}
+        draft={revision.canReject ? <Button variant="outline" disabled={busy} onClick={() => void decide('REJECT')}>{c.reject}</Button> : undefined}
+        submit={revision.canApprove ? <Button disabled={busy} onClick={() => void decide('APPROVE')}>{c.approve}</Button> : undefined}/>
     </div> : !revision.proposedByMe && <p className="technical-note">{c.noDecisionRight}</p>}
   </section>
 }
@@ -236,8 +266,8 @@ function ProposalEditor({ c, csrf, settings, go, setDirty }: {
     } finally { setBusy(false) }
   }
   const err = (path: string) => errorText(c, errors[path])
-  return <form className="form-sheet form-sheet--card" noValidate onSubmit={e => { e.preventDefault(); void submit() }} data-testid="offline-policy-proposal">
-    <h2>{c.formTitle}</h2>
+  return <RecordForm label={c.formTitle} title={c.formTitle}>
+  <form className="form-sheet form-sheet--card" aria-label={c.formTitle} noValidate onSubmit={e => { e.preventDefault(); void submit() }} data-testid="offline-policy-proposal">
     <p className="technical-note">{c.formIntro}</p>
     <div className="form-table"><table className="data-table">
       <thead><tr><th scope="col">{c.colModule}</th><th scope="col">{c.colOperator}</th><th scope="col">{c.enabled}</th><th scope="col">{c.leaseSeconds}</th>
@@ -275,9 +305,9 @@ function ProposalEditor({ c, csrf, settings, go, setDirty }: {
     </div></div>
     <p className="technical-note">{c.renewNote}</p>
     {failure && <p role="alert" data-testid="offline-policy-failure">{failure}</p>}
-    <div className="vessel-registry__actions">
-      <Button type="button" variant="outline" disabled={busy} onClick={() => go(offlinePolicySettingsPath)}>{c.cancel}</Button>
-      <Button type="submit" disabled={busy || !csrf}>{c.submit}</Button>
-    </div>
+    <RecordFormActions sticky label={c.formTitle}
+      start={<Button type="button" variant="outline" disabled={busy} onClick={() => go(offlinePolicySettingsPath)}>{c.cancel}</Button>}
+      submit={<Button type="submit" disabled={busy || !csrf}>{c.submit}</Button>}/>
   </form>
+  </RecordForm>
 }

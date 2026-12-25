@@ -41,7 +41,11 @@ describe('risk methods (T02)', () => {
     await user.click(within(panel).getByRole('button', { name: 'Edit draft' }))
     const title = within(panel).getByDisplayValue('FICTIONAL matrix')
     await user.clear(title); await user.type(title, 'FICTIONAL corrected')
-    await user.click(within(panel).getByRole('button', { name: 'Save draft' }))
+    // PO6-D form action standard: Cancel · Save side by side in a bar fixed to the window.
+    const bar = within(panel).getByRole('button', { name: 'Save' }).closest('[role="group"]') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions--sticky')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
+    await user.click(within(panel).getByRole('button', { name: 'Save' }))
     await vi.waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]).toMatchObject({ method: 'PUT', path: '/api/v1/hse/risk-methods/' + methodId, body: { expectedVersion: 4, contentHash: 'h'.repeat(64), content: { code: content.code, title: 'FICTIONAL corrected' } } })
   })

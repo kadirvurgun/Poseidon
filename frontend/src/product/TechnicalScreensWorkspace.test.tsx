@@ -25,7 +25,7 @@ const history = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILA
   partsUsed: [{ spareId: null, quantity: '2', description: 'FICTIONAL gasket' }], evidenceFiles: 1, readingCount: 0, verifiedAt: at, closedAt: null, repeatDefect: 'UNKNOWN', verifiedBy: ['superintendent'], vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', ...row }], vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], ...over })
 const assets = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, maintenanceState: 'AVAILABLE', historyState: 'AVAILABLE', defectState: 'AVAILABLE', conditionState: 'AVAILABLE', asOf: at,
   items: [{ assetId: asset, code: 'FICTIONAL-P1', name: 'Pump', systemFamily: null, maker: null, model: null, serialNumber: null, criticality: 'UNKNOWN', status: 'Draft', responsibleRoleId: null, lastMaintenance: null, nextDue: null, openDefects: [],
-    revision: 1, savedAt: at, details: null, notes: null, requirements: [], condition: null, verifiedBy: null, returnToService: null, ...row }], ...over })
+    revision: 1, savedAt: at, details: null, notes: null, requirements: [], condition: null, verifiedBy: null, returnToService: null, waiting: false, ...row }], ...over })
 const unknown = { state: 'UNKNOWN', value: null }
 const reliability = (over = {}, result = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, periodFrom: '2026-01-01T00:00:00Z', periodTo: '2026-07-01T00:00:00Z', algorithm: 'PMS_RELIABILITY_V1', sourceVersion: 'synthetic', asOf: at,
   downtimesWithoutDefect: 2, defectsWithoutEquipment: 0, items: [{ assetCode: 'FICTIONAL-P1', assetName: 'Pump', result: { assetId: asset, state: 'UNKNOWN', failureCount: null, restoredFailureCount: null, openFailureCount: null,
@@ -42,7 +42,7 @@ const points = { items: [measurement(point, 'FICTIONAL-RH', 'RUNNING_HOURS', 'HO
 const spares = { items: [{ id: spare, vesselId: techVessel, revision: 1, version: 1, definition: { partNumber: 'FICTIONAL-SP', name: 'Seal kit', unit: 'pcs', criticality: 'UNKNOWN', assetId: null, minQuantity: null, maxQuantity: null, location: null,
     partCode: null, manufacturer: null, reorderPoint: null, hazardState: null, shelfLifeDays: null, compatibility: null, preferredSupplier: null, riskImpact: null, responsibleRoleId: null, status: null },
   count: null, stock: { state: 'STOCK_UNKNOWN', counted: null, countedAt: null, consumedSinceCount: null, projected: null, minimum: null, maximum: null, proposedQuantity: null, reasons: [], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY', shortage: null, variance: null },
-  equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null, transition: 'CREATE', sourceVersion: 'synthetic', hash, savedAt: at, provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: false, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }],
+  equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null, transition: 'CREATE', sourceVersion: 'synthetic', hash, savedAt: at, provenance: 'UserDeclaredUnverified', waiting: false, currentRevision: true, canEdit: false, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }],
   offset: 0, limit: 25, hasMore: false, lowStock: 0, reviewRequired: 1, canWrite: false, canPropose: false, canApprove: false, criticalities: [], rejectReasons: [], qualification: 'synthetic', erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER', sourceVersion: 'synthetic', vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] }
 const requisitions = { offset: 0, limit: 25, hasMore: false, vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], items: [{ id: order, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', spareId: spare, spareRevision: 1, revision: 2, version: 2, state: 'APPROVED_FOR_ERP_EXPORT', proposedQuantity: '4', basisState: 'LOW_STOCK', basisProjected: '1',
   basisMinimum: '1', basisMaximum: '5', spareCriticality: 'UNKNOWN', equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, proposedAt: at, approvedQuantity: '4', decidedAt: at, reasonCode: null, proposedByCurrentActor: false, decidedByCurrentActor: false,
@@ -131,6 +131,12 @@ describe('screens', () => {
     open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({}, { details, condition: 'ALARM', verifiedBy: ['superintendent'], returnToService: decided, requirements: ['SYNTHETIC-RULE'] }), [`equipment-hierarchy/${techVessel}`]: equipment })
     const row = (await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).closest('tr')!
     for (const shown of ['Alarm', 'Full', 'SYNTHETIC-RULE']) expect(row).toHaveTextContent(shown)
+  })
+  // NP-01: a lower criticality that one person wrote never looks in force; the list shows the criticality that counts and that it waits.
+  it('marks equipment whose change waits for a second person', async () => {
+    open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({}, { criticality: 'CRITICAL', condition: 'ALARM', waiting: true }), [`equipment-hierarchy/${techVessel}`]: equipment })
+    const row = (await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).closest('tr')!
+    expect(row).toHaveTextContent('Critical'); expect(row.querySelector('[data-state="WAITING"]')).not.toBeNull()
   })
   it('says that the condition is not calculated when there are too many measurement points', async () => {
     open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({ conditionState: 'UNKNOWN' }, { condition: null }), [`equipment-hierarchy/${techVessel}`]: equipment })
@@ -292,11 +298,13 @@ describe('all vessels (OP-02)', () => {
   })
   const fleet = [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], scope = { vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }
   const many = (items: unknown[]) => ({ items, truncated: false, canWrite: true, fleet, coverage: [] })
-  const equipmentRow = { id: asset, ...scope, version: 3, code: 'FICTIONAL-P1', name: 'Pump', level: 'Equipment', systemFamily: null, equipmentType: null, criticality: 'UNKNOWN', maker: null, model: null, serialNumber: null, status: 'Draft', canEdit: true }
+  const equipmentRow = { id: asset, ...scope, version: 3, code: 'FICTIONAL-P1', name: 'Pump', level: 'Equipment', systemFamily: null, equipmentType: null, criticality: 'UNKNOWN', maker: null, model: null, serialNumber: null, status: 'Draft', canEdit: true, waiting: false }
   const pointRow = (kind: string, code: string) => ({ id: point, ...scope, assetCode: 'FICTIONAL-P1', assetName: 'Pump', parentCode: null, point: measurement(point, code, kind, kind === 'RUNNING_HOURS' ? 'HOUR' : 'CEL') })
   it('lists the equipment of every vessel; a row opens that equipment and its form, never only the vessel', async () => {
-    open('/app/equipment-hierarchy', { 'pms/equipment/fleet': many([equipmentRow, { ...equipmentRow, id: order, code: 'FICTIONAL-P2', canEdit: false }]) })
+    open('/app/equipment-hierarchy', { 'pms/equipment/fleet': many([equipmentRow, { ...equipmentRow, id: order, code: 'FICTIONAL-P2', canEdit: false, criticality: 'CRITICAL', waiting: true }]) })
     expect(await rowActions(await gridRow('FICTIONAL-P2'))).toEqual(['View'])
+    // NP-01 QA4: a criticality that waits for a second person is shown with the badge, the one in force first.
+    expect(await gridRow('FICTIONAL-P2')).toHaveTextContent(/Waits for a second person/); expect(await gridRow('FICTIONAL-P1')).not.toHaveTextContent(/Waits for a second person/)
     const row = await gridRow('FICTIONAL-P1'); expect(row).toHaveTextContent('FICTIONAL-V1 · Synthetic Tug'); expect(await rowActions(row)).toEqual(['View', 'Edit'])
     await rowAction(row, 'Edit'); await waitFor(() => expect(location.pathname + location.search).toBe(`/app/equipment-hierarchy/${techVessel}?id=${asset}&mode=edit&list=all`))
   })
@@ -307,9 +315,10 @@ describe('all vessels (OP-02)', () => {
   })
   it('lists the plans of every vessel and keeps a plan without a full context under review', async () => {
     open('/app/maintenance-plan', { 'pms/maintenance-plans/fleet': many([{ id: plan, ...scope, version: 2, assetId: asset, assetCode: 'FICTIONAL-P1', assetName: 'Pump', jobCode: 'FICTIONAL-J1', jobTitle: 'Overhaul', planType: null, triggerType: 'Calendar', dueState: 'ReviewRequired', dueReason: 'IncompletePlanContext',
-      nextDueDate: null, nextDueMeter: null, postponement: null, assetCriticality: 'UNKNOWN', canEdit: true, savedAt: at }]) })
+      nextDueDate: null, nextDueMeter: null, postponement: null, assetCriticality: 'UNKNOWN', canEdit: true, savedAt: at, waiting: true }]) })
     expect(document.querySelector('[data-state="due-limited"]')).toBeNull()
-    const row = await gridRow('FICTIONAL-J1'); expect(row).toHaveTextContent(/review/i); expect(await rowActions(row)).toEqual(['View', 'Edit'])
+    // NP-01 QA5: a plan whose due waits for a second person shows the badge, like the equipment list.
+    const row = await gridRow('FICTIONAL-J1'); expect(row).toHaveTextContent(/review/i); expect(row).toHaveTextContent(/Waits for a second person/); expect(await rowActions(row)).toEqual(['View', 'Edit'])
     await rowAction(row, 'View'); await waitFor(() => expect(location.pathname + location.search).toBe(`/app/maintenance-plan/${techVessel}?id=${plan}&list=all`))
   })
   it('says plainly that due plans may be missing when not every plan could be calculated', async () => {

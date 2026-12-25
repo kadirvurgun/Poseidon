@@ -12,11 +12,11 @@ import { localizedText } from '../i18n/messages'
 const counts = (placement: string) => menuViews.filter(view => view.source === 'sheet' && view.placement === placement).length
 
 describe('menu v2 data (Yeni menü)', () => {
-  it('has the 10 sections of the PO order, 13 groups and 71 pages; Ayarlar sits at the foot (DESIGN-04: one section for definitions and settings)', () => {
+  it('has the 10 sections of the PO order, 13 groups and 83 pages; Ayarlar sits at the foot (DESIGN-04: one section for definitions and settings)', () => {
     expect(menuSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'settings'])
     expect(menuGroups).toHaveLength(13)
-    expect(menuPages).toHaveLength(71)
-    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 10, 3, 20])
+    expect(menuPages).toHaveLength(83)
+    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 8, 5, 7, 10, 7, 10, 3, 28])
     expect(footerSectionKeys).toEqual(['settings'])
     expect(menuGroups.filter(group => group.section === 'settings').map(group => localizedText('tr', group.label))).toEqual(['Tanımlar', 'Organizasyon', 'Sistem'])
     // No one-item groups anywhere, and the pages of a group stand together.
@@ -48,7 +48,7 @@ describe('Eşleme mapping (199 old menu items)', () => {
     const all = menuViews.map(view => view.key)
     expect(new Set(all).size).toBe(all.length)
     expect({ page: counts('page'), tab: counts('tab'), filter: counts('filter'), action: counts('action'), role: counts('role'), topbar: counts('topbar'), mobile: counts('mobile') })
-      .toEqual({ page: 59, tab: 105, filter: 12, action: 8, role: 13, topbar: 1, mobile: 1 })
+      .toEqual({ page: 60, tab: 104, filter: 12, action: 8, role: 13, topbar: 1, mobile: 1 })
     for (const view of menuViews) expect(menuPage(view.page), view.key).not.toBeNull()
     // Every page hosts at least one view that can land it.
     for (const page of menuPages) expect(page.views.some(view => ['page', 'tab', 'filter', 'role'].includes(view.placement)), page.id).toBe(true)
@@ -70,6 +70,8 @@ describe('Eşleme mapping (199 old menu items)', () => {
     const moved: Record<string, { page?: string; placement: string }> = {
       companies: { page: 'Şirketler', placement: 'page' }, 'system-lookups': { page: 'Kod listeleri ve ek alanlar', placement: 'page' },
       'regulatory-change-register': { placement: 'tab' },
+      // UXF-10: the notification page with the company's escalation rules is a company definition (Tanımlar) of its own.
+      'notification-escalation': { page: 'Bildirim yükseltme kuralları', placement: 'page' },
     }
     for (const row of rows) {
       const key = row[10], place = menuPlace(key)!
@@ -113,6 +115,9 @@ describe('Eşleme mapping (199 old menu items)', () => {
     expect(menuPlace('tug-job-intake')?.view.placement).toBe('action')
     expect(menuPlace('emergency-role-readiness')?.section.key).toBe('safety')
     expect(screenMenuKey('help')).toBeNull()
+    // UXF-10: the notification escalation rules open from Ayarlar › Tanımlar.
+    expect(menuPlace('notification-escalation')?.page).toMatchObject({ id: 'notification-escalation-page', section: 'settings', group: 'definitions' })
+    expect(menuPlace('notification-escalation')?.view.placement).toBe('page')
   })
 })
 
@@ -145,11 +150,14 @@ describe('one visible place for every view (DESIGN-04)', () => {
     const pages = new Map(visibleMenu(everything, null).flatMap(section => section.pages).map(page => [page.page.id, page]))
     for (const key of pageNamedViews) expect(pages.get(menuPlace(key)!.page.id)!.landing.view.key, key).toBe(key)
     // Two views of one page stand in the page as chips, not as one lone row under the page row.
-    for (const id of ['voyage-center', 'tug-center', 'permits', 'fitness', 'watch-rest', 'management-review-page']) {
+    for (const id of ['voyage-center', 'tug-center', 'permits', 'fitness', 'watch-rest']) {
       expect(sidebarChildren(pages.get(id)!), id).toEqual([])
       expect(visibleViewGroup(pages.get(id)!, pages.get(id)!.landing.view.key), id).toMatchObject({ kind: 'chips', views: [{}, {}] })
     }
-  })
+    expect(sidebarChildren(pages.get('management-review-page')!)).toEqual([])
+    expect(visibleViewGroup(pages.get('management-review-page')!, 'management-review')).toMatchObject({ kind: 'chips', views: [{}, {}, {}] }) // NP-11 adds the Master's review.
+    // One menu per (language, missing view): quadratic in the view count; ~3.5 s alone, so the default 5 s fails under parallel load.
+  }, 30_000)
   it('groups only views of one page, each once, and shows the dashboards and the inbox as one sidebar row each', () => {
     const members = menuViewGroups.flatMap(group => group.keys.map(key => [key, group.page]))
     expect(new Set(members.map(([key]) => key)).size).toBe(members.length)

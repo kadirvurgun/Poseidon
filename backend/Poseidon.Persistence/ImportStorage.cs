@@ -35,6 +35,8 @@ public sealed class Credential : ITenantEntity
     public string SyncState { get; set; } = "Unknown";
     public string Status { get; set; } = "Draft";
     public string Provenance { get; set; } = "UserDeclaredUnverified";
+    // STCW-01: the person record this vessel-card declaration was moved to (PersonCredentialLegacyBackfill). Null = not moved yet.
+    public Guid? PersonCredentialId { get; set; }
     public long Revision { get; set; } = 1;
     public uint Version { get; set; }
     public CertificateMetadata Metadata() => new(new(CertificateTypeReference, CertificateNumber, Issuer, IssueDate, ExpiryDate, Limitations),
@@ -142,6 +144,7 @@ internal static class ImportStorage
             b.Property(x => x.IssuingCountryNumeric).HasMaxLength(CertificateMetadataPolicy.MaxNumericCharacters);
             b.Property(x => x.RenewalLeadDaysNumeric).HasMaxLength(CertificateMetadataPolicy.MaxNumericCharacters);
             b.HasIndex(x => new { x.TenantId, x.AssignmentId, x.VesselId, x.PersonId });
+            b.HasIndex(x => new { x.TenantId, x.PersonCredentialId });
             b.Property(x => x.LegacyDocumentReference).HasColumnName("DocumentReference");
             b.Property(x => x.DocumentReference).HasColumnName("PersonFileReference");
             b.HasIndex(x => new { x.TenantId, x.LegacyDocumentReference, x.VesselId }).HasDatabaseName("IX_Credentials_TenantId_DocumentReference_VesselId");

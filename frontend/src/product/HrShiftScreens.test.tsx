@@ -32,7 +32,7 @@ const sheet = (patch: object = {}) => ({ roster: summary({ state: 'Published', p
 const employment = { id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', canApprove: false, startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: from,
   revision: 2, version: 3, stateChanges: null, person }
 const caps = { legalEntityRead: false, legalEntityWrite: false, personRead: true, personWrite: false, personVerify: false, identityWrite: false, employmentRead: true, employmentWrite: false,
-  employmentApprove: false, organizationRead: false, organizationWrite: false, organizationApprove: false, assignmentRead: false, assignmentWrite: false, assignmentApprove: false, actualRecord: false }
+  employmentApprove: false, organizationRead: false, organizationWrite: false, organizationApprove: false, assignmentRead: false, assignmentWrite: false, assignmentApprove: false, actualRecord: false, credentialRead: false }
 const leave = { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false, calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false }
 const all = { templateRead: true, templateWrite: true, templateApprove: true, rosterRead: true, rosterWrite: true, rosterApprove: true, attendanceRead: true, attendanceCapture: true, attendanceVerify: true, self: true, accountWrite: true, accountApprove: true }
 const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof all

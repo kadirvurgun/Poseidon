@@ -83,6 +83,10 @@ describe('training type page', () => {
     history.replaceState(null, '', '/app/training-types/new')
     render(<TrainingTypeWorkspace/>)
     const code = await screen.findByLabelText('Kod')
+    // UXF-09: the shared RecordFormActions row, Vazgeç first and Kaydet last.
+    const bar = screen.getByRole('button', { name: 'Kaydet' }).closest('[role="group"]') as HTMLElement
+    expect(bar).toHaveClass('record-form-actions')
+    expect(within(bar).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Kaydet'])
     await user.click(screen.getByRole('button', { name: 'Kaydet' }))
     expect(screen.getAllByText('Zorunlu alan.')).toHaveLength(3)
     expect(calls).toHaveLength(0)
@@ -123,6 +127,7 @@ describe('training type page', () => {
     const reason = await screen.findByLabelText('Gerekçe')
     await user.type(reason, 'ab')
     const section = reason.closest('section')!
+    expect(within(within(section).getByRole('group', { name: 'Pasife al' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Vazgeç', 'Pasife al'])
     await user.click(within(section).getByRole('button', { name: 'Pasife al' }))
     expect(within(section).getByRole('alert')).toHaveTextContent('3 ile 500 karakter')
     expect(calls).toHaveLength(0)

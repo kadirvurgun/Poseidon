@@ -1,5 +1,5 @@
 import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CertificateAssertionPanel } from './CertificateAssertionPanel'
@@ -108,5 +108,23 @@ describe('S6 exact human assertion workflow — authored, not run', () => {
     await waitFor(() => expect(onRecorded).toHaveBeenCalledWith(assertionReceipt()))
     expect(posts(fetch)[1][1]!.body).toBe(posts(fetch)[0][1]!.body)
     expect(posts(fetch)[1][1]!.headers).toEqual(posts(fetch)[0][1]!.headers)
+  })
+})
+
+describe('UXF-10 shared action row of the assertion form', () => {
+  it('puts discard first and Record last; Record stays open and names the missing fields without sending', async () => {
+    const { fetch } = transport(), { user } = await open()
+    const bar = screen.getByRole('group', { name: 'Assertion form actions' }), buttons = within(bar).getAllByRole('button')
+    expect(buttons.map(b => b.textContent)).toEqual(['Discard assertion inputs', 'Record unassessed assertion'])
+    expect(buttons[1]).toBeEnabled()
+    await user.click(buttons[1])
+    const summary = await screen.findByRole('group', { name: 'Fix 3 fields' })
+    expect(within(summary).getByRole('link', { name: /Assigned Auditor authority/ })).toBeVisible()
+    expect(posts(fetch)).toHaveLength(0)
+    await fill(user)
+    expect(screen.queryByRole('group', { name: /^Fix \d+ fields?$/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Discard assertion inputs' }))
+    expect(screen.queryByRole('group', { name: /^Fix \d+ fields?$/ })).not.toBeInTheDocument()
+    expect(posts(fetch)).toHaveLength(0)
   })
 })

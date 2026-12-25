@@ -24,6 +24,19 @@ FOUNDATION = [
     'mobile.offline.idleLockSeconds', 'safety.deferral.max_count', 'common.list.default_limit', 'tug.history.export.max_rows',
     'eligibility.rule_version',
 ]
+# UXF-03 (PO UAT 21.12.2026: "sistem kurulduğunda parametrelerin default değerleri olmalı; kullanıcı isterse değiştirebilmeli").
+# Tenant settings: every simple source definition a tenant can change without an owner record or selector — a PARAMETER or
+# TECHNICAL_PARAMETER of type INTEGER/BOOLEAN, scope TENANT, no required selector, fallback APPROVED_DEFAULT with a source
+# default. They are registered for the audited maker-checker write path like the foundation; no owner adapter reads them yet.
+def tenant_setting(d):
+    schema = d.get('typeSchema') or {}
+    scopes = d.get('allowedSecurityScopes') or []
+    return (d['key'] not in FOUNDATION and d['classification'] in ('PARAMETER', 'TECHNICAL_PARAMETER') and schema.get('type') in ('INTEGER', 'BOOLEAN')
+            and 'TENANT' in scopes and not d.get('requiredSelectors') and d['fallback'] == 'APPROVED_DEFAULT' and d.get('approvedProductDefault') is not None)
+# The PO decision above is the deployment acceptance of the source default for HIGH/unrated definitions. A SAFETY definition keeps
+# its source default as a proposal only: it stays UNCONFIGURED until the company approves a value through maker-checker.
+def default_accepted(d, risk):
+    return d.get('approvedProductDefault') is not None and risk != 'SAFETY' and d['fallback'] == 'APPROVED_DEFAULT'
 # Source paragraph:39: tug.history.export.max_rows is an explicit consumer binding of rpt.export.rows.
 ALIASES = {'tug.history.export.max_rows': 'rpt.export.rows'}
 SENSITIVITY = 'NOT_DECLARED_IN_SOURCE_VALUES_WITHHELD'
@@ -86,7 +99,7 @@ def registry_entry(d, risk):
                  'maximum': schema.get('maximum'), 'unit': schema.get('unit')},
         'allowedScopes': d['allowedSecurityScopes'], 'requiredSelectors': d['requiredSelectors'], 'fallback': d['fallback'],
         'approvedProductDefault': None if default is None else json.dumps(default, separators=(',', ':')),
-        'productDefaultDeploymentAccepted': False, 'aliasTarget': ALIASES.get(d['key']), 'sensitivity': SENSITIVITY,
+        'productDefaultDeploymentAccepted': default_accepted(d, risk), 'aliasTarget': ALIASES.get(d['key']), 'sensitivity': SENSITIVITY,
         'sourceLocator': d['_locator'], 'runtimeStatus': RUNTIME,
     }
 
@@ -94,11 +107,12 @@ def registry_entry(d, risk):
 def main():
     definitions, risks = extract()
     by_key = {d['key']: d for d in definitions}
-    registry = [registry_entry(by_key[k], risks.get(k)) for k in FOUNDATION]
+    registered = FOUNDATION + [d['key'] for d in definitions if tenant_setting(d)]
+    registry = [registry_entry(by_key[k], risks.get(k)) for k in registered]
     documents = owner_documents()
     inventory = [{'ordinal': i, 'key': d['key'], 'classification': d['classification'], 'ownerDomain': d['owner'],
                   'sourceLocator': d['_locator'], 'risk': risks.get(d['key']),
-                  'status': 'IMPLEMENTED_FOUNDATION' if d['key'] in FOUNDATION else 'NOT_IMPLEMENTED',
+                  'status': 'IMPLEMENTED_FOUNDATION' if d['key'] in registered else 'NOT_IMPLEMENTED',
                   **source_shape(d, documents)}
                  for i, d in enumerate(definitions, 1)]
     contract = {
@@ -113,7 +127,7 @@ def main():
              f'The source declares {COUNT} definitions (paragraph:1004). Each row is a source contract record at its `PARAMETER_DEFINITION` paragraph; '
              'status `IMPLEMENTED_FOUNDATION` means the definition is in the code registry (`backend/Poseidon.Domain/ParameterRegistry.cs`) and '
              '`contracts/parameters.v1.json`, never that an owner adapter, deployment acceptance or approved value exists. No definition was invented.', '',
-             f'Implemented foundation: {len(FOUNDATION)}; not implemented: {COUNT - len(FOUNDATION)}.', '',
+             f'Implemented foundation: {len(FOUNDATION)}; tenant settings (UXF-03): {len(registered) - len(FOUNDATION)}; not implemented: {COUNT - len(registered)}.', '',
              '| # | Key | Classification | Owner | Risk | Locator | Status |', '| --- | --- | --- | --- | --- | --- | --- |']
     lines += [f"| {r['ordinal']} | `{r['key']}` | {r['classification']} | {r['ownerDomain']} | {r['risk'] or '—'} | {r['sourceLocator']} | {r['status']} |" for r in inventory]
     (ROOT / 'docs/tasks/plan-1511-5401-01.inventory.md').write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')

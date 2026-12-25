@@ -111,13 +111,13 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
     it('keeps and explicitly discards unsaved declarations without automatic commands', async () => {
         const { fetch } = transport(), user = await open();
         await editNew(user);
-        await user.click(screen.getByRole('button', { name: 'Back to work orders' }));
+        await user.click(screen.getByRole('button', { name: 'Back to list' }));
         await user.click(screen.getByRole('button', { name: 'Keep editing' }));
         expect(screen.getByLabelText('Work order number')).toHaveValue('PRIVATE retained work order');
         const unload = new Event('beforeunload', { cancelable: true });
         window.dispatchEvent(unload);
         expect(unload.defaultPrevented).toBe(true);
-        await user.click(screen.getByRole('button', { name: 'Back to work orders' }));
+        await user.click(screen.getByRole('button', { name: 'Back to list' }));
         await user.click(screen.getByRole('button', { name: 'Discard draft' }));
         await screen.findByText('SYN-001');
         expect(writes(fetch)).toHaveLength(0);
@@ -151,7 +151,7 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Work order records or current access are unavailable/);
         // U-07: leaving is never locked by an unresolved result; the frozen command stays in the page.
-        expect(screen.getByRole('button', { name: 'Back to work orders' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Back to list' })).toBeEnabled();
         state.sessionDenied = false;
         state.denyAfterReceipt = false;
         await user.click(screen.getByRole('button', { name: 'Retry source read' }));

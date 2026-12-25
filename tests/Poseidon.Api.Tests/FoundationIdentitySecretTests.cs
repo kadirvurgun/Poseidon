@@ -70,7 +70,8 @@ public sealed class FoundationIdentitySecretTests
             using var provider = Register(Configuration(configured: configured), "Production").BuildServiceProvider();
             Assert.Null(provider.GetRequiredService<FederationSettings>().ClientSecret);
             var schemes = await provider.GetRequiredService<IAuthenticationSchemeProvider>().GetAllSchemesAsync();
-            Assert.Equal([FoundationIdentity.Cookie], schemes.Select(s => s.Name).ToArray());
+            // NP-08: besides the cookie only the local API-key scheme of /api/v1/public exists; it is no external sign-in scheme.
+            Assert.Equal(new[] { FoundationIdentity.Cookie, PublicApiAuthentication.Scheme }.Order(StringComparer.Ordinal), schemes.Select(s => s.Name).Order(StringComparer.Ordinal).ToArray());
         }
     }
 

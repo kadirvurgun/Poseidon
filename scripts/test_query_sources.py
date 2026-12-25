@@ -123,6 +123,45 @@ class QuerySourceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'unique'):
                 query('controlled', root=root)
 
+    def po_fixture(self, root, document_id='PO-20261219-01'):
+        document, manifest_path, manifest, chunks = self.overlay_fixture(root)
+        folder = root / 'analiz/po'
+        folder.mkdir(parents=True)
+        po = folder / 'PO uyum analizi.docx'
+        with ZipFile(po, 'w') as archive:
+            archive.writestr('word/document.xml',
+                '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+                '<w:p><w:r><w:t>' + escape('person bound credential phrase') + '</w:t></w:r></w:p>'
+                '</w:body></w:document>')
+        data = po.read_bytes()
+        po_manifest = {'baseline_id': 'po', 'source_root': 'analiz/po', 'files': [{'source_id': 'po:1', 'document_id': document_id,
+            'source_path': 'analiz/po/PO uyum analizi.docx', 'source_class': 'candidate-unverified',
+            'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data), 'paragraph_count': 1}]}
+        (root / 'docs/sources/po.json').write_text(json.dumps(po_manifest), encoding='utf-8')
+        active_path = root / 'docs/sources/active.json'
+        active = json.loads(active_path.read_text(encoding='utf-8'))
+        active['po_supplements'] = [{'baseline_id': 'po', 'source_root': 'analiz/po', 'manifest': 'docs/sources/po.json'}]
+        active_path.write_text(json.dumps(active), encoding='utf-8')
+        return po
+
+    def test_po_supplement_is_indexed_pinned_and_supersedes_nothing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            po = self.po_fixture(root)
+            found = query('person bound credential phrase', root=root)
+            self.assertEqual([r['source_path'] for r in found], ['analiz/po/PO uyum analizi.docx'])
+            self.assertEqual(len(query('shared source phrase', root=root)), 1)
+            po.write_bytes(po.read_bytes() + b'x')
+            with self.assertRaisesRegex(ValueError, 'provenance'):
+                query('person bound credential phrase', root=root)
+
+    def test_po_supplement_rejects_unnumbered_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.po_fixture(root, document_id='53.01')
+            with self.assertRaisesRegex(ValueError, 'Unsupported PO'):
+                query('person bound credential phrase', root=root)
+
     def test_invalid_queries_and_escape_paths_are_rejected(self):
         for text, limit in [('', 4), ('a', 0), ('a', 21), ('a' * 501, 1)]:
             with self.assertRaises(ValueError):

@@ -67,6 +67,9 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
     const family = /^\/app\/(audit-ready|safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|management-of-change|emergency-readiness|safety-barrier-health|safety-intelligence|control-effectiveness|departure-signoff|pms-command-center|technical-workspace|asset-reliability|equipment-component-profile|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration|competency-management|crew-competence|qr-asset-scan|recommendation-inbox|future-regulation-sandbox|watchkeeping|emergency-role-readiness|crew-eligibility|crew-rotation-planner|ocimf-crew-matrix|fatigue-intelligence)(?:\/|$)/.exec(path);
     if (family)
         return `/app/${family[1]}/${id}`;
+    // NP-02: the weather grid keeps its vessel in the grid filter of its address.
+    if (/^\/app\/tug-weather(?:\/|$)/.test(path) && kind === 'Tug')
+        return `/app/tug-weather?f.vessel=${id}`;
     const tug = /^\/app\/(tug-command|tug-job-board|tug-job-intake|tug-assignment|tug-readiness|tug-equipment-readiness|tug-crew-readiness|towage-plan|towage-risk-briefing|towage-execution|tug-daily-log|tug-operation-history|tug-operations-offline|tug-demo-journey)(?:\/|$)/.exec(path);
     if (tug && kind === 'Tug')
         return `/app/${tug[1]}?vessel=${id}`;

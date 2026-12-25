@@ -4,10 +4,11 @@ import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import * as api from './api'
-import { DirectoryEditor } from './DirectoryEditor'
+import { DirectoryEditor, type DirectoryExtra } from './DirectoryEditor'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { VesselIdentityHistorySection } from './VesselIdentityHistorySection'
+import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel'
 import { listClassification, type ClassificationResource, type ClassificationRow } from './classification-api'
 import { deleteVessel, listRegistry, particularsDraft, readParticulars, registryRow, setRegistryParticulars, setVesselClassification, setVesselStatus,
   type ParticularsDraft, type ParticularsField, type RegistryRef, type RegistryRow } from './vessel-registry-api'
@@ -116,7 +117,7 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
     { key: 'gt', header: c.colGt, value: r => r.grossTonnage, cell: r => particular(r, r.grossTonnage), sortable: true, align: 'end' },
     { key: 'fleetGroup', header: c.colFleetGroup, value: r => r.fleetGroup?.code ?? null, cell: r => refLabel(c, r.fleetGroup), sortable: true,
       filter: { kind: 'select', options: [{ value: 'none', label: c.unassigned }, ...groups.map(g => ({ value: g.id, label: `${g.code} · ${g.name}` }))] } },
-    { key: 'vesselType', header: c.colVesselType, value: r => r.vesselType?.code ?? null, cell: r => refLabel(c, r.vesselType), sortable: true,
+    { key: 'vesselType', header: c.colVesselType, value: r => r.vesselType?.code ?? null, cell: r => <>{refLabel(c, r.vesselType)}{r.typeWaiting && <> <WaitingBadge/></>}</>, sortable: true,
       filter: { kind: 'select', options: [{ value: 'none', label: c.unassigned }, ...types.map(t => ({ value: t.id, label: `${t.code} · ${t.name}` }))] } },
     { key: 'status', header: c.colStatus, value: r => r.status, cell: r => <span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>{statusLabel(r.status)}</span>,
       sortable: true, filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Retired', label: c.statusRetired }] } },
@@ -210,9 +211,10 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
   if (edit) return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={c.editTitle} description={<span>{r.code} · {r.name}</span>}/>
     <BackLink go={go}/>
-    {session && vessel ? <DirectoryEditor target={{ resource: 'vessels', record: vessel }} language={language} csrf={session.csrfToken} onDirty={directoryDirty} onSaving={() => {}}
-      onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onReload={reload} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="status">…</p>}
-    {r.canEdit && <RegistryParticularsForm row={r} session={session} onSaved={updated => { setRow({ state: 'ready', data: updated }); refreshVessel() }} onDirty={particularsDirty}/>}
+    {/* PO6-D: one form, one Save for the general fields and the registry particulars (sent one after the other, each with the record version). */}
+    {session && vessel ? <VesselEditForm row={r} vessel={vessel} session={session} language={language} onDirectoryDirty={directoryDirty} onParticularsDirty={particularsDirty}
+      onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onReload={() => { reload(); refreshVessel() }} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}
+      onParticularsSaved={updated => { setRow({ state: 'ready', data: updated }); refreshVessel() }}/> : <p role="status">…</p>}
   </>
   const fact = (label: string, value: string | number | null) => ({ label, value: r.particularsWithheld && label !== c.colCode ? c.withheld : value ?? '—' })
   return <>
@@ -239,6 +241,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
     </section>
     <RegistryParticularsView row={r} go={go}/>
     <VesselIdentityHistorySection vesselId={r.id} session={session} onDirty={identityDirty}/>
+    <ReadinessChangePanel vessel={r.id} kind="VESSEL_TYPE" id={r.id} version={r.version}/>
     <ClassificationSection row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={otherDirty}/>
     <section className="vessel-registry__section record-plain" aria-labelledby="vr-particulars">
       <h2 id="vr-particulars">{c.particularsTitle}</h2>
@@ -361,26 +364,36 @@ const particularFields: readonly { key: ParticularsField; label: (c: typeof regi
   { key: 'bollardPullTonnes', label: c => c.colBollardPull, mode: 'decimal', max: 10, tug: true },
 ]
 
-/** MD-01 registry particulars form (edit address). Every field is optional; an empty field is saved as unknown, never 0. */
-export function RegistryParticularsForm({ row, session, onSaved, onDirty }: { row: RegistryRow; session: api.Session | null; onSaved: (row: RegistryRow) => void; onDirty: (dirty: boolean) => void }) {
+/**
+ * MD-01 registry particulars on the edit address. Every field is optional; an empty field is saved as unknown, never 0.
+ * PO6-D (UAT 23.12.2026: two saves, "Kaydet" and "Tescil bilgilerini kaydet"): the section has no button of its own. It is part of the vessel
+ * form and the one Save of that form sends it first (when it changed), then the general fields with the version it left. Its own errors and
+ * its saved note stay in the section.
+ */
+export function useRegistryParticulars({ row, session, onSaved, onDirty }: { row: RegistryRow; session: api.Session | null; onSaved: (row: RegistryRow) => void; onDirty: (dirty: boolean) => void }): DirectoryExtra {
   const [language] = useAppLanguage(), c = registryCopy[language]
   const [draft, setDraft] = useState<ParticularsDraft>(() => particularsDraft(row.registryParticulars))
+  const [changed, setChanged] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<ParticularsField, string>>>({})
-  const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const command = useCommandKey()
   const year = new Date().getFullYear()
   const tug = row.kind === 'Tug'
-  const save = async () => {
+  const check = () => {
     const read = readParticulars(draft, tug, year)
     setErrors(read.errors); setNote(null); setFailure(null)
-    if (!read.value || !session) return
+    return read.value !== null
+  }
+  const save = async (): Promise<{ ok: true; version: number | null } | { ok: false }> => {
+    if (!changed) return { ok: true, version: null }
+    const read = readParticulars(draft, tug, year)
+    if (!read.value || !session) { setErrors(read.errors); return { ok: false } }
     const body = { ...read.value, expectedVersion: row.version }
-    setBusy(true)
     try {
       const updated = await setRegistryParticulars(row.id, body, session.csrfToken, command.keyFor(JSON.stringify(body)), new AbortController().signal)
-      command.done(); onDirty(false); onSaved(updated); setDraft(particularsDraft(updated.registryParticulars)); setNote(c.registrySaved)
+      command.done(); setChanged(false); onDirty(false); onSaved(updated); setDraft(particularsDraft(updated.registryParticulars)); setNote(c.registrySaved)
+      return { ok: true, version: updated.version }
     } catch (error) {
       const problem = error instanceof api.ApiError ? error : null
       const fields = Object.entries(problem?.errors ?? {}).filter(([key]) => particularFields.some(f => f.key === key))
@@ -389,24 +402,34 @@ export function RegistryParticularsForm({ row, session, onSaved, onDirty }: { ro
       else if (problem?.status === 400 && fields.length > 0)
         setErrors(Object.fromEntries(fields.map(([key, codes]) => [key, codes[0]])) as Partial<Record<ParticularsField, string>>)
       else setFailure(problem?.status === 400 ? c.registryInvalid : failureText(c, problem))
-    } finally { setBusy(false) }
+      return { ok: false }
+    }
   }
-  return <section className="vessel-registry__section" aria-labelledby="vr-registry-edit">
+  const node = <section className="vessel-registry__section" aria-labelledby="vr-registry-edit">
     <h2 id="vr-registry-edit">{c.registryTitle}</h2>
     <p className="vessel-registry__hint">{c.registryHint}</p>
-    <div className="form-sheet"><div className="form-grid">
+    <div className="form-grid">
       {particularFields.filter(f => !f.tug || tug).map(f => {
         const id = `vr-p-${f.key}`, error = errors[f.key]
         return <div key={f.key} className="form-field"><label htmlFor={id}>{f.label(c)}</label>
           <input id={id} value={draft[f.key]} inputMode={f.mode === 'text' ? undefined : f.mode} maxLength={f.max} autoComplete="off"
             aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-error' : undefined}
-            onChange={e => { setDraft({ ...draft, [f.key]: e.target.value }); setErrors({ ...errors, [f.key]: undefined }); onDirty(true) }}/>
+            onChange={e => { setDraft({ ...draft, [f.key]: e.target.value }); setErrors({ ...errors, [f.key]: undefined }); setChanged(true); setNote(null); onDirty(true) }}/>
           {error && <p id={id + '-error'} role="alert" className="field-error">{particularsFieldText(c, f.key, error, year)}</p>}
         </div>
       })}
-    </div></div>
-    <div className="vessel-registry__actions"><Button disabled={busy} onClick={() => void save()}>{c.saveRegistry}</Button></div>
+    </div>
     {note && <p role="status">{note}</p>}
     {failure && <p role="alert">{failure}</p>}
   </section>
+  return { node, check, save }
+}
+
+/** The edit page of a vessel: the general fields and the registry particulars in one form with one Save (PO6-D). */
+function VesselEditForm({ row, vessel, session, language, onCancel, onReload, onSaved, onParticularsSaved, onDirectoryDirty, onParticularsDirty }: {
+  row: RegistryRow; vessel: api.DirectoryRecord; session: api.Session; language: ReturnType<typeof useAppLanguage>[0]; onCancel: () => void; onReload: () => void
+  onSaved: (record: api.DirectoryRecord) => void; onParticularsSaved: (row: RegistryRow) => void; onDirectoryDirty: (dirty: boolean) => void; onParticularsDirty: (dirty: boolean) => void }) {
+  const particulars = useRegistryParticulars({ row, session, onSaved: onParticularsSaved, onDirty: onParticularsDirty })
+  return <DirectoryEditor target={{ resource: 'vessels', record: vessel }} language={language} csrf={session.csrfToken} onDirty={onDirectoryDirty} onSaving={() => {}}
+    onCancel={onCancel} onReload={onReload} onSaved={onSaved} extra={row.canEdit ? particulars : undefined}/>
 }

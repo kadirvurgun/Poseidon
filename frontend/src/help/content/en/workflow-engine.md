@@ -8,6 +8,10 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
+The page opens with two tabs:
+- **Pending approvals:** the records waiting for a decision (record, module, vessel, awaited decision, waiting time). **View** opens the record in its module.
+- **Workflow definitions:** the list of written definitions. **New**, **View**, **Edit** (only a draft or a returned definition) and **Delete / Deactivate** are here. A first draft that was never submitted can be deleted; its history is kept. Inactive definitions appear with **Show inactive definitions**.
+
 Use this page to see who decides on which record today. You can also write a workflow, have it approved and published, and run it for a real record. A run gives tasks to people and keeps the deadlines.
 
 **The module keeps its own rules.** The decision on the record is always given on the page of its module. A run reads that decision and never gives it.

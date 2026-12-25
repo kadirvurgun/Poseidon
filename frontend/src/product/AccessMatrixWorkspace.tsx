@@ -9,6 +9,9 @@ import { userAdminApi, type Catalog } from './user-admin-api'
 import { ConfigShell, fill, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 import { AccessRoleEditor, type RoleEditorData } from './AccessRoleEditor'
 import { accessRolesApi } from './access-roles-api'
+import { ApiError } from './api'
+import { loadMfaRows, type MfaRow } from './sign-in-security-api'
+import { UsersMfaGrid } from './UsersMfaGrid'
 
 // UAT5-ACCESS: the permission-matrix tab is the governed role × module editor (AccessRoleEditor, PO design 021). The fixed system bundles stay
 // read-only rows there; company roles are drafted, reviewed and published by another person, all checked by the server.
@@ -22,7 +25,9 @@ export const accessTab = (pathname: string): Tab | null => {
   return m ? m[1] === 'permission-matrix' ? 'matrix' : m[1] === 'user-groups' ? 'groups' : 'mfa' : null
 }
 const admin = localizedCopy('UserAdmin_tsx_copy')
-type Loaded = { catalog: Catalog; counts?: Record<string, number>; roles?: RoleEditorData }
+// UXF-09: the groups a company edits itself are managed in identity administration (the fixed role groups here stay read-only).
+const uxf09 = localizedCopy('AccessMatrixWorkspaceUxf09_copy')
+type Loaded = { catalog: Catalog; counts?: Record<string, number>; roles?: RoleEditorData; mfa?: MfaRow[] | ApiError }
 export type Level = 'none' | 'read' | 'write' | 'decide'
 
 /** Highest access a bundle has in one module: a decision authority, any other write, read-only, or none. */
@@ -45,6 +50,8 @@ export function AccessMatrixWorkspace() {
       const members = roles.canAssign ? (await userAdminApi.list({ status: 'Active', bundle: '', q: '', offset: 0 }, signal)).items : null
       return { catalog, roles: { roles, members } }
     }
+    // UXF-07: users-mfa opens on the grid of active users and their second factor; a refused read keeps the page with its note.
+    if (tab === 'mfa') return { catalog, mfa: await loadMfaRows(signal).catch((error: unknown) => { if (signal.aborted) throw error; return error instanceof ApiError ? error : new ApiError(0, 'network') }) }
     if (tab !== 'groups') return { catalog }
     const totals = await Promise.all(catalog.bundles.map(b => userAdminApi.list({ status: 'Active', bundle: b.code, q: '', offset: 0 }, signal).then(p => [b.code, p.total] as const)))
     return { catalog, counts: Object.fromEntries(totals) }
@@ -53,7 +60,7 @@ export function AccessMatrixWorkspace() {
     tabs={t => [{ href: '/app/permission-matrix', label: t.tabMatrix, current: tab === 'matrix' }, { href: '/app/user-groups', label: t.tabGroups, current: tab === 'groups' },
       { href: '/app/users-mfa', label: t.tabMfa, current: tab === 'mfa' }]}>
     {(data, view) => tab === 'matrix' ? data.roles ? <AccessRoleEditor data={data.roles} view={view}/> : <Matrix catalog={data.catalog} view={view}/> : tab === 'groups' ? <Groups catalog={data.catalog} counts={data.counts!} view={view} onNavigate={navigate}/>
-      : <SignInSecurity view={view}/>}
+      : <>{data.mfa && <UsersMfaGrid rows={data.mfa} view={view} onNavigate={navigate}/>}<SignInSecurity view={view}/></>}
   </ConfigShell>
 }
 
@@ -111,11 +118,13 @@ function Groups({ catalog, counts, view, onNavigate }: { catalog: Catalog; count
         <dl className="config-facts">{modules.map(m => ({ m, level: moduleLevel(catalog, open.code, m) })).filter(x => x.level !== 'none').map(({ m, level }) => <div key={m} style={{ display: 'contents' }}><dt>{word(t, 'mod_', m)}</dt><dd><Badge tone={levelTone[level]}>{word(t, 'level_', level)}</Badge></dd></div>)}</dl>
       </DefinitionPanel>}/>
     <p className="config-hint">{fill(t.groupsSource, { count: catalog.bundles.length })}</p>
+    <p className="config-hint" data-testid="editable-groups">{uxf09[language]?.editableGroupsHint}{uxf09[language]?.editableGroupsHint && ' '}
+      <a href="/app/identity-admin" onClick={e => { e.preventDefault(); onNavigate('/app/identity-admin') }}>{localizedText(language, 'pairs.m_1d0c1a0000000002')}</a></p>
   </section>
 }
 
-// users-mfa (IDENTITY-LOCAL-01): POSEIDON's own sign-in holds password hashes and second factors; the rules are in the identity policy. This read receives no
-// per-person MFA state, so none is shown: the panel says where it is managed, never "enabled" or "disabled".
+// users-mfa (IDENTITY-LOCAL-01): POSEIDON's own sign-in holds password hashes and second factors; the rules are in the identity policy. The per-person state is the
+// UsersMfaGrid above (UXF-07); this panel says where the rules are managed.
 function SignInSecurity({ view }: { view: ConfigView }) {
   const { t } = view
   return <section className="config-panel" aria-labelledby="mfa-title">

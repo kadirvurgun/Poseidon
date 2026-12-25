@@ -9,6 +9,7 @@ import { tugJobStateLabel } from './TugJobLifecycle'
 import { tugFleetApi, tugJobStates, type TugFleetJob, type TugFleetPage, type TugJobState } from './tug-api'
 import { tugLabel } from './tug-labels'
 import { occurring } from './ListGrid'
+import { JobNumber } from './TugJobNumber'
 
 // OP-05 (docs/analysis/product-ux-gap-20261211.md §2.2): the tug pages open on the jobs, or the tugs, of every tug in the reader's
 // scope instead of a bare "choose a vessel" line. Opening a row goes to the page's own one-tug view; New (job board only) asks for a
@@ -45,7 +46,7 @@ export function TugJobGrid({ id, language, state, vessel, show, onOpen, onNew, o
   const columns = useMemo<GridColumn<TugFleetJob>[]>(() => { const word = (v: string | null) => v === null ? t.notSet : (towage[language] as Record<string, string>)['state_' + v] ?? v
     const extra = (key: 'planState' | 'briefingState', header: string): GridColumn<TugFleetJob> => ({ key, keep: true, header, value: r => word(r[key]), sortable: true, filter: occurring(page?.items ?? [], r => word(r[key]), v => v) })
     return [
-    { key: 'jobNumber', header: t.jobNumber, value: r => r.jobNumber, sortable: true, filter: { kind: 'text' } },
+    { key: 'jobNumber', header: t.jobNumber, value: r => r.jobNumber, cell: r => <JobNumber value={r.jobNumber}/>, sortable: true, filter: { kind: 'text' } },
     { key: 'state', keep: true, header: t.state, value: r => r.state, cell: r => tugJobStateLabel(r.state, language), sortable: true,
       filter: { kind: 'select', options: tugJobStates.map(s => ({ value: s, label: tugJobStateLabel(s, language) })) } },
     ...(show === 'plan' ? [extra('planState', towage[language].planState)] : show === 'briefing' ? [extra('briefingState', operations[language].briefing)] : []),

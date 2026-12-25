@@ -6,6 +6,8 @@ import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
+import { BilingualTextField, bilingualInvalidText } from './BilingualTextField'
+import { englishWordingLabel, localizedOptionalText, localizedText } from './bilingual-display'
 import {
   classificationBody, classificationRow, deleteClassification, listClassification, saveClassification, setClassificationStatus,
   type ClassificationDraft, type ClassificationResource, type ClassificationRow,
@@ -58,15 +60,15 @@ function ClassificationList({ resource, session, go }: { resource: Classificatio
   const command = useCommandKey()
   const columns = useMemo<GridColumn<ClassificationRow>[]>(() => [
     { key: 'code', header: c.colCode, value: r => r.code, sortable: true, cell: r => <a href={`${base}/${r.id}`} onClick={e => { e.preventDefault(); go(`${base}/${r.id}`) }}>{r.code}</a> },
-    { key: 'name', header: c.colName, value: r => r.name, sortable: true },
+    { key: 'name', header: c.colName, value: r => localizedText(language, r.name, r.nameEn), sortable: true },
     ...(resource === 'vessel-types' ? [{ key: 'kind', header: c.colKind, value: (r: ClassificationRow) => r.kind, cell: (r: ClassificationRow) => r.kind === 'Ship' ? c.kindShip : c.kindTug, sortable: true,
       filter: { kind: 'select' as const, options: [{ value: 'Ship', label: c.kindShip }, { value: 'Tug', label: c.kindTug }] } }]
-      : [{ key: 'description', header: c.colDescription, value: (r: ClassificationRow) => r.description, cell: (r: ClassificationRow) => r.description ?? '—' }]),
+      : [{ key: 'description', header: c.colDescription, value: (r: ClassificationRow) => localizedOptionalText(language, r.description, r.descriptionEn), cell: (r: ClassificationRow) => localizedOptionalText(language, r.description, r.descriptionEn) ?? '—' }]),
     { key: 'vessels', header: c.colVessels, value: r => r.vesselCount, sortable: true, align: 'end' },
     { key: 'status', header: c.colStatus, value: r => r.status, sortable: true,
       cell: r => <span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>{r.status === 'Active' ? c.statusActive : c.statusRetired}</span>,
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Retired', label: c.statusRetired }] } },
-  ], [c, base, go, resource])
+  ], [c, base, go, resource, language])
   const activate = async (row: ClassificationRow) => {
     if (!session) return
     const body = { status: 'Active' as const, reason: null, expectedVersion: row.version }
@@ -125,7 +127,7 @@ function ClassificationForm({ resource, record, csrf, onDirty, onCancel, onSaved
   onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (row: ClassificationRow) => void
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
-  const [draft, setDraft] = useState<ClassificationDraft>({ code: record?.code ?? '', name: record?.name ?? '', description: record?.description ?? '', kind: record?.kind ?? '' })
+  const [draft, setDraft] = useState<ClassificationDraft>({ code: record?.code ?? '', name: record?.name ?? '', description: record?.description ?? '', kind: record?.kind ?? '', nameEn: record?.nameEn ?? '', descriptionEn: record?.descriptionEn ?? '' })
   const [errors, setErrors] = useState<Partial<Record<keyof ClassificationDraft, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -150,7 +152,8 @@ function ClassificationForm({ resource, record, csrf, onDirty, onCancel, onSaved
     } catch (error) {
       const apiError = error instanceof api.ApiError ? error : null
       const fieldErrors = apiError?.errors ?? {}
-      setErrors({ code: fieldErrors.code?.length ? c.invalidCode : undefined, name: fieldErrors.name?.length ? c.required : undefined })
+      setErrors({ code: fieldErrors.code?.length ? c.invalidCode : undefined, name: fieldErrors.name?.length ? c.required : undefined, nameEn: fieldErrors.nameEn?.length ? bilingualInvalidText(language) : undefined,
+        descriptionEn: fieldErrors.descriptionEn?.length ? bilingualInvalidText(language) : undefined })
       setFailure(failureText(c, apiError))
     } finally { setBusy(false) }
   }
@@ -163,8 +166,12 @@ function ClassificationForm({ resource, record, csrf, onDirty, onCancel, onSaved
   <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}><RecordFormSection columns title={c.detailsTitle}>
     {field('code', c.colCode, <input id="cf-code" value={draft.code} maxLength={40} autoComplete="off" aria-invalid={!!errors.code || undefined}
       aria-describedby={described('code', true)} onChange={e => set('code', e.target.value)}/>, c.codeHint)}
-    {field('name', c.colName, <input id="cf-name" value={draft.name} maxLength={200} aria-invalid={!!errors.name || undefined} aria-describedby={described('name')} onChange={e => set('name', e.target.value)}/>)}
-    {resource === 'fleet-groups' && field('description', c.colDescription, <textarea id="cf-description" value={draft.description} maxLength={500} onChange={e => set('description', e.target.value)}/>)}
+    <BilingualTextField label={c.colName} csrf={csrf} language={language} disabled={busy}
+      tr={{ id: 'cf-name', value: draft.name, onChange: v => set('name', v), maxLength: 120, required: true, error: errors.name }}
+      en={{ id: 'cf-nameEn', value: draft.nameEn ?? '', onChange: v => set('nameEn', v), maxLength: 120, error: errors.nameEn }}/>
+    {resource === 'fleet-groups' && <BilingualTextField label={c.colDescription} csrf={csrf} language={language} disabled={busy} multiline size="full"
+      tr={{ id: 'cf-description', value: draft.description, onChange: v => set('description', v), maxLength: 500 }}
+      en={{ id: 'cf-descriptionEn', value: draft.descriptionEn ?? '', onChange: v => set('descriptionEn', v), maxLength: 500, error: errors.descriptionEn }}/>}
     {resource === 'vessel-types' && (record
       ? <EnterpriseField htmlFor="cf-kind" label={c.colKind}><output id="cf-kind">{record.kind === 'Ship' ? c.kindShip : c.kindTug}</output><small>{c.kindFixed}</small></EnterpriseField>
       : field('kind', c.colKind, <select id="cf-kind" value={draft.kind} aria-invalid={!!errors.kind || undefined} aria-describedby={described('kind')} onChange={e => set('kind', e.target.value)}>
@@ -244,8 +251,10 @@ function ClassificationRecord({ resource, id, edit, action, session, go, onDirty
       <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>
     </div>}
     <RecordFacts groups={[{ title: c.detailsTitle, items: [{ label: c.colCode, value: r.code }, { label: c.colName, value: r.name },
+      ...(r.nameEn ? [{ label: englishWordingLabel(language, c.colName), value: r.nameEn }] : []),
       ...(resource === 'vessel-types' ? [{ label: c.colKind, value: r.kind === 'Ship' ? c.kindShip : c.kindTug }] : []), { label: c.colVessels, value: r.vesselCount },
       ...(resource === 'vessel-types' ? [] : [{ label: c.colDescription, value: r.description ?? '—', size: 'full' as const }]),
+      ...(resource !== 'vessel-types' && r.descriptionEn ? [{ label: englishWordingLabel(language, c.colDescription), value: r.descriptionEn, size: 'full' as const }] : []),
       ...(r.status === 'Retired' && r.statusReason ? [{ label: c.retireReason, value: r.statusReason, size: 'full' as const }] : [])] }]}>
       <p className="entity-workspace__link"><a href={`/app/vessel-registry?f.${resource === 'fleet-groups' ? 'fleetGroup' : 'vesselType'}=${r.id}`}
         onClick={e => { e.preventDefault(); go(`/app/vessel-registry?f.${resource === 'fleet-groups' ? 'fleetGroup' : 'vesselType'}=${r.id}`) }}>{c.showVessels}</a></p>

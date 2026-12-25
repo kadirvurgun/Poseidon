@@ -1,6 +1,6 @@
 import { request } from './api'
 import { calendar } from './date-validation'
-import { arr, bool, changeShape, decodeHr, guid, int, labelShape, listed, nul, one, rec, sourceKinds, text, time, type Listed, type PersonLabel, type StateChange, type Check } from './hr-api'
+import { arr, bool, changeShape, decodeHr, guid, int, labelShape, listed, nul, one, optionalMember, rec, sourceKinds, text, time, type Listed, type PersonLabel, type StateChange, type Check } from './hr-api'
 
 // SCREENS-HR-LEAVE / 52.01 HR09. Closed shapes as in hr-api; which step is possible is decided only by the server (allowedActions).
 export const balanceModes = ['None', 'CompanyLedger'] as const
@@ -12,10 +12,10 @@ export const entryKinds = ['Opening', 'Adjustment'] as const
 const signed: Check<number> = (v): v is number => typeof v === 'number' && Number.isSafeInteger(v)
 
 const typeActions = ['Active', 'Cancelled', 'Retired'] as const
-export type LeaveType = { id: string; legalEntityId: string; code: string; name: string; balanceMode: typeof balanceModes[number]; state: 'Draft' | 'Active' | 'Retired' | 'Cancelled'
+export type LeaveType = { id: string; legalEntityId: string; code: string; name: string; nameEn?: string | null; balanceMode: typeof balanceModes[number]; state: 'Draft' | 'Active' | 'Retired' | 'Cancelled'
   approvedAt: string | null; revision: number; version: number; allowedActions: typeof typeActions[number][]; stateChanges: StateChange[] | null }
-export const leaveTypeShape = rec<LeaveType>({ id: guid, legalEntityId: guid, code: text, name: text, balanceMode: one(balanceModes), state: one(['Draft', 'Active', 'Retired', 'Cancelled']),
-  approvedAt: nul(time), revision: int, version: int, allowedActions: arr(one(typeActions), 3), stateChanges: nul(arr(changeShape)) })
+export const leaveTypeShape = optionalMember(rec<Omit<LeaveType, 'nameEn'>>({ id: guid, legalEntityId: guid, code: text, name: text, balanceMode: one(balanceModes), state: one(['Draft', 'Active', 'Retired', 'Cancelled']),
+  approvedAt: nul(time), revision: int, version: int, allowedActions: arr(one(typeActions), 3), stateChanges: nul(arr(changeShape)) }), 'nameEn', nul(text))
 
 const requestActions = ['Edit', 'Submit', 'Withdraw', 'Approve', 'Reject', 'RequestCancel', 'ApproveCancel', 'RefuseCancel'] as const
 export type LeaveAction = typeof requestActions[number]

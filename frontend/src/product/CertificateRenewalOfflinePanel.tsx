@@ -3,7 +3,9 @@ import { type Locale } from '../i18n'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { RecordFormActions, usePatternText } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns'
+import { useLeaveGuard } from './use-leave-guard'
 import type { CertificateRenewalContent } from './certificate-content'
 import { projectRenewalQueue, RenewalOfflineApplication, type RenewalConflict, type RenewalPending } from './certificate-renewal-offline'
 import { syncPilotJourney, type PilotLedger } from './pilot-offline-journey'
@@ -27,6 +29,11 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
   const [draft, setDraft] = useState<CertificateRenewalContent | null>(null), [status, setStatus] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const [conflict, setConflict] = useState<RenewalConflict | null>(null), [online, setOnline] = useState(() => navigator.onLine), [ledger, setLedger] = useState<PilotLedger | null>(null)
   const handle = useRef<RenewalOfflineApplication | null>(null)
+  // UXF-10: the values last sealed into the device queue (or the server base right after prepare). Edits beyond them are unsaved: leaving asks
+  // first (useLeaveGuard) and Cancel returns to them. Nothing is stored or sent by either.
+  const [baseline, setBaseline] = useState<string | null>(null), pt = usePatternText(language)
+  const dirty = !!draft && baseline !== null && JSON.stringify(draft) !== baseline
+  const leaveGuard = useLeaveGuard(dirty)
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
     window.addEventListener('online', on); window.addEventListener('offline', off)
@@ -45,9 +52,9 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
   }
   const prepare = () => guard(async () => {
     const c = new AbortController(); const value = await RenewalOfflineApplication.authorize(vessel, renewal, null, c.signal)
-    handle.current?.close(); handle.current = value; setApp(value); setDraft(structuredClone(value.context.baseContent)); await refresh(value); setStatus(t.prepared)
+    handle.current?.close(); handle.current = value; setApp(value); setDraft(structuredClone(value.context.baseContent)); setBaseline(JSON.stringify(value.context.baseContent)); await refresh(value); setStatus(t.prepared)
   })
-  const capture = () => app && draft && guard(async () => { await app.capture(draft); await refresh(app); setStatus(t.queued) })
+  const capture = () => app && draft && guard(async () => { await app.capture(draft); setBaseline(JSON.stringify(draft)); await refresh(app); setStatus(t.queued) })
   const sync = () => app && guard(async () => {
     const c = new AbortController()
     const [result] = await syncPilotJourney([{ flow: 'certificateRenewal', captures: () => app.captures(), replay: row => app.replay(row as RenewalPending, c.signal) }], c.signal, () => navigator.onLine)
@@ -74,7 +81,10 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
             <input id={`${id}-${key}`} type="date" value={draft[key] ?? ''} onChange={event => setDraft({ ...draft, [key]: event.target.value || null })}/></EnterpriseField>)}
           <p className="certificate-field-hint">{t.linksOnline}</p>
         </EnterpriseFormGrid>
-        <EnterpriseActions layout="form"><Button variant="outline" type="button" disabled={busy || !online || queue.pending === 0} onClick={() => void sync()}>{t.sync}</Button><Button type="submit" disabled={busy}>{t.capture}</Button></EnterpriseActions>
+        {/* UXF-10: the shared action row: cancel first, sync in the middle, sealing the draft into the device queue last. Every field is optional. */}
+        <RecordFormActions label={t.formLabel} start={<Button variant="outline" type="button" disabled={busy || !dirty} onClick={() => { if (baseline !== null) setDraft(JSON.parse(baseline) as CertificateRenewalContent) }}>{pt('entity.cancel')}</Button>}
+          draft={<Button variant="outline" type="button" disabled={busy || !online || queue.pending === 0} onClick={() => void sync()}>{t.sync}</Button>}
+          submit={<Button type="submit" disabled={busy}>{t.capture}</Button>}/>
       </form>}
       {ledger && <p data-testid="renewal-offline-ledger">{t.ledger.replace('{committed}', String(ledger.committed)).replace('{conflicts}', String(ledger.conflicts)).replace('{pending}', String(ledger.pending)).replace('{lost}', String(ledger.lost))}</p>}
       <OfflineRefusedRecords rows={rows} language={language} busy={busy} onDiscard={commandId => guard(async () => {
@@ -91,5 +101,6 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
       </div>}
     </>}
     {status && <p role="status" aria-live="polite">{status}</p>}
+    {leaveGuard}
   </section>
 }

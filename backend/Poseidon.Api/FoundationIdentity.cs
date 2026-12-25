@@ -212,7 +212,7 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "hr.shift.template.read", "hr.shift.template.write", "hr.shift.template.approve", "hr.shift.roster.read", "hr.shift.roster.write", "hr.shift.roster.approve", "hr.shift.attendance.read", "hr.shift.attendance.capture", "hr.shift.attendance.verify", "hr.contract.document.read", "hr.shift.self", "hr.person.account.write", "hr.person.account.approve", "hr.rule.read", "hr.rule.write", "hr.rule.approve", "hr.absence.read", "hr.absence.capture", "hr.absence.verify", "hr.contract.read", "hr.contract.write", "hr.contract.verify", "hr.contract.activate", "hr.contract.type.write", "hr.contract.type.approve",
         "hr.transfer.read", "hr.transfer.write", "hr.transfer.approve", "hr.position.read", "hr.position.write", "training.read", "training.plan", "training.record", "training.verify",
         "hr.qualification.read", "hr.qualification.write", "hr.qualification.decide", "hr.dashboard.read", "config.read", "config.resolve", "config.draft",
-        "config.approve", "config.reject", "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.high_risk_work.read", "hse.ptw.read", "hse.ptw.write", "hse.ptw.approve", "hse.ptw.isolation.verify", "hse.ptw.gas.record", "hse.ptw.close", "hse.simops.create", "hse.simops.update", "hse.simops.submit", "hse.simops.revise", "hse.simops.withdraw", "hse.simops.review.approve", "hse.simops.review.return", "hse.simops.review.reject", "hse.emergency.read", "hse.emergency.write", "hse.emergency.approve", "hse.emergency.support", "hse.emergency.dpa.acknowledge", "departure.context.write", "departure.context.verify", "hse.moc.read", "hse.moc.write", "hse.moc.review", "hse.moc.approve", "hse.moc.implement", "hse.moc.verify", "governance.read", "governance.attendance.read", "governance.review.write", "governance.review.approve", "recommendation.read", "recommendation.write", "reward.nomination.create", "reward.review.decide", "reward.program.manage", "reward.program.publish", "reward.review.assign", "reward.evidence.verify", "reward.award.reserve", "reward.award.approve", "reward.fulfillment.record", "reward.appeal.assign", "reward.appeal.decide", "improvement.idea.submit", "improvement.idea.decide", "improvement.benefit.write", "integration.connector.read", "integration.connector.write", "integration.connector.approve", "integration.mapping.read", "integration.mapping.write", "integration.mapping.approve", "integration.run.read", "integration.run.activate", "integration.run.start", "integration.run.review", "workflow.read", "workflow.draft", "workflow.approve", "workflow.publish", "workflow.start", "workflow.operate", "workflow.task.decide", "hse.safety_event.read",
+        "config.approve", "config.reject", "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.high_risk_work.read", "hse.ptw.read", "hse.ptw.write", "hse.ptw.approve", "hse.ptw.isolation.verify", "hse.ptw.gas.record", "hse.ptw.close", "hse.simops.create", "hse.simops.update", "hse.simops.submit", "hse.simops.revise", "hse.simops.withdraw", "hse.simops.review.approve", "hse.simops.review.return", "hse.simops.review.reject", "hse.emergency.read", "hse.emergency.write", "hse.emergency.approve", "hse.emergency.support", "hse.emergency.dpa.acknowledge", "crew.appraisal.read", "crew.appraisal.write", "crew.appraisal.review", "crew.appraisal.witness", "crew.appraisal.template.write", "crew.appraisal.template.approve", "hse.sms_review.read", "hse.sms_review.write", "hse.sms_review.dpa.respond", "hse.sms_review.verify", "departure.context.write", "departure.context.verify", "hse.moc.read", "hse.moc.write", "hse.moc.review", "hse.moc.approve", "hse.moc.implement", "hse.moc.verify", "governance.read", "governance.attendance.read", "governance.review.write", "governance.review.approve", "recommendation.read", "recommendation.write", "reward.nomination.create", "reward.review.decide", "reward.program.manage", "reward.program.publish", "reward.review.assign", "reward.evidence.verify", "reward.award.reserve", "reward.award.approve", "reward.fulfillment.record", "reward.appeal.assign", "reward.appeal.decide", "improvement.idea.submit", "improvement.idea.decide", "improvement.benefit.write", "integration.connector.read", "integration.connector.write", "integration.connector.approve", "integration.mapping.read", "integration.mapping.write", "integration.mapping.approve", "integration.run.read", "integration.run.activate", "integration.run.start", "integration.run.review", "workflow.read", "workflow.draft", "workflow.approve", "workflow.publish", "workflow.start", "workflow.operate", "workflow.task.decide", "hse.safety_event.read",
         "hse.safety_event.report", "hse.safety_event.triage", "hse.safety_event.identity.read", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write", "hse.safety_action.verify", "hse.safety_action.effectiveness",
         "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish", "operations.downtime.read", "operations.downtime.write",
         "workorder.read", "workorder.write", "workorder.release", "workorder.execute", "workorder.verify", "workorder.close", "spare.read", "spare.write",
@@ -233,6 +233,10 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "membership.manage", "membership.security.suspend", "reporting.run.export",
         // UAT5-ACCESS: tenant role drafting and the independent four-eyes publication (54.02 Rev4 paragraph 167-169).
         "role.draft", "role.publish",
+        // PS-VDR-AN-01 G17: VDR profile, preservation task, package import, timeline, finding draft, verification, DPA figures and exception review.
+        "vdr.profile.read", "vdr.profile.edit", "vdr.applicability.assess", "vdr.task.open", "vdr.task.report", "vdr.task.verify", "vdr.package.import", "vdr.timeline.read", "vdr.finding.draft", "vdr.dashboard.read", "vdr.exception.review",
+        // PS-VDR-AN-01 G22 phases 2-3: automation setting proposal and the independent approval. Never bundled into a role.
+        "vdr.settings.draft", "vdr.settings.approve",
         // IDENTITY-LOCAL-01: built-in identity administration. identity.policy.approve and identity.impersonate are never bundled.
         "identity.account.read", "identity.account.manage", "identity.session.manage", "identity.policy.read", "identity.policy.manage",
         "identity.policy.approve", "identity.provider.manage", "identity.impersonate", "identity.group.read", "identity.group.manage",
@@ -241,6 +245,12 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "sync.conflict.review",
         // OFF-09: offline policies as a customer setting: read, propose (draft) and the second person's approval. Never bundled.
         "sync.policy.read", "sync.policy.draft", "sync.policy.approve",
+        // NP-12 purchasing and stock. Never bundled: the company gives them with its own roles; the two approvals are decision authorities.
+        "purchase.read", "purchase.price.read", "purchase.request", "purchase.request.approve", "purchase.buy", "purchase.order.approve", "supplier.write", "stock.read", "stock.write",
+        // NP-13 finance and supplier portal. Never bundled; invoice approval and budget approval are decision authorities.
+        "finance.read", "finance.budget.write", "finance.budget.approve", "finance.invoice.write", "finance.invoice.approve", "finance.payment.write", "supplier.portal.manage",
+        // NP-14 payroll. Never bundled: wage data has its own rights; the three approvals are decision authorities.
+        "payroll.read", "payroll.scale.write", "payroll.scale.approve", "payroll.statement.write", "payroll.statement.approve", "payroll.expense.write", "payroll.expense.approve", "payroll.allotment.manage",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();
@@ -386,6 +396,8 @@ public static class FoundationIdentity
                 }
             };
         });
+        // NP-08: the public read API key scheme, used only by the PublicApiRead policy (never a default scheme, never a session).
+        services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, PublicApiKeyAuthenticationHandler>(PublicApiAuthentication.Scheme, _ => { });
         services.AddAuthorizationBuilder().AddPolicy("AuditRead", policy => policy.RequireAuthenticatedUser()
             .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                 .Resolve(c.User)?.CanReadAudit == true)).AddPolicy("RegulatoryDraftRead", policy => policy.RequireAuthenticatedUser()
@@ -394,6 +406,8 @@ public static class FoundationIdentity
             .AddPolicy("DirectoryRead", policy => policy.RequireAuthenticatedUser()
             .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                 .Resolve(c.User)?.CanRead == true))
+            .AddPolicy(PublicApiAuthentication.Policy, policy => policy.AddAuthenticationSchemes(PublicApiAuthentication.Scheme).RequireAuthenticatedUser()
+                .RequireClaim(PublicApiAuthentication.KeyClaim))
             .AddPolicy("DirectoryWrite", policy => policy.RequireAuthenticatedUser()
                 .RequireAssertion(c => c.Resource is HttpContext http && http.RequestServices.GetRequiredService<ActorResolver>()
                     .Resolve(c.User)?.Permissions.Contains("directory.write") == true));

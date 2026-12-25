@@ -48,7 +48,8 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceSt
 
 it('reads the tab from the address and decodes the server shapes strictly', () => {
   expect(readIdentityAdminTab('/app/identity-admin?tab=policy')).toBe('policy')
-  expect(readIdentityAdminTab('/app/identity-admin?tab=unknown')).toBe('users')
+  expect(readIdentityAdminTab('/app/identity-admin?tab=unknown')).toBe('groups')
+  expect(readIdentityAdminTab('/app/identity-admin')).toBe('groups')
   expect(() => decodePolicy(policy({ source: 'guessed' }))).toThrow()
   expect(() => decodePolicy(policy({ effective: { ...defaultPolicy, mfaMode: 'Sometimes' } }))).toThrow()
   expect(validatePolicy({ ...defaultPolicy, passwordMinLength: 6 })).toContain('password_min_length_range')
@@ -58,15 +59,20 @@ it('reads the tab from the address and decodes the server shapes strictly', () =
 })
 
 // DESIGN-02: the former tab row is a list of sub-page links in the sidebar (each its own address); no in-page tab row.
-it('opens on the users sub-page, links to the single user list and moves between sub-pages from the sidebar', async () => {
-  routes = { 'identity/policy': () => json(policy()) }
+it('UXF-07: opens on the groups grid, keeps the users sub-page and moves between sub-pages from the sidebar', async () => {
+  routes = { 'identity/policy': () => json(policy()), 'identity/groups': () => json(groupList), 'access/roles': () => json({}, 403) }
   history.replaceState(null, '', '/app/identity-admin')
   render(<IdentityAdminWorkspace/>)
-  expect(await screen.findByRole('button', { name: t.openUsers })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Deck officers' })).toBeInTheDocument()
+  expect(screen.getByRole('table')).toBeInTheDocument()
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 2, name: t.tab_users })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 2, name: t.tab_groups })).toBeInTheDocument()
   const nav = screen.getByRole('navigation', { name: 'POSEIDON' })
-  expect(within(nav).getByRole('link', { name: t.tab_users })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: t.tab_groups })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: t.tab_groups })).toHaveAttribute('href', '/app/identity-admin')
+  expect(within(nav).getByRole('link', { name: t.tab_users })).toHaveAttribute('href', '/app/identity-admin?tab=users')
+  await userEvent.click(within(nav).getByRole('link', { name: t.tab_users }))
+  expect(await screen.findByRole('button', { name: t.openUsers })).toBeInTheDocument()
   expect(within(nav).getByRole('link', { name: t.tab_policy })).toHaveAttribute('href', '/app/identity-admin?tab=policy')
   await userEvent.click(within(nav).getByRole('link', { name: t.tab_policy }))
   expect(window.location.search).toBe('?tab=policy')
@@ -85,6 +91,8 @@ it('maker-checker: the author of the draft sees approve disabled and why', async
   expect(within(panel).getByText(t.ownDraftBlocked)).toBeInTheDocument()
   expect(within(panel).getByRole('button', { name: t.approve })).toBeDisabled()
   expect(within(panel).getByRole('button', { name: t.reject })).toBeDisabled()
+  // UXF-09: the decision row is the shared RecordFormActions: reject at the start, approve at the end.
+  expect(within(within(panel).getByRole('group', { name: t.policyDraft })).getAllByRole('button').map(b => b.textContent)).toEqual([t.reject, t.approve])
   // The changed settings are listed against the policy in force.
   expect(within(panel).getByText(t.f_passwordMinLength).closest('tr')).toHaveTextContent('14')
   expect(posts).toHaveLength(0)
@@ -134,6 +142,9 @@ it('saves a new draft with every setting and a reason, refusing out-of-range val
   await userEvent.clear(min); await userEvent.type(min, '6')
   expect(screen.getByText(/Minimum password length must be 8–64/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: t.saveDraft })).toBeDisabled()
+  // UXF-09: grouped column sections and the sticky shared action bar.
+  expect(document.querySelectorAll('fieldset.form-section .form-grid')).toHaveLength(8)
+  expect(screen.getByRole('button', { name: t.saveDraft }).closest('[role="group"]')).toHaveClass('record-form-actions--sticky')
   await userEvent.clear(min); await userEvent.type(min, '16')
   await userEvent.type(screen.getByLabelText(t.policyReason), 'Longer passwords')
   await userEvent.click(screen.getByRole('button', { name: t.saveDraft }))
@@ -208,6 +219,7 @@ it('provider secret is write-only: never prefilled, kept when empty, removed onl
   expect(screen.getByLabelText(t.directoryTenant)).toHaveValue('contoso.example')
   // Kind and code are immutable after creation.
   expect(screen.getByLabelText(t.providerKind)).toBeDisabled()
+  expect(within(screen.getByRole('group', { name: t.providerEdit })).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', 'Save'])
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(posts[0].url).toBe(`/api/v1/identity/providers/${providerId}`)
@@ -249,6 +261,10 @@ it('job titles: the grid offers every command in one order and deletes only afte
   render(<TitlesTab language="en"/>)
   expect(await screen.findByRole('button', { name: 'New' })).toBeEnabled()
   expect(screen.queryByRole('form')).toBeNull()
+  // UXF-09: the New form ends with the shared action row, Cancel first and Create last.
+  await userEvent.click(screen.getByRole('button', { name: 'New' }))
+  expect(within(await screen.findByRole('group', { name: t.titleCreate })).getAllByRole('button').map(b => b.textContent)).toEqual(['Cancel', t.create])
+  await userEvent.click(within(screen.getByRole('group', { name: t.titleCreate })).getByRole('button', { name: 'Cancel' }))
   let line = await openMenu('Designated person')
   expect(line.getAllByRole('listitem').map(i => i.querySelector('button')!.dataset.command)).toEqual(['view', 'edit', 'retire', 'delete'])
   await userEvent.click(line.getByRole('button', { name: 'Delete' }))

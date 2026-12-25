@@ -30,7 +30,7 @@ const contractType = (patch: object = {}) => ({ id: typeId, legalEntityId: compa
 const employment = (patch: object = {}) => ({ id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: at,
   revision: 2, version: 3, canApprove: false, stateChanges: null, person, ...patch })
 const caps = { legalEntityRead: false, legalEntityWrite: false, personRead: true, personWrite: false, personVerify: false, identityWrite: false, employmentRead: true, employmentWrite: true,
-  employmentApprove: true, organizationRead: false, organizationWrite: false, organizationApprove: false, assignmentRead: false, assignmentWrite: false, assignmentApprove: false, actualRecord: false }
+  employmentApprove: true, organizationRead: false, organizationWrite: false, organizationApprove: false, assignmentRead: false, assignmentWrite: false, assignmentApprove: false, actualRecord: false, credentialRead: false }
 const noLeave = { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false, calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false }
 const all = { read: true, write: true, verify: true, activate: true, typeWrite: true, transferRead: true, transferWrite: true, transferApprove: true }
 const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof all
@@ -217,7 +217,7 @@ it('keeps an empty notice setting empty', async () => {
   const user = userEvent.setup(); open('contracts/types')
   expect(await screen.findByText('Notice days not configured')).toBeTruthy()
   const f = await form('Add contract type')
-  await user.selectOptions(f.getByLabelText(/^Company/), companyId); await user.type(f.getByLabelText(/^Code/), 'NEW'); await user.type(f.getByLabelText(/^Name/), 'FICTIONAL')
+  await user.selectOptions(f.getByLabelText(/^Company/), companyId); await user.type(f.getByLabelText(/^Code/), 'NEW'); await user.type(f.getByLabelText(/^Name(?! –)/), 'FICTIONAL')
   await user.click(f.getByRole('button', { name: 'Save draft', hidden: true }))
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(body()).toEqual({ legalEntityId: companyId, code: 'NEW', name: 'FICTIONAL', noticeDays: null })

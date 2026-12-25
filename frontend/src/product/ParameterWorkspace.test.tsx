@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { ParameterWorkspace, filterInventory, readParameterRoute } from './ParameterWorkspace'
 import { decodeChange, decodeEffective, decodeInventory, inheritAllowed, parseInteger, revisionRefValid } from './parameter-api'
 import { changeAppLanguage } from '../i18n'
+import { gridRow, gridRows, rowAction } from './list-grid.test-helper'
+import { parameterName } from './parameter-catalog'
 
 // 54.01 CFG-S01..S07 screens. Synthetic identities and values only; no approval, activation or consumer report is fabricated.
 const actorId = '44444444-4444-4444-8444-444444444444', otherId = '22222222-2222-4222-8222-222222222222', tenantId = '55555555-5555-4555-8555-555555555555'
@@ -94,7 +96,8 @@ it('reads only closed routes', () => {
   expect(readParameterRoute(`${base}/new/${key}?change=${changeId}&revision=${approvedId}`)).toMatchObject({ view: 'new', change: changeId, invalid: false })
   expect(readParameterRoute(`${base}/changes/${changeId}`)).toMatchObject({ view: 'change', id: changeId, invalid: false })
   for (const view of ['schedule', 'registry', 'consumers', 'rules']) expect(readParameterRoute(`${base}/${view}`)).toMatchObject({ view, invalid: false })
-  for (const bad of ['?risk=LOW', '?tenantId=1', '?q=a&q=b', '/definitions/..%2F', `/new/${key}?change=${changeId}`, '/changes/1', '/changes?all=2', '/unknown', '/registry?x=1', '?offset=-1'])
+  expect(readParameterRoute(`${base}/new/${key}?reset=1`)).toMatchObject({ view: 'new', reset: true, invalid: false })
+  for (const bad of ['?risk=LOW', '?tenantId=1', '?q=a&q=b', '/definitions/..%2F', `/new/${key}?change=${changeId}`, `/new/${key}?reset=2`, `/new/${key}?reset=1&change=${changeId}&revision=${approvedId}`, '/changes/1', '/changes?all=2', '/unknown', '/registry?x=1', '?offset=-1'])
     expect(readParameterRoute(base + bad).invalid, bad).toBe(true)
   const items = decodeInventory(inventory()).items, none = { q: '', owner: '', risk: '', kind: '', status: '', offset: 0 }
   expect(filterInventory(items, { ...none, q: 'CACHE' }).map(i => i.key)).toEqual([key])
@@ -102,16 +105,22 @@ it('reads only closed routes', () => {
   expect(filterInventory(items, { ...none, risk: 'SAFETY', kind: 'ALIAS' })).toEqual([])
 })
 
-it('lists every definition; an unconfigured or unimplemented one shows no number and no ready state', async () => {
+it('lists the changeable settings first; an unconfigured or unimplemented one shows no number and no ready state', async () => {
+  const user = userEvent.setup()
   open()
-  const listed = await screen.findByRole('table')
-  expect(within(listed).getAllByRole('row')).toHaveLength(4)
-  const built = within(listed).getByText(key).closest('tr')!, missing = within(listed).getByText('rpt.not_built').closest('tr')!, owner = within(listed).getByText('account.invite_hours').closest('tr')!
-  expect(built.querySelector('[data-effective="UNCONFIGURED"]')).not.toBeNull()
-  expect(built.querySelector('[data-value]')).toBeNull()
-  expect(missing).toHaveTextContent('Not implemented yet')
-  expect(missing).toHaveTextContent('55.01_Synthetic.docx')
-  expect(within(owner).getByRole('button', { name: 'Open the owner page' })).toBeEnabled()
+  const settings = await screen.findByTestId('parameter-settings')
+  expect(settings.querySelectorAll('[data-parameter]')).toHaveLength(1)
+  const built = settings.querySelector(`[data-parameter="${key}"]`)!
+  expect(built.querySelector('[data-setting-state="NOT_SET"]')).not.toBeNull()
+  expect(built.querySelector('input')).toHaveValue('')
+  // PO6-B: the settings that cannot be changed here are hidden until "Show all".
+  await user.click(within(settings).getByRole('button', { name: 'Show all (3)' }))
+  const missing = settings.querySelector('[data-parameter="rpt.not_built"]')!, owner = settings.querySelector('[data-parameter="account.invite_hours"]') as HTMLElement
+  // UXF-03: an unimplemented definition shows its labelled default and that it applies once the module is connected.
+  expect(missing).toHaveTextContent('Applies once the module is connected')
+  expect(missing.querySelector('[data-setting-state="NOT_CONNECTED"]')).not.toBeNull()
+  expect(within(owner).getByRole('button', { name: 'Managed on its own screen' })).toBeEnabled()
+  expect(owner.querySelector('[data-setting-state="ELSEWHERE"]')).not.toBeNull()
 })
 
 it('keeps an unimplemented definition read only, also on a direct draft link', async () => {
@@ -235,19 +244,23 @@ it('shows the immutable history and offers an old value only as a new proposal',
   expect(posts).toHaveLength(0)
 })
 
-it('states the missing schedule and consumer backends instead of drawing healthy data', async () => {
+it('shows a guiding empty change calendar and the consumer facts instead of drawing healthy data', async () => {
   list = []
   const view = open('/schedule')
-  expect(await screen.findByText(/activation tracking are not implemented yet/)).toBeVisible()
-  expect(screen.getByText('No approved value is waiting for its start time.')).toBeVisible()
-  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('parameter-changes?state=SCHEDULED'))).toBe(true)
+  // UXF-03: the calendar lists open and approved future changes and offers a new planned change.
+  expect(await screen.findByText('No change is planned yet.')).toBeVisible()
+  expect(screen.getAllByRole('button', { name: 'New planned change' }).length).toBeGreaterThan(0)
+  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('parameter-changes?state=PLANNED'))).toBe(true)
   view.unmount()
-  open('/consumers')
-  const usage = await screen.findByRole('region', { name: 'Usage health' })
-  expect(usage.querySelector('[data-heartbeat="unknown"]')).toHaveTextContent('Unknown')
-  expect(usage.querySelector('[data-adapter="OWNER_ADAPTER_NOT_REGISTERED"]')).toHaveTextContent('Not registered')
-  // U-20: a value kept on its owner record is listed with the screen where it is entered and applied.
-  const owned = within(usage).getByTestId('owner-applied'); expect(owned.querySelector('[data-owner-applied="account.invite_hours"]')).not.toBeNull()
+  // UXF-06: the usage tab reads real usage counts (UsageHealthPanel.test.tsx); it no longer draws unknown parameter heartbeats.
+  const consumers = open('/consumers')
+  const usage = await screen.findByTestId('usage-health')
+  expect(usage.querySelector('[data-heartbeat]')).toBeNull()
+  expect(await within(usage).findByRole('alert')).toHaveTextContent('Usage could not be read.')
+  consumers.unmount()
+  // U-20: a value kept on its owner record is listed with the screen where it is entered and applied (now under the system definitions).
+  open('/registry')
+  const owned = await screen.findByTestId('owner-applied'); expect(owned.querySelector('[data-owner-applied="account.invite_hours"]')).not.toBeNull()
   expect(owned.querySelector('[data-owner-applied="rpt.not_built"]')).toBeNull()
   expect(within(owned).getByRole('button', { name: 'Open the owner page' })).toBeVisible()
 })
@@ -261,9 +274,9 @@ it('shows a closed page without permission', async () => {
 
 it('approves the company rule of another person with its exact version and content', async () => {
   rules = ruleList(companyRule()); open('/rules'); const user = userEvent.setup()
-  // UAT5: the company rules are a definition grid; the kind opens in the side panel.
-  await user.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
-  const card = within(await screen.findByRole('region', { name: 'Rule for closing a voyage' })); expect(card.getByText('No approved version')).toBeInTheDocument(); expect(card.getByText(/Fictional example for testing/)).toBeInTheDocument()
+  // UXF-04: the company rules are a grid of revisions; a row opens the page of that revision.
+  await user.dblClick((await screen.findByText('Synthetic closing rule')).closest('tr')!)
+  const card = within(await screen.findByTestId('company-rule-detail')); expect(card.getByText(/complete and awaits approval/)).toBeInTheDocument(); expect(card.getByText(/Fictional example for testing/)).toBeInTheDocument()
   const approve = card.getByRole('button', { name: 'Approve as company rule' }); expect(approve).toBeDisabled()
   await user.type(card.getByLabelText('Reason (at least 10 characters)'), 'Synthetic approval reason'); await user.click(approve)
   await waitFor(() => expect(posts).toHaveLength(1)); expect(posts[0].url).toMatch(new RegExp(`company-rules/${changeId}/decision$`))
@@ -272,12 +285,14 @@ it('approves the company rule of another person with its exact version and conte
 
 it('lets nobody approve the own version, names the open points and saves an unanswered field as open', async () => {
   rules = ruleList(companyRule({ canApprove: false, canWithdraw: false })); const first = open('/rules')
-  fireEvent.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
+  fireEvent.doubleClick((await screen.findByText('Synthetic closing rule')).closest('tr')!)
   expect(await screen.findByText(/You worked on this version/)).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Approve as company rule' })).toBeNull(); first.unmount()
   rules = ruleList(companyRule({ canApprove: false, missing: ['items'], content: { ...content, items: [] } })); open('/rules'); const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
-  const card = within(await screen.findByRole('region', { name: 'Rule for closing a voyage' })); expect(card.getByText('No question is entered')).toBeInTheDocument()
-  await user.click(card.getByText('Edit draft')); await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save draft' }))
+  await user.dblClick((await screen.findByText('Synthetic closing rule')).closest('tr')!)
+  const detail = within(await screen.findByTestId('company-rule-detail')); expect(detail.getByText('No question is entered')).toBeInTheDocument(); expect(detail.getByText(/has missing fields/)).toBeInTheDocument()
+  await user.click(detail.getByRole('button', { name: 'Edit draft' }))
+  const card = within(await screen.findByTestId('company-rule-form'))
+  await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(JSON.parse(String(posts[0].init.body))).toMatchObject({ id: changeId, kind: 'VOYAGE_CLOSURE_RULE', expectedVersion: 5, content: { items: [{ key: 'Q-1', text: 'Synthetic new question', area: null, required: null, allowNotApplicable: null }] } })
 })
@@ -289,21 +304,67 @@ it('refuses a company rule that calls itself approved by its own author', async 
 
 it('asks a measuring method for its own fields only and sends the chosen period', async () => {
   rules = { items: [], people: [], roles: [], canDraft: true, canApprove: false, copilot: { provider: 'TEST_EXTRACT', models: [], defaultModel: null } }; open('/rules'); const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Method for the safety culture measures' }))
-  const card = within(await screen.findByRole('region', { name: 'Method for the safety culture measures' })); await user.click(card.getByText('Enter a new version')); const form = card.getByRole('form')
+  // UXF-04: an undefined type opens the "new rule" page with that type chosen.
+  await user.dblClick(within(await screen.findByRole('table')).getByText('Method for the safety culture measures').closest('tr')!)
+  const card = within(await screen.findByTestId('company-rule-new')); const form = card.getByRole('form')
   expect(within(form).queryByLabelText(/Required/)).toBeNull(); expect(within(form).getByText(/At least 10/)).toBeInTheDocument(); expect(within(form).queryByLabelText('External')).toBeNull()
   await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '9'); expect(within(form).getByRole('button', { name: /^Save/ })).toBeDisabled()
   await user.clear(within(form).getByLabelText('Fewest different reporters for a result')); await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '12')
   await user.selectOptions(within(form).getByLabelText('Length of a period (months)'), '3'); await user.click(within(form).getByLabelText('Near miss')); expect(within(form).getByRole('button', { name: /^Save/ })).toBeEnabled()
 })
 
-it('UAT2-DEFS shows owner chips and the mono key under the name, and a row click opens the side panel', async () => {
+it('PO6-B opens the details of a setting and returns to the same group and search', async () => {
   const user = userEvent.setup()
+  open('?owner=60.03&q=cache')
+  const settings = await screen.findByTestId('parameter-settings')
+  const row = settings.querySelector(`[data-parameter="${key}"]`) as HTMLElement
+  await user.click(within(row).getByText('Technical details'))
+  await user.click(within(row).getByRole('button', { name: 'History and all details' }))
+  const drawer = await screen.findByTestId('parameter-drawer')
+  // One state for the reader: no "Implemented" badge beside the value.
+  expect(drawer.querySelector('[data-status]')).toBeNull()
+  expect(drawer.querySelector('[data-setting-state="NOT_SET"]')).not.toBeNull()
+  await user.click(within(drawer).getByRole('button', { name: /Close/ }))
+  await waitFor(() => expect(window.location.search).toBe('?q=cache&owner=60.03'))
+  expect(await screen.findByTestId('parameter-settings')).toBeInTheDocument()
+  expect(screen.getByRole('searchbox')).toHaveValue('cache')
+})
+
+it('PO6-B: an approved company value reads "Changed"; the default in use never reads as an unactivated approval', async () => {
+  const resolved = (fallbackUsed: boolean) => ({ status: 'RESOLVED', value: 30, sourceScope: fallbackUsed ? 'GLOBAL' : 'TENANT', sourceVersion: fallbackUsed ? null : 1, selectedFrom: null, fallbackUsed,
+    positiveUseAllowed: false, reasonCodes: fallbackUsed ? ['APPROVED_PRODUCT_DEFAULT'] : ['APPROVED_NOT_ACTIVATED'] })
+  inventoryReply = () => json(inventory({ items: [row({ effective: resolved(false) }), row({ ordinal: 149, key: 'rpt.export.rows', ownerDomain: '55.01', effective: resolved(true) }),
+    row({ ordinal: 150, key: 'rpt.preview.rows', ownerDomain: '55.01', pendingChangeId: changeId, lastChangedAt: at })] }))
   open()
-  const chips = within(await screen.findByTestId('parameter-owner-chips'))
-  expect(chips.getAllByRole('button').length).toBeGreaterThan(1)
-  expect(chips.getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true')
-  const row = within(screen.getByRole('table')).getByText(key).closest('tr')!
-  await user.click(row.querySelector('td')!)
-  expect(await screen.findByTestId('parameter-drawer')).toBeInTheDocument()
+  const settings = await screen.findByTestId('parameter-settings')
+  expect(settings.querySelector(`[data-parameter="${key}"] [data-setting-state]`)).toHaveTextContent('Changed')
+  // QA PO6-B: an approved company value is not yet allowed for positive use; the row says it is not active yet.
+  expect(settings.querySelector(`[data-parameter="${key}"] [data-state="not-active"]`)).toHaveTextContent('Approved, not yet active')
+  expect(settings.querySelector('[data-parameter="rpt.export.rows"] [data-state="not-active"]')).toBeNull()
+  expect(settings.querySelector('[data-parameter="rpt.export.rows"] [data-setting-state]')).toHaveTextContent('Default')
+  const pending = settings.querySelector('[data-parameter="rpt.preview.rows"]') as HTMLElement
+  expect(pending.querySelector('[data-setting-state]')).toHaveTextContent('Awaiting approval')
+  expect(pending.querySelector('input')).toBeNull() // nothing is changed in place while a proposal waits
+  expect(within(pending).getByRole('button', { name: 'Open the change awaiting approval' })).toBeEnabled()
+})
+
+// PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Öneriler ve kararlar, Sistem tanımları"): both lists are standard grids.
+it('PO6-D lists the proposals and decisions on the standard grid; View opens the change record', async () => {
+  const user = userEvent.setup()
+  open('/changes')
+  const row = await gridRow(parameterName(key, 'en'))
+  expect(row).toHaveTextContent('Waiting for a decision')
+  expect(document.querySelector('[data-testid="parameter-changes"] input[type="search"]')).not.toBeNull()
+  await rowAction(row, 'View')
+  await waitFor(() => expect(window.location.pathname).toBe(`${base}/changes/${changeId}`))
+  void user
+})
+
+it('PO6-D lists the owners of the system definitions on the standard grid and opens the parameters of one owner', async () => {
+  open('/registry')
+  await waitFor(() => expect(gridRows()).toHaveLength(3))
+  const owner = document.querySelector('[data-owner="60.03"]')!.closest('tr') as HTMLElement
+  expect(owner).toHaveTextContent('1')
+  await rowAction(owner, 'View')
+  await waitFor(() => expect(window.location.search).toContain('owner=60.03'))
 })

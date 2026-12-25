@@ -104,3 +104,32 @@ describe('reasons of the safety, certificate and tug lists', () => {
     expect([...missing]).toEqual([])
   })
 })
+
+// PO6-C (PO UAT 23.12.2026): MAINTENANCE_REVIEW_REQUIRED, DEFECT_LIFECYCLE_NOT_STARTED, SOURCE_WITHHELD, THRESHOLD_UNSET, VERBATIM_TRANSCRIPT and
+// ABLE_SEAFARER_DECK reached the chief engineer, vessel, PSC, pilot, UAT and voice screens raw. The codes the command dashboards, the PMS command
+// centre, the metric contracts, the pilot/UAT gate and the voice draft rules can send are written in these files; each has a label in all 17 languages.
+const po6cFiles = ['Poseidon.Domain/CommandDashboards.cs', 'Poseidon.Api/CommandDashboardReader.cs', 'Poseidon.Api/CommandDashboardComplianceSections.cs',
+  'Poseidon.Api/CommandDashboardCrewSections.cs', 'Poseidon.Api/CommandDashboardIntegrationSections.cs', 'Poseidon.Api/CommandDashboardCyberSections.cs',
+  'Poseidon.Api/CommandDashboardShipRecordSections.cs', 'Poseidon.Api/CommandDashboardPlatformSections.cs', 'Poseidon.Domain/PmsCommandCenterPolicy.cs',
+  'Poseidon.Api/PmsCommandCenterSources.cs', 'Poseidon.Domain/MetricContract.cs', 'Poseidon.Domain/PilotGateEngine.cs', 'Poseidon.Domain/VoiceEventDraftPolicy.cs']
+// The page scope (VESSEL_OPTIONAL), the voice draft schema id, and two reasons the dashboard words itself (reasonText: ASSESSMENT_OUTDATED, FIELDS_UNREADABLE).
+const po6cNotReasons = new Set(['VESSEL_OPTIONAL', 'POSEIDON_VOICE_EVENT_DRAFT_V1', 'ASSESSMENT_OUTDATED', 'FIELDS_UNREADABLE'])
+// A code also has its word when the copy of the screen that shows it has a key ending in _CODE (why_, row_, state_ of the dashboard; et_, loc_, rr_ of the voice draft).
+const screenCopy = JSON.parse(readFileSync(resolve(process.cwd(), 'src/i18n/messages/en.json'), 'utf8')).copies as Record<string, Record<string, unknown>>
+const screenPrefixes: Record<string, readonly string[]> = { CommandDashboard_tsx_copy: ['why_', 'row_', 'state_'], S9Wpc_tsx_copy: ['et_', 'loc_', 'rr_', 'vo_', 'fo_', 'hint_'] }
+const screenWords = new Set(Object.entries(screenPrefixes).flatMap(([name, prefixes]) => Object.keys(screenCopy[name]).flatMap(key => prefixes.filter(p => key.startsWith(p)).map(p => key.slice(p.length)))))
+const upperCodes = (text: string) => [...text.matchAll(/"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"/g)].map(m => m[1])
+describe('PO6-C codes of the dashboards, PMS, metrics, pilot gate and voice drafts', () => {
+  it('labels every code literal in all 17 languages', () => {
+    const missing = new Set<string>()
+    for (const file of po6cFiles) for (const code of new Set(upperCodes(backend(file)))) if (!po6cNotReasons.has(code) && !screenWords.has(code))
+      for (const locale of locales) if (!codeText(code, locale).known) missing.add(`${file}: ${code}`)
+    expect([...missing]).toEqual([])
+  })
+  it('labels the codes named in the UAT report and the crew positions', () => {
+    for (const code of ['MAINTENANCE_REVIEW_REQUIRED', 'DEFECT_LIFECYCLE_NOT_STARTED', 'SOURCE_WITHHELD', 'THRESHOLD_UNSET', 'VERBATIM_TRANSCRIPT', 'ABLE_SEAFARER_DECK',
+      'TUG_ENGINEER', 'CHIEF_ENGINEER', 'CLOCK', 'SERVICE_PROVIDER', 'MEASUREMENT_VALUE'])
+      for (const locale of locales) expect(codeText(code, locale).known, `${locale}/${code}`).toBe(true)
+    expect(codeText('MAINTENANCE_REVIEW_REQUIRED', 'tr').label).toBe('Bakım incelemesi gerekli')
+  })
+})

@@ -1,12 +1,82 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## REST-BACKEND-20261224 — Tüm bildirim aileleri için şirket yükseltme kuralları; kaptanın dinlenme kaydı imza yetkisi (NP-04); yerel alt paket (24.12.2026)
+- Sertifika (gemi/personel), tatbikat, eğitim ve geçici MoC bildirimleri yürürlükteki şirket kurallarıyla olay başına bir kez, yalnız kaydı okuyabilen hedefe yükseltilir; hedef yoksa görünür "NO_RECIPIENT"; "yalnız tanım" notu kaldırıldı (17 dil). Atanmış kaptan gemideki bir kişiye süreli, gerekçeli, geri alınabilir "Kaptan adına imza" yetkisi verir (MLC A2.3.12); kendine veremez (domain + DB); imza temsilciyi ve veren atamayı saklar; PDF/CSV "Kaptan adına: <görev>". Yerel: domain 27/27, API PG 8/8 + regresyon 17/17, MigrationRollback 9/9, python 46/46, tsc/eslint 0, vitest 113/113. Bağımsız QA PASS, iki orta bulgu düzeltildi. Kabul değildir. Ayrıntı: `docs/phases/REST-BACKEND-20261224.md`.
+## REST-FRONTEND-20261224 — çevrimdışı kabukta yalnız seçili dil + kılavuz kaynağı (24.12.2026)
+- Çevrimdışı önbellek TR/EN kabuğu (11,36 MiB) ve yalnız kişinin seçtiği dili tutar; kabuk bütçesi 40 → 32 MiB geri alındı. Önbellekte olmayan dil çevrimdışıyken İngilizce + görünür not; çevrimiçi olunca yeniden denenir. integration-hub rehberi (TR/EN) entegrasyon profili ve ERP şablonlarını anlatacak şekilde güncellendi. PDF kılavuz yeniden üretimi DEFERRED (help-screenshots iş akışında workflow_dispatch yok, yalnız `screenshots/**` push). Yerel: tsc 0, eslint 0, hedefli vitest geçti, build 0, Playwright offline spec 2/2, manual.test 14/14. Bağımsız QA ACCEPT_WITH_FIXES, düzeltildi. Dal `feature/rest-frontend-20261224`, PR yok. Kabul değildir. Ayrıntı: `docs/phases/REST-FRONTEND-20261224.md`.
 
+## I18N-REST-20261224 — 14 dilde kalan İngilizce arayüz metinleri; yerel alt paket (24.12.2026)
+- Bileşen kopyaları, menü/sayfa etiketleri (`pairs.m_*`) ve hata kodu mesajları (`problem.codes.*`) dahil EN ile aynı kalan ~2.600 benzersiz metin/dil 14 dile çevrildi; dört katalog için EN-kopyası koruma testi + yorumlu izin listesi. Yerel: python 6/6, vitest 6004/6004, tsc 0, build 0 (32,84/40 MiB). Bağımsız QA 13 PASS + ar 1 major, tüm bulgular düzeltildi. Kabul değildir. Ayrıntı: `docs/phases/I18N-REST-20261224.md`.
+
+## UAT-BUNDLE-20261224 — integration wave 2 (23.12.2026)
+- `integration/uat-20261224`: PO6 A–D, UI align, UXF-10, NP-04/08/10/15, VDR phases 2–3 and the crew 40P01 fix merged into one bundle; conflicts resolved keeping both sides, OpenAPI exported again. Local: build 0, Domain 3442/3442, EF model clean, tsc/eslint 0, vitest green after fixes (timeouts only). Independent QA ACCEPT_WITH_FIXES, fixes applied. Integration package, not accepted. Details: `docs/phases/UAT-BUNDLE-20261224.md`.
+
+## PO6-C — Ham kodlar, İngilizce metin ve yanıltıcı durumlar (PO UAT 23.12.2026); yerel doğrulandı, kabul edilmedi
+- Ortak kod→etiket katmanı (`codeWord`), 126 kod etiketi 17 dilde ve 13 backend dosyasının kod literallerini denetleyen test. Örnek kural metinleri, mevzuat planı konuları ve rol UAT senaryoları 17 dilde (yalnız bilinen kaynak metne eşleşince). Filo matrisinde "Veri yok" artık yeşil değil; başlık/menü uyumu; düzen düzeltmeleri (iş numarası, denetim kimliği ve sıralama, kural detayı, araç çubuğu, "Miktar ekle"). Yerel: tsc 0, eslint 0, hedefli vitest geçti. CI 51369273762 (13a10624) 7/7 yeşil. Bağımsız QA: ACCEPT WITH NOTES; MINOR bulgular düzeltildi. Tarayıcı ölçümü DEFERRED. Dal `fix/po6-c-language-20261223`. Ayrıntı: `docs/phases/PO6-C-20261223.md`.
+
+## PO6-A — PO UAT denetimi engelleyicileri; yerel alt paket (23.12.2026)
+- Dal `fix/po6-a-blockers-20261223` (PR yok). Seed kayıtlarının sistem hesabı (boş GUID) yüzünden açılmayan sefer, vardiya devri, risk şablonları, ödül, bağlantı/eşleme detayları; olay Görüntüle salt-okuma; boş arıza 422 ve gemi başına benzersiz arıza numarası (migration `DefectNumberKey`); varış Yeni listesi; pozisyon ve kaynak/gereksinim Düzenle; asistanın komuta merkezi iş kuyruklarını görmesi, ham kodların sözcüğe çevrilmesi, "Genel bilgi" etiketi ve panel katmanı. Olay detayındaki "Hizmet kullanılamıyor" yeniden üretilemedi. Bağımsız QA (0 blocker, 2 major düzeltildi); CI run 51395141491 (`6ecbfbcd`) YEŞİL. Bu, UAT'a dağıtım veya sürüm kabulü değildir. Ayrıntı: `docs/phases/PO6-A-20261223.md`.
+
+## UAT-BUNDLE-20261223 — Birleşik paket UAT'ta: `uat-20261223-82e2228` (23.12.2026)
+- PR #83 birleşmesi `82e2228c` (#82, #77, #79 dahil) sunucuda derlenip elle deploy yoluyla yüklendi; 07:42:54Z `deploy ok`, yeni migration'lar uygulandı. Sağlık: api healthy, `/app` 200, `/api/v1/companies` ve 14 yeni rota oturumsuz 401, API günlüğünde hata yok. Copilot modeli `claude-sonnet-5-6`, API açıldı. Render: karar yetkileri yalnız admin-onay/onay'da, 8 pilot/uzman yetkisi hiçbir profilde yok. Dağıtımdır, sürüm kabulü değildir. Ayrıntı: `docs/phases/UAT-BUNDLE-20261223.md`.
+## FINAL-CLEANUP-20261223 — Bildirim yükseltme kuralları motora bağlandı, yardım başlığı, eski kod kataloğu çevirileri; yerel alt paket (23.12.2026)
+- Motor yürürlükteki bakım ailesi kurallarını okur: işletmeci yolu olmayan Açık bildirim bekleme süresi dolunca kuraldaki role/kişiye bir kez yükseltilir (denetimli, kiracıya kapalı); kullanılamayan hedef görünür "TargetUnavailable" olarak kaydedilir. "Mobil görevlerim" yardım başlığı menüyle aynı (17 dil). Eski kod kataloğunda EN kalan 98 anahtar 14 dile çevrildi + koruma testi. Bağımsız QA ACCEPT_WITH_FIXES, bulgular düzeltildi. Ayrıntı: `docs/phases/FINAL-CLEANUP-20261223.md`.
+
+## UXF-10 — İş akışı panel formları, kalan gridler, nozzle form deseni, rol emekliye ayırma, bildirim yükseltme kuralları; yerel alt paket (23.12.2026)
+- Sertifika/gemi/mürettebat/römorkör panel formları RecordFormActions + useFormAttempt; CrewSelfService, RiskStarters, ConfidentialReporting ortak grid (CSV yok); nozzle formları CheckedForm; TenantRoleRetire ve bildirim yükseltme kuralı tanımları (motor okumaz). Bağımsız QA ACCEPT_WITH_FIXES, 7 minor düzeltildi. Ayrıntı: `docs/phases/UXF-10.md`.
+
+## NP-08 + NP-15 — ERP eşleme şablonları, salt okunur API anahtarı, AIS konumu ve harita; yerel doğrulandı, CI bekliyor, kabul edilmedi (23.12.2026)
+- Dal `feature/np-08-15-20261223` (PR yok). SAP/BC/Logo şablonları NOT_VERIFIED; API anahtarı yalnız hash, bir kez gösterim, kapsam/süre/iptal/hız sınırı/denetim; yalnız `/api/v1/public/` GET, `NATIVE-API-KEY-READ-1` profili ve güvenlik kapısı kuralı. AIS sağlayıcı yoksa NOT_CONFIGURED, dış karo varsayılan kapalı. Yerel: Domain 3383/3383, Persistence 389/389, API birim hedefli 29/29, PG hedefli 5/5, profil kaydı 5/5, tsc 0, ilgili vitest 26/26. Bağımsız QA ACCEPT WITH NOTES; notlar düzeltildi. Ayrıntı: `docs/phases/NP-08.md`, `docs/phases/NP-15.md`.
+
+## VDR-PHASE23-20261223 — VDR faz 2 (salt okunur otomatik alım) ve faz 3 (YZ taslak özeti); yerel doğrulandı, kabul edilmedi (23.12.2026)
+- Kullanıcı onayı 23.12.2026, uzman doğrulaması bekliyor. Şirket ayarı iki kişi kuralıyla açılır (varsayılan kapalı). Otomatik alım: özet kontrolü, ClamAV, aynı paket bir kez, "otomatik alındı, incelenmedi" ve insan kararı. YZ özeti: yalnız türetilmiş zaman çizelgesi, atıflı, etiketli, kesik yanıt EKSİK, ifade metni ve ses gönderilmez, içeriksiz denetim.
+- Yerel: build 0, domain 15/15, API PG 4/4 + denetim/sözleşme 16/16, tsc 0, VDR vitest 13/13. Ayrıntı ve CI/QA: `docs/phases/VDR-PHASE23-20261223.md`.
+
+## UXF-09 — Kalan ekranlarda grid ve düğme düzeni; yerel alt paket, bağımsız QA bulguları düzeltildi (23.12.2026)
+- 19 ekran/ekran grubu ortak EntityGrid ve RecordFormActions düzenine geçti (çakışma merkezi, rol UAT, pilot kapısı, veri güven merkezi, içe aktarma geçmişi, çevrimdışı politika, kullanıcı yönetimi sunucu grid'i (CSV yok; QA kararı), kod listeleri, entegrasyon teslimatları, rapor sonuçları, İK eğitim açıkları, eğitim tipleri, şirket listeleri, şirketler, kimlik yönetimi sekmeleri, platform yönetimi, marka). Yerel: tsc 0, eslint 0, vitest 5575/5575. QA düzeltmeleri: kullanıcı listesi ve rapor sonucu tarayıcı CSV'si kaldırıldı, çakışma CSV'sinden kişi adı çıkarıldı, editableGroupsHint 14 dile çevrildi. Ayrıntı: `docs/phases/UXF-09-GRID-FINISH.md`.
+
+
+## STCW-PERSON-CREDENTIALS-02 — Belge türü kataloğu (Ayarlar), dört göz yayını; yerel doğrulandı, CI bekliyor, kabul edilmedi (21.12.2026)
+- Katalog: kod, grup, STCW referansı, geçerlilik, süresiz, endorsement, uyarı kademeleri, yerine geçme. Yazan yayımlayamaz. 30 aday STCW türü taslak olarak yüklenebilir. Kişi belgesinde tür katalogdan seçilir; yayımlanmamış tür gönderilemez.
+- Yerel: yeni domain sınıfı 14/14, API 853/853, Persistence 360/360, model kayması yok, sözleşme 46/46, tsc 0. PostgreSQL DEFERRED → CI. Matris/pozisyon bağlantısı açık. Ayrıntı: `docs/phases/STCW-PERSON-CREDENTIALS-02.md`.
+
+## STCW-PERSON-CREDENTIALS-01 — Personel belgeleri kişiye bağlı (PO UAT, 19.12.2026); yerel doğrulandı, CI bekliyor, kabul edilmedi (21.12.2026)
+- Kişi kartında belge yönetimi (taslak/gönder/doğrula/yenile, taranmış kopya, beyan eden doğrulayamaz); gemi mürettebat kartı yalnız okur. Uygunluk, sicil, OCIMF ve çevrimdışı kopya kişiden okur; eski gemi kartı şablonu kişiye taslak yazar. Yeni PO analizleri kaynak sistemine eklendi.
+- Yerel: Domain 2892/2892, API 853/853, Persistence 360/360 (Integration hariç), tsc 0, ilgili vitest geçti. PostgreSQL DEFERRED → CI; bağımsız QA bekliyor. STCW-02..05 açık. Ayrıntı: `docs/phases/STCW-PERSON-CREDENTIALS-01.md`.
+
+## VDR-PHASE1-20261221 — Köprüüstü seyir veri kaydedicisi (VDR) faz 1; CI yeşil ve bağımsız QA ACCEPT (22.12.2026)
+- PO talebi (test-po/5, PS-VDR-AN-01): cihaz profili ve yıllık test, olay sonrası koruma görevi (görev ayrılığı), paket özeti/karantina, türetilmiş zaman çizelgesi, inceleme ve DPA panosu; `/app/vdr`, 17 dil. Faz 2/3 kapalı; ham paket ve ses POSEIDON'a gelmez.
+- Yerel sonuçlar: Domain 2877/2877, API birim 853/853, Persistence 360/360; hedefli vitest 1028/1028; tsc ve lint temiz.
+- İlk CI (50689153394) kırmızıydı:
+  - PG senaryoları 500 döndü, çünkü VDR işlemleri denetimin kapalı listesinde (`RiskOperations`) yoktu.
+  - Yardım sayfası ve 409 cümleleri eksikti.
+  - Hepsi düzeltildi ve bir koruma testi eklendi.
+- Bağımsız QA ilk turda REJECT verdi; bulgular düzeltildi. Son durum: CI 50785591723 (3d929984) 6/6 yeşil, bağımsız QA ACCEPT. PR #79'un tabanı 23.12.2026'da `integration/po-uat2-20261207` yapıldı ve dal bu tabanla birleştirildi; yeni CI bekliyor. Ayrıntı: `docs/phases/VDR-PHASE1-20261221.md`.
+
+## NP-04 + NP-10 — Aylık dinlenme saatleri kaydı ve raporlama (zamanlanmış çalıştırma, e-posta, grafik); dal push edildi, PR açılmadı, kabul edilmedi (23.12.2026)
+- Dal `feature/np-04-10-20261223` (taban `integration/po-uat2-20261207` 82e2228c). NP-04: 31x48 yarım saat ızgarası, onaylı kurala göre gün denetimi (önceki haftanın doğrulanmış saatleriyle), denizci/kaptan imzası (audit, yalnız ekleme, imzadan sonra düzenleme yeni revizyon), MLC A2.3.14 istisnası (ikinci kişi), ihlal listesi, denetimli CSV/PDF. NP-10: STD-04/06/07/08/09/10 etkin (STD-03 kaynak kaydı olmadığı için kapalı), sunucu zamanlayıcısı, sahibin doğrulanmış adresine SMTP e-postası, grafik.
+- Yerel: Domain 3389/3389; Api hedefli PG testleri (NP-04 yolculuk testi, NP-10/CONFIG-REPORTS/SCREENS-REPORTS, S1/endpoint profile) geçti; EF bekleyen değişiklik yok; tsc/eslint temiz; ilgili vitest geçti. Bağımsız QA: NP-04 RET → bulgular düzeltildi; NP-10 KABUL (orta bulgular düzeltildi). CI sonucu ve açık maddeler: `docs/phases/NP-04.md`, `docs/phases/NP-10.md`.
+- Devam 23.12.2026 (aynı dal): NP-04 kaptan imzası yalnız gemide geçerli Master ataması olan kişiden (atama imzayla saklanır, audit'te görünür, atama bitince imza geçerli kalır, yeni imza reddedilir); NP-10 geçersiz sahipte zamanlama nedeniyle PAUSED, art arda hatada üstel bekleme ve N hatada (şirket kuralı REPORT_SCHEDULE_RULE, varsayılan 5) duraklatma, sahip/config.approve yeniden başlatır; STD-07 katalog adı, STD-06/09 satır sınırı dönem filtresinden sonra. Hedefli PG/Domain/vitest testleri geçti; önceki CI (32ba665a) run 51339935087 başarılı.
 
 ## PRODUCT-UX-DESIGN-07 — Karar formları ortak düzende, "önce taslağı kaydedin" kalan ekranlarda; PR #80 birleştirildi `4d09e3d8`, QA ACCEPT WITH NOTES, kapanış PR #81 birleştirildi `c6fb4d1a`, UAT `uat-20261216-db89165` (21.12.2026)
 - Pilot, UAT, İK, parametre ve mürettebat uyum karar formları ortak düzende; MOC, SOF, içe aktarma ve kontrol kanıtında kaydedilmiş sürüm adımları kaydedilmemiş değişiklikte bekler; DESIGN-06 QA notları L1–L3 kapandı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-07.md`. Açık sorun (önceden var): `VoyageRecordsPanel.test.tsx:209` geri dönüş yarışı.
 
 ## PRODUCT-UX-DESIGN-06 — Ortak form düzeni; birleşti, UAT'ta (21.12.2026)
 - PR #78 (7687b367) CI iki koşuda yeşil, bağımsız QA 7597e04a ve 7687b367 için notlu kabul (ACCEPT WITH NOTES); `59f6818f` ile birleşti, UAT `uat-20261216-7687b36`. Açık notlar: L3 siber sorgu maliyeti, imzalı lab `register-specs` içinde eski "Name *" etiketi (DEFERRED), L1/L2 için regresyon testi eksik. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-06.md`.
+
+## NP-07 — Mobil uygulama: kurulabilir PWA, kamera kanıtı, onay kutusu, web push (VAPID); yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
+- Dal `feature/np-mobile-20261221`. Yerel: build 0/0, Domain 2995/2995, Persistence 379/379, API 856/856 (Integration dışı), tsc 0, eslint 0, ilgili vitest geçti. PostgreSQL testleri (WebPushApiTests, S1ScopeCoverage), gerçek cihaz push/kamera ve bağımsız QA DEFERRED. VAPID anahtarı yoksa NOT_CONFIGURED. Ayrıntı: `docs/phases/NP-07.md`.
+
+## NP-14 — Bordro ve ekip masrafları (MLC 2006 Std A2.2); yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
+- Dal `feature/np-payroll-20261221`. Yerel: build 0/0, Domain 2990/2990, Persistence 385/385, API 853/853 (Integration dışı), tsc 0, vitest 14 dosya 1203/1203. Bağımsız QA RED'in 8 bulgusu düzeltildi (30/360 gün kuralı, içinde bulunulan ay, iki gemide tek aile ödemesi, geri çekmede RELEASE, talebe özel fiş dosyası, aile ödemesi kişi kuralı, bilinmeyen gün null, parmak izi ScaleId); QA yeniden kontrolü bekliyor. Vergi/SGK hesabı yok; yasal bordro defteri değildir. PostgreSQL testleri ve bağımsız QA DEFERRED. Ayrıntı: `docs/phases/NP-14.md`.
+
+## NP-13 — Bütçe, fatura, üçlü eşleştirme, ödeme kaydı, tedarikçi portalı; yerel paket, push edilmedi, kabul edilmedi (21.12.2026)
+- Dal `feature/np-finance-20261220`. Yerel: build 0/0, Domain 2922/2922, Persistence 373/373, API 850/850 (Integration dışı), tsc 0, ilgili vitest geçti. PostgreSQL testleri ve bağımsız QA DEFERRED. Yasal defter değildir. Ayrıntı: `docs/phases/NP-13.md`.
+
+## NP-01/02 — Kalkış ve römorkör kararlarının eksik kaynakları; yerel paket, push edilmedi, kabul edilmedi (15.12.2026)
+- Acil durum ve gerekli sertifika kontrolleri gerçek kayıtları okur; römorkaj hava durumu kaydı, iki kişilik şirket sınırları ve ekranı eklendi. Olgular tamamsa Kaptan RELEASE, atanmış Tug Master GO verebilir; eksik olguda sunucu reddeder. Yetki kuralları değişmedi. Emniyet QA 1 (`a2e06c31`) ret verdi; bulgular düzeltildi (hava için ikinci kişi ve güncel gözlem, gemiden ayrılan görevli, onaylı dinlenme kuralı, donanımda olmayan ekipman). Sonra üç karar eklendi: dinlenmenin 24 saatini sayma yöntemi şirket kuralının zorunlu kalemi oldu, kalkış sağlık gereği tanımsızsa bilinmiyor kalır, yanlış kanıt taslağını yazarı geri çekebilir. Emniyet QA 2 (`02ce6291`) de ret verdi; düzeltildi: tek kişi kötü hava kaydını, arıza kritikliğini veya talim bulgusunu kaldıramaz, başka işe yazılmış kötü hava atlanmaz, dinlenme sayılan en kısa süre şirket kuralının zorunlu kalemidir.
+- Emniyet QA 3 (`a6059bf5`) de ret verdi: tek kişi ölçütü gevşeterek kararı açabiliyordu. Artık tek kural var: tek kişinin gevşettiği değişiklik ikinci kişi onaylayana kadar sayılmaz. Hedefli yerel testler geçti. Tam paketler, Playwright, yeniden bağımsız QA ve CI yapılmadı. Emniyet QA 4 ve QA 5 de ret verdi; QA 5 düzeltmeleri (iki yönlü kişi karşılaştırması, yedek parça, REGULATORY_FACT ekranı) yerelde doğrulandı, PostgreSQL testleri CI'de. Ayrıntı: `docs/phases/NP-01.md`, `docs/phases/NP-02.md`.
+
 
 ## PRODUCT-UX-DESIGN-02..05 — Tek grid yapısı, sade menü, gerekçeli iptal; DESIGN-04 UAT'ta, DESIGN-05 CI bekliyor (16.12.2026)
 - DESIGN-04: PR #75 CI yeşil (7f3b2722), integration'a birleşti, UAT `uat-20261216-7f3b272`. DESIGN-05 yerelde; PostgreSQL testleri CI'ye DEFERRED, bağımsız QA yapılmadı. Ayrıntı: `docs/phases/PRODUCT-UX-DESIGN-02-05.md`.

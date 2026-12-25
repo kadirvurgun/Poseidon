@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { FieldError, RecordFacts, RecordForm, RecordFormActions, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type FieldSize } from '../components/patterns'
+import { FieldError, FormActionBar, RecordFacts, RecordForm, RecordFormActions, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type FieldSize } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
@@ -8,6 +8,8 @@ import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
 import { SaveNotice } from './FormField'
+import { BilingualTextField, bilingualInvalidText } from './BilingualTextField'
+import { englishWordingLabel, localizedText } from './bilingual-display'
 import { EquipmentTypeSelect, equipmentTypeSelectCopy, useEquipmentTypeOptions } from './EquipmentTypeSelect'
 import type { EquipmentTypeRow } from './equipment-types-api'
 import { deletePart, listParts, partBody, partRow, savePart, setPartStatus, type PartDraft, type PartRow } from './part-catalog-api'
@@ -66,14 +68,14 @@ function PartList({ session, go }: { session: api.Session | null; go: (href: str
   const command = useCommandKey()
   const columns = useMemo<GridColumn<PartRow>[]>(() => [
     { key: 'code', header: c.colCode, value: r => r.code, sortable: true, cell: r => <a href={`${base}/${r.id}`} onClick={e => { e.preventDefault(); go(`${base}/${r.id}`) }}>{r.code}</a> },
-    { key: 'name', header: c.colName, value: r => r.name, sortable: true },
+    { key: 'name', header: c.colName, value: r => localizedText(language, r.name, r.nameEn), sortable: true },
     { key: 'maker', header: c.colMaker, value: r => r.maker, cell: r => r.maker ?? '—', sortable: true },
     { key: 'makerPartNumber', header: c.colMakerPartNumber, value: r => r.makerPartNumber, cell: r => r.makerPartNumber ?? '—', sortable: true },
     { key: 'unit', header: c.colUnit, value: r => r.unit, sortable: true },
     { key: 'equipmentType', header: c.colEquipmentType, value: r => r.equipmentType, cell: r => <PartEquipmentType row={r}/> },
     { key: 'status', header: c.colStatus, value: r => r.status, sortable: true, cell: r => statusBadge(c, r),
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Inactive', label: c.statusInactive }] } },
-  ], [c, go])
+  ], [c, go, language])
   const activate = async (row: PartRow) => {
     if (!session) return
     const body = { status: 'Active' as const, reason: null, expectedVersion: row.version }
@@ -129,9 +131,9 @@ type DraftKey = keyof PartDraft
 function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
   record: PartRow | null; csrf: string; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (row: PartRow) => void
 }) {
-  const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
+  const [language] = useAppLanguage(), c = copy[language]
   const [draft, setDraft] = useState<PartDraft>({ code: record?.code ?? '', name: record?.name ?? '', maker: record?.maker ?? '', makerPartNumber: record?.makerPartNumber ?? '',
-    unit: record?.unit ?? '', equipmentType: record?.equipmentType ?? '', equipmentTypeId: record?.equipmentTypeId ?? null, notes: record?.notes ?? '' })
+    unit: record?.unit ?? '', equipmentType: record?.equipmentType ?? '', equipmentTypeId: record?.equipmentTypeId ?? null, notes: record?.notes ?? '', nameEn: record?.nameEn ?? '', notesEn: record?.notesEn ?? '' })
   const equipmentTypes = useEquipmentTypeOptions()
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
   const [busy, setBusy] = useState(false)
@@ -164,7 +166,8 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
       const apiError = error instanceof api.ApiError ? error : null
       const fields = apiError?.errors ?? {}
       setErrors(Object.fromEntries(Object.keys(fields).map(key => [key, key === 'code' ? (fields.code?.[0] === 'duplicate_code' ? c.duplicateCode : c.invalidCode)
-        : key === 'equipmentTypeId' && apiError?.code === 'equipment_type_inactive' ? c.equipmentTypeInactive : c.validation])) as typeof errors)
+        : key === 'equipmentTypeId' && apiError?.code === 'equipment_type_inactive' ? c.equipmentTypeInactive
+        : key === 'nameEn' || key === 'notesEn' ? bilingualInvalidText(language) : c.validation])) as typeof errors)
       setFailure(partFailureText(c, apiError))
     } finally { setBusy(false) }
   }
@@ -178,7 +181,10 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
   return <RecordForm columns label={record ? c.editTitle : c.newPart}>{failure && <SaveNotice seen={failure}>{failure}</SaveNotice>}
   <form className="form-sheet" noValidate onSubmit={e => { e.preventDefault(); void submit() }}><div className="form-grid">
     {field('code', c.colCode, input('code', 40, true), c.codeHint, 'short', true)}
-    {field('name', c.colName, input('name', 200), undefined, 'medium', true)}
+    <BilingualTextField label={c.colName} csrf={csrf} language={language} disabled={busy}
+      tr={{ id: 'pc-name', value: draft.name, onChange: v => set('name', v), maxLength: 200, required: true, error: errors.name }}
+      en={{ id: 'pc-nameEn', value: draft.nameEn ?? '', onChange: v => set('nameEn', v), maxLength: 200, error: errors.nameEn }}
+      renderError={(id, message) => <FieldError id={id} message={message}/>}/>
     {field('maker', c.colMaker, input('maker', 120))}
     {field('makerPartNumber', c.colMakerPartNumber, input('makerPartNumber', 80))}
     {field('unit', c.colUnit, input('unit', 16, true), c.unitHint, 'short', true)}
@@ -187,10 +193,13 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
         recordedText={draft.equipmentType.trim() || null} options={equipmentTypes} disabled={busy} onChange={changeType}/>
       <FieldError id="pc-equipmentTypeId-error" message={errors.equipmentTypeId ?? errors.equipmentType}/>
     </div>
-    {field('notes', c.colNotes, <textarea id="pc-notes" rows={3} value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>, undefined, 'full')}
+    <BilingualTextField label={c.colNotes} csrf={csrf} language={language} disabled={busy} multiline size="full"
+      tr={{ id: 'pc-notes', value: draft.notes, onChange: v => set('notes', v), maxLength: 1000, error: errors.notes }}
+      en={{ id: 'pc-notesEn', value: draft.notesEn ?? '', onChange: v => set('notesEn', v), maxLength: 1000, error: errors.notesEn }}
+      renderError={(id, message) => <FieldError id={id} message={message}/>}/>
     </div>
-    <RecordFormActions sticky label={record ? c.editTitle : c.newPart} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}
-      submit={<Button type="submit" disabled={busy}>{c.save}</Button>}/>
+    {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window (a direct child of the form). */}
+    <FormActionBar language={language} label={record ? c.editTitle : c.newPart} onCancel={onCancel} busy={busy}/>
   </form></RecordForm>
 }
 
@@ -264,11 +273,13 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
     <section aria-label={c.detailsTitle}><RecordFacts groups={[{ title: c.detailsTitle, items: [
       { key: 'colCode', label: c.colCode, value: r.code },
       { key: 'colName', label: c.colName, value: r.name },
+      ...(r.nameEn ? [{ key: 'nameEn', label: englishWordingLabel(language, c.colName), value: r.nameEn }] : []),
       { key: 'colMaker', label: c.colMaker, value: r.maker ?? '—' },
       { key: 'colMakerPartNumber', label: c.colMakerPartNumber, value: r.makerPartNumber ?? '—' },
       { key: 'colUnit', label: c.colUnit, value: r.unit },
       { key: 'colEquipmentType', label: c.colEquipmentType, value: <PartEquipmentType row={r}/> },
       { key: 'colNotes', label: c.colNotes, value: r.notes ?? '—', size: 'full' as const },
+      ...(r.notesEn ? [{ key: 'notesEn', label: englishWordingLabel(language, c.colNotes), value: r.notesEn, size: 'full' as const }] : []),
       ...(r.status === 'Inactive' && r.statusReason ? [{ key: 'reason', label: c.reason, value: r.statusReason, size: 'full' as const }] : [])] }]}>
       <p className="vessel-registry__hint">{c.boundary}</p>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}

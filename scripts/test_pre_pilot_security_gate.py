@@ -146,6 +146,21 @@ class PrePilotSecurityGateTests(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertTrue({'UNEXPECTED_ANONYMOUS_ROUTE', 'ANONYMOUS_MUTATION'} <= rules)
 
+    def test_api_key_routes_pass_only_as_public_gets_with_their_policy_and_profile(self):
+        profiles = {'profiles': [*PROFILES, {'profileId': 'NATIVE-API-KEY-READ-1', 'kind': 'READ', 'authentication': 'REQUIRED', 'csrf': 'NOT_APPLICABLE'}]}
+        def critical(*endpoints):
+            _, findings = gate.route_matrix({**profiles, 'endpoints': list(endpoints)}, {})
+            return {(x['rule'], x['subject']) for x in findings if x['severity'] == 'critical'}
+        good = endpoint('GET', '/api/v1/public/vessels', 'NATIVE-API-KEY-READ-1', False, ('PublicApiRead',))
+        self.assertEqual(set(), critical(good))
+        drift = critical(endpoint('POST', '/api/v1/public/vessels', 'NATIVE-API-KEY-READ-1', False, ('PublicApiRead',)),
+                         endpoint('GET', '/api/v1/vessels', 'NATIVE-API-KEY-READ-1', False, ('PublicApiRead',)),
+                         endpoint('GET', '/api/v1/crew', 'NATIVE-READ-1', False, ('DirectoryRead', 'PublicApiRead')),
+                         endpoint('GET', '/api/v1/public/orders', 'NATIVE-READ-1'),
+                         endpoint('GET', '/api/v1/public/anon', 'NATIVE-API-KEY-READ-1', True, ()))
+        self.assertEqual({'POST /api/v1/public/vessels', 'GET /api/v1/vessels', 'GET /api/v1/crew', 'GET /api/v1/public/orders', 'GET /api/v1/public/anon'},
+                         {s for r, s in drift if r == 'API_KEY_ROUTE_MISMATCH'})
+
     def test_anonymous_identity_commands_pass_only_with_their_exact_operation_and_profile(self):
         profiles = {'profiles': [*PROFILES, {'profileId': 'NATIVE-ANONYMOUS-COMMAND-1', 'kind': 'SESSION_COMMAND',
                                              'authentication': 'ANONYMOUS', 'csrf': 'REQUIRED'}]}
@@ -153,7 +168,13 @@ class PrePilotSecurityGateTests(unittest.TestCase):
             _, findings = gate.route_matrix({**profiles, 'endpoints': list(endpoints)}, {})
             return {(x['rule'], x['subject']) for x in findings if x['severity'] == 'critical'}
         self.assertEqual(set(), critical(endpoint('POST', '/api/v1/auth/password', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'PasswordSignIn'),
-                                         endpoint('GET', '/api/v1/auth/sign-in-options', 'NATIVE-SESSION-1', True, ())))
+                                         endpoint('GET', '/api/v1/auth/sign-in-options', 'NATIVE-SESSION-1', True, ()),
+                                         endpoint('POST', '/api/v1/supplier-portal/quotes', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'SupplierPortalQuote')))
+        # A supplier portal route under another operation or profile is no exception either.
+        portal = critical(endpoint('POST', '/api/v1/supplier-portal/invoices', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'SupplierPortalQuote'),
+                          endpoint('POST', '/api/v1/supplier-portal/view', 'NATIVE-PUBLIC-1', True, (), 'SupplierPortalView'))
+        self.assertTrue({('ANONYMOUS_IDENTITY_COMMAND_MISMATCH', 'POST /api/v1/supplier-portal/invoices'),
+                         ('ANONYMOUS_IDENTITY_COMMAND_MISMATCH', 'POST /api/v1/supplier-portal/view')} <= portal)
         # Another operation, another profile or a deviation on a listed route, and any unlisted anonymous command, stay critical.
         drift = critical(endpoint('POST', '/api/v1/auth/password', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'ResetPassword'),
                          endpoint('POST', '/api/v1/auth/password/reset', 'NATIVE-COMMAND-1', True, (), 'ResetPassword'),

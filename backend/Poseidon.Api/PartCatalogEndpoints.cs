@@ -19,10 +19,10 @@ namespace Poseidon.Api;
 // an older client that sends no id keeps the link while its text still names the type. Unlinked free text is review required.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PartCatalogCreateCommand(string? Code, string? Name, string? Maker, string? MakerPartNumber, string? Unit, string? EquipmentType, string? Notes,
-    Guid? EquipmentTypeId = null);
+    Guid? EquipmentTypeId = null, string? NameEn = null, string? NotesEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PartCatalogUpdateCommand(string? Code, string? Name, string? Maker, string? MakerPartNumber, string? Unit, string? EquipmentType, string? Notes,
-    uint? ExpectedVersion, Guid? EquipmentTypeId = null);
+    uint? ExpectedVersion, Guid? EquipmentTypeId = null, string? NameEn = null, string? NotesEn = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PartCatalogStatusCommand(string? Status, string? Reason, uint? ExpectedVersion);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -31,7 +31,7 @@ public sealed record PartCatalogDeleteCommand(uint? ExpectedVersion);
 // EquipmentTypeLinkState: Linked | ReviewRequired (free text, no catalog type) | None (no type recorded; unknown, never "not applicable").
 public sealed record PartCatalogItemDto(Guid Id, string Code, string Name, string? Maker, string? MakerPartNumber, string Unit, string? EquipmentType,
     string? Notes, string Status, DateTimeOffset? StatusChangedAt, string? StatusReason, long Revision, uint Version, bool CanManage, bool CanDelete,
-    Guid? EquipmentTypeId, string EquipmentTypeLinkState);
+    Guid? EquipmentTypeId, string EquipmentTypeLinkState, string? NameEn = null, string? NotesEn = null);
 public sealed record PartCatalogPageDto(PartCatalogItemDto[] Items, int Offset, int Limit, int Total);
 
 public static class PartCatalogEndpoints
@@ -79,13 +79,16 @@ public static class PartCatalogEndpoints
         Operation.Create => "Create", Operation.Update => "Update", Operation.Status => "StatusChange", _ => "Delete"
     };
 
-    // Nothing references a catalog part yet (MD-04 introduces it). When a later package links spares, requisitions or plans
-    // to a part, that reference must be checked here (tenant-wide) and backed by a RESTRICT foreign key.
-    private static Task<bool> Referenced(PoseidonDbContext db, Guid id, CancellationToken ct) => Task.FromResult(false);
+    // What names a catalog part is checked here (tenant-wide) and backed by a RESTRICT foreign key.
+    private static async Task<bool> Referenced(PoseidonDbContext db, Guid id, CancellationToken ct) => (await ReferencedOf(db, [id], ct)).Contains(id);
+    // NP-12: purchasing and stock name a part; every one of these foreign keys refuses the delete as well.
+    private static async Task<HashSet<Guid>> ReferencedOf(PoseidonDbContext db, Guid[] ids, CancellationToken ct) => [.. await db.PartCatalogItems.Where(p => ids.Contains(p.Id) && (
+        db.StockMovements.Any(m => m.ItemId == p.Id) || db.StockLevels.Any(l => l.ItemId == p.Id) || db.CriticalSpareStockLinks.Any(l => l.ItemId == p.Id) ||
+        db.PurchaseRequisitionLines.Any(l => l.ItemId == p.Id) || db.PurchaseOrderLines.Any(l => l.ItemId == p.Id))).Select(p => p.Id).ToArrayAsync(ct)];
 
     private static PartCatalogItemDto Dto(TrustedActor actor, PartCatalogItem p, bool referenced) => new(p.Id, p.Code, p.Name, p.Maker, p.MakerPartNumber,
         p.Unit, p.EquipmentType, p.Notes, p.Status, p.StatusChangedAt, p.StatusReason, p.Revision, p.Version, actor.CanManage,
-        actor.CanManage && PartCatalogPolicy.CanDelete(referenced), p.EquipmentTypeId, EquipmentTypePolicy.LinkState(p.EquipmentTypeId, p.EquipmentType));
+        actor.CanManage && PartCatalogPolicy.CanDelete(referenced), p.EquipmentTypeId, EquipmentTypePolicy.LinkState(p.EquipmentTypeId, p.EquipmentType), p.NameEn, p.NotesEn);
 
     private static async Task<PartCatalogItemDto?> ReadOne(TrustedActor actor, PoseidonDbContext db, Guid id, CancellationToken ct)
     {
@@ -116,9 +119,9 @@ public static class PartCatalogEndpoints
         if (search != "")
         {
             // Codes are stored upper-case; the other texts match case-insensitively in SQL (EF escapes the LIKE pattern).
-            var upper = search.ToUpperInvariant();
-            query = query.Where(x => x.Code.Contains(upper) || x.Name.ToUpper().Contains(upper) ||
-                (x.Maker != null && x.Maker.ToUpper().Contains(upper)) || (x.MakerPartNumber != null && x.MakerPartNumber.ToUpper().Contains(upper)));
+            var upper = VesselRegistryPolicy.SearchFold(search);
+            query = query.Where(x => x.Code.Contains(upper) || x.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper) || (x.NameEn != null && x.NameEn.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper)) ||
+                (x.Maker != null && x.Maker.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper)) || (x.MakerPartNumber != null && x.MakerPartNumber.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper)));
         }
         if (status is PartCatalogPolicy.Active or PartCatalogPolicy.Inactive) query = query.Where(x => x.Status == status);
         var descending = dir == "desc";
@@ -134,7 +137,8 @@ public static class PartCatalogEndpoints
         var total = await query.CountAsync(http.RequestAborted);
         var page = await ordered.ThenBy(x => x.Code).ThenBy(x => x.Id).Skip(skip).Take(take).ToArrayAsync(http.RequestAborted);
         var items = new List<PartCatalogItemDto>(page.Length);
-        foreach (var row in page) items.Add(Dto(actor, row, actor.CanManage && await Referenced(db, row.Id, http.RequestAborted)));
+        var used = actor.CanManage ? await ReferencedOf(db, [.. page.Select(x => x.Id)], http.RequestAborted) : [];
+        foreach (var row in page) items.Add(Dto(actor, row, used.Contains(row.Id)));
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new PartCatalogPageDto([.. items], skip, take, total));
     }
@@ -180,7 +184,7 @@ public static class PartCatalogEndpoints
         try { await http.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(http); }
         catch (AntiforgeryValidationException) { return await Fail(403, "csrf_invalid"); }
         if (!http.Request.HasJsonContentType() || http.Request.ContentLength is > 8192) return await Fail(400, "invalid_request");
-        string? code = null, name = null, maker = null, number = null, unit = null, type = null, notes = null, status = null, reason = null; uint? version = null;
+        string? code = null, name = null, maker = null, number = null, unit = null, type = null, notes = null, nameEn = null, notesEn = null, status = null, reason = null; uint? version = null;
         Guid? typeId = null;
         Dictionary<string, string[]> errors;
         try
@@ -189,11 +193,11 @@ public static class PartCatalogEndpoints
             {
                 case Operation.Create:
                     var create = await Body<PartCatalogCreateCommand>(http); if (create == null) return await Fail(400, "invalid_request");
-                    (code, name, maker, number, unit, type, notes, typeId) = (create.Code, create.Name, create.Maker, create.MakerPartNumber, create.Unit, create.EquipmentType, create.Notes, create.EquipmentTypeId);
+                    (code, name, maker, number, unit, type, notes, typeId, nameEn, notesEn) = (create.Code, create.Name, create.Maker, create.MakerPartNumber, create.Unit, create.EquipmentType, create.Notes, create.EquipmentTypeId, create.NameEn, create.NotesEn);
                     errors = PartCatalogPolicy.Validate(code, name, maker, number, unit, type, notes, null, false); break;
                 case Operation.Update:
                     var update = await Body<PartCatalogUpdateCommand>(http); if (update == null) return await Fail(400, "invalid_request");
-                    (code, name, maker, number, unit, type, notes, version, typeId) = (update.Code, update.Name, update.Maker, update.MakerPartNumber, update.Unit, update.EquipmentType, update.Notes, update.ExpectedVersion, update.EquipmentTypeId);
+                    (code, name, maker, number, unit, type, notes, version, typeId, nameEn, notesEn) = (update.Code, update.Name, update.Maker, update.MakerPartNumber, update.Unit, update.EquipmentType, update.Notes, update.ExpectedVersion, update.EquipmentTypeId, update.NameEn, update.NotesEn);
                     errors = PartCatalogPolicy.Validate(code, name, maker, number, unit, type, notes, version, true); break;
                 case Operation.Status:
                     var change = await Body<PartCatalogStatusCommand>(http); if (change == null) return await Fail(400, "invalid_request");
@@ -207,14 +211,16 @@ public static class PartCatalogEndpoints
         }
         catch (JsonException) { return await Fail(400, "invalid_request"); }
         if (typeId == Guid.Empty) errors["equipmentTypeId"] = ["invalid_reference"];
+        // UXF-08: optional English wording of the name and the notes.
+        BilingualText.Validate(errors, "nameEn", nameEn, 200); BilingualText.Validate(errors, "notesEn", notesEn, 1000);
         if (errors.Count > 0) return await Fail(400, "validation_failed", errors);
         code = code == null ? null : PartCatalogPolicy.NormalizeCode(code); name = name?.Trim(); unit = unit?.Trim();
         maker = PartCatalogPolicy.NormalizeText(maker); number = PartCatalogPolicy.NormalizeText(number); type = PartCatalogPolicy.NormalizeText(type);
-        notes = PartCatalogPolicy.NormalizeText(notes); reason = PartCatalogPolicy.NormalizeText(reason);
+        notes = PartCatalogPolicy.NormalizeText(notes); nameEn = BilingualText.Normalize(nameEn); notesEn = BilingualText.Normalize(notesEn); reason = PartCatalogPolicy.NormalizeText(reason);
         var key = Key(http);
         if (key == null) return await Fail(400, "invalid_idempotency_key");
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new { action, id, code, name, maker, number, unit, type, typeId, notes, status, reason, version }))));
+            JsonSerializer.Serialize(new { action, id, code, name, nameEn, maker, number, unit, type, typeId, notes, notesEn, status, reason, version }))));
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
 
         async Task<IResult?> Replay()
@@ -241,6 +247,12 @@ public static class PartCatalogEndpoints
         if (operation == Operation.Status && target!.Status == status) return await Fail(409, "status_unchanged");
         if (operation == Operation.Delete && !PartCatalogPolicy.CanDelete(await Referenced(db, id!.Value, http.RequestAborted)))
             return await Fail(409, "resource_in_use");
+        // A quantity in stock, asked for or ordered was written in this unit: it would mean something else in another one.
+        if (operation == Operation.Update && target!.Unit != unit && await Referenced(db, id!.Value, http.RequestAborted))
+        {
+            errors["unit"] = ["part_unit_in_use"];
+            return await Fail(409, "part_unit_in_use", errors);
+        }
         EquipmentTypeLinkResolution? link = null;
         if (operation is Operation.Create or Operation.Update)
         {
@@ -257,11 +269,11 @@ public static class PartCatalogEndpoints
             {
                 case Operation.Create:
                     db.PartCatalogItems.Add(new PartCatalogItem { TenantId = actor.TenantId, Id = resource, Code = code!, Name = name!, Maker = maker,
-                        MakerPartNumber = number, Unit = unit!, EquipmentType = link!.Text, EquipmentTypeId = link.Id, Notes = notes });
+                        MakerPartNumber = number, Unit = unit!, EquipmentType = link!.Text, EquipmentTypeId = link.Id, Notes = notes, NameEn = nameEn, NotesEn = notesEn });
                     break;
                 case Operation.Update:
                     target!.Code = code!; target.Name = name!; target.Maker = maker; target.MakerPartNumber = number; target.Unit = unit!;
-                    target.EquipmentType = link!.Text; target.EquipmentTypeId = link.Id; target.Notes = notes; target.Revision = checked(target.Revision + 1);
+                    target.EquipmentType = link!.Text; target.EquipmentTypeId = link.Id; target.Notes = notes; target.NameEn = nameEn; target.NotesEn = notesEn; target.Revision = checked(target.Revision + 1);
                     break;
                 case Operation.Status:
                     target!.Status = status!; target.StatusChangedAt = http.UtcNow(); target.StatusReason = reason;

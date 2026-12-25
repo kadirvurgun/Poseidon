@@ -7,9 +7,13 @@ export const isGridKey = (key: string) => ['q', 'sort', 'dir', 'page', 'pageSize
 export type RecordMode = 'view' | 'edit' | 'remove'
 export type RecordRoute = Readonly<{ record: string | null; mode: RecordMode; kind: string | null; all: boolean }>
 /** The command screens whose records open on a grid. */
-export const recordScreens = ['voyage-live', 'watch-handover', 'arrival-readiness', 'cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'environmental-ops', 'colreg-navigation', 'ship-operations'] as const
+export const recordScreens = ['voyage-live', 'watch-handover', 'arrival-readiness', 'cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'environmental-ops', 'colreg-navigation', 'ship-operations', 'master-sms-review', 'crew-appraisals', 'emissions',
+  // PO UAT 23.12.2026 "Grid olmayan sayfalar": the ballast water, load line and MARPOL record books open on the same grid.
+  'bwm-compliance', 'loadline-control', 'environmental-records'] as const
 export const isRecordScreen = (screen: string) => (recordScreens as readonly string[]).includes(screen)
 const own = ['record', 'mode', 'kind', 'list']
+/** The record screens with more than one record book: `kind` names the book. */
+const bookScreens = ['environmental-ops', 'environmental-records', 'bwm-compliance']
 
 /** null: the address is not a record address of this screen. */
 export function readRecordRoute(screen: string, params: URLSearchParams): RecordRoute | null {
@@ -19,8 +23,15 @@ export function readRecordRoute(screen: string, params: URLSearchParams): Record
   if (!grid || keys.some(k => params.getAll(k).length > 1 || !isGridKey(k) && (!isRecordScreen(screen) || !own.includes(k)))) return null
   const record = params.get('record'), mode = params.get('mode'), kind = params.get('kind'), list = params.get('list')
   if (record !== null && (!params.has('vessel') || record !== 'new' && !isGuid(record)) || mode !== null && (record === null || record === 'new' || mode !== 'edit' && mode !== 'remove') ||
-    kind !== null && (screen !== 'environmental-ops' || !/^[A-Z_]{2,40}$/.test(kind)) || list !== null && (list !== 'all' || record === null)) return null
+    kind !== null && (!bookScreens.includes(screen) || !/^[A-Z_]{2,40}$/.test(kind)) || list !== null && (list !== 'all' || record === null)) return null
   return { record: record?.toLowerCase() ?? null, mode: (mode ?? 'view') as RecordMode, kind, all: list === 'all' }
+}
+
+/** The address of a page whose records open on a grid: `?vessel=`, the grid query and the record. */
+export function recordPageRoute(screen: string, location: { pathname: string; search: string }): { vessel: string | null; record: string | null; mode: RecordMode; invalid: boolean } {
+  const params = new URLSearchParams(location.search), vessel = params.get('vessel'), route = readRecordRoute(screen, params)
+  const invalid = route === null || location.pathname.replace(/\/$/, '') !== '/app/' + screen || params.getAll('vessel').length > 1 || vessel !== null && !isGuid(vessel)
+  return invalid ? { vessel: null, record: null, mode: 'view', invalid } : { vessel: vessel?.toLowerCase() ?? null, record: route.record, mode: route.mode, invalid }
 }
 
 const build = (path: string, params: URLSearchParams) => path + (params.size ? `?${params}` : '')

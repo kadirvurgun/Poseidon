@@ -292,6 +292,7 @@ public sealed partial class DirectoryWorkspaceTests
         var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships[0] = settings.Memberships[0] with { Permissions = [..GraphPermissions, "rules.write"] };
         var (rule, source, _) = await AdmissionInputs(c); RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, 1, actorId);
         var grant = settings.Memberships[0].RegulatoryAuthorities[0]; long before;
+        PersonLinks.Off(); // a rolled-back DRAFT counts every audit event; the HR link precondition (safety QA6) belongs to the IN_FORCE decision this test never reaches
         await using (var db = Db()) before = await db.AuditEvents.LongCountAsync(Ct);
         fault.Armed = true;
         using var response = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events", new QualificationCommand(0, 1, grant.Id, "DRAFT", new())); Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);

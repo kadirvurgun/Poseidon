@@ -321,5 +321,11 @@ public static partial class SafetyEventPolicy
             _ => SafetyEventSeverityPolicy.UnconfiguredReason,
         },
     };
+    // NP-01 safety QA7, finding 1: an event that one person closed and that waits for a second person stays an item for readiness: the earlier severities count as
+    // if it were still triaged, and at least the closure itself needs review (never a quiet, closed event).
+    public const string ClosureWaitingReason = "CLOSURE_WAITING_SECOND_PERSON";
+    public static string?[] WaitingReasons(string state, IEnumerable<string> before, IReadOnlyDictionary<string, string>? policy = null) => Open(state)
+        ? [.. before.Select(s => BlockerReason(state, s, policy))]
+        : [.. before.Select(s => BlockerReason(Triaged, s, policy)), ClosureWaitingReason];
     public static bool Blocking(string reason) => reason is "HIGH_SEVERITY_OPEN" or SafetyEventSeverityPolicy.BlockingReason;
 }

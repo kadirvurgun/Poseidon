@@ -56,7 +56,8 @@ public static class CrewWorkRestPolicy
     public const string Draft = "DRAFT", Submitted = "SUBMITTED", Returned = "RETURNED", Verified = "VERIFIED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Submitted, Returned, Verified, Withdrawn];
     public static readonly string[] Actions = ["SUBMIT", "RETURN", "VERIFY", "REOPEN", "WITHDRAW"];
-    public const int MaxSegments = 96;
+    // NP-04: one monthly record in half-hour cells (CrewRestRecordPolicy.MaxMonthSegments).
+    public const int MaxSegments = 31 * 48;
 
     public const string NoRecord = "NO_VERIFIED_RECORD", Incomplete = "INCOMPLETE_RECORD", Below = "BELOW_STATED_MINIMUM", Met = "STATED_MINIMUM_MET_RULE_NOT_APPROVED";
     public static readonly string[] ResultStates = [NoRecord, Incomplete, Below, Met];
@@ -132,7 +133,7 @@ public static class CrewWorkRestPolicy
         known.Where(s => s.Kind == kind).Sum(s => Math.Max(0, Math.Min(s.End, b) - Math.Max(s.Start, a)));
 
     // paragraph:151: a WORK/REST contradiction or an UNKNOWN source makes the affected time unknown; duplicates count once.
-    private static (long Start, long End, string Kind)[] Disjoint(IEnumerable<DutySegment> verified)
+    internal static (long Start, long End, string Kind)[] Disjoint(IEnumerable<DutySegment> verified)
     {
         var rows = verified.Select(s => (Start: s.StartUtc.ToUnixTimeSeconds(), End: s.EndUtc.ToUnixTimeSeconds(), Kind: s.Classification)).Where(s => s.End > s.Start).ToArray();
         var cuts = rows.SelectMany(s => new[] { s.Start, s.End }).Distinct().Order().ToArray();

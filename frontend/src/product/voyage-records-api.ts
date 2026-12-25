@@ -1,5 +1,5 @@
 import { request } from './api'
-import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, type HrCommand } from './hr-api'
+import { actor, arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, type HrCommand } from './hr-api'
 import { answersMatch, arrivalAreas, ruleAnswers, ruleRef, type RuleAnswer, type RuleRef } from './company-rule-api'
 import { member, type Member } from './crew-planning-api'
 
@@ -22,7 +22,7 @@ const handover0 = rec<Handover>({ id: guid, state: one(handoverStates), revision
 // Only the accepted version itself is shown as accepted.
 const handover: Check<Handover> = (v): v is Handover => handover0(v) && (v.state === 'ACCEPTED') === (v.acceptedRevision === v.revision)
 export type HandoverStep = { revision: number; state: string; action: string; reason: string | null; standingOrdersAcknowledged: boolean; takenOverAt: string | null; actorId: string; actorIsYou: boolean; savedAt: string; content: HandoverContent }
-const handoverStep0 = rec<HandoverStep>({ revision: int, state: one(handoverStates), action: one(handoverActions), reason: nul(text), standingOrdersAcknowledged: bool, takenOverAt: nul(time), actorId: guid, actorIsYou: bool, savedAt: time, content: handoverContent })
+const handoverStep0 = rec<HandoverStep>({ revision: int, state: one(handoverStates), action: one(handoverActions), reason: nul(text), standingOrdersAcknowledged: bool, takenOverAt: nul(time), actorId: actor, actorIsYou: bool, savedAt: time, content: handoverContent })
 const handoverStep: Check<HandoverStep> = (v): v is HandoverStep => handoverStep0(v) && (v.action === 'ACCEPT') === v.standingOrdersAcknowledged
 export type HandoverList = { vesselId: string; items: Handover[]; truncated: boolean; crewState: 'AVAILABLE' | 'WITHHELD'; crew: Member[]; canPrepare: boolean; canSign: boolean; canAccept: boolean; departments: string[]; navigationStates: string[]; unprovenSources: string[] }
 const handoverList0 = rec<HandoverList>({ vesselId: guid, items: arr(handover, 50), truncated: bool, crewState: one(['AVAILABLE', 'WITHHELD']), crew: arr(member, 500), canPrepare: bool, canSign: bool, canAccept: bool,
@@ -46,7 +46,7 @@ const changed = (v: Voyage) => v.state === 'CLOSED' && v.revision > (v.closedRev
 const voyage: Check<Voyage> = (v): v is Voyage => voyage0(v) && (v.state !== 'CLOSED' || v.closedRevision !== null) && v.phase === (v.state === 'CANCELLED' && (v.actualDepartureAt ?? v.actualArrivalAt) !== null || changed(v) ? 'CONFLICT'
   : v.actualArrivalAt !== null ? 'ARRIVED' : v.actualDepartureAt !== null ? 'UNDERWAY' : 'NOT_OBSERVED')
 export type VoyageStep = { revision: number; state: string; action: string; reason: string | null; actorId: string; actorIsYou: boolean; savedAt: string; content: VoyageContent; actualDepartureAt: string | null; actualArrivalAt: string | null }
-const voyageStep = rec<VoyageStep>({ revision: int, state: one(voyageStates), action: one(voyageActions), reason: nul(text), actorId: guid, actorIsYou: bool, savedAt: time, content: voyageContent, actualDepartureAt: nul(time), actualArrivalAt: nul(time) })
+const voyageStep = rec<VoyageStep>({ revision: int, state: one(voyageStates), action: one(voyageActions), reason: nul(text), actorId: actor, actorIsYou: bool, savedAt: time, content: voyageContent, actualDepartureAt: nul(time), actualArrivalAt: nul(time) })
 export type VoyageList = { vesselId: string; items: Voyage[]; truncated: boolean; canWrite: boolean; livePosition: 'NOT_CONFIGURED'; closureRule: RuleRef | null }
 const voyageList = rec<VoyageList>({ vesselId: guid, items: arr(voyage, 50), truncated: bool, canWrite: bool, livePosition: one(['NOT_CONFIGURED']), closureRule: nul(ruleRef) })
 export type VoyageClosure = { revision: number; rule: RuleRef; answers: RuleAnswer[]; actorId: string; actorIsYou: boolean; recordedAt: string }

@@ -5,9 +5,9 @@ import { analyticsApi, defaultPeriod, readReportRoute, reportHref, type ReportFi
 import { AnalyticsShell, fill, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
 import { EnterpriseActions, EnterpriseField, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns'
 import { DateTimeText } from '../components/DateTimeText'
-import { SystemValue } from '../components/CodeLabel'
+import { TechnicalDetails } from '../components/TechnicalDetails'
 import { RunPanel, insightsCopy } from '../components/insights'
-import { EntityGrid, SegmentedControl, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { EntityGrid, SegmentedControl, defaultGridQuery, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { localizedText } from '../i18n/messages'
 import { ApiError, request } from './api'
@@ -20,8 +20,11 @@ import { localizeCsvHeader } from '../lib/csv-header'
 type Dashboard = { key: string; href: string; name: string; place: string; kind: 'role' | 'analysis' }
 type Loaded = { library: ReportLibrary; report?: StandardReport; result?: ReportResult; dashboards?: readonly EnterpriseDestination[] }
 type Common = { library: ReportLibrary; report: StandardReport; filter: ReportFilter; t: AnalyticsCopy; onNavigate: (href: string) => void }
-const codeColumns = ['vesselKind', 'dateState', 'verification', 'actionKind', 'dueState']
-export const rowHref = (id: string, row: ReportRow) => id === 'STD-02' ? `/app/certificate-command-center/${row.vesselId}` :
+// NP-10: the code columns of the new standard datasets too; SHORE in the vessel column is an office item (STD-07).
+const codeColumns = ['vesselKind', 'dateState', 'verification', 'actionKind', 'dueState', 'state', 'criticality', 'postponement', 'observation', 'jobType', 'downtimeType',
+  'lossOfHire', 'closureState', 'kind', 'endorsementExpiry']
+// NP-10: a row of no vessel (office training, management review) has no page to open.
+export const rowHref = (id: string, row: ReportRow) => row.vesselId === null ? null : id === 'STD-02' ? `/app/certificate-command-center/${row.vesselId}` :
   id === 'STD-05' ? `/app/safety-events?vessel=${row.vesselId}&event=${row.sourceId}` : `/app/fleet/${row.vesselId}`
 // RPT-01 (docs/analysis/product-ux-gap-20261211.md §2.1): dashboards are reached from the Reports area. The catalog lists the role
 // views of Bugün and the fleet analysis dashboards; a row exists only when the server navigation projected that destination.
@@ -56,6 +59,8 @@ export function AnalyticsReportsWorkspace() {
     </> : <>
       <Button variant="link" onClick={() => navigate('/app/analytics-reports')}>{t.backToReports}</Button>
       <h2>{report.id} · {word(t, 'report_', report.id)}</h2>
+      <TechnicalDetails><dl className="technical-facts"><div><dt>{t.owner}</dt><dd>{report.datasetState === 'ACTIVE' ? report.ownerModule : t.unknown}</dd></div>
+        <div><dt>{t.source}</dt><dd><code>{report.source}</code></dd></div></dl></TechnicalDetails>
       {result ? <ReportTable key={href} library={library} report={report} result={result} filter={filter} t={t} onNavigate={navigate}/>
         : <p className="technical-banner" role="status">{t.datasetNotActiveNote}</p>}
     </>}
@@ -72,8 +77,8 @@ function Library({ items, t, onNavigate }: { items: StandardReport[]; t: Analyti
   const columns: GridColumn<StandardReport>[] = [
     { key: 'code', header: t.reportCode, value: r => r.id, sortable: true },
     { key: 'name', header: t.reportName, value: r => word(t, 'report_', r.id), sortable: true, filter: { kind: 'text' } },
-    { key: 'owner', header: t.owner, value: r => active(r) ? r.ownerModule : t.unknown, sortable: true },
-    { key: 'source', header: t.source, value: r => r.source, cell: r => <SystemValue value={r.source}/>, sortable: true },
+    // PO6-C: the owner and the source are document locators ("55.01/paragraph:1184", "59.01 directory and regulatory profile"); they are
+    // support detail and stand under "Technical details" on the report page, not as list columns.
     { key: 'state', header: t.reportState, value: r => active(r) ? t.datasetActive : t.datasetNotActive, sortable: true,
       filter: { kind: 'select', options: [{ value: t.datasetActive, label: t.datasetActive }, { value: t.datasetNotActive, label: t.datasetNotActive }] },
       cell: r => active(r) ? <Badge tone="info">{t.datasetActive}</Badge> : <Badge tone="warning">{t.datasetNotActive}</Badge> },
@@ -123,6 +128,17 @@ function ReportTable({ library, report, result, filter, t, onNavigate }: Common 
     } finally { if (!controller.signal.aborted) setBusy(false) }
   }
   const c = result.coverage
+  // The server pages the result; the grid sorts and searches the page it sent (its own pager is replaced by the server pages).
+  const [query, setQuery] = useState<GridQuery>({ ...defaultGridQuery, pageSize: 100 })
+  type Row = { key: number; row: ReportRow }
+  const rows: Row[] = result.rows.map((row, index) => ({ key: result.offset + index, row }))
+  const known = (r: Row, i: number) => !r.row.withheld.includes(result.columns[i]) && r.row.cells[i] !== null
+  const shown = (r: Row, i: number) => { const column = result.columns[i], cell = r.row.cells[i]
+    return r.row.withheld.includes(column) ? t.withheld : cell === null ? t.unknown : codeColumns.includes(column) || column === 'vesselCode' && cell === 'SHORE' ? word(t, 'val_', cell) : cell }
+  const columns: GridColumn<Row>[] = result.columns.map((column, i) => ({ key: column, header: word(t, 'col_', column), sortable: true, keep: i === 0 || undefined,
+    value: r => known(r, i) ? shown(r, i) : null, text: r => shown(r, i),
+    cell: r => { const href = rowHref(report.id, r.row); return i === 0 && href ? <Button variant="link" onClick={() => onNavigate(href)}>{shown(r, i)}</Button>
+      : <span data-state={r.row.withheld.includes(column) ? 'ACCESS_REQUIRED' : r.row.cells[i] === null ? 'UNKNOWN' : undefined}>{shown(r, i)}</span> } }))
   return <>
     <RunPanel title={insightsCopy[language].runSettings} data-testid="report-run"><form onSubmit={apply} aria-label={t.filters}><EnterpriseToolbar>
       <EnterpriseField label={t.vessel} htmlFor="report-vessel"><select id="report-vessel" value={draft.vessel} onChange={e => setDraft({ ...draft, vessel: e.target.value })}>
@@ -142,19 +158,14 @@ function ReportTable({ library, report, result, filter, t, onNavigate }: Common 
       {c.unreadable > 0 && <li>{fill(t.covUnreadable, { count: c.unreadable, total: c.vessels })}</li>}
       {c.partial && <li>{t.covWithheld}</li>}</ul>}
     {report.id === 'STD-02' && <p className="technical-note">{t.unknownExpiryNote}</p>}
+    {/* UXF-09: the result page in the standard grid (sort, search; the full CSV is the server download above, under its export right). */}
     {!result.rows.length ? <p role="status">{t.emptyReport}</p> : <section className="technical-panel">
-      <div className="analytics-table" tabIndex={0} role="region" aria-label={word(t, 'report_', report.id)}><table data-testid="report-table">
-        <thead><tr>{result.columns.map(column => <th scope="col" key={column}>{word(t, 'col_', column)}</th>)}</tr></thead>
-        <tbody>{result.rows.map((row, index) => <tr key={result.offset + index}>{result.columns.map((column, i) => {
-          const cell = row.cells[i], value = row.withheld.includes(column) ? t.withheld : cell === null ? t.unknown : codeColumns.includes(column) ? word(t, 'val_', cell) : cell
-          return i === 0 ? <th scope="row" key={column}><Button variant="link" onClick={() => onNavigate(rowHref(report.id, row))}>{value}</Button></th>
-            : <td key={column} data-state={cell === null ? 'UNKNOWN' : undefined}>{value}</td>
-        })}</tr>)}</tbody>
-      </table></div>
-      <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={result.offset === 0} nextDisabled={!result.hasMore}
-        onPrevious={() => onNavigate(reportHref(report.id, { ...filter, offset: Math.max(0, result.offset - result.limit) }))}
-        onNext={() => onNavigate(reportHref(report.id, { ...filter, offset: result.offset + result.limit }))}>
-        {fill(t.rowsSummary, { first: result.offset + 1, last: result.offset + result.rows.length, total: result.total })}</EnterprisePagination>
+      <div data-testid="report-table"><EntityGrid id={`report-${report.id}`} label={word(t, 'report_', report.id)} language={language} columns={columns} rows={rows}
+        rowKey={r => String(r.key)} rowLabel={r => shown(r, 0)} selection="none" query={query} onQueryChange={setQuery} onOpen={r => { const href = rowHref(report.id, r.row); if (href) onNavigate(href) }}
+        footer={<EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={result.offset === 0} nextDisabled={!result.hasMore}
+          onPrevious={() => onNavigate(reportHref(report.id, { ...filter, offset: Math.max(0, result.offset - result.limit) }))}
+          onNext={() => onNavigate(reportHref(report.id, { ...filter, offset: result.offset + result.limit }))}>
+          {fill(t.rowsSummary, { first: result.offset + 1, last: result.offset + result.rows.length, total: result.total })}</EnterprisePagination>}/></div>
     </section>}
   </>
 }

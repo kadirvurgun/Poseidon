@@ -28,6 +28,8 @@ public static class RetiredVesselGuard
         typeof(TugJob), typeof(Downtime), typeof(Voyage), typeof(WatchHandover), typeof(CargoCase),
         // RAD-005: a vessel's digital inventory entry (a company entry has no vessel and is never refused here).
         typeof(CyberAsset),
+        // NP-12: nothing new is asked for and no new location is opened for a retired vessel (a shore location has no vessel).
+        typeof(PurchaseRequisition), typeof(StockLocation),
     }.ToFrozenSet();
 
     // The vessels on which this unit of work opens a new guarded record.

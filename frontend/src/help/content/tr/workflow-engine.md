@@ -8,6 +8,10 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
+Sayfa iki sekmeyle açılır:
+- **Bekleyen onaylar:** karar bekleyen kayıtların listesi (kayıt, modül, gemi, beklenen karar, bekleme süresi). **Görüntüle** kaydı kendi modülünde açar.
+- **İş akışı tanımları:** yazılı tanımların listesi. **Yeni**, **Görüntüle**, **Düzenle** (yalnız taslak veya geri gönderilmiş tanım) ve **Sil / Pasifleştir** buradadır. Hiç gönderilmemiş ilk taslak silinebilir; geçmişi korunur. Pasif tanımlar **Pasif tanımları göster** ile görünür.
+
 Bugün hangi kayda kimin karar verdiğini görmek için kullanılır. Ayrıca bir iş akışı yazabilir, onaylatıp yayımlayabilir ve gerçek bir kayıt için çalıştırabilirsiniz. Çalışma, kişilere görev verir ve süreleri izler.
 
 **Modül kendi kurallarını korur.** Kaydın kararı her zaman modülün kendi sayfasında verilir. Çalışma bu kararı okur, kendisi karar vermez.

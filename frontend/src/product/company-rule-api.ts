@@ -6,7 +6,7 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
   'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST',
   'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'DRILL_INTERVAL_RULE', 'TUG_JOB_CLOSURE_RULE',
-  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE'] as const
+  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE', 'SMS_REVIEW_INTERVAL', 'TUG_WEATHER_LIMITS', 'CREW_REST_RULE', 'REPORT_SCHEDULE_RULE'] as const
 // IDEAS-RISK: the work types a review interval is set for (RiskPolicy.WorkTypes) and the one choice of the idea criteria.
 export const riskReviewAreas = ['MAINTENANCE', 'HOT_WORK', 'ENCLOSED_SPACE', 'BUNKERING', 'CARGO', 'NAVIGATION', 'TOWAGE', 'OTHER'] as const
 export const ideaCovered = ['ANONYMOUS_SUBMISSION'] as const
@@ -21,13 +21,24 @@ export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST', 'CYBE
 export const recordBooks = ['OIL_PART_I', 'OIL_PART_II', 'NLS', 'GARBAGE', 'BWM', 'OTHER_ENVIRONMENTAL'] as const
 // PTW (50.01 Rev3 paragraph 152): the company's gas thresholds, one decimal value per area (O2 and LEL in percent, H2S and CO in ppm, retest in minutes).
 export const gasLimitAreas = ['O2_MIN', 'O2_MAX', 'LEL_MAX', 'H2S_MAX', 'CO_MAX', 'RETEST_MINUTES'] as const
+// NP-02 (60.02 Rev2 §9): five weather limits per type of towage work, one decimal value per area (TugWeatherPolicy.Areas).
+export const towageWork = ['Harbour Towage', 'Escort', 'Berthing Assist', 'Unberthing Assist', 'Standby', 'Emergency Towage', 'Sea Towage'] as const
+export const weatherMetrics = ['WIND_MAX', 'GUST_MAX', 'WAVE_MAX', 'VISIBILITY_MIN', 'CURRENT_MAX'] as const
+export const weatherArea = (work: string, metric: string) => `${work.toUpperCase().replaceAll(' ', '_')}__${metric}`
+// The two times of an observation belong to the same rule and not to one type of work.
+export const weatherTimes = ['OBSERVATION_MAX_AGE_MINUTES', 'OBSERVATION_BEFORE_START_MINUTES'] as const
+export const weatherLimitAreas = [...towageWork.flatMap(w => weatherMetrics.map(m => weatherArea(w, m))), ...weatherTimes]
+// 58.04 (MLC 2006 A2.3, STCW A-VIII/1): the hours of rest of the company, one value per area (CrewRestRulePolicy.Areas); the server refuses a looser value.
+export const restAreas = ['REST_24H_MIN_HOURS', 'REST_7D_MIN_HOURS', 'REST_PARTS_MAX', 'REST_LONGEST_PART_MIN_HOURS', 'REST_GAP_MAX_HOURS', 'RECORD_MAX_AGE_HOURS', 'REST_SHORTEST_PERIOD_HOURS', 'REST_COUNT_METHOD', 'REST_COUNT_REFERENCE'] as const
+// How the 24 hours are counted when the division of the rest is judged. The company chooses; nothing is preselected.
+export const restMethods = ['FROM_DUTY', 'ANY_MOMENT'] as const
 export const ruleKey = /^[A-Z0-9][A-Z0-9_-]{0,39}$/
 export type RuleKind = typeof ruleKinds[number]
 const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
 export const mocAreas = ['PERMITS', 'OPERATIONS', 'BARRIERS', 'ISOLATIONS', 'PEOPLE', 'EQUIPMENT', 'TRAINING', 'REGULATORY'] as const
 export const arrivalAreas = ['crew', 'technical', 'statutory', 'safety', 'emergency', 'duty', 'port', 'pilotage', 'cargo', 'weather'] as const
 export const ruleApprovals = ['PLAN', 'MINUTES', 'GOVERNANCE_DIRECTIVE', 'RESOURCE_ALLOCATION', 'CAPA_REFERRAL', 'SOURCE_CHANGE_REQUEST', 'NO_ACTION', 'COMPLETION', 'CLOSE'] as const
-export const ruleInputs = ['DOCUMENT', 'INSPECTION', 'FINDING', 'RISK', 'CHANGE'] as const
+export const ruleInputs = ['DOCUMENT', 'INSPECTION', 'FINDING', 'RISK', 'CHANGE', 'SMS_RECOMMENDATION'] as const
 // 62.03, 61.01 §43, 63.05 §7 and 17.01 §32: what the cargo rule set, the two measuring methods and the rule for the assistant may name.
 const cargoControls = ['SEGREGATION', 'MARKING', 'COMPATIBILITY', 'EVIDENCE_COMPLETENESS', 'CREW_COMPETENCE', 'EQUIPMENT', 'BULK_CONDITION', 'GRAIN_PLAN'] as const
 const cargoAreas = ['CLASSIFICATION', ...cargoControls] as const, cargoForms = ['PACKAGED', 'SOLID_BULK', 'LIQUID_BULK', 'GAS_BULK', 'OTHER'] as const
@@ -37,7 +48,7 @@ const cargoPapers = ['DECLARATION', 'PACKING_CERTIFICATE', 'MANIFEST', 'STOWAGE_
 export const cultureMeasures = ['ORDINARY_OBSERVATION_SUBMISSIONS', 'PUBLISHED_LEARNING_CARDS', 'VERIFIED_LEARNING_FOLLOWUP_RATIO'] as const
 const cultureReports = ['OBSERVATION', 'NEAR_MISS'] as const
 export const valueMeasures = ['TASK_SUCCESS', 'EVIDENCE_SEARCH_TIME', 'DUPLICATE_ENTRY', 'EVIDENCE_COMPLETENESS', 'READINESS_ACCURACY', 'OFFLINE_SUCCESS', 'AI_CORRECTION', 'ADOPTION'] as const
-export const copilotGroups = ['DOCUMENTS', 'CERTIFICATES', 'MAINTENANCE', 'VOYAGES', 'CARGO', 'LEARNING'] as const, answerServices = ['ANTHROPIC', 'TEST_EXTRACT'] as const
+export const copilotGroups = ['DOCUMENTS', 'CERTIFICATES', 'MAINTENANCE', 'VOYAGES', 'CARGO', 'LEARNING', 'TASKS'] as const, answerServices = ['ANTHROPIC', 'TEST_EXTRACT'] as const
 export const reportingAreas = ['PRIVACY_NOTICE', 'REPORTING_PROCEDURE'] as const
 export const periods = [1, 3, 6, 12] as const
 // 63.06 CYP-006..012 and 52.01 §67: levels, steps and lists of the cyber rules, required certificates and the handover of a crew change.
@@ -45,7 +56,7 @@ export const severityLevels = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const, re
 export const restorationAreas: readonly string[] = ['IMPACT', 'RESTORATION'], closingAreas: readonly string[] = ['MONITORING', 'PERSONAL_DATA', 'RETENTION']
 const closureAreas = ['IMPACT', 'RESTORATION', 'MONITORING', 'PERSONAL_DATA', 'RETENTION'] as const, controlAreas = ['CONTROL', 'ACCESS_REVIEW'] as const, vesselAreas = ['ALL_VESSELS', 'SHIPS', 'TUGS'] as const, crewSources = ['SUITABILITY', 'TRAVEL'] as const
 const cyberApprovals = ['CYBER_CONTAINMENT', 'CYBER_OT_AUTHORISATION', 'CYBER_NO_CONTAINMENT'] as const, closureApprovals = ['CYBER_RESTORATION', 'CYBER_CLOSURE'] as const
-type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; aged?: true; objectives?: true; control?: true; required?: true; notApplicable?: true; interval?: true; maxItems?: number }
+type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; aged?: true; objectives?: true; control?: true; required?: true; notApplicable?: true; interval?: true; maxItems?: number; maxMinimum?: number }
 // What each kind asks for. A list that is not named here stays empty for that kind.
 export const ruleShape: Record<RuleKind, Choices> = {
   MOC_IMPACT_METHOD: { areas: mocAreas, required: true }, ARRIVAL_CHECKLIST: { areas: arrivalAreas, covered: arrivalAreas, validity: 10080, required: true, notApplicable: true }, VOYAGE_CLOSURE_RULE: { required: true, notApplicable: true },
@@ -59,7 +70,11 @@ export const ruleShape: Record<RuleKind, Choices> = {
   REQUIRED_CERTIFICATES: { areas: vesselAreas }, REQUIRED_EVIDENCE: { control: true }, DRILL_INTERVAL_RULE: { areas: emergencyScenarios, interval: true }, TUG_JOB_CLOSURE_RULE: { required: true, notApplicable: true },
   RECORD_BOOK_CODES: { areas: recordBooks }, LOADLINE_METHODS: {}, PTW_WORK_TYPES: {}, PTW_GAS_LIMITS: { areas: gasLimitAreas },
   IDEA_EVALUATION_METHOD: { covered: ideaCovered }, RISK_REVIEW_INTERVAL: { areas: riskReviewAreas, interval: true },
+  SMS_REVIEW_INTERVAL: { interval: true, maxItems: 1 },
   CYBER_INVENTORY_RULE: { areas: inventoryAreas, covered: inventoryAllowed, interval: true, maxItems: 1 },
+  TUG_WEATHER_LIMITS: { areas: weatherLimitAreas, validity: 10080 }, CREW_REST_RULE: { areas: restAreas },
+  // NP-10: failed scheduled runs in a row before a report schedule pauses (1..20; the product uses 5 without an approved rule).
+  REPORT_SCHEDULE_RULE: { minimum: 1, maxMinimum: 20 },
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const
@@ -73,9 +88,11 @@ const extra = <T extends object>(names: (keyof T & string)[], check: Check<unkno
   return (v): v is T => { if (typeof v !== 'object' || v === null) return false; const own = { ...v } as Record<string, unknown>; for (const n of names) { if (Object.hasOwn(own, n) && !check(own[n])) return false; delete own[n] } return base(own) } }
 const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.test(v)
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
-export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null; intervalDays?: number | null }
-const item0 = extra<Omit<RuleItem, 'intervalDays'>>(['control'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
-  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios, ...recordBooks, ...gasLimitAreas, ...riskReviewAreas, ...inventoryAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
+export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null; intervalDays?: number | null
+  // UXF-08: company lists only - the optional English wording of text; the server leaves it out when not recorded.
+  textEn?: string | null }
+const item0 = extra<Omit<RuleItem, 'intervalDays'>>(['control', 'textEn'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
+  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios, ...recordBooks, ...gasLimitAreas, ...riskReviewAreas, ...inventoryAreas, ...weatherLimitAreas, ...restAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
 // Only a drill interval has days; the server leaves the field out everywhere else.
 const item: Check<RuleItem> = (v): v is RuleItem => {
   if (typeof v !== 'object' || v === null || !('intervalDays' in v)) return item0(v)

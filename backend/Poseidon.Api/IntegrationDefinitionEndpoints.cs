@@ -67,6 +67,8 @@ public sealed class IntegrationEndpointPolicies(IEnumerable<IntegrationEndpointP
     public Entry[] For(Guid tenant, Guid company) => [.. entries.Where(e => e.TenantId == tenant && e.CompanyId == company),
         .. testPartner ? new Entry[] { new(tenant, company, IntegrationTestPartner.Code, IntegrationTestPartner.Address), new(tenant, company, IntegrationTestPartner.DownCode, IntegrationTestPartner.DownAddress) } : []];
     public string? Address(Guid tenant, Guid company, string? code) => For(tenant, company).SingleOrDefault(e => e.Code == code)?.Address;
+    // UXF-05: an integration profile's address is listed when it is an entry of its company or lies below one (IntegrationProfilePolicy.Listed).
+    public bool Lists(Guid tenant, Guid company, string? endpoint) => IntegrationProfilePolicy.Listed(endpoint, For(tenant, company).Select(e => e.Address));
 }
 
 // 13.05 connector-catalog and integration-mapping; 63.02 §3-7. Two kinds of one versioned definition. An approval covers the text of the

@@ -44,7 +44,7 @@ internal static class TugReadinessConsumer
                 result.Add(new(tug, "Equipment", asset.Id, asset.Revision, "Unknown", "EquipmentConditionQualificationRequired"));
                 foreach (var current in (maintenance ?? []).Where(p => p.Row.AssetId == asset.Id)) {
                     var p = current.Row;
-                    result.Add(new(tug, "MaintenancePlan", p.Id, p.Revision, p.Due.State == "Due" ? "Blocked" : "Unknown", p.Due.Reason,
+                    result.Add(new(tug, "MaintenancePlan", p.Id, p.Revision, p.Due.State == "Due" ? "Blocked" : p.Due.State == "NotDue" ? "Current" : "Unknown", p.Due.Reason,
                         p.Inputs.ObservedAt));
                     // DEV-109 readiness recalculation: a postponement never lifts a block; on critical or
                     // UNKNOWN-criticality equipment it adds an explicit review requirement.

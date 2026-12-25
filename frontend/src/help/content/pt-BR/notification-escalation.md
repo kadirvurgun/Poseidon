@@ -31,7 +31,8 @@ A página de notificações lista as **exceções de fontes configuradas no apli
 ## O que significam os estados
 - **Aberto:** a notificação aguarda confirmação.
 - **Ciência registrada:** uma pessoa registrou que a viu. Isso não significa que a manutenção foi feita nem que as evidências foram verificadas.
-- **Escalonado:** a notificação não foi confirmada a tempo e foi encaminhada ao papel de escalonamento da sua regra.
+- **Escalonado:** a notificação não foi confirmada a tempo e foi encaminhada ao papel de escalonamento da sua regra. Uma regra de escalonamento da empresa (Definições › Regras de escalonamento de notificações) também pode encaminhar uma notificação sem essa função para uma função ou uma pessoa.
+- **Destino do escalonamento indisponível:** uma regra de escalonamento da empresa venceu, mas sua função ou pessoa não está mais disponível. Nada foi escalonado e a notificação permanece **Aberta** até que a regra seja corrigida ou desativada.
 - **Fonte alterada / Fonte indisponível:** o registro de base mudou ou não pode ser confirmado. A base registrada é mantida; isso não elimina nem rearma a notificação.
 - **Rota obrigatória — não pode ser silenciada:** as preferências não podem silenciar esta notificação.
 - **Desconhecido (Data de vencimento):** a fonte não tem data de vencimento. Isso não significa que nada esteja a vencer.

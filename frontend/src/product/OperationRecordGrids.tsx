@@ -146,7 +146,8 @@ export function ScreenGrid({ kind, ...props }: GridProps & { kind: string | null
     case 'voyage-live': return <VoyageGrid {...props}/>
     case 'watch-handover': return <HandoverGrid {...props}/>
     case 'arrival-readiness': return <ArrivalGrid {...props}/>
-    case 'environmental-ops': case 'colreg-navigation': case 'ship-operations': return <ShipRecordGrid {...props} kind={kind}/>
+    case 'environmental-ops': case 'colreg-navigation': case 'ship-operations':
+    case 'bwm-compliance': case 'loadline-control': case 'environmental-records': return <ShipRecordGrid {...props} kind={kind}/>
     default: return <CargoGrid {...props}/>
   }
 }

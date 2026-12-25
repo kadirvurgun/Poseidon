@@ -135,7 +135,7 @@ public sealed partial class DirectoryWorkspaceTests
             var window = new ReceiptLookupWindow("CertificateReceipts");
             using var scanner = new ScanPeer("stream: OK\0", repeat: true); await using var host = FileHost(root, scanner.Port, window); using var c = Client(host);
             FilePermissions(host.Services); CertificatePermissions(host.Services); await Token(c); var certificate = await CertificateWithScannedFile(c);
-            var grant = AssertionAppointment(host.Services, certificate.Id);
+            await IndependentVerifier(host.Services, c); var grant = AssertionAppointment(host.Services, certificate.Id);
             var command = new CertificateAssertionCommand(certificate.Version, certificate.Revision, 0, grant.Id, "Verified", "FICTIONAL replay window assertion"); var key = Guid.NewGuid().ToString("D");
             var (winner, late) = await SameKeyRace(window, () => Send(c, AssertionPath(certificate.Id), command, key));
             using (winner) using (late) await AssertExactReplay(winner, late, Ct);

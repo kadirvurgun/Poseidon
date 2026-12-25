@@ -106,9 +106,14 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("CREDENTIAL_DOCUMENT_REQUIRED", view.Blockers); Assert.Contains("SEPARATION_OF_DUTIES_DECLARER_CANNOT_VERIFY", view.Blockers);
         using var denied = await Send(client, $"{CrewBase}/{SeedVessel.Id}/certificates/{id}/verification", new CrewCredentialAssertionCommand(1, 0, grant.Id, "Verified", "FICTIONAL check"));
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode); Assert.Contains("credential_document_required", await denied.Content.ReadAsStringAsync(Ct));
+        // STCW-01: the register lists the person's document. The legacy declaration was written through to a person draft, never verified.
+        await using var db = Db();
+        var moved = await db.PersonCredentials.AsNoTracking().SingleAsync(x => x.LegacyCredentialId == id, Ct);
+        Assert.Equal(PersonCredentialStates.Draft, moved.State);
         var register = (await client.GetFromJsonAsync<CrewCertificateRegister>($"/api/v1/{CrewBase}/certificates", Ct))!;
-        var listed = Assert.Single(register.Items, r => r.CredentialId == id); Assert.Equal("UNVERIFIED", listed.Status); Assert.Null(listed.AssertionState);
-        await using var db = Db(); Assert.Equal(0, await db.CrewCredentialAssertions.CountAsync(a => a.CredentialId == id, Ct));
+        var listed = Assert.Single(register.Items, r => r.CredentialId == moved.Id); Assert.Equal("DRAFT_NOT_SUBMITTED", listed.Status); Assert.Null(listed.AssertionState);
+        Assert.DoesNotContain(register.Items, r => r.CredentialId == id);
+        Assert.Equal(0, await db.CrewCredentialAssertions.CountAsync(a => a.CredentialId == id, Ct));
         Assert.Equal(actorId, (await db.CredentialRevisions.SingleAsync(r => r.CredentialId == id, Ct)).ActorId);
     }
 
@@ -272,7 +277,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK, (await Send(client, CrewBase + "/competence-matrix", requirement)).StatusCode);
         var record = new CrewCompetenceRecordCommand(Guid.NewGuid(), null, requirement.Id, CrewCompetenceKinds.Familiarization, new(2026, 1, 1), null, null);
         Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{CrewBase}/{SeedVessel.Id}/competence", record)).StatusCode);
-        var assessor = Guid.NewGuid(); CrewComplianceActor(host.Services, assessor, grant); await Token(client);
+        var assessor = Guid.NewGuid(); CrewComplianceActor(host.Services, assessor, grant); await SamePerson(assessor); await Token(client);
         var path = $"{CrewBase}/{SeedVessel.Id}/competence/{record.Id}/sign-off";
         var signOff = new CrewCompetenceSignOffCommand(1, 0, grant.Id, "CONFIRMED", "FICTIONAL assessor rationale");
         using var signed = await Send(client, path, signOff); Assert.Equal(HttpStatusCode.OK, signed.StatusCode);
@@ -306,7 +311,7 @@ public sealed partial class DirectoryWorkspaceTests
         // Document and appointment present: the declarer is still refused.
         using var own = await Send(client, path, command); Assert.Equal(HttpStatusCode.Forbidden, own.StatusCode);
         Assert.Contains("separation_of_duties", await own.Content.ReadAsStringAsync(Ct));
-        var verifier = Guid.NewGuid(); CrewComplianceActor(host.Services, verifier, grant); await Token(client);
+        var verifier = Guid.NewGuid(); CrewComplianceActor(host.Services, verifier, grant); await SamePerson(verifier); await Token(client);
         var before = (await client.GetFromJsonAsync<CrewCredentialVerificationView>("/api/v1/" + path, Ct))!;
         Assert.True(before.CanRecord); Assert.False(before.ActorIsDeclarer); Assert.True(before.DocumentAvailable); Assert.Empty(before.Blockers);
         using var recorded = await Send(client, path, command); Assert.Equal(HttpStatusCode.OK, recorded.StatusCode);

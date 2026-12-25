@@ -125,5 +125,14 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(14, approved.Effective.PasswordMinLength);
         await using (var db = Db())
             Assert.True(await db.IdentityPolicyRevisions.IgnoreQueryFilters().AnyAsync(r => r.Revision == draft.Draft.Revision && r.State == "Approved" && r.SelfApproved, Ct));
+
+        // The limits that stop a departure or a towage stay the word of two people: the administrator neither may nor can approve the own ones.
+        foreach (var kind in new[] { CompanyRulePolicy.VoyageClosure, CompanyRulePolicy.TugWeather, CompanyRulePolicy.CrewRest, CompanyRulePolicy.Drills, CompanyRulePolicy.Certificates })
+        {
+            var rule = await Ok<CompanyRuleDto>(await Post(admin, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), kind, null, Poseidon.Persistence.Seeding.CompanyRuleFixtures.Example(kind)))); Assert.Empty(rule.Missing);
+            using var own = await Post(admin, $"company-rules/{rule.Id}/decision", new CompanyRuleDecisionCommand(rule.Version, rule.Hash, "APPROVE", "SYNTHETIC own approval"));
+            if (kind == CompanyRulePolicy.VoyageClosure) { Assert.True(rule.CanApprove); Assert.True(own.IsSuccessStatusCode, await own.Content.ReadAsStringAsync(Ct)); }
+            else { Assert.False(rule.CanApprove, kind); Assert.Equal((kind, HttpStatusCode.Forbidden), (kind, own.StatusCode)); Assert.Contains("separation_of_duties", await own.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal); }
+        }
     }
 }

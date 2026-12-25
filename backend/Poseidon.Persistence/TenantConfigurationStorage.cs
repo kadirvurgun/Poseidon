@@ -88,6 +88,14 @@ public sealed class ReportSchedule : ITenantEntity
     public bool Active { get; set; } = true;
     public DateTimeOffset NextRunAt { get; set; }
     public DateTimeOffset? LastRunAt { get; set; }
+    // NP-10: an e-mail to the owner's own verified address after each scheduled run (no other address can be named).
+    public bool EmailDelivery { get; set; }
+    // NP-10 (55.01 paragraph:1178): why the server paused the schedule (ReportDesignPolicy.PauseReasons) and when; a paused schedule is not active.
+    public string? PausedReason { get; set; }
+    public DateTimeOffset? PausedAt { get; set; }
+    // Failed occurrences in a row (an error, or a refused run that was not the owner's) and the earliest next attempt after an error.
+    public int ConsecutiveFailures { get; set; }
+    public DateTimeOffset? RetryAt { get; set; }
     public long Revision { get; set; } = 1;
     public DateTimeOffset SavedAt { get; set; }
     public uint Version { get; set; }
@@ -110,6 +118,24 @@ public sealed class ReportRun : ITenantEntity
     public int RowCount { get; set; }
 }
 
+// NP-10: the e-mail delivery of one scheduled run to its owner. The address is never stored: it is read from the owner's verified sign-in e-mail
+// when the message is sent. Attempts and the closed outcome are the delivery state the ready-reports box shows.
+public sealed class ReportRunDelivery : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public Guid RunId { get; set; }
+    public Guid OwnerId { get; set; }
+    public string State { get; set; } = ReportDesignPolicy.DeliveryPending;
+    public string? FailureCode { get; set; }
+    public int Attempts { get; set; }
+    public DateTimeOffset? NextAttemptAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? CompletedAt { get; set; }
+    public long Revision { get; set; } = 1;
+    public uint Version { get; set; }
+}
+
 public sealed class TenantBranding : ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -120,6 +146,11 @@ public sealed class TenantBranding : ITenantEntity
     public long Revision { get; set; } = 1;
     public Guid SavedBy { get; set; }
     public DateTimeOffset SavedAt { get; set; }
+    // UXF-04: an optional PNG/JPEG logo checked by TenantLogoPolicy (type read from the bytes, size limits); all four are set or none.
+    public byte[]? Logo { get; set; }
+    public string? LogoType { get; set; }
+    public int? LogoWidth { get; set; }
+    public int? LogoHeight { get; set; }
     public uint Version { get; set; }
 }
 
@@ -180,7 +211,9 @@ internal static class TenantConfigurationStorage
             b.ToTable("ReportSchedules", ParameterStorage.Schema, t => t.HasCheckConstraint("CK_ReportSchedule_Shape",
                 $"\"Revision\">0 AND \"Cadence\" IN ({In(ReportDesignPolicy.Cadences)}) AND \"MinuteOfDay\" BETWEEN 0 AND 1439 AND " +
                 "(\"Cadence\"='WEEKLY')=(\"Weekday\" IS NOT NULL) AND (\"Weekday\" IS NULL OR \"Weekday\" BETWEEN 1 AND 7) AND " +
-                "(\"Cadence\"='MONTHLY')=(\"MonthDay\" IS NOT NULL) AND (\"MonthDay\" IS NULL OR \"MonthDay\" BETWEEN 1 AND 28)"));
+                "(\"Cadence\"='MONTHLY')=(\"MonthDay\" IS NOT NULL) AND (\"MonthDay\" IS NULL OR \"MonthDay\" BETWEEN 1 AND 28) AND " +
+                $"\"ConsecutiveFailures\">=0 AND (\"PausedReason\" IS NULL)=(\"PausedAt\" IS NULL) AND (\"PausedReason\" IS NULL OR (NOT \"Active\" AND \"PausedReason\" IN ({In(ReportDesignPolicy.PauseReasons)})))"));
+            b.Property(r => r.PausedReason).HasMaxLength(32);
             b.HasKey(r => new { r.TenantId, r.Id }); b.Property(r => r.Version).IsRowVersion();
             b.HasOne<ReportDefinition>().WithMany().HasForeignKey(r => new { r.TenantId, r.DefinitionId }).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(r => new { r.TenantId, r.OwnerId, r.Active, r.NextRunAt });
@@ -198,6 +231,18 @@ internal static class TenantConfigurationStorage
             b.HasIndex(r => new { r.TenantId, r.ScheduleId, r.DueAt }).IsUnique().HasFilter("\"ScheduleId\" IS NOT NULL");
             b.Property(r => r.Trigger).HasMaxLength(16); b.Property(r => r.State).HasMaxLength(16); b.Property(r => r.FailureCode).HasMaxLength(64); b.Property(r => r.ResultJson).HasColumnType("text");
         });
+        model.Entity<ReportRunDelivery>(b =>
+        {
+            b.ToTable("ReportRunDeliveries", ParameterStorage.Schema, t => t.HasCheckConstraint("CK_ReportRunDelivery_State",
+                $"\"Revision\">0 AND \"State\" IN ({In(ReportDesignPolicy.DeliveryStates)}) AND \"Attempts\" BETWEEN 0 AND {ReportDesignPolicy.MaxDeliveryAttempts} AND " +
+                "(\"State\"='PENDING')=(\"CompletedAt\" IS NULL) AND (\"State\"='PENDING')=(\"NextAttemptAt\" IS NOT NULL) AND (\"State\"<>'FAILED' OR \"FailureCode\" IS NOT NULL)"));
+            b.HasKey(r => new { r.TenantId, r.Id }); b.Property(r => r.Version).IsRowVersion();
+            b.HasOne<ReportRun>().WithMany().HasForeignKey(r => new { r.TenantId, r.RunId }).OnDelete(DeleteBehavior.Restrict);
+            // One delivery per run.
+            b.HasIndex(r => new { r.TenantId, r.RunId }).IsUnique();
+            b.HasIndex(r => new { r.TenantId, r.State, r.NextAttemptAt });
+            b.Property(r => r.State).HasMaxLength(16); b.Property(r => r.FailureCode).HasMaxLength(64);
+        });
         model.Entity<TenantBranding>(b =>
         {
             b.ToTable("TenantBrandings", ParameterStorage.Schema, t => t.HasCheckConstraint("CK_TenantBranding_Values",
@@ -205,6 +250,11 @@ internal static class TenantConfigurationStorage
             b.HasKey(r => r.TenantId); b.Property(r => r.Version).IsRowVersion();
             b.HasOne<Tenant>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Restrict);
             b.Property(r => r.DisplayName).HasMaxLength(80); b.Property(r => r.ShortName).HasMaxLength(4); b.Property(r => r.Palette).HasMaxLength(16); b.Property(r => r.Mode).HasMaxLength(16);
+            b.Property(r => r.LogoType).HasMaxLength(16);
+            b.ToTable(t => t.HasCheckConstraint("CK_TenantBranding_Logo",
+                $"(\"Logo\" IS NULL)=(\"LogoType\" IS NULL) AND (\"Logo\" IS NULL)=(\"LogoWidth\" IS NULL) AND (\"Logo\" IS NULL)=(\"LogoHeight\" IS NULL) AND " +
+                $"(\"Logo\" IS NULL OR octet_length(\"Logo\") BETWEEN 1 AND {TenantLogoPolicy.MaxBytes} AND \"LogoType\" IN ({In(TenantLogoPolicy.Types)}) AND " +
+                $"\"LogoWidth\" BETWEEN {TenantLogoPolicy.MinPixels} AND {TenantLogoPolicy.MaxWidth} AND \"LogoHeight\" BETWEEN {TenantLogoPolicy.MinPixels} AND {TenantLogoPolicy.MaxHeight})"));
         });
     }
 
@@ -229,7 +279,7 @@ internal static class TenantConfigurationStorage
             throw new InvalidOperationException("Values, report definitions and schedules are never deleted; archive or deactivate them.");
         foreach (var e in changes.Where(e => e.Entity is ReportRun && e.State == EntityState.Modified))
             throw new InvalidOperationException("A produced report run is immutable.");
-        foreach (var e in changes.Where(e => e.Entity is DynamicFieldValueSet or ReportDefinition or ReportSchedule or TenantBranding && e.State == EntityState.Modified))
+        foreach (var e in changes.Where(e => e.Entity is DynamicFieldValueSet or ReportDefinition or ReportSchedule or TenantBranding or ReportRunDelivery && e.State == EntityState.Modified))
             if ((long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1)
                 throw new InvalidOperationException("Every change appends exactly one revision.");
     }

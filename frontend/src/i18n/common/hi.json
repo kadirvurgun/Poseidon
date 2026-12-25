@@ -3,6 +3,7 @@
   "chooseLanguage": "भाषा चुनें",
   "languageLoading": "भाषा लोड हो रही है…",
   "languageLoadFailed": "भाषा लोड नहीं हो सकी। आपका पिछला चयन बना हुआ है।",
+  "languageOfflineFallback": "{{language}} इस डिवाइस पर अभी ऑफ़लाइन उपलब्ध नहीं है। डिवाइस के फिर से ऑनलाइन होने तक अंग्रेज़ी दिखाई जा रही है।",
   "skipToContent": "मुख्य सामग्री पर जाएँ",
   "save": "सहेजें",
   "cancel": "रद्द करें",

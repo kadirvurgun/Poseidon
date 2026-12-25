@@ -39,8 +39,9 @@ public static class CertificateAssertions
     private static string Hash(CertificateAssertionAuthority g,TrustedActor actor)=>RegisterStorage.Hash(Snapshot(g,actor));
     private static string BindingHash(CertificateAssertionAuthority g,Guid actor,Guid tenant)=>RegisterStorage.Hash(JsonSerializer.Serialize(new{
         actor,tenant,g.Id,g.VesselId,g.CertificateId,g.RoleId,g.Duty,g.SourceVersion,g.AssignmentReference},CertificateReader.Json));
-    internal static bool AssertionAuthorityCurrent(HttpContext h,CertificateVerificationDto verification,Guid vessel) {
-        var members=h.RequestServices.GetRequiredService<FederationSettings>().People(CertificateEndpoints.Actor(h)?.TenantId??Guid.Empty).Where(m=>m.ActorId==verification.ActorId).Take(2).ToArray();
+    // NP-10: tenant is the trusted actor's tenant when the caller already holds it (a scheduled report runs without a signed-in request).
+    internal static bool AssertionAuthorityCurrent(HttpContext h,CertificateVerificationDto verification,Guid vessel,Guid? tenant=null) {
+        var members=h.RequestServices.GetRequiredService<FederationSettings>().People(tenant??CertificateEndpoints.Actor(h)?.TenantId??Guid.Empty).Where(m=>m.ActorId==verification.ActorId).Take(2).ToArray();
         if(members.Length!=1 || members[0].ActorKind!="Human")return false;
         var member=members[0];var roles=ActorResolver.TrustedRoleContext(member.RoleReferences);var now=CertificateEndpoints.Now(h);
         var configured=member.CertificateAssertionAuthorities??[];if(configured.Length>256)return false;
@@ -62,10 +63,16 @@ public static class CertificateAssertions
         var assertions=await db.CertificateAssertionEvents.AsNoTracking().Where(e=>ids.Contains(e.CertificateId) && revisions.Contains(e.CertificateRevision)).GroupBy(e=>new{e.CertificateId,e.CertificateRevision})
             .Select(g=>g.OrderByDescending(e=>e.Revision).First()).ToArrayAsync(ct);
         var heads=await db.CertificateAssertionHeads.AsNoTracking().Where(e=>ids.Contains(e.CertificateId)).ToArrayAsync(ct);
+        // NP-01 safety QA8, finding 1: a recorded "Verified" counts for RELEASE only when the verifier and every writer of the certificate are distinct persons resolved
+        // by approved links (PersonAccounts.Counter, the reader form of VerifierRefusal); otherwise the assertion is not current and the certificate stays unverified.
+        // A negative statement (Not Verified, Suspicious, Suspended / Revoked) asks more of the reader and stays current as before.
+        var writers=(await db.VesselCertificateRevisions.AsNoTracking().Where(r=>ids.Contains(r.CertificateId)).Select(r=>new{r.CertificateId,r.ActorId}).Distinct().ToArrayAsync(ct))
+            .ToLookup(r=>r.CertificateId,r=>(Guid?)r.ActorId);
+        var counts=await PersonAccounts.Counter(db,[..assertions.Select(e=>(Guid?)e.ActorId),..writers.SelectMany(g=>g)],ct);
         return records.Select(row=> {
             var e=assertions.SingleOrDefault(e=>e.CertificateId==row.Id && e.CertificateRevision==row.Revision && e.CertificateVersion==row.Version);
             if(e==null || row.Scope!="Vessel" || row.Content.Document is not{} file || e.FileId!=file.Id || e.FileRevision!=file.Revision || e.Checksum!=file.Checksum)return row;
-            var dto=Dto(e,false);var current=row.CurrentRevision && heads.Any(head=>head.CertificateId==row.Id && head.Revision==e.Revision) && AssertionAuthorityCurrent(h,dto,row.VesselId);
+            var dto=Dto(e,false);var current=row.CurrentRevision && heads.Any(head=>head.CertificateId==row.Id && head.Revision==e.Revision) && AssertionAuthorityCurrent(h,dto,row.VesselId,actor.TenantId) && (e.State!="Verified" || counts(e.ActorId,writers[row.Id]));
             return row with{Verification=dto with{Current=current,Blockers=current?["LEGAL_TRANSITION_SOURCE_UNAVAILABLE"]:["RECORDED_ASSERTION_NOT_CURRENT","LEGAL_TRANSITION_SOURCE_UNAVAILABLE"]}};
         }).ToArray();
     }
@@ -107,6 +114,15 @@ public static class CertificateAssertions
         if(!await CertificateReader.Current(h,vessel,rights,records))return await CertificateEndpoints.Fail(h,403,"permission_denied");
         return Results.Ok(new{items=events.Take(25).Select(e=>Dto(e,false)),offset,limit=25,hasMore=events.Length>25});
     }
+    // NP-01 QA4: "Verified" is a second person's statement. Whoever wrote any revision of the certificate, with any account of the same person
+    // (ended links count), never verifies it; an account without a person link cannot be told apart and is refused as well.
+    internal const string WriterCannotVerify="certificate_writer_cannot_verify";
+    internal static async Task<string?> VerifierRefusal(PoseidonDbContext db,Guid actor,Guid vessel,Guid certificate,CancellationToken ct) {
+        var writers=await db.VesselCertificateRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.CertificateId==certificate).Select(r=>r.ActorId).Distinct().ToArrayAsync(ct);
+        // NP-01 QA5: symmetric; a writer account without a person link is refused as well (writer_person_link_required) until HR links it.
+        var refusal=await PersonAccounts.Distinct(db,actor,writers.Select(w=>(Guid?)w),ct);
+        return refusal==PersonAccounts.SamePerson?WriterCannotVerify:refusal;
+    }
     private static async Task<IResult> Save(Guid vessel,Guid id,HttpContext h,PoseidonDbContext db) {
         h.Response.Headers.CacheControl="no-store";var actor=CertificateEndpoints.Actor(h);
         if(actor==null || !CertificateReader.Write(actor,vessel) || !actor.Permissions.Contains("certificate.verify.record"))return await CertificateEndpoints.Fail(h,403,"human_authority_required");
@@ -145,6 +161,7 @@ public static class CertificateAssertions
             var source=await CertificateReader.Visible(db,actor,vessel).SingleOrDefaultAsync(c=>c.CertificateId==id && c.Revision==command.CertificateRevision && c.RecordVersion==command.ExpectedVersion,h.RequestAborted);
             if(source==null)return await CertificateEndpoints.Fail(h,409,"source_revision_changed");
             if(source.FileId==null)return await CertificateEndpoints.Fail(h,403,"clean_file_unavailable");
+            if(command.State=="Verified" && await VerifierRefusal(db,actor.Id,vessel,id,h.RequestAborted) is{} refusal)return await CertificateEndpoints.Fail(h,409,refusal);
             var file=await db.StoredFiles.SingleOrDefaultAsync(f=>f.Id==source.FileId && f.VesselId==vessel && f.Revision==source.FileRevision && f.Checksum==source.Checksum,h.RequestAborted);
             if(file==null || db.QualifiedInputs==null || !await db.QualifiedInputs.FileIntact(file,h.RequestAborted))return await CertificateEndpoints.Fail(h,403,"file_integrity_unavailable");
             var head=await db.CertificateAssertionHeads.SingleOrDefaultAsync(c=>c.CertificateId==id && c.VesselId==vessel,h.RequestAborted);

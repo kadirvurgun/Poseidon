@@ -4,13 +4,14 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PeopleWorkspace } from './PeopleWorkspace'
 import { changeAppLanguage } from '../i18n'
+import { standardBar } from '../test/form-action-bar'
 
 // SCREENS-HR people-workspace. Fictional people and companies only.
 const actorId = '44444444-4444-4444-8444-444444444444', tenantId = '55555555-5555-4555-8555-555555555555'
 const personId = '11111111-1111-4111-8111-111111111111', companyId = '22222222-2222-4222-8222-222222222222', departmentId = '33333333-3333-4333-8333-333333333333'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const all = { legalEntityRead: true, legalEntityWrite: true, personRead: true, personWrite: true, personVerify: true, identityWrite: true, employmentRead: true, employmentWrite: true,
-  employmentApprove: true, organizationRead: true, organizationWrite: true, organizationApprove: true, assignmentRead: true, assignmentWrite: true, assignmentApprove: true, actualRecord: true }
+  employmentApprove: true, organizationRead: true, organizationWrite: true, organizationApprove: true, assignmentRead: true, assignmentWrite: true, assignmentApprove: true, actualRecord: true, credentialRead: false }
 const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof all
 const item = (patch: object = {}) => ({ id: personId, displayName: 'FICTIONAL Person', nameState: 'Visible', personType: 'Shore', masterState: 'Draft', employments: [], currentPlans: [], ...patch })
 const person = (patch: object = {}) => ({ id: personId, personType: 'Shore', masterState: 'Draft', revision: 1, version: 7, canEdit: true, canVerify: true, displayName: 'FICTIONAL Person',
@@ -139,4 +140,33 @@ it('shows departments without company details when only the organization may be 
   expect(reads('hr/placements')).toHaveLength(0)
   expect(reads('hr/legal-entities')).toHaveLength(0)
   expect(screen.queryByText('Approve')).toBeNull()
+})
+
+// PO6-D (PO UAT 23.12.2026 "Sıralama yok"): the people columns sort the page in view (names are encrypted on the server).
+it('PO6-D: offers sortable people columns and sorts the page in view', async () => {
+  items = [item({ displayName: 'FICTIONAL Zeynep' }), item({ id: departmentId, displayName: 'FICTIONAL Ahmet' })]
+  const user = userEvent.setup()
+  render(<PeopleWorkspace/>)
+  await screen.findByText('FICTIONAL Zeynep')
+  const sorts = [...document.querySelectorAll<HTMLButtonElement>('.entity-grid__sort')]
+  expect(sorts.length).toBeGreaterThanOrEqual(4)
+  const reads = fetcher.mock.calls.filter(([url]) => String(url).includes('hr/people?')).length
+  await user.click(sorts[0])
+  await waitFor(() => expect([...document.querySelectorAll('tr[data-row-key]')].map(r => r.getAttribute('data-row-key'))).toEqual([departmentId, personId]))
+  expect(fetcher.mock.calls.filter(([url]) => String(url).includes('hr/people?')).length).toBe(reads)
+})
+
+it('PO6-D: ends the inline forms of the person card with Cancel · Save fixed to the bottom; Cancel drops the change and closes the form', async () => {
+  const user = userEvent.setup()
+  history.replaceState(null, '', `/app/people-workspace/${personId}`)
+  render(<PeopleWorkspace/>)
+  const select = await waitFor(() => { const e = document.getElementById('hr-type-personType'); if (!e) throw new Error('hr-type'); return e as HTMLSelectElement })
+  const form = select.closest('form')!, box = form.closest('details')!
+  const shown = standardBar(form); expect(shown.order).toEqual(['Cancel', 'Save']); expect(shown.inForm).toBe(true)
+  const employment = document.getElementById('hr-employment-employeeNo')!.closest('form')!
+  expect(standardBar(employment).order).toEqual(['Cancel', 'Save'])
+  box.open = true
+  await user.selectOptions(select, 'Seafarer')
+  await user.click(within(shown.bar).getByRole('button', { name: 'Cancel', hidden: true }))
+  expect(select.value).toBe('Shore'); expect(box.open).toBe(false); expect(writes).toHaveLength(0)
 })
