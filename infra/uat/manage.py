@@ -668,12 +668,26 @@ def database_managed(user: dict) -> bool:
     return user.get('managed') == DATABASE
 
 
+def decision_vessel_grants(profile: str, perms: list) -> list:
+    """SEC-HARDENING-20261225 QA M4: PTW, MoC, risk, safety-event, drydock, SIMOPS and assurance decisions now need CanEditVessel
+    (directory.write plus TenantWideManage or a vessel grant with CanEdit). The manage profiles have TenantWideManage. A profile
+    that is not a manage profile but holds a decision permission (an operator's recorded addition in profiles.json, SYNTHETIC
+    UAT only) gets edit grants on the FICTIONAL fleet, so its decision buttons keep working; any other profile keeps read only."""
+    if profile in MANAGE_PROFILES or not any(AUTHORITY.search(p) for p in perms):
+        return []
+    return [{'VesselId': v, 'CanEdit': True} for v in (*SHIPS, *TUGS)]
+
+
 def membership(user: dict, profiles: dict, known: set, roles: list) -> dict:
     perms = [p for p in profiles[user['profile']] if p in known and not never_opened(p)]
+    grants = decision_vessel_grants(user['profile'], perms)
+    if grants and 'directory.write' not in perms:
+        print(f"WARN user {user['username']}: profile {user['profile']} holds decision permissions without directory.write; "
+              'its decisions still answer 403 (CanEditVessel)', file=sys.stderr)
     return {
         'Issuer': issuer(), 'Subject': user['subject'], 'ActorId': user['actorId'], 'TenantId': TENANT,
         'Permissions': perms, 'TenantWideRead': True, 'TenantWideManage': user['profile'] in MANAGE_PROFILES,
-        'VesselGrants': [], 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human',
+        'VesselGrants': grants, 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human',
         # SYSADMIN-01: the setup account is the built-in system administrator (a Human ActorKind only; the API expands it from
         # its catalog without release gates or expert verdicts).
         **({'SystemAdministrator': True} if user['profile'] in SYSTEM_ADMINISTRATOR_PROFILES else {}),

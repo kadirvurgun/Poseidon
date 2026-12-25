@@ -42914,6 +42914,9 @@ export interface components {
             methods?: null | string[];
             recoveryCodes?: null | string[];
         };
+        SignOutDto: {
+            next: string;
+        };
         SimopsMeasure: {
             /** Format: uuid */
             permitId: string;
@@ -49517,12 +49520,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Found */
-            302: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SignOutDto"];
+                };
             };
             /** @description Unauthorized */
             401: {

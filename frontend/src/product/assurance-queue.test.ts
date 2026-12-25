@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { assuranceApi, decodeInspection, purgeAssuranceQueues, readQueue, writeQueue } from './assurance-api'
-import { submitSignOut } from './sign-out'
+import { assuranceApi, decodeInspection, discardLegacyQueues, legacyQueueCount, purgeAssuranceQueues, readQueue, writeQueue } from './assurance-api'
+import { signOutNavigation, submitSignOut } from './sign-out'
 
 // Security hardening FE-02 / FE-XSS-01 (25.12.2026). Synthetic identifiers only.
 const tenant = '11111111-1111-4111-8111-111111111111', otherTenant = '99999999-9999-4999-8999-999999999999'
@@ -55,16 +55,32 @@ describe('FE-02 offline evidence queue is bound to tenant + actor + vessel', () 
     expect(localStorage.length).toBe(0)
   })
 
-  it('sign-out removes every evidence queue (v1 and v2) and leaves unrelated preferences', () => {
+  it('sign-out removes every owned evidence queue, keeps unowned v1 captures for an explicit discard and leaves unrelated preferences', async () => {
     writeQueue(A, vessel, [capture()])
-    localStorage.setItem(`poseidon.assurance.evidence-queue.v1:${vessel}`, '[]')
+    localStorage.setItem(`poseidon.assurance.evidence-queue.v1:${vessel}`, JSON.stringify([{ key: 'legacy-1' }, { key: 'legacy-2' }]))
     localStorage.setItem('poseidon.locale', 'en')
-    vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => { })
-    expect(submitSignOut('synthetic-csrf')).toBe(true)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ next: '/app' }), { status: 200 })))
+    vi.spyOn(signOutNavigation, 'assign').mockImplementation(() => { })
+    expect(await submitSignOut('synthetic-csrf')).toBe(true)
+    vi.unstubAllGlobals()
+    expect(Object.keys(localStorage).sort()).toEqual([`poseidon.assurance.evidence-queue.v1:${vessel}`, 'poseidon.locale'])
+    // QA minor 6: the unowned captures are counted for the person, never read as a queue of anyone, and go only by an explicit discard.
+    expect(legacyQueueCount()).toBe(2)
+    expect(readQueue(A, vessel)).toEqual([])
+    expect(discardLegacyQueues()).toBe(true)
+    expect(legacyQueueCount()).toBe(0)
     expect(Object.keys(localStorage)).toEqual(['poseidon.locale'])
   })
 
-  it('purgeAssuranceQueues alone clears only the queue family', () => {
+  it('an unreadable legacy queue still counts, and discarding legacy captures leaves owned queues alone', () => {
+    writeQueue(A, vessel, [capture()])
+    localStorage.setItem(`poseidon.assurance.evidence-queue.v1:${vessel}`, '{not json')
+    expect(legacyQueueCount()).toBe(1)
+    discardLegacyQueues()
+    expect(readQueue(A, vessel)).toHaveLength(1)
+  })
+
+  it('purgeAssuranceQueues alone clears only the owned queue family', () => {
     writeQueue(A, vessel, [capture()]); writeQueue({ tenantId: tenant, actorId: userB }, vessel, [capture()])
     localStorage.setItem('poseidon.capture.layout', 'quick')
     purgeAssuranceQueues()

@@ -7,6 +7,7 @@ import re
 import shutil
 import stat
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -566,14 +567,22 @@ class BackupRestoreTests(HostTest):
         # The role of the dump's grants exists before the restore (NOLOGIN on a fresh host).
         self.assertIn('CREATE ROLE poseidon_app NOLOGIN', self.text('stub/roles'))
         self.assertLess(pg.index('-d postgres'), pg.index('createdb'))
-        # A damaged key ring archive fails the rehearsal; a missing one is a warning (older backup sets).
+        # A damaged, an empty (it still lists "./") or a missing key ring archive fails the rehearsal (QA minor 8): without the
+        # keys the protected values (MFA secrets) of the restored copy are unreadable.
         [keys] = self.dumps('poseidon-*-manual.dpkeys.tar')
         (self.home / 'backups' / keys).write_text('not a tar', encoding='utf-8')
         self.assertEqual(self.run_script('restore.sh', 'poseidon', f'backups/{dump}', '--verify').returncode, 1)
+        empty_dir = self.home / 'stub/empty-keyring'
+        empty_dir.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(self.home / 'backups' / keys, 'w') as archive:
+            archive.add(empty_dir, arcname='.')
+        empty = self.run_script('restore.sh', 'poseidon', f'backups/{dump}', '--verify')
+        self.assertEqual(empty.returncode, 1, empty.stdout)
+        self.assertIn('holds no key-*.xml', empty.stdout)
         (self.home / 'backups' / keys).unlink()
         missing = self.run_script('restore.sh', 'poseidon', f'backups/{dump}', '--verify')
-        self.assertEqual(missing.returncode, 0)
-        self.assertIn('WARNING no Data Protection key ring archive', missing.stdout)
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn('VERIFY FAILED: no Data Protection key ring archive', missing.stdout)
         self.assertEqual(self.run_script('restore.sh', 'poseidon', f'backups/{dump}', '--verify', '--swap').returncode, 2)
 
     def test_restore_verify_of_an_encrypted_set_decrypts_the_key_ring_with_the_identity(self):

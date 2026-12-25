@@ -141,6 +141,29 @@ public sealed class AppRolePostgresTests : IAsyncLifetime
         }
     }
 
+    // QA (25.12.2026) gap: the rate-limit store is the one allow-listed raw SQL writer (RATE-LIMIT-01). Its upsert and its bounded
+    // DELETE ... FOR UPDATE SKIP LOCKED cleanup must work under poseidon_app, or every limited route would fall back to the
+    // in-process counters on UAT.
+    [Fact]
+    public async Task The_rate_limit_store_counts_and_cleans_up_under_the_api_role()
+    {
+        await using var source = new RateLimitDataSource(NpgsqlDataSource.Create(AppConnection()));
+        var store = new PostgresRateLimitStore(source, commandTimeoutSeconds: 10);
+        var policy = new RateLimitPolicy("app-role-test", 5, TimeSpan.FromMinutes(1));
+        var partition = new string('a', 64);
+        var (first, remaining) = await store.IncrementAsync(policy, partition, Ct);
+        var (second, _) = await store.IncrementAsync(policy, partition, Ct);
+        Assert.Equal(1, first);
+        Assert.Equal(2, second);
+        Assert.InRange(remaining, TimeSpan.Zero, policy.Window);
+        // An expired counter (written by the bootstrap login, as an old window would be) is removed by the API role's cleanup.
+        Assert.Equal(1, await AdminScalar(
+            "WITH i AS (INSERT INTO ratelimit.\"RateLimitCounters\" (\"Policy\", \"PartitionHash\", \"WindowIndex\", \"Count\", \"ExpiresAt\") " +
+            $"VALUES ('app-role-test', '{new string('b', 64)}', 1, 1, now() - interval '1 hour') RETURNING 1) SELECT count(*) FROM i"));
+        Assert.Equal(1, await store.DeleteExpiredAsync(100, Ct));
+        Assert.Equal(1, await AdminScalar("SELECT count(*) FROM ratelimit.\"RateLimitCounters\" WHERE \"Policy\" = 'app-role-test'"));
+    }
+
     [Fact]
     public async Task The_audited_write_path_works_under_the_api_role_and_the_script_is_idempotent()
     {

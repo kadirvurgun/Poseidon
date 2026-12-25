@@ -138,6 +138,27 @@ it('requires a decision for every changed import item, keeps findings open and q
   expect(await screen.findByText(/1 offline captures are waiting/)).toBeTruthy()
 }, 20_000)
 
+// QA minor 6 (SEC-HARDENING-20261225): offline captures of an earlier build have no owner. They are shown, never sent, and go only
+// when the person discards them.
+it('shows unowned captures of an earlier build, never sends them and discards them only on request', async () => {
+  localStorage.setItem(`poseidon.assurance.evidence-queue.v1:${vessel}`, JSON.stringify([{ key: 'legacy-1' }, { key: 'legacy-2' }]))
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  history.replaceState(null, '', `/app/industry-assurance?vessel=${vessel}`)
+  render(<IndustryAssuranceWorkspace/>)
+  const notice = await screen.findByText(/2 offline captures from an earlier version/)
+  expect(notice.closest('[data-state="legacy-queue"]')).not.toBeNull()
+  expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull()
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Discard earlier captures' }))
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(localStorage.getItem(`poseidon.assurance.evidence-queue.v1:${vessel}`)).not.toBeNull()
+  confirm.mockReturnValue(true)
+  await user.click(screen.getByRole('button', { name: 'Discard earlier captures' }))
+  await waitFor(() => expect(screen.queryByText(/offline captures from an earlier version/)).toBeNull())
+  expect(localStorage.getItem(`poseidon.assurance.evidence-queue.v1:${vessel}`)).toBeNull()
+  expect(commands).toEqual([])
+})
+
 it('refuses SIRE import for a vessel that is not declared as a tanker', async () => {
   fetcher.mockImplementation(async (url: string) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })

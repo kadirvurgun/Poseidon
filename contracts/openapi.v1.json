@@ -57,8 +57,15 @@
         ],
         "operationId": "Logout",
         "responses": {
-          "302": {
-            "description": "Found"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -157462,6 +157469,17 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SignOutDto": {
+        "required": [
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": "string"
           }
         }
       },

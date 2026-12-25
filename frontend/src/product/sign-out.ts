@@ -5,10 +5,30 @@ import { forgetRiskOutboxBinding } from './risk-outbox-binding';
 import { forgetCopilotChats } from './copilot-chat-store';
 import { purgeAssuranceQueues } from './assurance-api';
 
-// Ends the BFF session: a normal form POST (CSRF token in the body) so the browser follows the
-// API's redirect to the identity provider's end-session endpoint and back to /app.
-// Returns false when the navigation could not be started (the caller shows an error).
-export function submitSignOut(csrfToken: string): boolean {
+/**
+ * Where the browser may go after sign-out: the app itself, or the identity provider's https end-session address that the
+ * server built (RP-initiated logout). Anything else (another scheme, a protocol-relative or malformed address) is refused.
+ */
+export function signOutTarget(next: unknown): string | null {
+    if (typeof next !== 'string' || next.length === 0 || next.length > 4096) return null;
+    if (next === '/app') return next;
+    try {
+        const url = new URL(next);
+        return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+    }
+    catch {
+        return null;
+    }
+}
+
+/** The one navigation of sign-out; an object so tests can observe it (jsdom has no navigation). */
+export const signOutNavigation = { assign: (url: string) => window.location.assign(url) };
+
+// Ends the BFF session with a same-origin fetch (CSRF header), then navigates to the address the API names: /app, or the
+// identity provider's end-session endpoint. SEC-HARDENING-20261225 QA M1: a form POST that the API redirects to the IdP is
+// blocked by the strict CSP form-action 'self'; a top-level navigation (location.assign) is not governed by form-action.
+// Resolves false when the server did not end the session or named no usable address (the caller shows an error).
+export async function submitSignOut(csrfToken: string): Promise<boolean> {
     // Sign-out ends the owner's session, so no per-tab private command envelope survives it.
     purgeQualificationRecovery(null);
     // The next page load must check the session again before rendering anything.
@@ -19,23 +39,27 @@ export function submitSignOut(csrfToken: string): boolean {
     forgetRiskOutboxBinding();
     // A Copilot conversation can quote company records: it ends with the session (QA PR #82).
     forgetCopilotChats();
-    // Offline evidence captures waiting in this browser are never replayed under the next person's session (hardening FE-02).
+    // Offline evidence captures of this person are never replayed under the next person's session (hardening FE-02).
     purgeAssuranceQueues();
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = '/api/v1/auth/logout';
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = '__RequestVerificationToken';
-    input.value = csrfToken;
-    form.append(input);
-    document.body.append(form);
+    let target: string | null;
     try {
-        form.submit();
+        const response = await fetch('/api/v1/auth/logout', {
+            method: 'POST', credentials: 'same-origin', redirect: 'error',
+            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        });
+        if (!response.ok) return false;
+        const body: unknown = await response.json();
+        target = signOutTarget(typeof body === 'object' && body !== null ? (body as { next?: unknown }).next : null);
+    }
+    catch {
+        return false;
+    }
+    if (!target) return false;
+    try {
+        signOutNavigation.assign(target);
         return true;
     }
     catch {
-        form.remove();
         return false;
     }
 }

@@ -25,6 +25,10 @@ public sealed record SessionDto(bool Authenticated, bool SetupRequired, string? 
     public bool OrganizationRequired { get; init; }
 }
 public sealed record ImpersonationSessionDto(Guid ImpersonatorId, DateTimeOffset? ExpiresAt);
+// SEC-HARDENING-20261225 QA M1: the sign-out answer. Next is where the browser goes now: "/app" or the identity provider's
+// https end-session URL (RP-initiated logout). The SPA navigates there itself (location.assign); a form POST that the server
+// redirected cross-origin would be blocked by the strict CSP form-action 'self'.
+public sealed record SignOutDto(string Next);
 public sealed record CompanyDto(Guid Id, string Code, string Name, uint Version, bool CanEdit);
 // B1: Status (VesselRegistryPolicy.Statuses) lets every picker mark a retired vessel and keep it out of "new record" choices.
 public sealed record VesselDto(Guid Id, Guid CompanyId, string Code, string Name, string Kind, uint Version, bool CanEdit, string Status);
@@ -127,15 +131,15 @@ public static class FoundationEndpoints
                     await using var db = databases.ForTenant(tenant, http.TraceIdentifier);
                     var p = await db.IdentityProviders.AsNoTracking().SingleOrDefaultAsync(x => x.Id == provider, http.RequestAborted);
                     var config = p is { Enabled: true, Authority: { } authority } ? await oidc.DiscoverAsync(authority, http.RequestAborted) : null;
-                    if (ExternalIdentityProtocol.EndSessionUrl(config?.EndSessionEndpoint, hint, p?.ClientId) is { } endSession) return Results.Redirect(endSession);
+                    if (ExternalIdentityProtocol.EndSessionUrl(config?.EndSessionEndpoint, hint, p?.ClientId) is { } endSession) return Results.Ok(new SignOutDto(endSession));
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     // The POSEIDON session has already ended; a provider that cannot be reached only leaves its own session open.
                 }
             }
-            return Results.LocalRedirect("/app");
-        }).RequireAuthorization().WithName("Logout").Produces(302).Produces(401).Produces(403).Produces(503);
+            return Results.Ok(new SignOutDto("/app"));
+        }).RequireAuthorization().WithName("Logout").Produces<SignOutDto>().Produces(401).Produces(403).Produces(503);
 
         app.MapDirectoryCommands();
         app.MapVesselRegistry();

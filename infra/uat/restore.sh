@@ -103,7 +103,9 @@ if [[ "$MODE" == --verify ]]; then
     *.dump) if [[ -f "${FILE%.dump}.dpkeys.tar" ]]; then KEYS="${FILE%.dump}.dpkeys.tar"; fi ;;
   esac
   if [[ -z "$KEYS" ]]; then
-    say "WARNING no Data Protection key ring archive next to this backup (older backup set?): protected values (MFA secrets) would be unreadable"
+    # QA minor 8: a rehearsal without the key ring is not a verified restore (MFA secrets and other protected values would be lost).
+    say "VERIFY FAILED: no Data Protection key ring archive next to this backup (older backup set?): protected values (MFA secrets) would be unreadable"
+    ok=0
   else
     if (( KEYS_ENCRYPTED )) && [[ -f "$KEYS.sha256" ]]; then
       ( cd "$(dirname "$KEYS")" && sha256sum -c --status "$(basename "$KEYS").sha256" ) || { say "VERIFY FAILED: key ring archive does not match its sha256"; ok=0; }
@@ -111,12 +113,13 @@ if [[ "$MODE" == --verify ]]; then
     if (( KEYS_ENCRYPTED )); then
       entries=0
       if ( umask 077; age -d -i "$IDENTITY" -o "$PLAIN_DIR/keys.tar" "$KEYS" ) > /dev/null 2>&1; then
-        entries="$( { tar -tf "$PLAIN_DIR/keys.tar" 2>/dev/null; } | grep -c . || true)"
+        entries="$( { tar -tf "$PLAIN_DIR/keys.tar" 2>/dev/null; } | grep -cE '(^|/)key-[^/]+\.xml$' || true)"
       fi
     else
-      entries="$( { tar -tf "$KEYS" 2>/dev/null; } | grep -c . || true)"
+      entries="$( { tar -tf "$KEYS" 2>/dev/null; } | grep -cE '(^|/)key-[^/]+\.xml$' || true)"
     fi
-    [[ "$entries" =~ ^[1-9][0-9]*$ ]] || { say "VERIFY FAILED: the key ring archive cannot be read"; ok=0; }
+    # An empty archive still lists "./": at least one Data Protection key file (key-<id>.xml) must be in it.
+    [[ "$entries" =~ ^[1-9][0-9]*$ ]] || { say "VERIFY FAILED: the key ring archive cannot be read or holds no key-*.xml"; ok=0; }
   fi
   pg dropdb -U poseidon --if-exists "$NEW" < /dev/null || say "remove $NEW by hand"
   if (( ok )); then

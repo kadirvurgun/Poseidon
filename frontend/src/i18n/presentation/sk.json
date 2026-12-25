@@ -48,6 +48,7 @@
     },
     "business": "Táto akcia nie je v aktuálnom stave záznamu možná.",
     "codes": {
+      "pdf_encrypted": "Toto PDF je chránené heslom (šifrované), preto nemožno skontrolovať jeho obsah. Nahrajte kópiu bez ochrany, napríklad vytlačenú do nového PDF.",
       "duplicate_name": "Záznam s týmto názvom už existuje; zadajte iný názov.",
       "profile_enabled": "Profil je povolený; pred zmenou alebo odstránením ho vypnite.",
       "test_not_supported": "Test pripojenia pre tento typ integrácie zatiaľ nie je k dispozícii.",

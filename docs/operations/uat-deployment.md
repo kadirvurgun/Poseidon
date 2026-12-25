@@ -117,6 +117,24 @@ Her komut **bir kez** geçici parola yazar; ilk girişte değiştirilmesi zorunl
 | Sınırlar | Kiracıda API ile onaylanmış (etkin veya bitmiş) tek bir bağ varsa komut reddeder (`bootstrap_closed`). Operatör en çok **2** bağ onaylar (`bootstrap_cap_reached`). Bundan sonra her bağ API'deki onaydan (`ApprovalRefusal`) geçer: A'nın önerdiğini B onaylar. |
 | İnsan hesap (QA8) | Bağlanan hesap, API'deki gibi bir insan hesabı olmalı: yönetici tarafından açılmış, `Human` türünde, daveti kabul edilmiş ve tek etkin üyeliği olan veritabanı hesabı. Yalnız operatör yapılandırmasında duran hesap reddedilir (`human_account_required`); önce `identity adopt-configured` ile benimsenir. Hesabın sahibinin o çalışan olduğu yazılımla kanıtlanmaz: bu, operatörün 2. adımdaki kimlik kontrolüne güvenilen artık risktir. |
 
+### 1.6d Karar veren UAT hesapları: gemi düzenleme yetkisi ve kişi bağı (SEC-HARDENING-20261225 QA M4)
+
+Güvenlik sertleştirmesinden sonra karar rotaları (PTW onay/iade/ret/kapanış ve izolasyon doğrulama, MoC inceleme/onay, drydock doğrulama, SIMOPS kararı, risk değerlendirmesi ve gözden geçirmesi, emniyet olayı triage/inceleme/kapanış/doğrulama, industry assurance içe aktarma ve kararı) **gemi düzenleme yetkisi** ister: `directory.write` ve kiracı genelinde yönetim ya da o gemide düzenleme (`CanEdit`) kapsamı. Okuma ekranları değişmedi; yetkisi olmayan hesapta karar düğmeleri gizlenir, API 403 verir.
+
+| Hesap türü | Ne yapılır |
+|---|---|
+| Yapılandırma profilleri | `admin`, `po`, `admin-onay`, `onay` kiracı genelinde yönetir (`TenantWideManage`); ek işlem gerekmez. Operatör `profiles.json`'da yönetim profili olmayan bir profile (`viewer`, `proje`) karar yetkisi eklerse `render` o profile KURGUSAL filonun her gemisinde `CanEdit` kapsamı yazar (`decision_vessel_grants`); profilde `directory.write` yoksa render uyarır, kararlar yine 403 olur. `viewer` ve `proje` varsayılan olarak yalnız okur. |
+| Ekrandan yönetilen (devredilmiş) hesaplar | Yetki veritabanındadır. **Ayarlar › Organizasyon › Şirketler ve kullanıcılar** ekranında karar veren test hesabına kiracı genelinde yönetim veya karar vereceği gemilerde düzenleme kapsamı verilir (her zamanki yetki sürümü ve denetim kaydıyla). |
+
+**Kişi bağı (operatör adımı).** İkinci kişi gerektiren kararlar (römorkör hazırlık GO, çekme brifingi yayını, arıza kapanışı, çalışma/dinlenme ve vardiya onayları, mürettebat düzeltme talebi ve belge incelemesi vb.) karar veren hesabın **onaylı, etkin bir hesap-kişi bağı** olmasını ister; yoksa API `person_link_required_to_decide` veya `reviewer_person_required` döner. Bu bağ "bu hesabı bu kişi kullanıyor" kimlik beyanıdır; bu yüzden seed, `render` veya `adopt-users` bağı **otomatik oluşturmaz** ve oluşturmamalıdır (AGENTS.md: doğrulanmış kanıt/imza üretilmez). UAT'de her karar veren test hesabı ürünün kendi akışıyla bir KURGUSAL kişi kaydına bağlanır:
+
+1. KURGUSAL kişi kaydı ve etkin istihdam: İK ekranında (Personel) her test hesabı için ayrı bir kişi kaydı ve etkin istihdam olmalıdır (sentetik seed'deki kişiler kullanılabilir). Bir kişiye yalnız bir test hesabı bağlanır; iki hesap aynı kişiye bağlanırsa görevler ayrılığı denetimleri onları tek kişi sayar.
+2. Öneri: İK yetkili bir hesap, kişi kartından / `POST /api/v1/hr/person-accounts` ile hesap-kişi bağını önerir. Hesap kendi bağını öneremez.
+3. Onay: Bağı, önerenden farklı ve kendisi etkin bağlı başka bir hesap onaylar (her zamanki API yolu, denetim kaydıyla).
+4. Kiracıda henüz hiç onaylı bağ yoksa ilk iki bağ §1.6c'deki `hr-link-bootstrap` operatör komutuyla onaylanır. UAT'de 2. adımdaki kimlik kontrolü, test hesabının test ekibinden hangi kişiye teslim edildiğinin adı belli operatör tarafından teyididir; gerekçeye kişisel veri yazılmaz.
+
+Bağlar kurulana kadar ilgili kararlar 409/422 ile durur; bu bir regresyon değil, kasıtlı sertleştirmedir.
+
 ### 1.7 Geri bildirim reposu
 ```powershell
 gh repo create kadirvurgun/Poseidon-UAT --private --description "POSEIDON UAT geri bildirim"
@@ -253,7 +271,7 @@ Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi comm
   shred -u ~/poseidon-uat-backup.key
   ```
   Önce `.sha256` kontrol edilir; dosya geçici 700 dizine açılır ve her durumda silinir. Yanlış anahtar veya bozuk dosyada canlıya dokunulmaz.
-- **Üç ayda bir geri yükleme provası (operatör görevi — henüz YAPILMADI):** sunucu dışı kopyadan bir `.dump.age` (ve yanındaki `.dpkeys.tar.age`) alın ve `bash restore.sh poseidon <dosya>.dump.age --identity <anahtar> --verify` çalıştırın. Komut yeni bir kopyaya yükler, tablo ve EF migration geçmişini, anahtar halkası arşivinin açılıp listelendiğini kontrol eder ve kopyayı **siler**; canlı veritabanına ve canlı anahtar halkasına dokunmaz. `restore VERIFIED` görülmezse yedek güvenilir değildir. Tarih, dosya, süre ve sonucu `deploy-history.log`'a ve faz raporuna yazın.
+- **Üç ayda bir geri yükleme provası (operatör görevi — henüz YAPILMADI):** sunucu dışı kopyadan bir `.dump.age` (ve yanındaki `.dpkeys.tar.age`) alın ve `bash restore.sh poseidon <dosya>.dump.age --identity <anahtar> --verify` çalıştırın. Komut yeni bir kopyaya yükler, tablo ve EF migration geçmişini, anahtar halkası arşivinin açılıp en az bir `key-*.xml` anahtar dosyası içerdiğini kontrol eder (arşiv yoksa, boşsa veya okunamazsa prova BAŞARISIZ, çıkış 1) ve kopyayı **siler**; canlı veritabanına ve canlı anahtar halkasına dokunmaz. `restore VERIFIED` görülmezse yedek güvenilir değildir. Tarih, dosya, süre ve sonucu `deploy-history.log`'a ve faz raporuna yazın.
 
 ### Geri yükleme
 **Bu işlem gerçek bir sunucuda henüz prova edilmedi.** Yalnız sahte `docker` ile test edildi. İhtiyaç doğmadan önce 1. adımı deneyin; canlı veritabanına dokunmaz (risk: yalnız disk alanı ve süre).

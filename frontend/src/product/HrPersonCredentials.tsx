@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Button } from '../components/ui/button'
 import { localizedCopy } from '../i18n/messages'
 import { ApiError, session } from './api'
+import { businessProblemMessage } from './request-problem'
 import { hrCommand } from './hr-api'
 import { HrForm, HrState, showTime, useHrData, type Field } from './hr-shared'
 import { credentialTypeApi, typeOptions, type CredentialType } from './credential-type-api'
@@ -141,7 +142,7 @@ function CredentialFiles({ ctx, detail }: { ctx: Ctx; detail: CredentialDetail }
       const s = await session(limit.signal)
       if (!s.authenticated || !s.csrfToken) throw new ApiError(403, 'identity_boundary_changed')
       await job(s.csrfToken, limit.signal)
-    } catch (e) { setNotice(e instanceof ApiError && e.code === 'file_upload_not_accepted' ? c.fileRefused : c.fileFailed) }
+    } catch (e) { setNotice(e instanceof ApiError && e.code === 'pdf_encrypted' ? businessProblemMessage(e.code) : e instanceof ApiError && e.code === 'file_upload_not_accepted' ? c.fileRefused : c.fileFailed) }
     finally { clearTimeout(timer); setBusy(false) }
   }
   const upload = (file: File | undefined) => {

@@ -217,7 +217,8 @@ public static class SafetyEventFileEndpoints
         {
             // An unknown outcome keeps the fenced attempt and its private bytes for the audited reconciliation; nothing is deleted here.
             db.ChangeTracker.Clear();
-            return await SafetyEventCommands.Fail(h, action, 503, finalizing ? "file_quarantined_or_unknown" : "file_upload_not_accepted", file);
+            var (status, code) = SecureFileEndpoints.TransferRefusal(ex, finalizing);
+            return await SafetyEventCommands.Fail(h, action, status, code, file);
         }
     }
 

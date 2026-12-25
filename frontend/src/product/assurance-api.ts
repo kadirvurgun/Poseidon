@@ -150,7 +150,9 @@ export async function sendCommand(command: Command, csrf: string, signal: AbortS
 // reconnect is idempotent at the server receipt. Storage failures degrade to "not queued", never to "sent".
 // Hardening FE-02: the queue belongs to ONE person of ONE tenant on ONE vessel. It is keyed and stamped with tenant + actor +
 // vessel, a queue of anyone else is never read (so never replayed under another session's CSRF token and audit identity),
-// and every queue (also the unowned v1 queues of earlier builds) is removed at sign-out (sign-out.ts).
+// and every owned (v2) queue is removed at sign-out (sign-out.ts).
+// QA minor 6: the unowned v1 queues of earlier builds carry no owner, so they are never sent by anybody. They are not dropped
+// silently either: the workspace says how many such captures wait on this device and lets the person discard them.
 export type QueueOwner = { tenantId?: string | null; actorId?: string | null }
 const queuePrefix = 'poseidon.assurance.evidence-queue.'
 const owned = (o: QueueOwner | null | undefined): o is { tenantId: string; actorId: string } => !!o && isGuid(o.tenantId) && isGuid(o.actorId)
@@ -178,11 +180,31 @@ export function writeQueue(owner: QueueOwner | null | undefined, vessel: string,
     return true
   } catch { return false }
 }
-/** Sign-out: no offline evidence queue of this browser survives the session (FE-02). */
+const ownedPrefix = `${queuePrefix}v2:`, legacyPrefix = `${queuePrefix}v1:`
+/** Sign-out: no owned offline evidence queue of this browser survives the session (FE-02). Unowned v1 queues stay until discarded. */
 export function purgeAssuranceQueues(): void {
   try {
-    for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key?.startsWith(queuePrefix)) localStorage.removeItem(key) }
+    for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key?.startsWith(ownedPrefix)) localStorage.removeItem(key) }
   } catch { /* storage unavailable: nothing readable either */ }
+}
+/** How many captures of earlier builds (unowned v1 queues) wait on this device. They are never sent; an unreadable queue counts as one. */
+export function legacyQueueCount(): number {
+  let count = 0
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i); if (!key?.startsWith(legacyPrefix)) continue
+      try { const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null'); count += Array.isArray(parsed) ? parsed.length : 1 }
+      catch { count += 1 }
+    }
+  } catch { return 0 }
+  return count
+}
+/** The person's explicit discard of the unowned v1 captures; owned queues are untouched. False when storage refused it. */
+export function discardLegacyQueues(): boolean {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key?.startsWith(legacyPrefix)) localStorage.removeItem(key) }
+    return true
+  } catch { return false }
 }
 
 export function base64(bytes: ArrayBuffer): string {

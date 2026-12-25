@@ -3,7 +3,7 @@ import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Button } from '../components/ui/button'
 import { ApiError, session } from './api'
-import { problemText } from './request-problem'
+import { businessProblemMessage, problemText } from './request-problem'
 import { useHrData } from './hr-shared'
 import { evidenceApi, type EvidenceFile, type EvidencePurpose, type SafetyPerson } from './safety-event-files-api'
 import type { SafetyEvent } from './safety-events-api'
@@ -36,7 +36,7 @@ export function SafetyEventEvidence({ vessel, event, people, disabled }: { vesse
       const s = await session(limit.signal)
       if (!s.authenticated || !s.csrfToken) throw new ApiError(403, 'identity_boundary_changed')
       setNotice(await job(s.csrfToken, limit.signal))
-    } catch (e) { setNotice(e instanceof ApiError && e.code === 'file_upload_not_accepted' ? f.documentRefused : e instanceof ApiError && e.code === 'file_limit_reached' ? t.fileLimit : f.documentFailed) }
+    } catch (e) { setNotice(e instanceof ApiError && e.code === 'pdf_encrypted' ? businessProblemMessage(e.code, language) : e instanceof ApiError && e.code === 'file_upload_not_accepted' ? f.documentRefused : e instanceof ApiError && e.code === 'file_limit_reached' ? t.fileLimit : f.documentFailed) }
     finally { clearTimeout(timer); setBusy(false) }
   }
   const action = (id: string | null) => event.actions.find(a => a.id === id)?.title ?? ''

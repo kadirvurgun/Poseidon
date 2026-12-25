@@ -30,7 +30,13 @@ public sealed class FileContentHardeningTests
     [InlineData("1 0 obj << /Names << /EmbeddedFiles 6 0 R >> >> endobj")]
     [InlineData("1 0 obj << /Type /Page /AA << /O 7 0 R >> >> endobj")]
     [InlineData("1 0 obj << /S /SubmitForm /F (https://invalid.example) >> endobj")]
-    [InlineData("1 0 obj << /Type /Catalog /OpenAction << /S /GoTo /D [2 0 R /Fit] >> >> endobj")]
+    [InlineData("1 0 obj << /Type /Catalog /OpenAction << /S /GoTo /D [2 0 R /Fit] /Next 5 0 R >> >> endobj\n5 0 obj << /S /Named /N /Print >> endobj")]
+    [InlineData("1 0 obj << /Type /Catalog /OpenAction << /S /Named /N /Print >> >> endobj")]
+    [InlineData("1 0 obj << /Type /Page /AA << /O << /S /URI /URI (javascript:app.alert\\(1\\)) >> >> >> endobj")]
+    [InlineData("1 0 obj << /Type /Annot /Subtype /Link /A << /S /URI /URI < 6A617661736372697074 3A 78 > >> >> endobj")]
+    [InlineData("1 0 obj << /Type /Page /AA << /O << /S /GoTo /D [2 0 R /Fit] /Next 6 0 R >> >> >> endobj\n6 0 obj << /S /Named /N /NextPage >> endobj")]
+    [InlineData("1 0 obj << /Type /Page /AA << /O << /S /Movie /T (clip) >> >> >> endobj")]
+    [InlineData("1 0 obj << /Type /Page /AA 8 0 R >> endobj\n8 0 obj [1 2] endobj")]
     [InlineData("1 0 obj << /Type /Catalog /OpenAction 3 0 R >> endobj\n3 0 obj << /S /GoTo >> endobj")]
     [InlineData("1 0 obj << /Type /Catalog /OpenAction 9 0 R >> endobj")]
     public void Active_content_or_an_unverifiable_open_action_is_refused(string body) =>
@@ -70,6 +76,86 @@ public sealed class FileContentHardeningTests
         using var pdf = new MemoryStream(Pdf("1 0 obj << /OpenAction << /S /JavaScript /JS (x) >> >> endobj"));
         var error = await Assert.ThrowsAsync<InvalidDataException>(() => DocumentBinaryPolicy.ValidateAsync(pdf, "application/pdf", 10, TestContext.Current.CancellationToken));
         Assert.Equal("file_active_content", error.Message);
+    }
+
+    // QA M2: a complete, structurally valid file (header with a binary comment, page tree, content stream, cross-reference table
+    // with real offsets, trailer) built the way office exporters write it. Objects are the bodies after "n 0 obj".
+    private static byte[] RealisticPdf(string[] objects, string trailerExtra = "")
+    {
+        var output = new List<byte>(Ascii("%PDF-1.7\n%"));
+        output.AddRange([0xE2, 0xE3, 0xCF, 0xD3, 0x0A]);
+        var offsets = new List<int>();
+        for (var k = 0; k < objects.Length; k++)
+        {
+            offsets.Add(output.Count);
+            output.AddRange(Ascii($"{k + 1} 0 obj\n{objects[k]}\nendobj\n"));
+        }
+        var xref = output.Count;
+        var table = new StringBuilder($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets) table.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n \n");
+        output.AddRange(Ascii(table + $"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R /Info 6 0 R{trailerExtra} >>\nstartxref\n{xref}\n%%EOF\n"));
+        return [.. output];
+    }
+
+    private const string Page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.32 841.92] /Resources << /Font << /F1 5 0 R >> /ProcSet [/PDF /Text] >> /Contents 4 0 R /Group << /Type /Group /S /Transparency /CS /DeviceRGB >> /Tabs /S /StructParents 0 >>";
+    private const string Content = "<< /Length 44 >>\nstream\nBT /F1 12 Tf 72 769 Td (FICTIONAL ship) Tj ET\nendstream";
+    private const string Font = "<< /Type /Font /Subtype /TrueType /BaseFont /ABCDEF+Calibri /FirstChar 32 /LastChar 32 /Widths [226] /Encoding /WinAnsiEncoding >>";
+    private const string Info = "<< /Producer (FICTIONAL office suite) /Title (Synthetic certificate) /CreationDate (D:20261225120000+03'00') >>";
+
+    [Fact]
+    public void A_word_or_libreoffice_style_open_action_that_only_goes_to_the_first_page_is_accepted()
+    {
+        // Inline GoTo action dictionary (Microsoft Word "Save as PDF" with "open at page 1"), a bare destination array
+        // (LibreOffice), and an indirect GoTo action (Acrobat "Initial view") are page destinations, not active content.
+        foreach (var openAction in new[] { "<< /S /GoTo /D [3 0 R /XYZ 0 841.92 0] >>", "[3 0 R /XYZ null null 0]", "7 0 R" })
+        {
+            var pdf = RealisticPdf([
+                $"<< /Type /Catalog /Pages 2 0 R /Lang (en-GB) /MarkInfo << /Marked true >> /ViewerPreferences << /DisplayDocTitle true >> /OpenAction {openAction} >>",
+                "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", Page, Content, Font, Info, "<< /S /GoTo /D [3 0 R /Fit] >>"]);
+            Assert.Null(PdfActiveContentPolicy.Inspect(pdf));
+        }
+    }
+
+    [Fact]
+    public void Passive_additional_actions_are_accepted_and_a_form_field_formatting_script_is_refused()
+    {
+        string[] Form(string fieldActions, bool script = false) => [
+            "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] /DA (/Helv 0 Tf 0 g) >> >>",
+            "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", Page, Content, Font, Info,
+            $"<< /Type /Annot /Subtype /Widget /FT /Tx /T (Amount) /Rect [72 700 272 720] /P 3 0 R /F 4 /AA {fieldActions} >>",
+            script ? "<< /S /JavaScript /JS (AFNumber_Format\\(2, 0, 0, 0, \"\", true\\);) >>" : "<< /S /Named /N /NextPage >>",
+            "<< /S /ResetForm /Fields [7 0 R] >>"];
+        // A form-generated certificate whose field actions only reset the form or move to a page.
+        Assert.Null(PdfActiveContentPolicy.Inspect(RealisticPdf(Form("<< /Fo 9 0 R /Bl << /S /Named /N /FirstPage >> /K 8 0 R >>"))));
+        Assert.Null(PdfActiveContentPolicy.Inspect(RealisticPdf(Form("<< /U << /S /URI /URI (https://registry.example.invalid/verify) >> >>"))));
+        // Acrobat's number-format keystroke/format script is JavaScript: refused, also when only referenced from /AA.
+        Assert.Equal(PdfActiveContentPolicy.ActiveContent, PdfActiveContentPolicy.Inspect(RealisticPdf(Form("<< /F 8 0 R /K 8 0 R >>", script: true))));
+        // An /AA whose action cannot be resolved is not assumed to be harmless.
+        Assert.Equal(PdfActiveContentPolicy.ActiveContent, PdfActiveContentPolicy.Inspect(RealisticPdf(Form("<< /F 42 0 R >>"))));
+    }
+
+    [Fact]
+    public async Task An_encrypted_pdf_is_screened_when_its_syntax_is_readable_and_otherwise_gets_its_own_code()
+    {
+        const string Encrypt = "<< /Filter /Standard /V 2 /R 3 /Length 128 /O <6F776E657270617373776F72646F776E657270617373776F72646F776E6572> /U <75736572706173737764757365727061737377647573657270617373776475> /P -1340 >>";
+        string[] Objects(string catalog, params string[] more) => [catalog, "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", Page,
+            "<< /Length 44 >>\nstream\n" + new string('Q', 44) + "\nendstream", Font, Info, Encrypt, .. more];
+        const string Trailer = " /Encrypt 7 0 R /ID [<0123456789ABCDEF0123456789ABCDEF> <0123456789ABCDEF0123456789ABCDEF>]";
+        // Owner-password protection only (print/copy restrictions), no object streams: names and dictionaries are plain, so it is screened and accepted.
+        Assert.Null(PdfActiveContentPolicy.Inspect(RealisticPdf(Objects("<< /Type /Catalog /Pages 2 0 R >>"), Trailer)));
+        // Encryption never hides a name: script in such a file is still refused as active content.
+        Assert.Equal(PdfActiveContentPolicy.ActiveContent, PdfActiveContentPolicy.Inspect(RealisticPdf(Objects("<< /Type /Catalog /Pages 2 0 R /Names << /JavaScript 8 0 R >> >>"), Trailer)));
+        // An encrypted object stream (ciphertext, not zlib) cannot be read without the key: pdf_encrypted, never acceptance or "damaged".
+        var encryptedObjectStream = RealisticPdf(Objects("<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /ObjStm /N 1 /First 5 /Filter /FlateDecode /Length 64 >>\nstream\n" + new string('Z', 64) + "\nendstream"), Trailer);
+        Assert.Equal(PdfActiveContentPolicy.Encrypted, PdfActiveContentPolicy.Inspect(encryptedObjectStream));
+        // A URI in an additional action of an encrypted file is ciphertext: it cannot be checked for a script address.
+        Assert.Equal(PdfActiveContentPolicy.Encrypted, PdfActiveContentPolicy.Inspect(RealisticPdf(
+            Objects("<< /Type /Catalog /Pages 2 0 R /AA << /WC << /S /URI /URI (ciphertext) >> >> >>"), Trailer)));
+        // The upload path reports it with its own code, so the person is asked for an unprotected copy instead of a retry.
+        using var stream = new MemoryStream(encryptedObjectStream);
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => DocumentBinaryPolicy.ValidateAsync(stream, "application/pdf", 10, TestContext.Current.CancellationToken));
+        Assert.Equal(DocumentBinaryPolicy.PdfEncrypted, error.Message);
     }
 
     // SOI, an optional segment block, a baseline frame of width x height, a scan header, one data byte and EOI.
@@ -124,6 +210,27 @@ public sealed class FileContentHardeningTests
         Assert.False(shape.Location); Assert.Equal((10, 20), (shape.Width, shape.Height));
         Assert.Equal(Jpeg(10, 20), stripped);
         Assert.Null(DocumentBinaryPolicy.StripJpegMetadata([0x89, 0x50, 0x4E, 0x47]));
+    }
+
+    // QA minor 5: a phone photo keeps its rotation. Only the Orientation tag survives, as a minimal big-endian EXIF segment;
+    // the camera make, the GPS pointer and everything else are gone. The default orientation (1) needs no segment at all.
+    [Fact]
+    public void Stripping_keeps_only_the_exif_orientation_of_a_rotated_photo()
+    {
+        static byte[] Camera(byte orientation) => App1([.. "Exif\0\0"u8, (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0, 3, 0,
+            0x0F, 0x01, 2, 0, 4, 0, 0, 0, (byte)'A', (byte)'b', (byte)'c', 0,
+            0x12, 0x01, 3, 0, 1, 0, 0, 0, orientation, 0, 0, 0,
+            0x25, 0x88, 4, 0, 1, 0, 0, 0, 50, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        byte[] orientationOnly = [0xFF, 0xE1, 0x00, 0x22, .. "Exif\0\0"u8, (byte)'M', (byte)'M', 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+        Assert.True(DocumentBinaryPolicy.ReadJpeg(Jpeg(10, 20, Camera(6)), 10_000)!.Location);
+        var stripped = DocumentBinaryPolicy.StripJpegMetadata(Jpeg(10, 20, Camera(6)))!;
+        Assert.Equal(Jpeg(10, 20, orientationOnly), stripped);
+        Assert.False(DocumentBinaryPolicy.ReadJpeg(stripped, 10_000)!.Location);
+        Assert.DoesNotContain((byte)'A', stripped.Skip(4).Take(40));
+        Assert.Equal(Jpeg(10, 20), DocumentBinaryPolicy.StripJpegMetadata(Jpeg(10, 20, Camera(1))));
+        // An out-of-range value is not an orientation: nothing is kept.
+        Assert.Equal(Jpeg(10, 20), DocumentBinaryPolicy.StripJpegMetadata(Jpeg(10, 20, Camera(9))));
     }
 
     [Fact]

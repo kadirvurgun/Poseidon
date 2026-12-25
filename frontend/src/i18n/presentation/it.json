@@ -48,6 +48,7 @@
     },
     "business": "Questa azione non è possibile nello stato attuale del record.",
     "codes": {
+      "pdf_encrypted": "Questo PDF è protetto da password (cifrato), quindi il contenuto non può essere controllato. Carica una copia senza protezione, ad esempio stampandolo in un nuovo PDF.",
       "duplicate_name": "Esiste già un record con questo nome; inserisci un altro nome.",
       "profile_enabled": "Il profilo è attivo; disattivalo prima di modificarlo o eliminarlo.",
       "test_not_supported": "Il test di connessione non è ancora disponibile per questo tipo di integrazione.",

@@ -172,8 +172,13 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("local-operator@example.invalid", session.AccountName);
         await using (var db = Db())
             Assert.Equal(1, await db.UserSessions.AsNoTracking().CountAsync(s => s.AccountId == localOperator && s.RevokedAt == null, Ct));
+        // SEC-HARDENING-20261225 QA M1: a JSON answer that names a same-origin next address (no cross-origin form redirect under CSP form-action 'self').
         using (var logout = await LocalCommand(browser, "/api/v1/auth/logout"))
-            Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        {
+            Assert.Equal(HttpStatusCode.OK, logout.StatusCode);
+            Assert.Null(logout.Headers.Location);
+            Assert.Equal("/app", (await logout.Content.ReadFromJsonAsync<SignOutDto>(Ct))!.Next);
+        }
         await using (var db = Db())
             Assert.Equal("SignOut", (await db.UserSessions.AsNoTracking().SingleAsync(s => s.AccountId == localOperator, Ct)).RevocationReason);
 

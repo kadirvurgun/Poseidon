@@ -157,6 +157,38 @@ class CapabilityTests(unittest.TestCase):
             for name in ('po', *manage.APPROVAL_PROFILES):
                 self.assertIn(permission, profiles[name], (name, permission))
 
+    def test_every_profile_that_decides_can_edit_every_synthetic_vessel(self):
+        # SEC-HARDENING-20261225 QA M4: PTW/MoC/risk/safety-event decisions need CanEditVessel (directory.write plus
+        # TenantWideManage or a vessel grant with CanEdit). No UAT profile may hold a decision it can never take.
+        caps = capabilities()
+        profiles, known = manage.default_profiles(caps), set(caps['permissions'])
+        vessels = (*manage.SHIPS, *manage.TUGS)
+
+        def member(name, lists=profiles):
+            return manage.membership({'username': f'u-{name}', 'profile': name, 'subject': f's-{name}',
+                                      'actorId': '00000000-0000-0000-0000-0000000000b1'}, lists, known, ['r1'])
+
+        def can_edit(m, vessel):
+            return 'directory.write' in m['Permissions'] and (
+                m['TenantWideManage'] or any(g['VesselId'] == vessel and g['CanEdit'] for g in m['VesselGrants']))
+
+        for name in ('admin', 'po', 'viewer', 'proje', *manage.APPROVAL_PROFILES):
+            m = member(name)
+            if any(manage.AUTHORITY.search(p) for p in m['Permissions']):
+                self.assertTrue(all(can_edit(m, v) for v in vessels), name)
+        for name in manage.APPROVAL_PROFILES:
+            self.assertIn('hse.risk.approve', member(name)['Permissions'])
+        # Read-only and project profiles keep read only: no vessel grant appears for them.
+        self.assertEqual(member('viewer')['VesselGrants'], [])
+        self.assertEqual(member('proje')['VesselGrants'], [])
+        # An operator's recorded addition of a decision permission to a non-manage profile brings edit grants on the FICTIONAL fleet.
+        custom = {**profiles, 'proje': [*profiles['proje'], 'hse.risk.approve']}
+        with mock.patch('builtins.print'):
+            m = member('proje', custom)
+        self.assertFalse(m['TenantWideManage'])
+        self.assertEqual({g['VesselId'] for g in m['VesselGrants'] if g['CanEdit']}, set(vessels))
+        self.assertTrue(all(can_edit(m, v) for v in vessels))
+
     def test_appointments_are_fictional_stable_and_bound_to_the_assigned_role(self):
         first, again = manage.appointments('a1', 'r1'), manage.appointments('a1', 'r1')
         self.assertEqual(first, again)

@@ -402,7 +402,8 @@ public static class TowageEndpoints
             s.Plan?.State, s.Plan?.Revision, TowageBriefingPolicy.Checks(s.Briefing, s.Plan, s.Risk, s.RiskReadable), revisions, TugOperationsAuthorities.Dto(grants),
             write && (b == null || b.State == TowageBriefingPolicy.Draft),
             b != null && b.State == TowageBriefingPolicy.Draft && !TugJobLifecycle.Final(job.Status) && grants.Length > 0 && s.RiskReadable && TugReadinessHttp.Write(a, coordinating!.Value) &&
-                !(await BriefingAuthors(db, b.Id, ct)).Contains(a.Id),
+                // QA minor 1: the same person-based check as the issue command (any account of a writer's person), so no Issue button that always answers 403.
+                !await PersonAccounts.Same(db, a.Id, (await BriefingAuthors(db, b.Id, ct)).Select(x => (Guid?)x), ct),
             write && b != null && b.State == TowageBriefingPolicy.Issued,
             b != null && b.State == TowageBriefingPolicy.Issued && participant && !acknowledged && a.HasWriteAttribution,
             TowageBriefingPolicy.Roles));

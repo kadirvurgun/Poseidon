@@ -117,6 +117,13 @@ public static class SecureFileEndpoints
             !root.Equals(Path.GetFullPath(p!), StringComparison.OrdinalIgnoreCase) &&
             !root.StartsWith(Path.GetFullPath(p!).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
     }
+    // The answer to a failed transfer. Before finalization an encrypted PDF that cannot be screened is a definite refusal with its own
+    // code (422 pdf_encrypted, QA M2: the person needs an unprotected copy, not a retry); every other failure keeps the existing
+    // 503 file_upload_not_accepted, and after finalization started the outcome is unknown (file_quarantined_or_unknown).
+    internal static (int Status, string Code) TransferRefusal(Exception e, bool finalizationStarted) =>
+        finalizationStarted ? (503, "file_quarantined_or_unknown")
+        : e is InvalidDataException { Message: DocumentBinaryPolicy.PdfEncrypted } ? (422, DocumentBinaryPolicy.PdfEncrypted)
+        : (503, "file_upload_not_accepted");
     // Quarantine spool, checksum, content validation and virus scan, shared with the company-scoped contract files.
     // refuseLocation: a JPEG with location metadata is refused (crew photos).
     internal static async Task ReceiveAsync(FileObjects objects, SecureFileSettings pinned, Guid tenant, Guid id, string mime, long length, string checksum, Stream body, CancellationToken ct, bool refuseLocation = false)
@@ -328,7 +335,8 @@ public static class SecureFileEndpoints
             // A commit acknowledgement can be ambiguous. Never delete bytes here: commit may have succeeded.
             // Receiving/unknown attempts remain quarantined; explicit reconciliation owns orphan cleanup.
             // The connection/context may be unusable; do not invent a rejected/successful business event.
-            return await Failure(h, 503, finalizationStarted ? "file_quarantined_or_unknown" : "file_upload_not_accepted", id);
+            var (status, code) = TransferRefusal(e, finalizationStarted);
+            return await Failure(h, status, code, id);
         }
         // Do not unlink by filename from a request, even after a known rejection (ReceiveAsync empties a rejected spool through its own handle).
         // On Unix a reconciler can unlink an open spool and another stale request

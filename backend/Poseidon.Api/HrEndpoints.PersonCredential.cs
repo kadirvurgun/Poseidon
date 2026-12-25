@@ -374,7 +374,8 @@ public static partial class HrEndpoints
         catch (Exception e) when (e is IOException or InvalidDataException or System.Net.Sockets.SocketException or OperationCanceledException or DbUpdateException)
         {
             db.ChangeTracker.Clear();
-            return await Fail(h, CommandAction, 503, finalizing ? "file_quarantined_or_unknown" : "file_upload_not_accepted", file);
+            var (status, code) = SecureFileEndpoints.TransferRefusal(e, finalizing);
+            return await Fail(h, CommandAction, status, code, file);
         }
     }
 

@@ -48,6 +48,7 @@
     },
     "business": "记录当前状态下无法执行此操作。",
     "codes": {
+      "pdf_encrypted": "此 PDF 受密码保护（已加密），无法检查其内容。请上传未加保护的副本，例如将其打印为新的 PDF。",
       "duplicate_name": "已存在同名记录；请输入其他名称。",
       "profile_enabled": "配置文件已启用；请先关闭再更改或删除。",
       "test_not_supported": "此集成类型尚不支持连接测试。",

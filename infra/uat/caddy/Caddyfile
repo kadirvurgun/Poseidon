@@ -53,8 +53,9 @@
 	# CSP (FE-01): every script is a same-origin file (index.html has no inline script; appearance-init.js is a file), so script-src
 	# is 'self' only. style-src keeps 'unsafe-inline' because React/Leaflet/ECharts set style attributes. img-src blob:/data: are
 	# the avatar/logo previews and bundled icons; object-src blob: is the PDF viewer of document compare and the offline shelf
-	# (<object data="blob:...">), 'self' the user manual PDF. connect-src 'self': the SPA calls only its own API. The only form
-	# post (sign-out) goes to /api/v1/auth/logout and redirects to /app; external sign-in is a link, not a form.
+	# (<object data="blob:...">), 'self' the user manual PDF. connect-src 'self': the SPA calls only its own API. Sign-out is a
+	# fetch to /api/v1/auth/logout that answers JSON {next}; the SPA then navigates (location.assign) to /app or the IdP end-session
+	# URL, because form-action 'self' would block a form post redirected to the IdP (QA M1). External sign-in is a link, not a form.
 	# POSEIDON_CSP_TILE_ORIGINS: space-separated https origins of the AIS map tile server, only when the operator turned
 	# Ais:Map:TilesEnabled on (docs/dependency-policy.md); empty by default (no external tiles).
 	handle {

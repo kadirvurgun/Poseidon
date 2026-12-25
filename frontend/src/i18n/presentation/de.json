@@ -48,6 +48,7 @@
     },
     "business": "Diese Aktion ist im aktuellen Zustand des Datensatzes nicht möglich.",
     "codes": {
+      "pdf_encrypted": "Diese PDF ist kennwortgeschützt (verschlüsselt), daher kann ihr Inhalt nicht geprüft werden. Laden Sie eine Kopie ohne Schutz hoch, z. B. als neue PDF gedruckt.",
       "duplicate_name": "Ein Datensatz mit diesem Namen existiert bereits; geben Sie einen anderen Namen ein.",
       "profile_enabled": "Das Profil ist aktiviert; deaktivieren Sie es, bevor Sie es ändern oder löschen.",
       "test_not_supported": "Für diesen Integrationstyp ist noch kein Verbindungstest verfügbar.",

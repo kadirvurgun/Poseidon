@@ -48,6 +48,7 @@
     },
     "business": "Tämä toiminto ei ole mahdollinen tietueen nykyisessä tilassa.",
     "codes": {
+      "pdf_encrypted": "Tämä PDF on salasanasuojattu (salattu), joten sen sisältöä ei voi tarkistaa. Lataa suojaamaton kopio, esimerkiksi tulostamalla se uudeksi PDF:ksi.",
       "duplicate_name": "Tämänniminen tietue on jo olemassa; anna toinen nimi.",
       "profile_enabled": "Profiili on käytössä; poista se käytöstä ennen muuttamista tai poistamista.",
       "test_not_supported": "Yhteystesti ei ole vielä käytettävissä tälle integraatiotyypille.",

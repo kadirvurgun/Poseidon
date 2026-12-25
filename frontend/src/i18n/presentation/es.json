@@ -48,6 +48,7 @@
     },
     "business": "Esta acción no es posible en el estado actual del registro.",
     "codes": {
+      "pdf_encrypted": "Este PDF está protegido con contraseña (cifrado), por lo que no se puede comprobar su contenido. Suba una copia sin protección, por ejemplo imprimiéndolo en un PDF nuevo.",
       "duplicate_name": "Ya existe un registro con este nombre; introduzca otro nombre.",
       "profile_enabled": "El perfil está activado; desactívelo antes de cambiarlo o eliminarlo.",
       "test_not_supported": "La prueba de conexión aún no está disponible para este tipo de integración.",

@@ -123,7 +123,8 @@ public static partial class HrEndpoints
         {
             // An unknown outcome keeps the fenced attempt and its private bytes for the audited reconciliation; nothing is deleted here.
             db.ChangeTracker.Clear();
-            return await Fail(h, CommandAction, 503, finalizing ? "file_quarantined_or_unknown" : "file_upload_not_accepted", file);
+            var (status, code) = SecureFileEndpoints.TransferRefusal(e, finalizing);
+            return await Fail(h, CommandAction, status, code, file);
         }
     }
 

@@ -48,6 +48,7 @@
     },
     "business": "Ez a művelet a rekord jelenlegi állapotában nem lehetséges.",
     "codes": {
+      "pdf_encrypted": "Ez a PDF jelszóval védett (titkosított), ezért a tartalma nem ellenőrizhető. Töltsön fel védelem nélküli másolatot, például új PDF-be nyomtatva.",
       "duplicate_name": "Már létezik ilyen nevű rekord; adjon meg másik nevet.",
       "profile_enabled": "A profil engedélyezve van; módosítás vagy törlés előtt kapcsolja ki.",
       "test_not_supported": "Ehhez az integrációtípushoz még nem érhető el kapcsolatteszt.",

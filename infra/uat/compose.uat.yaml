@@ -80,7 +80,9 @@ services:
     # Non-root (uid 1654 'app' in the image), no capability, read-only root file system.
     cap_drop: [ALL]
     read_only: true
-    tmpfs: ["/tmp:size=256m,mode=1777"]
+    # tmpfs pages count against mem_limit. QA minor 9: 64m keeps the worst case (full /tmp) far inside the 1536m limit; uploads
+    # never stage under /tmp (the private spool is the file-spool volume) and the API needs /tmp only for small runtime files.
+    tmpfs: ["/tmp:size=64m,mode=1777"]
     volumes:
       - ./config/appsettings.Staging.json:/app/appsettings.Staging.json:ro
       - dataprotection-keys:/var/lib/poseidon/keys
