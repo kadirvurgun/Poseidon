@@ -24,33 +24,33 @@ public static class SecureFileEndpoints
         app.MapCrewFiles();
         var personal = app.MapGroup("/api/v1/vessels/{vessel:guid}/crew/{assignment:guid}/personal-files/{personalKind}/versions/{personalRevision:long}").RequireAuthorization("DirectoryRead");
         personal.MapGet("", List).WithName("ListCrewFileVersion").Produces<FileListDto>();
-        personal.MapPost("", Stage).WithName("StageCrewFileVersion").Produces<FileDto>();
+        personal.MapPost("", Stage).WithFileRateLimit(FileTransferKind.Upload).WithName("StageCrewFileVersion").Produces<FileDto>();
         personal.MapGet("/{id:guid}", Detail).WithName("GetCrewFileVersion").Produces<FileDto>();
-        personal.MapPut("/{id:guid}/bytes", Upload).WithName("UploadCrewFileVersion").Produces<FileDto>();
-        personal.MapPost("/{id:guid}/access", Access).WithName("IssueCrewFileVersionAccess");
-        personal.MapGet("/{id:guid}/bytes", Download).WithName("DownloadCrewFileVersion");
+        personal.MapPut("/{id:guid}/bytes", Upload).WithFileRateLimit(FileTransferKind.Upload).WithName("UploadCrewFileVersion").Produces<FileDto>();
+        personal.MapPost("/{id:guid}/access", Access).WithFileRateLimit(FileTransferKind.Download).WithName("IssueCrewFileVersionAccess");
+        personal.MapGet("/{id:guid}/bytes", Download).WithFileRateLimit(FileTransferKind.Download).WithName("DownloadCrewFileVersion");
         var group = app.MapGroup("/api/v1/vessels/{vessel:guid}/files").RequireAuthorization("DirectoryRead");
         var documents = app.MapGroup("/api/v1/vessels/{vessel:guid}/documents/{document:guid}/versions/{revision:long}/files").RequireAuthorization("DirectoryRead");
         documents.MapGet("", List).WithName("ListDocumentFiles").Produces<FileListDto>();
-        documents.MapPost("", Stage).WithName("StageDocumentFile").Produces<FileDto>();
+        documents.MapPost("", Stage).WithFileRateLimit(FileTransferKind.Upload).WithName("StageDocumentFile").Produces<FileDto>();
         documents.MapGet("/{id:guid}", Detail).WithName("GetDocumentFile").Produces<FileDto>();
-        documents.MapPut("/{id:guid}/bytes", Upload).WithName("UploadDocumentFile").Produces<FileDto>();
-        documents.MapPost("/{id:guid}/access", Access).WithName("IssueDocumentFileAccess");
-        documents.MapGet("/{id:guid}/bytes", Download).WithName("DownloadDocumentFile");
+        documents.MapPut("/{id:guid}/bytes", Upload).WithFileRateLimit(FileTransferKind.Upload).WithName("UploadDocumentFile").Produces<FileDto>();
+        documents.MapPost("/{id:guid}/access", Access).WithFileRateLimit(FileTransferKind.Download).WithName("IssueDocumentFileAccess");
+        documents.MapGet("/{id:guid}/bytes", Download).WithFileRateLimit(FileTransferKind.Download).WithName("DownloadDocumentFile");
         group.MapGet("", List).WithName("ListVesselFiles").Produces<FileListDto>();
-        group.MapPost("", Stage).WithName("StageVesselFile").Accepts<StageFileCommand>("application/json").Produces<FileDto>();
+        group.MapPost("", Stage).WithFileRateLimit(FileTransferKind.Upload).WithName("StageVesselFile").Accepts<StageFileCommand>("application/json").Produces<FileDto>();
         group.MapGet("/{id:guid}", Detail).WithName("GetVesselFile").Produces<FileDto>();
-        group.MapPut("/{id:guid}/bytes", Upload).WithName("UploadVesselFile").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf").Produces<FileDto>();
-        group.MapPost("/{id:guid}/access", Access).WithName("IssueFileAccess");
-        group.MapGet("/{id:guid}/bytes", Download).WithName("DownloadVesselFile");
+        group.MapPut("/{id:guid}/bytes", Upload).WithFileRateLimit(FileTransferKind.Upload).WithName("UploadVesselFile").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf").Produces<FileDto>();
+        group.MapPost("/{id:guid}/access", Access).WithFileRateLimit(FileTransferKind.Download).WithName("IssueFileAccess");
+        group.MapGet("/{id:guid}/bytes", Download).WithFileRateLimit(FileTransferKind.Download).WithName("DownloadVesselFile");
         // NP-14 (QA): private receipts of one crew expense claim. Payroll rights, not file rights, open them; they never appear on the routes above.
         var receipts = app.MapGroup("/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts").RequireAuthorization("DirectoryRead");
         receipts.MapGet("", List).WithName("ListExpenseReceipts").Produces<FileListDto>();
-        receipts.MapPost("", Stage).WithName("StageExpenseReceipt").Accepts<StageFileCommand>("application/json").Produces<FileDto>();
+        receipts.MapPost("", Stage).WithFileRateLimit(FileTransferKind.Upload).WithName("StageExpenseReceipt").Accepts<StageFileCommand>("application/json").Produces<FileDto>();
         receipts.MapGet("/{id:guid}", Detail).WithName("GetExpenseReceipt").Produces<FileDto>();
-        receipts.MapPut("/{id:guid}/bytes", Upload).WithName("UploadExpenseReceipt").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf").Produces<FileDto>();
-        receipts.MapPost("/{id:guid}/access", Access).WithName("IssueExpenseReceiptAccess");
-        receipts.MapGet("/{id:guid}/bytes", Download).WithName("DownloadExpenseReceipt");
+        receipts.MapPut("/{id:guid}/bytes", Upload).WithFileRateLimit(FileTransferKind.Upload).WithName("UploadExpenseReceipt").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf").Produces<FileDto>();
+        receipts.MapPost("/{id:guid}/access", Access).WithFileRateLimit(FileTransferKind.Download).WithName("IssueExpenseReceiptAccess");
+        receipts.MapGet("/{id:guid}/bytes", Download).WithFileRateLimit(FileTransferKind.Download).WithName("DownloadExpenseReceipt");
     }
     private static TrustedActor Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User)!;
     private static bool Read(TrustedActor a, HttpContext h) => Receipt(h) ? ExpenseReceipts.Reads(a) : a.CanRead && a.Permissions.Contains("file.read");
@@ -118,15 +118,28 @@ public static class SecureFileEndpoints
             !root.StartsWith(Path.GetFullPath(p!).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
     }
     // Quarantine spool, checksum, content validation and virus scan, shared with the company-scoped contract files.
-    internal static async Task ReceiveAsync(FileObjects objects, SecureFileSettings pinned, Guid tenant, Guid id, string mime, long length, string checksum, Stream body, CancellationToken ct)
+    // refuseLocation: a JPEG with location metadata is refused (crew photos).
+    internal static async Task ReceiveAsync(FileObjects objects, SecureFileSettings pinned, Guid tenant, Guid id, string mime, long length, string checksum, Stream body, CancellationToken ct, bool refuseLocation = false)
     {
         await using var stream = objects.Create(tenant, id);
-        var observed = await SecureFilePolicy.CopyAsync(body, stream, Math.Min(pinned.MaxBytes, length), ct);
-        await stream.FlushAsync(ct);
-        if (observed.Length != length || observed.Checksum != checksum) throw new InvalidDataException("file_checksum_invalid");
-        stream.Position = 0; await DocumentBinaryPolicy.ValidateAsync(stream, mime, pinned.MaxPixels, ct);
-        stream.Position = 0; await new ClamdScanner(pinned).ScanAsync(stream, ct);
-        // Same exclusive immutable handle for validation and scan. No caller-provided clean assertion.
+        try
+        {
+            var observed = await SecureFilePolicy.CopyAsync(body, stream, Math.Min(pinned.MaxBytes, length), ct);
+            await stream.FlushAsync(ct);
+            if (observed.Length != length || observed.Checksum != checksum) throw new InvalidDataException("file_checksum_invalid");
+            stream.Position = 0; await DocumentBinaryPolicy.ValidateAsync(stream, mime, pinned.MaxPixels, refuseLocation, ct);
+            stream.Position = 0; await new ClamdScanner(pinned).ScanAsync(stream, ct);
+            // Same exclusive immutable handle for validation and scan. No caller-provided clean assertion.
+        }
+        catch
+        {
+            // SEC-HARDEN-FILES (F07-01): a rejected, interrupted or unscanned transfer keeps no bytes. They are discarded through
+            // this same exclusive handle, never by file name, so no other attempt's spool can be touched. The empty name stays as
+            // the attempt's tombstone (a retry of the same attempt is still a conflict) until reconciliation removes it.
+            try { stream.SetLength(0); await stream.FlushAsync(CancellationToken.None); }
+            catch (Exception e) when (e is IOException or ObjectDisposedException or UnauthorizedAccessException) { }
+            throw;
+        }
     }
     private static async Task<bool> Csrf(HttpContext h)
     {
@@ -200,6 +213,7 @@ public static class SecureFileEndpoints
         var existing = await db.FileStages.SingleOrDefaultAsync(x => x.ActorId == a.Id && x.Key == key, ct);
         if (existing != null) return existing.PersonId == personId && (!Personal(h) || existing.PersonalKind == PersonalKind(h) && existing.PersonalRevision == PersonalRevision(h)) && existing.VesselId == vessel && existing.DocumentId == DocumentId(h) && existing.DocumentRevision == DocumentRevision(h) && existing.Fingerprint == fingerprint ? Results.Ok(Dto(existing, await db.StoredFiles.SingleOrDefaultAsync(x => x.Id == existing.Id, ct))) : await Failure(h, 409, "idempotency_key_reused");
         if (!DocumentBinaryPolicy.ValidName(command.Name, command.Mime)) return await Failure(h, 400, "invalid_file_metadata");
+        if (await FileTransferGuards.OpenUploadsExceededAsync(h, db, a.Id, ct)) return await Failure(h, 429, "file_limit_reached");
         // Versions are sequential, including pending/quarantined declarations. Never overwrite old intent.
         if (Personal(h)) {
             var personalKind = PersonalKind(h);
@@ -230,6 +244,7 @@ public static class SecureFileEndpoints
         if (existing != null) return existing.ExpenseClaimId == claimId && existing.VesselId == vessel && existing.Fingerprint == fingerprint
             ? Results.Ok(Dto(existing, await db.StoredFiles.SingleOrDefaultAsync(x => x.Id == existing.Id, ct))) : await Failure(h, 409, "idempotency_key_reused");
         if (claim.State != PayrollPolicy.Draft) return await Failure(h, 409, "invalid_state");
+        if (await FileTransferGuards.OpenUploadsExceededAsync(h, db, a.Id, ct)) return await Failure(h, 429, "file_limit_reached");
         var last = await db.FileStages.Where(x => x.PersonId == claim.PersonId && x.PersonalKind == ExpenseReceipts.Kind).MaxAsync(x => x.PersonalRevision, ct) ?? 0;
         var stage = new FileStage { PersonId = claim.PersonId, PersonalKind = ExpenseReceipts.Kind, PersonalRevision = last + 1, PersonalPolicyVersion = PayrollPolicy.ReceiptPolicyVersion,
             PersonalPurpose = PayrollPolicy.ReceiptPurpose, PersonalSourceVersion = PayrollPolicy.ReceiptSource, ExpenseClaimId = claimId, TenantId = a.TenantId, Id = Guid.NewGuid(), VesselId = vessel, ActorId = a.Id,
@@ -272,7 +287,8 @@ public static class SecureFileEndpoints
             settings.RetentionReference == retentionReference && stage.StorageReference == (settings.Adapter == "S3" ? settings.S3.ContextHash() : null);
         if (!PolicyUnchanged()) return await Failure(h, 503, "file_settings_unavailable", id);
         try {
-            await ReceiveAsync(objects, pinned, a.TenantId, id, stage.Mime, stage.ExpectedLength, stage.ExpectedChecksum, h.Request.Body, ct);
+            await ReceiveAsync(objects, pinned, a.TenantId, id, stage.Mime, stage.ExpectedLength, stage.ExpectedChecksum, h.Request.Body, ct,
+                refuseLocation: Personal(h) && PersonalKind(h) == "Photo");
             var current = h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
             if (current == null || current.Id != a.Id || current.TenantId != a.TenantId || !Write(current, vessel, h) || !await Scope(db, current, vessel, h, ct))
                 return await Failure(h, 403, "permission_denied", id);
@@ -314,7 +330,7 @@ public static class SecureFileEndpoints
             // The connection/context may be unusable; do not invent a rejected/successful business event.
             return await Failure(h, 503, finalizationStarted ? "file_quarantined_or_unknown" : "file_upload_not_accepted", id);
         }
-        // Do not unlink by filename from a request, even after a known rejection.
+        // Do not unlink by filename from a request, even after a known rejection (ReceiveAsync empties a rejected spool through its own handle).
         // On Unix a reconciler can unlink an open spool and another stale request
         // can recreate that pathname. Only the existing audited xmin reconciler
         // owns deletion; a Pending spool is private quarantine, never accepted bytes.

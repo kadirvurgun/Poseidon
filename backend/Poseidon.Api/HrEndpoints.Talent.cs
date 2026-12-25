@@ -372,16 +372,22 @@ public static partial class HrEndpoints
             return Outcome.Fail(400, "validation_failed", Errors(("action", "closed_action_required")));
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (HrTrainingPlanPolicy.VerifyRejection(row.State, row.VerificationState, row.CompletedBy, c.ActorId) is { } refused) return Outcome.Fail(refused == "separation_of_duties" ? 403 : 409, refused);
+        if (await NotSecondPerson(c, row.PersonId, row.CompletedBy)) return Outcome.Fail(403, "separation_of_duties");
         (row.VerificationState, row.VerifiedBy, row.VerifiedAt, row.Revision) = (HrTrainingPlanPolicy.Verified, c.ActorId, c.Now, checked(row.Revision + 1));
         TrainingEvent(c, row, "Verify", null);
         return Outcome.Ok(row.Id);
     }
 
+    // SEC-HARDEN-20261225 (06b): a training completion and a qualification review concern a person; the second person is another PERSON. Refused: an account
+    // ever linked to that person (IsOwn, ended links count) and an account that shares a linked person with the recorder/opener account (PersonAccounts).
+    private static async Task<bool> NotSecondPerson(Ctx c, Guid person, string? recorder) =>
+        await IsOwn(c, person) || Guid.TryParse(recorder, out var account) && account != c.Actor.Id && await PersonAccounts.Same(c.Db, c.Actor.Id, [account], c.Ct);
+
     private static HrTrainingPlanItemDto TrainingItemDto(HttpContext h, TrustedActor a, HrTrainingPlanItem x, HrPersonLabelDto? person, HrTrainingEventDto[] history, DateOnly today,
-        IReadOnlyDictionary<Guid, TrainingTypeRefDto> types, IReadOnlyDictionary<Guid, string> requirementTypes)
+        IReadOnlyDictionary<Guid, TrainingTypeRefDto> types, IReadOnlyDictionary<Guid, string> requirementTypes, IReadOnlyCollection<Guid>? own = null)
     {
         var (plan, record) = (Writes(a, "training.plan"), Writes(a, "training.record"));
-        var verify = Decides(h, a, "training.verify") && HrTrainingPlanPolicy.VerifyRejection(x.State, x.VerificationState, x.CompletedBy, a.Id.ToString()) == null;
+        var verify = Decides(h, a, "training.verify") && HrTrainingPlanPolicy.VerifyRejection(x.State, x.VerificationState, x.CompletedBy, a.Id.ToString()) == null && own?.Contains(x.PersonId) != true;
         var open = HrTrainingPlanPolicy.OpenStates.Contains(x.State);
         return new(x.Id, x.PersonId, person, x.VesselId, x.RequirementId, x.RequirementCode, x.Title, x.Source, DayOrNull(x.DueDate), DayOrNull(x.PlannedDate), x.Provider, x.State,
             DayOrNull(x.CompletedOn), x.VerificationState, x.VerifiedAt, HrTrainingPlanPolicy.FitnessForDuty, HrTrainingPlanPolicy.TimelinessOf(x.State, x.DueDate, today), x.Revision, x.Version,
@@ -402,7 +408,7 @@ public static partial class HrEndpoints
         var history = await c.Db.HrTrainingPlanEvents.AsNoTracking().Where(x => x.ItemId == id).OrderByDescending(x => x.Revision).Take(TalentPage)
             .Select(x => new HrTrainingEventDto(x.Revision, x.Action, x.State, x.VerificationState, x.Reason, x.ActorId, x.RecordedAt)).ToArrayAsync(c.Ct);
         return TrainingItemDto(c.Http, c.Actor, row, (await Labels(c.Http, c.Actor, [row.PersonId])).GetValueOrDefault(row.PersonId), history, Today(c.Now),
-            await TrainingTypeEndpoints.Refs(c.Db, [row.TrainingTypeId], c.Ct), await RequirementTypes(c.Db, [row.RequirementId], c.Ct));
+            await TrainingTypeEndpoints.Refs(c.Db, [row.TrainingTypeId], c.Ct), await RequirementTypes(c.Db, [row.RequirementId], c.Ct), await OwnPersons(c.Db, c.Actor.Id, c.Ct));
     }
 
     private static async Task<IResult> ListTrainingPlan(HttpContext h)
@@ -421,9 +427,9 @@ public static partial class HrEndpoints
         var (gapState, gaps, gapsTruncated) = f.ContainsKey("vesselId") ? await TrainingGaps(h, actor!, db, vessel, today, ct) : ("NotRequested", Array.Empty<HrTrainingGapDto>(), false);
         var names = await Labels(h, actor!, shown.Select(x => x.PersonId).Concat(gaps.Select(x => x.PersonId)));
         var types = await TrainingTypeEndpoints.Refs(db, shown.Select(x => x.TrainingTypeId), ct);
-        var requirementTypes = await RequirementTypes(db, shown.Select(x => x.RequirementId), ct);
+        var requirementTypes = await RequirementTypes(db, shown.Select(x => x.RequirementId), ct); var own = await OwnPersons(db, actor!.Id, ct);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
-        return Results.Ok(new HrTrainingPlanDto(shown.Select(x => TrainingItemDto(h, actor!, x, names.GetValueOrDefault(x.PersonId), [.. history[x.Id].OrderByDescending(e => e.Revision)], today, types, requirementTypes)).ToArray(),
+        return Results.Ok(new HrTrainingPlanDto(shown.Select(x => TrainingItemDto(h, actor!, x, names.GetValueOrDefault(x.PersonId), [.. history[x.Id].OrderByDescending(e => e.Revision)], today, types, requirementTypes, own)).ToArray(),
             rows.Length > TalentPage, gapState, gaps.Select(x => x with { Person = names.GetValueOrDefault(x.PersonId) }).ToArray(), gapsTruncated, Day(today), TalentCapabilities(h, actor!)));
     }
 
@@ -484,6 +490,7 @@ public static partial class HrEndpoints
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (HrQualificationReviewPolicy.Rejection(row.State, row.OpenedBy, c.ActorId, CertificateRenewalEndpoints.Human(c.Http, c.Actor)) is { } refused)
             return Outcome.Fail(refused == "invalid_transition" ? 409 : 403, refused);
+        if (await NotSecondPerson(c, row.PersonId, row.OpenedBy)) return Outcome.Fail(403, "separation_of_duties");
         var sequence = await c.Db.HrQualificationDecisions.Where(x => x.ReviewId == row.Id).Select(x => (long?)x.Sequence).MaxAsync(c.Ct) ?? 0;
         c.Db.HrQualificationDecisions.Add(new() { TenantId = row.TenantId, ReviewId = row.Id, Sequence = sequence + 1, Decision = cmd.Decision!, Reason = cmd.Reason!.Trim(),
             EvidenceRefs = [.. (cmd.EvidenceRefs ?? []).Select(x => x.Trim())], ReviewerId = c.ActorId, DecidedAt = c.Now });
@@ -491,16 +498,17 @@ public static partial class HrEndpoints
         return Outcome.Ok(row.Id);
     }
 
-    private static HrQualificationReviewDto QualificationDto(HttpContext h, TrustedActor a, HrQualificationReview x, HrPersonLabelDto? person, string? positionCode, HrQualificationDecisionDto[] decisions) =>
+    private static HrQualificationReviewDto QualificationDto(HttpContext h, TrustedActor a, HrQualificationReview x, HrPersonLabelDto? person, string? positionCode, HrQualificationDecisionDto[] decisions,
+        IReadOnlyCollection<Guid>? own = null) =>
         new(x.Id, x.PersonId, person, x.VesselId, x.PositionDefinitionId, positionCode, x.Subject, x.State, x.OpenedBy, x.OpenedAt, x.Revision, x.Version,
-            Actions((Decides(h, a, "hr.qualification.decide") && HrQualificationReviewPolicy.Rejection(x.State, x.OpenedBy, a.Id.ToString(), true) == null, "Decide")), decisions, HumanDecisionOnly);
+            Actions((Decides(h, a, "hr.qualification.decide") && HrQualificationReviewPolicy.Rejection(x.State, x.OpenedBy, a.Id.ToString(), true) == null && own?.Contains(x.PersonId) != true, "Decide")), decisions, HumanDecisionOnly);
     private static async Task<object?> QualificationRepresentation(Ctx c, Guid id)
     {
         if (await c.Db.HrQualificationReviews.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is not { } row) return null;
         var decisions = await c.Db.HrQualificationDecisions.AsNoTracking().Where(x => x.ReviewId == id).OrderByDescending(x => x.Sequence)
             .Select(x => new HrQualificationDecisionDto(x.Sequence, x.Decision, x.Reason, x.EvidenceRefs, x.ReviewerId, x.DecidedAt)).ToArrayAsync(c.Ct);
         var code = row.PositionDefinitionId is { } d ? await c.Db.HrPositionDefinitions.AsNoTracking().Where(x => x.Id == d).Select(x => x.Code).SingleOrDefaultAsync(c.Ct) : null;
-        return QualificationDto(c.Http, c.Actor, row, (await Labels(c.Http, c.Actor, [row.PersonId])).GetValueOrDefault(row.PersonId), code, decisions);
+        return QualificationDto(c.Http, c.Actor, row, (await Labels(c.Http, c.Actor, [row.PersonId])).GetValueOrDefault(row.PersonId), code, decisions, await OwnPersons(c.Db, c.Actor.Id, c.Ct));
     }
 
     private static async Task<IResult> ListQualificationReviews(HttpContext h)
@@ -517,10 +525,10 @@ public static partial class HrEndpoints
             .ToLookup(x => x.ReviewId, x => new HrQualificationDecisionDto(x.Sequence, x.Decision, x.Reason, x.EvidenceRefs, x.ReviewerId, x.DecidedAt));
         var definitions = shown.Where(x => x.PositionDefinitionId != null).Select(x => x.PositionDefinitionId!.Value).Distinct().ToArray();
         var codes = await db.HrPositionDefinitions.AsNoTracking().Where(x => definitions.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Code, ct);
-        var names = await Labels(h, actor!, shown.Select(x => x.PersonId));
+        var names = await Labels(h, actor!, shown.Select(x => x.PersonId)); var own = await OwnPersons(db, actor!.Id, ct);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
         return Results.Ok(new HrQualificationListDto(shown.Select(x => QualificationDto(h, actor!, x, names.GetValueOrDefault(x.PersonId),
-            x.PositionDefinitionId is { } d ? codes.GetValueOrDefault(d) : null, [.. decisions[x.Id].OrderByDescending(e => e.Sequence)])).ToArray(), rows.Length > TalentPage, TalentCapabilities(h, actor!)));
+            x.PositionDefinitionId is { } d ? codes.GetValueOrDefault(d) : null, [.. decisions[x.Id].OrderByDescending(e => e.Sequence)], own)).ToArray(), rows.Length > TalentPage, TalentCapabilities(h, actor!)));
     }
 
     // ---------- HR manager dashboard ----------

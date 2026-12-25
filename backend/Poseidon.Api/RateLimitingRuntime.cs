@@ -84,6 +84,7 @@ public static partial class RateLimitingRuntime
         services.AddSingleton<InvitationAttemptLimiter>();
         services.AddSingleton<SupplierPortalLimiter>(); // NP-13 anonymous supplier portal
         services.AddSingleton<PilotTelemetryRateLimiter>();
+        services.AddSingleton<FileTransferRateLimiter>(); // SEC-HARDEN-FILES F07-04 upload/download/import/extraction budgets
         services.AddSingleton<InvitationIssueRateLimiter>();
         services.AddSingleton(sp => new LoginRateLimiter(sp.GetRequiredService<SharedRateLimiter>(), settings.LoginLimit));
         services.AddSingleton<IdentityRateLimiter>(); // IDENTITY-LOCAL-01 password, second factor, recovery and token guards

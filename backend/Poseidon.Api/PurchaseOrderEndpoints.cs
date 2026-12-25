@@ -243,7 +243,8 @@ public static class PurchaseOrderEndpoints
             refusal = cmd.Action == "APPROVE" ? ApprovalRefusal(h, basis, row, c.Actor.Id, expired) :
                 IssueRefusal(h, basis, row, expired, got.Length > 0 || await c.Db.Suppliers.AnyAsync(s => s.Id == row.SupplierId && s.Status == SupplierPolicy.Active, c.Ct));
         }
-        var step = PurchasePolicy.Order(row.State, cmd.Action, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), refusal, got.Length > 0, OpenExcess(row, lines, got)); if (step.To == null) return SupplyAccess.Refuse(step.Refusal!);
+        var authors = RiskCommands.AuthorIds(row.AuthorsJson); if (PurchasePolicy.OrderDecision(cmd.Action)) authors = await Purchasing.AuthorsWithPerson(c.Db, c.Actor.Id, authors, c.Ct);
+        var step = PurchasePolicy.Order(row.State, cmd.Action, cmd.Reason, c.Actor.Id, authors, refusal, got.Length > 0, OpenExcess(row, lines, got)); if (step.To == null) return SupplyAccess.Refuse(step.Refusal!);
         row.State = step.To; row.Revision++; row.SavedAt = c.Now;
         if (cmd.Action == "SUBMIT") row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id);
         if (cmd.Action == "APPROVE") (row.ApprovedBy, row.ApprovedAt, row.LimitSetId) = (c.Actor.Id, c.Now, basis!.Set!.Id);
@@ -260,7 +261,7 @@ public static class PurchaseOrderEndpoints
         if (cmd.Lines is not { Length: > 0 and <= PurchasePolicy.MaxLines } || cmd.Lines.Any(l => l == null) || cmd.Lines.Select(l => l.LineNo).Distinct().Count() != cmd.Lines.Length) errors["lines"] = ["required"];
         if (errors.Count > 0) return RiskOutcome.Invalid(errors);
         var (order, failure) = await Purchasing.Tracked<PurchaseOrder, ReceiptCommand>(c, cmd.ExpectedVersion); if (failure != null) return failure;
-        if (PurchasePolicy.ReceiptRefusal(order!.State, c.Actor.Id, RiskCommands.AuthorIds(order.WritersJson)) is { } refused) return SupplyAccess.Refuse(refused);
+        if (PurchasePolicy.ReceiptRefusal(order!.State, c.Actor.Id, await Purchasing.AuthorsWithPerson(c.Db, c.Actor.Id, RiskCommands.AuthorIds(order.WritersJson), c.Ct)) is { } refused) return SupplyAccess.Refuse(refused);
         if (PurchasePolicy.ReceivedAtRefusal(cmd.ReceivedAt, order.IssuedAt, c.Now) is { } wrong) return RiskOutcome.Invalid(new() { ["receivedAt"] = [wrong] }, 422, wrong);
         var limits = await PurchaseLimitEndpoints.Current(c.Db, c.Ct); var tolerance = PurchaseLimitPolicy.Tolerance(limits == null ? null : SupplyAccess.Of<PurchaseLimitContent>(limits.ContentJson));
         var lines = await c.Db.PurchaseOrderLines.AsNoTracking().Where(l => l.OrderId == order.Id).ToDictionaryAsync(l => l.LineNo, c.Ct); var before = await c.Db.GoodsReceiptLines.AsNoTracking().Where(l => l.OrderId == order.Id).ToListAsync(c.Ct);
@@ -282,7 +283,7 @@ public static class PurchaseOrderEndpoints
     private static async Task<RiskOutcome> TakeOver(HttpContext h, RiskContext<TakeOverCommand> c)
     {
         var (order, failure) = await Purchasing.Tracked<PurchaseOrder, TakeOverCommand>(c, c.Command.ExpectedVersion); if (failure != null) return failure;
-        if (PurchasePolicy.ReceiptRefusal(order!.State, c.Actor.Id, RiskCommands.AuthorIds(order.WritersJson)) is { } refused) return SupplyAccess.Refuse(refused);
+        if (PurchasePolicy.ReceiptRefusal(order!.State, c.Actor.Id, await Purchasing.AuthorsWithPerson(c.Db, c.Actor.Id, RiskCommands.AuthorIds(order.WritersJson), c.Ct)) is { } refused) return SupplyAccess.Refuse(refused);
         var lines = await c.Db.PurchaseOrderLines.AsNoTracking().Where(l => l.OrderId == order.Id).ToDictionaryAsync(l => l.LineNo, c.Ct); var before = await c.Db.GoodsReceiptLines.AsNoTracking().Where(l => l.OrderId == order.Id).ToListAsync(c.Ct);
         var receipt = await NewReceipt(c, order, c.Command.LocationId, null, c.Now);
         var next = lines.Values.OrderBy(l => l.LineNo).Select(l => (l.LineNo, Quantity: TakesOver(order, l, before))).Where(x => x.Quantity > 0)
@@ -379,7 +380,8 @@ public static class PurchaseLimitEndpoints
     {
         var cmd = c.Command; var row = await c.Db.PurchaseLimitSets.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
-        if (PurchaseLimitPolicy.DecisionRefusal(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), row.Provenance == "SyntheticUnverified") is { } code) return SupplyAccess.Refuse(code);
+        var authors = cmd.Decision == "APPROVE" ? await Purchasing.AuthorsWithPerson(c.Db, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), c.Ct) : RiskCommands.AuthorIds(row.AuthorsJson);
+        if (PurchaseLimitPolicy.DecisionRefusal(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, row.Provenance == "SyntheticUnverified") is { } code) return SupplyAccess.Refuse(code);
         if (cmd.Decision == "WITHDRAW") (row.State, row.EndedBy, row.EndedAt, row.EndReason) = (CompanyRulePolicy.Withdrawn, c.Actor.Id, c.Now, cmd.Reason);
         else
         {

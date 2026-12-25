@@ -111,4 +111,27 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db();
         Assert.Equal("Draft", (await db.Assets.SingleAsync(a => a.Id == draft.Id, Ct)).Status);
     }
+
+    // SEC-HARDENING-07 OE-01: the write right is re-resolved from the current membership immediately before commit.
+    // A right revoked while the request is inside its write transaction rolls back the status, the revision and the receipt.
+    [Fact]
+    [Trait("Requirement", "MD-04")]
+    public async Task Equipment_status_revoked_inside_transaction_rolls_back_status_history_and_receipt()
+    {
+        var barrier = new ReceiptInsertBarrier();
+        await using var host = Host(technicalRead: true, technicalWrite: true, interceptor: barrier); using var client = Client(host); await Token(client);
+        var draft = await SavedEquipment(client, NewEquipment() with { Code = "MD04-RV-01" });
+        int revisions; await using (var count = Db()) revisions = await count.AssetRevisions.CountAsync(r => r.AssetId == draft.Id, Ct);
+        barrier.Arm();
+        var pending = EquipmentStatus(client, draft.Id, "Active", null, draft.Version);
+        using var response = await RevokeWhilePaused(host, barrier, pending, m => m with { TenantWideManage = false, VesselGrants = [new(SeedVessel.Id, false)] });
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("permission_denied", await RegistryCode(response));
+        await using var db = Db();
+        var asset = await db.Assets.SingleAsync(a => a.Id == draft.Id, Ct);
+        Assert.Equal(("Draft", draft.Version), (asset.Status, asset.Version));
+        Assert.Equal(revisions, await db.AssetRevisions.CountAsync(r => r.AssetId == draft.Id, Ct));
+        Assert.Equal(0, await db.CommandReceipts.CountAsync(r => r.Action == "EquipmentStatusChange" && r.ResourceId == draft.Id, Ct));
+        Assert.Contains(await db.Set<SecurityEvent>().ToArrayAsync(Ct), x => x.Action == "EquipmentStatusChange" && x.Result == "permission_denied");
+    }
 }

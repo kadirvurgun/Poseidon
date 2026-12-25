@@ -204,7 +204,8 @@ public static partial class HrEndpoints
         if (InvalidDecision(cmd, ["RejectEvidence"], "VerifyEvidence") is { } invalid) return invalid;
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != "InReview" || row.EvidenceState != "PendingVerification") return Outcome.Fail(409, "invalid_transition");
-        if (!HrIndependence.May(c.ActorId, row.Authors)) return Outcome.Fail(403, "separation_of_duties");
+        // SEC-HARDEN-20261225 (06-HR-FIN-02): nobody checks the document of the own contract (any account ever linked to the contract's person), as for leave and placements.
+        if (!HrIndependence.May(c.ActorId, row.Authors) || await IsOwn(c, row.PersonId)) return Outcome.Fail(403, "separation_of_duties");
         var target = cmd.Action == "VerifyEvidence" ? "Verified" : "Rejected";
         StateChange(c, row.LegalEntityId, "ContractEvidence", row.Id, "Proposed", target, cmd.ReasonCode ?? HrLeavePolicy.NoReason);
         (row.EvidenceState, row.EvidenceDecidedBy, row.EvidenceDecidedAt, row.Revision) = (target, c.ActorId, c.Now, checked(row.Revision + 1));
@@ -218,6 +219,8 @@ public static partial class HrEndpoints
         if (InvalidDecision(cmd, ["Return", "Reject", "RefuseEnd"], "Activate", "ApproveEnd") is { } invalid) return invalid;
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != (cmd.Action is "ApproveEnd" or "RefuseEnd" ? "EndRequested" : "InReview")) return Outcome.Fail(409, "invalid_transition");
+        // SEC-HARDEN-20261225 (06-HR-FIN-02): the own contract (it feeds the monthly pay account) is never activated, returned, rejected or ended by its own person.
+        if (await IsOwn(c, row.PersonId)) return Outcome.Fail(403, "separation_of_duties");
         if (cmd.Action is "ApproveEnd" or "RefuseEnd")
         {
             // A refused and repeated request is another version of the same end: nobody who asked for any of them decides.
@@ -289,16 +292,17 @@ public static partial class HrEndpoints
         var next = await db.HrContracts.AsNoTracking().Where(x => ids.Contains(x.PreviousContractId) && x.State != "Cancelled").ToDictionaryAsync(x => x.PreviousContractId!.Value, x => x.Id, ct);
         var (me, write, verify, activate) = (a.Id.ToString(), Writes(a, "hr.contract.write"), Decides(h, a, "hr.contract.verify"), Decides(h, a, "hr.contract.activate"));
         var asked = await EndAuthors(db, rows.Where(x => x.State == "EndRequested").Select(x => x.Id).ToArray()).Where(x => x.ActorId == me).Select(x => x.SubjectId).ToArrayAsync(ct);
+        var self = verify || activate ? await OwnPersons(db, a.Id, ct) : [];
         return rows.Select(x =>
         {
             var type = types[x.ContractTypeId];
             Guid? successor = next.TryGetValue(x.Id, out var s) ? s : null;
             var (effective, today) = (new HrContractPolicy.Days(x.ValidFrom, x.EffectiveLastDay), HrContractPolicy.Day(now, x.ZoneId));
-            var other = HrIndependence.May(me, x.Authors);
+            var other = HrIndependence.May(me, x.Authors) && !self.Contains(x.PersonId);
             var (draft, review, active) = (write && x.State == "Draft", x.State == "InReview", write && x.State == "Active");
             var checks = verify && other && review && x.EvidenceState == "PendingVerification";
             var decides = activate && other && review;
-            var ends = activate && x.State == "EndRequested" && !asked.Contains(x.Id);
+            var ends = activate && x.State == "EndRequested" && !asked.Contains(x.Id) && !self.Contains(x.PersonId);
             return new HrContractDto(x.Id, x.EmploymentId, x.PersonId, x.LegalEntityId, x.ContractTypeId, type.Code, type.Name, x.PreviousContractId, successor, x.Kind, x.Code, x.Rank, x.ValidFrom, x.LastDay,
                 x.EffectiveLastDay, x.ZoneId, x.SourceKind, x.SourceRef, x.EvidenceState, x.State, HrContractPolicy.Phase(x.State, effective, today),
                 HrContractPolicy.Attention(x.State, effective, type.NoticeDays, today), x.EndLastDay, x.EndSourceRef, x.EndReasonCode, x.SubmittedAt, x.ActivatedAt, x.DocumentFileId, x.Revision, x.Version,

@@ -70,13 +70,17 @@ internal static class SafetyEventCommands
 
     internal static async Task<IResult> Run<T>(HttpContext h, PoseidonDbContext db, string operation, Guid? routeId, Guid? subId,
         Func<TrustedActor, Guid, bool> allowed, Func<T, Guid?> resourceOf, Func<SafetyContext<T>, Task<SafetyOutcome>> apply,
-        Func<PoseidonDbContext, TrustedActor, Guid, Guid, SafetyOutcome?, HttpContext, CancellationToken, Task<object?>> read, bool humanOnly = false) where T : class
+        Func<PoseidonDbContext, TrustedActor, Guid, Guid, SafetyOutcome?, HttpContext, CancellationToken, Task<object?>> read, bool humanOnly = false,
+        // SEC-HARDENING 25.12.2026 (G3-F2): team decisions (triage, investigation, actions, closure, identity vault, team messages) are writes on the vessel record.
+        // A read-only vessel grant reports and reads, it never decides. The reporter commands keep the read scope.
+        bool vesselEdit = false) where T : class
     {
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
         if (!Query(h, out var vessel)) return await Fail(h, CommandAction, 400, "invalid_query", routeId);
         var actor = Actor(h);
         if (actor == null || !actor.HasWriteAttribution || db.TenantId != actor.TenantId || !allowed(actor, vessel)) return await Fail(h, CommandAction, 403, "permission_denied", routeId);
         if (!await Vessels(db, actor, vessel).AnyAsync(ct)) return await Fail(h, CommandAction, 404, "resource_not_found", routeId);
+        if (vesselEdit && !actor.CanEditVessel(vessel)) return await Fail(h, CommandAction, 403, "permission_denied", routeId);
         if (humanOnly && !CertificateRenewalEndpoints.Human(h, actor)) return await Fail(h, CommandAction, 403, "human_authority_required", routeId);
         if (!await Csrf(h)) return await Fail(h, CommandAction, 403, "csrf_invalid", routeId);
         var keys = h.Request.Headers["Idempotency-Key"];

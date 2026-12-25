@@ -61,7 +61,8 @@ public sealed partial class DirectoryWorkspaceTests
         var row = await db.FileStages.SingleAsync(x => x.Id == stage.Id, Ct); Assert.Equal("Pending", row.State);
         Assert.Equal(stage.Version, row.Version);
         Assert.Single(await db.AuditEvents.Where(x => x.ResourceId == stage.Id && x.EntityType == nameof(FileStage)).ToArrayAsync(Ct));
-        Assert.Single(Directory.GetFiles(root));
+        // SEC-HARDEN-FILES F07-01: the refused bytes are gone at once; the empty spool name keeps a replay of the attempt a conflict.
+        Assert.Equal(0, new FileInfo(Assert.Single(Directory.GetFiles(root))).Length);
         await FileReconciliation.AbandonAsync(db, new LocalFileObjects(new() { Root = root }), DateTimeOffset.UtcNow, 10, Ct);
         Assert.False(File.Exists(Path.Combine(root, row.TenantId.ToString("N") + "-" + row.Id.ToString("N") + ".object")));
         Directory.Delete(root, false);
@@ -108,9 +109,29 @@ public sealed partial class DirectoryWorkspaceTests
         Directory.Delete(root, false);
     }
 
-    private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> FileHost(string root, int port, Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor? interceptor = null) => Host(interceptor: interceptor).WithWebHostBuilder(b => {
+    [Fact]
+    [Trait("Requirement", "SEC-HARDEN-FILES")]
+    public async Task Open_upload_attempts_of_one_actor_are_capped_until_one_is_completed_or_abandoned()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "poseidon-files-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+        await using var host = FileHost(root, 1, maxOpenUploads: 1); using var client = Client(host); FilePermissions(host.Services); await Token(client);
+        var first = await StagePng(client);
+        using (var refused = await Send(client, $"vessels/{SeedVessel.Id}/files", new { name = "second.png", mime = "image/png", length = Png.Length, checksum = Convert.ToHexString(SHA256.HashData(Png)) }))
+        {
+            Assert.Equal((HttpStatusCode)429, refused.StatusCode);
+            Assert.Equal("file_limit_reached", (await refused.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(Ct)).GetProperty("code").GetString());
+        }
+        await using var db = Db();
+        await FileReconciliation.AbandonAsync(db, new LocalFileObjects(new() { Root = root }), DateTimeOffset.UtcNow.AddMinutes(1), 100, Ct);
+        Assert.Equal("Abandoned", (await db.FileStages.AsNoTracking().SingleAsync(x => x.Id == first.Id, Ct)).State);
+        Assert.NotEqual(first.Id, (await StagePng(client)).Id);
+        await FileReconciliation.AbandonAsync(db, new LocalFileObjects(new() { Root = root }), DateTimeOffset.UtcNow.AddMinutes(1), 10, Ct);
+        Directory.Delete(root, false);
+    }
+
+    private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> FileHost(string root, int port, Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor? interceptor = null, int maxOpenUploads = 20) => Host(interceptor: interceptor).WithWebHostBuilder(b => {
         b.UseEnvironment("Development");
-        b.ConfigureServices(s => s.AddSingleton(new SecureFileSettings { Adapter = "LocalDevelopment", Root = root, MaxBytes = 1024 * 1024, MaxPixels = 1024 * 1024, ClamdPort = port, ScanSeconds = 1, CapabilitySeconds = 10, RetentionReference = "synthetic-policy", ScannerReference = "protocol-peer-test-only" }));
+        b.ConfigureServices(s => s.AddSingleton(new SecureFileSettings { Adapter = "LocalDevelopment", Root = root, MaxBytes = 1024 * 1024, MaxPixels = 1024 * 1024, ClamdPort = port, ScanSeconds = 1, CapabilitySeconds = 10, RetentionReference = "synthetic-policy", ScannerReference = "protocol-peer-test-only", MaxOpenUploadsPerActor = maxOpenUploads }));
     });
 
     [Fact]

@@ -448,11 +448,16 @@ public static class ReportDesignEndpoints
         var r = await db.ReportRuns.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.RequestedBy == a.Id, ct);
         if (r == null) return null;
         var d = await db.ReportDefinitions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == r.DefinitionId, ct);
-        var stored = r.State == ReportDesignPolicy.Ready ? JsonSerializer.Deserialize<Stored>(r.ResultJson, Json) : null;
+        // HARDEN-03-F1: a stored copy is shown only while the reader may still read its source; a right withdrawn after the run hides its rows.
+        var stored = r.State == ReportDesignPolicy.Ready && ShowsStored(a, d) ? JsonSerializer.Deserialize<Stored>(r.ResultJson, Json) : null;
         var delivery = await db.ReportRunDeliveries.AsNoTracking().SingleOrDefaultAsync(x => x.RunId == r.Id, ct);
         return new ReportRunDetailDto(RunDto(r, d != null && Visible(a, d) ? d.Name : null, delivery), stored == null ? null : new ReportDesignResultDto(r.DefinitionId, stored.AsOf, stored.From, stored.To, stored.Columns, stored.Grouped, stored.Rows, stored.Rows.Length, 0, stored.Rows.Length,
             false, stored.Coverage, StandardReportEndpoints.Basis));
     }
+    // HARDEN-03-F1: the rows of a stored run, produced under the rights of that moment, leave only to a reader who can still see the definition
+    // and still reads its active source report (the module's own reading gate included). Otherwise the run is listed without its rows.
+    internal static bool ShowsStored(TrustedActor a, ReportDefinition? d) => d != null && Visible(a, d) &&
+        StandardReports.Find(d.SourceReportId) is { DatasetState: StandardReports.Active } source && StandardReportEndpoints.Readable(source, a);
     private static async Task<IResult> RunDetail(Guid id, HttpContext h, PoseidonDbContext db)
     {
         var (a, failure) = await Gate(h, db, Read); if (failure != null) return failure;

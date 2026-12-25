@@ -323,6 +323,8 @@ public static class TowageEndpoints
         if (grant == null || !TugReadinessHttp.Write(c.Actor, coordinating.Value)) return TowageOutcome.Fail(403, "tug_authority_required");
         if (b.Version != cmd.ExpectedVersion || b.Hash != cmd.ContentHash) return TowageOutcome.Fail(409, "version_conflict");
         if (b.State != TowageBriefingPolicy.Draft || await Job(db, c.Vessel, b.JobId, c.Ct) is not { } job || TugJobLifecycle.Final(job.Status)) return TowageOutcome.Fail(409, "invalid_state");
+        // SEC-HARDENING 25.12.2026 (G4-I02): the issue is the Tug Master's independent check of the briefing; nobody who wrote any revision of it issues it (any account of that person).
+        if (await PersonAccounts.Same(db, c.Actor.Id, (await BriefingAuthors(db, b.Id, c.Ct)).Select(x => (Guid?)x), c.Ct)) return TowageOutcome.Fail(403, "separation_of_duties");
         if (!snapshot.RiskReadable) return TowageOutcome.Fail(403, "permission_denied");
         var content = TowageReader.BriefingContent(b.ContentJson);
         if (await RefusedBriefingLink(c.Http, db, c.Actor, c.Vessel, b.JobId, content, c.Ct) is { } refused) return TowageOutcome.Fail(422, "linked_resource_unavailable", [refused]);
@@ -334,6 +336,10 @@ public static class TowageEndpoints
         await db.SaveChangesAsync(c.Ct);
         return TowageOutcome.Ok(b.Id, b.Revision);
     }
+
+    // Every account that created or edited the briefing content (append-only revisions; an amendment only reopens the draft).
+    private static async Task<Guid[]> BriefingAuthors(PoseidonDbContext db, Guid briefing, CancellationToken ct) =>
+        await db.TowageBriefingRevisions.AsNoTracking().Where(r => r.BriefingId == briefing && (r.ReasonCode == "CREATE" || r.ReasonCode == "EDIT")).Select(r => r.ActorId).Distinct().ToArrayAsync(ct);
 
     private static async Task<TowageOutcome> AmendBriefing(TowageContext<TowageAmendCommand> c) {
         var db = c.Db;
@@ -395,7 +401,8 @@ public static class TowageEndpoints
             new(s.Briefing?.Content.RiskAssessmentId, riskState, riskReason, s.Risk?.Revision, s.Risk?.ApprovedRevision, s.RiskAcknowledgementState),
             s.Plan?.State, s.Plan?.Revision, TowageBriefingPolicy.Checks(s.Briefing, s.Plan, s.Risk, s.RiskReadable), revisions, TugOperationsAuthorities.Dto(grants),
             write && (b == null || b.State == TowageBriefingPolicy.Draft),
-            b != null && b.State == TowageBriefingPolicy.Draft && !TugJobLifecycle.Final(job.Status) && grants.Length > 0 && s.RiskReadable && TugReadinessHttp.Write(a, coordinating!.Value),
+            b != null && b.State == TowageBriefingPolicy.Draft && !TugJobLifecycle.Final(job.Status) && grants.Length > 0 && s.RiskReadable && TugReadinessHttp.Write(a, coordinating!.Value) &&
+                !(await BriefingAuthors(db, b.Id, ct)).Contains(a.Id),
             write && b != null && b.State == TowageBriefingPolicy.Issued,
             b != null && b.State == TowageBriefingPolicy.Issued && participant && !acknowledged && a.HasWriteAttribution,
             TowageBriefingPolicy.Roles));

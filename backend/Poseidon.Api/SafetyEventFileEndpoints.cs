@@ -32,14 +32,14 @@ public static class SafetyEventFileEndpoints
         g.MapGet("/{id:guid}/files", List).WithName("SafetyEventFileList").Produces<SafetyEventFileListDto>();
         g.MapPost("/{id:guid}/files", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyEventFileStageCommand>(h, db, "SafetyEventFileStage", id, null,
                 (a, _) => SafetyEventAccess.Any(a), c => c.Id, Stage, Fresh))
-            .WithName("SafetyEventFileStage").Accepts<SafetyEventFileStageCommand>("application/json").Produces<SafetyEventFileDto>();
+            .WithFileRateLimit(FileTransferKind.Upload).WithName("SafetyEventFileStage").Accepts<SafetyEventFileStageCommand>("application/json").Produces<SafetyEventFileDto>();
         g.MapPost("/{id:guid}/files/{file:guid}/withdraw", (Guid id, Guid file, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyEventFileWithdrawCommand>(h, db, "SafetyEventFileWithdraw", id, file,
                 (a, _) => SafetyEventAccess.Any(a), _ => file, Withdraw, Fresh))
             .WithName("SafetyEventFileWithdraw").Accepts<SafetyEventFileWithdrawCommand>("application/json").Produces<SafetyEventFileDto>();
-        g.MapPut("/{id:guid}/files/{file:guid}/bytes", Upload).WithName("SafetyEventFileUpload").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf")
+        g.MapPut("/{id:guid}/files/{file:guid}/bytes", Upload).WithFileRateLimit(FileTransferKind.Upload).WithName("SafetyEventFileUpload").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf")
             .WithSummary("Upload the declared bytes; they are validated and scanned before they are accepted").Produces<SafetyEventFileDto>();
-        g.MapPost("/{id:guid}/files/{file:guid}/access", Access).WithName("SafetyEventFileAccess").WithSummary("Short-lived permission to read the bytes").Produces<SafetyEventFileAccessDto>();
-        g.MapGet("/{id:guid}/files/{file:guid}/bytes", Download).WithName("SafetyEventFileDownload").Produces<byte[]>(contentType: "application/octet-stream");
+        g.MapPost("/{id:guid}/files/{file:guid}/access", Access).WithFileRateLimit(FileTransferKind.Download).WithName("SafetyEventFileAccess").WithSummary("Short-lived permission to read the bytes").Produces<SafetyEventFileAccessDto>();
+        g.MapGet("/{id:guid}/files/{file:guid}/bytes", Download).WithFileRateLimit(FileTransferKind.Download).WithName("SafetyEventFileDownload").Produces<byte[]>(contentType: "application/octet-stream");
     }
 
     // Every person with one account of this company is listed, independent of any event, so the list says nothing about a reporter.
@@ -78,13 +78,13 @@ public static class SafetyEventFileEndpoints
     {
         var purposes = new List<string>(); Guid[] actions = [];
         if (reporter && SafetyEventAccess.Reporter(a) && SafetyEventPolicy.Edit(e.State, true).Ok) purposes.Add(SafetyEventFile.Report);
-        var human = CertificateRenewalEndpoints.Human(h, a);
-        if (human && !reporter && SafetyEventAccess.Investigator(a) && e.State is SafetyEventPolicy.Triaged or SafetyEventPolicy.Investigating &&
+        var human = CertificateRenewalEndpoints.Human(h, a); var decides = human && a.CanEditVessel(e.VesselId);
+        if (decides && !reporter && SafetyEventAccess.Investigator(a) && e.State is SafetyEventPolicy.Triaged or SafetyEventPolicy.Investigating &&
             await db.SafetyInvestigations.AsNoTracking().Where(v => v.EventId == e.Id).Select(v => v.State).SingleOrDefaultAsync(ct) is "DRAFT" or "RETURNED" or "REJECTED") purposes.Add(SafetyEventFile.Investigation);
         if (e.State == SafetyEventPolicy.ActionTracking && SafetyEventAccess.ActionActor(a))
         {
             var permissions = a.Permissions.ToHashSet(StringComparer.Ordinal);
-            actions = [.. (await db.SafetyActions.AsNoTracking().Where(x => x.EventId == e.Id).ToArrayAsync(ct)).Where(x => SafetyEventPolicy.StepKinds.Any(k => (k == "COMPLETE" || human) &&
+            actions = [.. (await db.SafetyActions.AsNoTracking().Where(x => x.EventId == e.Id).ToArrayAsync(ct)).Where(x => SafetyEventPolicy.StepKinds.Any(k => (k == "COMPLETE" || decides) &&
                 SafetyEventPolicy.Step(SafetyEventReader.View(x), k, k == "COMPLETE" ? null : k == "VERIFY" ? "VERIFIED" : "EFFECTIVE", a.Id, permissions).Ok)).Select(x => x.Id)];
             if (actions.Length > 0) purposes.Add(SafetyEventFile.Action);
         }
@@ -146,6 +146,7 @@ public static class SafetyEventFileEndpoints
         if (!Allows(await Open(c.Http, c.Db, c.Actor, e, reporter, c.Ct), cmd.Purpose, cmd.ActionId)) return SafetyOutcome.Fail(409, "invalid_state");
         if (await c.Db.SafetyEventFiles.AnyAsync(f => f.Id == cmd.Id, c.Ct)) return SafetyOutcome.Fail(409, "version_conflict");
         if (await c.Db.SafetyEventFiles.CountAsync(f => f.EventId == e.Id && f.Purpose == cmd.Purpose && f.State != "Withdrawn" && f.State != "Abandoned", c.Ct) >= MaxFiles) return SafetyOutcome.Fail(409, "file_limit_reached");
+        if (await FileTransferGuards.OpenUploadsExceededAsync(c.Http, c.Db, c.Actor.Id, c.Ct)) return SafetyOutcome.Fail(429, "file_limit_reached");
         c.Db.SafetyEventFiles.Add(new() { TenantId = e.TenantId, VesselId = e.VesselId, EventId = e.Id, Id = cmd.Id, Purpose = cmd.Purpose, ActionId = cmd.ActionId, Caption = cmd.Caption, Mime = cmd.Mime, Length = cmd.Length,
             UploadedBy = cmd.Purpose == SafetyEventFile.Report && e.ReportingMode == SafetyEventPolicy.Confidential ? null : c.Actor.Id, Checksum = cmd.Checksum.ToUpperInvariant(),
             StorageReference = settings.Adapter == "S3" ? settings.S3.ContextHash() : null, CreatedAt = c.Now });

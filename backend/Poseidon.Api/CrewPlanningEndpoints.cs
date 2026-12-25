@@ -224,6 +224,17 @@ public static class CrewPlanningEndpoints
     // Everybody who wrote or submitted any version. Nobody of them decides about the plan, also after a return or a correction.
     private static async Task<HashSet<Guid>> PreparedRotations(PoseidonDbContext db, Guid[] plans, Guid actor, CancellationToken ct) =>
         [.. await db.CrewRotationPlanRevisions.AsNoTracking().Where(r => plans.Contains(r.PlanId) && (r.PreparedBy == actor || r.ActorId == actor && CrewRotationPolicy.AuthorActions.Contains(r.Action))).Select(r => r.PlanId).Distinct().ToArrayAsync(ct)];
+    // SEC-HARDEN-20261225 (06b): the reviewer of a rotation plan is another PERSON: not a preparer account, not an account ever linked to the planned person
+    // (approved HR link, ended ones too: nobody approves their own sign-on/relief), and not an account sharing a linked person with a preparer account.
+    private static async Task<bool> RotationNotIndependent(PoseidonDbContext db, CrewRotationPlan plan, Guid actor, CancellationToken ct)
+    {
+        if ((await PreparedRotations(db, [plan.Id], actor, ct)).Count > 0) return true;
+        if (await db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.AccountId == actor && l.ApprovedBy != null && l.PersonId == plan.PersonId, ct)) return true;
+        var preparers = await db.CrewRotationPlanRevisions.AsNoTracking().Where(r => r.PlanId == plan.Id).Select(r => new { r.PreparedBy, r.ActorId, r.Action }).ToArrayAsync(ct);
+        var authors = preparers.Select(r => r.PreparedBy).Concat(preparers.Where(r => CrewRotationPolicy.AuthorActions.Contains(r.Action)).Select(r => r.ActorId)).Append(plan.PreparedBy)
+            .Where(x => x != Guid.Empty && x != actor).Distinct().Select(x => (Guid?)x).ToArray();
+        return authors.Length > 0 && await PersonAccounts.Same(db, actor, authors, ct);
+    }
     private static RotationPlanDto Dto(CrewRotationPlan p, HrPersonLabelDto? name, bool prepared) => new(p.Id, p.PersonId, name?.DisplayName, name?.NameState ?? "Unavailable", p.CurrentAssignmentId, p.OutgoingAssignmentId, p.PositionId, p.PlanningReason,
         p.PlannedReliefOn, p.ProposedFrom, p.ProposedTo, p.TravelLeadDays, p.Notes, p.State, p.StateReason, Missing(p), prepared, p.Revision, p.Version, p.SavedAt);
 
@@ -253,7 +264,7 @@ public static class CrewPlanningEndpoints
     private static bool AppliesRotation(HttpContext h, TrustedActor? a, Guid vessel) => Decides(h, a, "crew.rotation.read", CrewRotationPolicy.ApplyPermission) && CrewEndpoints.Writes(a, vessel);
 
     private static async Task<string?> ApprovalRefusal(CrewRotationPlan plan, RotationSources sources, CompanyRule? rule, HttpContext h, PoseidonDbContext db, TrustedActor actor) =>
-        CrewRotationPolicy.ApprovalRefusal(plan.State, (await PreparedRotations(db, [plan.Id], actor.Id, h.RequestAborted)).Count > 0, Missing(plan), CrewRotationPolicy.TooLong(plan.ProposedFrom, plan.ProposedTo), rule == null ? null : CompanyRuleEndpoints.Content(rule), Readable(actor, sources.Sources)) ??
+        CrewRotationPolicy.ApprovalRefusal(plan.State, await RotationNotIndependent(db, plan, actor.Id, h.RequestAborted), Missing(plan), CrewRotationPolicy.TooLong(plan.ProposedFrom, plan.ProposedTo), rule == null ? null : CompanyRuleEndpoints.Content(rule), Readable(actor, sources.Sources)) ??
         // An approval that could not be applied helps nobody: the period is corrected first. A duty on a vessel this person may not see is not named here.
         (await CrewEndpoints.Overlaps(db, plan.PersonId, Guid.Empty, plan.ProposedFrom, plan.ProposedTo, h.RequestAborted, Seen(db, actor)) ? "rotation_period_overlap" : null);
     private static IQueryable<Guid> Seen(PoseidonDbContext db, TrustedActor actor) => actor.Scope(db.Vessels.AsNoTracking()).Select(v => v.Id);
@@ -423,7 +434,7 @@ public static class CrewPlanningEndpoints
                 if (plan.Version != command.ExpectedVersion) return new(await Fail(h, audit, 409, "version_conflict"));
                 if (CrewRotationPolicy.Next(plan.State, command.Action) is not { } next) return new(await Fail(h, audit, 409, "invalid_transition"));
                 if (command.Action == "SUBMIT" && Missing(plan).Length > 0) return new(await Fail(h, audit, 400, "required_fields_missing"));
-                if (review && (await PreparedRotations(db, [id], actor.Id, ct)).Count > 0) return new(await Fail(h, audit, 403, "separation_of_duties"));
+                if (review && await RotationNotIndependent(db, plan, actor.Id, ct)) return new(await Fail(h, audit, 403, "separation_of_duties"));
                 plan.Revision = checked(plan.Revision + 1); plan.State = next; plan.StateReason = command.Reason; plan.ActorId = actor.Id; plan.SavedAt = Now(h);
                 // A correction or a cancellation ends the approval; the history keeps what it was given for.
                 plan.ApprovedRevision = null; plan.ApprovalValidUntil = null;

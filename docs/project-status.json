@@ -1,4 +1,28 @@
 {
+  "security_hardening_20261225": {
+    "state": "AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
+    "branch": "security/hardening-20261225",
+    "base": "origin/main@67e2fb16",
+    "report": "docs/phases/SEC-HARDENING-20261225.md",
+    "scope": [
+      "Full security review of main and hardening fixes (identity, SSRF, files, separation of duties, AI opt-in, CSP, offline queue ownership, least-privilege DB role, encrypted backups, CI hardening)"
+    ],
+    "verification": {
+      "backend_build": "PASS_0_WARNINGS",
+      "domain_tests": "PASS_3500_OF_3500",
+      "persistence_unit": "PASS_409_OF_409",
+      "api_unit_new": "PASS_67_OF_67",
+      "tsc": "PASS_EXIT_0",
+      "eslint_all": "PASS_EXIT_0",
+      "vitest_targeted": "PASS_43_OF_43",
+      "python_uat_scripts": "119_OF_122_3_WINDOWS_TIMEOUTS",
+      "api_pg": "DEFERRED_TO_CI",
+      "independent_qa": "PENDING",
+      "required_ci": "PENDING"
+    },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "rest_backend_20261224": {
     "state": "AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
     "branch": "feature/rest-backend-20261224",

@@ -38,7 +38,8 @@ public sealed class DocumentBinaryPolicyTests
     [Fact]
     public async Task Jpeg_requires_both_start_and_end_and_unknown_types_fail_closed()
     {
-        using var jpeg = new MemoryStream(new byte[] { 255, 216, 255, 224, 0, 2, 255, 217 });
+        // SEC-HARDEN-FILES: a JPEG now needs one frame header (its pixel count is bounded) before the scan.
+        using var jpeg = new MemoryStream(FileContentHardeningTests.Jpeg(1, 1));
         await DocumentBinaryPolicy.ValidateAsync(jpeg, "image/jpeg", 10, TestContext.Current.CancellationToken);
         jpeg.Position = 0;
         await Assert.ThrowsAsync<InvalidDataException>(() => DocumentBinaryPolicy.ValidateAsync(jpeg, "application/zip", 10, TestContext.Current.CancellationToken));

@@ -60,7 +60,7 @@ public static class SimopsReviewEndpoints
         {
             string? decision = null;
             return RiskCommands.Run<SimopsReviewDecisionCommand>(h, db, "SimopsReviewDecide", Command, true, id, null,
-                (a, _) => Decides(a, decision) && CertificateRenewalEndpoints.Human(h, a), _ => id, c => { decision = SimopsReviewPolicy.Decisions.Contains(c.Command.Decision) ? c.Command.Decision : null; return Decide(c); }, Fresh(h));
+                (a, v) => Decides(a, decision) && a!.CanEditVessel(v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, c => { decision = SimopsReviewPolicy.Decisions.Contains(c.Command.Decision) ? c.Command.Decision : null; return Decide(c); }, Fresh(h));
         }).WithName("SimopsReviewDecide").Accepts<SimopsReviewDecisionCommand>("application/json").Produces<PermitDto>().Produces<RiskFailure>(422);
         g.MapPost("/{id:guid}/revise", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<SimopsReviewReasonCommand>(h, db, "SimopsReviewRevise", Command, true, id, null,
                 (a, v) => Prepare(a, v!.Value, SimopsReviewPolicy.RevisePermission) && CertificateRenewalEndpoints.Human(h, a), _ => id, c => Reasoned(c, SimopsReviewPolicy.Revise), Fresh(h)))
@@ -176,7 +176,7 @@ public static class SimopsReviewEndpoints
     {
         var cmd = c.Command; var vessel = c.Vessel!.Value;
         if (!SimopsReviewPolicy.Decisions.Contains(cmd.Decision) || !RiskPolicy.Reason(cmd.Reason) || cmd.ContentHash is not { Length: 64 }) return Failed("invalid_request");
-        if (!Decides(c.Actor, cmd.Decision)) return Failed("permission_denied");
+        if (!Decides(c.Actor, cmd.Decision) || !c.Actor.CanEditVessel(vessel)) return Failed("permission_denied");
         var r = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (r == null) return Failed("resource_not_found");
         if (r.Version != cmd.ExpectedVersion || r.ContentHash != cmd.ContentHash) return Failed("version_conflict");
@@ -226,7 +226,7 @@ public static class SimopsReviewEndpoints
         var stale = s.Conflicts.Length > 0 && s.ReviewedHash != null && !reviewed;
         var live = s.Conflicts.Select(x => new SimopsParticipantDto(x.PermitId, x.PermitNo, x.WorkType, x.State, x.PlannedFrom, x.PlannedTo, x.Location, x.Matches)).ToArray();
         var people = SafetyEventFileEndpoints.Accounts(h, a.TenantId, await db.Vessels.AsNoTracking().SingleAsync(v => v.Id == vessel, ct), PermitToWorkEndpoints.CanRead);
-        var decider = human && Decides(a, null);
+        var decider = human && Decides(a, null) && a.CanEditVessel(vessel);
         HashSet<Guid>? work = null;
         SimopsReviewDto Dto(SimopsReview r)
         {

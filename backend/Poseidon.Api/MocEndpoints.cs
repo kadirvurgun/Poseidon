@@ -67,7 +67,9 @@ public static class MocEndpoints
 
     internal static bool CanImplement(TrustedActor? a, Guid vessel) => CanRead(a) && a!.CanEditVessel(vessel) && a.Permissions.Contains(MocPolicy.ImplementPermission);
     internal static bool CanVerify(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains(MocPolicy.VerifyPermission);
-    internal static bool CanStep(TrustedActor? a, Guid vessel, string? action) => MocPolicy.ImplementActions.Contains(action) ? CanImplement(a, vessel) : MocPolicy.VerifyActions.Contains(action) ? CanVerify(a) : CanApprove(a);
+    // SEC-HARDENING 25.12.2026 (05-safety-authz): reviews, approval, verification and closure of a change are vessel edit actions; a grant that only reads the owning vessel never decides.
+    internal static bool CanStep(TrustedActor? a, Guid vessel, string? action) => MocPolicy.ImplementActions.Contains(action) ? CanImplement(a, vessel) :
+        (MocPolicy.VerifyActions.Contains(action) ? CanVerify(a) : CanApprove(a)) && a!.CanEditVessel(vessel);
 
     public static void MapManagementOfChange(this IEndpointRouteBuilder app)
     {
@@ -83,10 +85,10 @@ public static class MocEndpoints
                 (a, v) => CanWrite(a, v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, c => Submit(c, Impact(h)), Fresh(h)))
             .WithName("MocSubmit").Accepts<MocSubmitCommand>("application/json").Produces<MocDto>().Produces<RiskFailure>(422);
         g.MapPost("/{id:guid}/reviews", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<MocReviewCommand>(h, db, "MocReview", Command, true, id, null,
-                (a, _) => CanReview(a) && CertificateRenewalEndpoints.Human(h, a), _ => id, Review, Fresh(h)))
+                (a, v) => CanReview(a) && a!.CanEditVessel(v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, Review, Fresh(h)))
             .WithName("MocReview").Accepts<MocReviewCommand>("application/json").Produces<MocDto>();
         g.MapPost("/{id:guid}/approve", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<MocApproveCommand>(h, db, "MocApprove", Command, true, id, null,
-                (a, _) => CanApprove(a) && CertificateRenewalEndpoints.Human(h, a), _ => id, c => Approve(c, Impact(h)), Fresh(h)))
+                (a, v) => CanApprove(a) && a!.CanEditVessel(v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, c => Approve(c, Impact(h)), Fresh(h)))
             .WithName("MocApprove").Accepts<MocApproveCommand>("application/json").Produces<MocDto>().Produces<RiskFailure>(422);
         g.MapPost("/{id:guid}/cancel", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<MocReasonCommand>(h, db, "MocCancel", Command, true, id, null,
                 (a, v) => CanWrite(a, v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, Cancel, Fresh(h)))
@@ -99,7 +101,7 @@ public static class MocEndpoints
             .WithName("MocImpactRecord").Accepts<MocImpactCommand>("application/json").Produces<MocDto>().Produces<RiskFailure>(422);
         // The right for the exact step is checked again when the body is known.
         g.MapPost("/{id:guid}/steps", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<MocStepCommand>(h, db, "MocStepRecord", Command, true, id, null,
-                (a, v) => (CanImplement(a, v!.Value) || CanVerify(a) || CanApprove(a)) && CertificateRenewalEndpoints.Human(h, a), _ => id, RecordStep, Fresh(h)))
+                (a, v) => (CanImplement(a, v!.Value) || (CanVerify(a) || CanApprove(a)) && a!.CanEditVessel(v!.Value)) && CertificateRenewalEndpoints.Human(h, a), _ => id, RecordStep, Fresh(h)))
             .WithName("MocStepRecord").Accepts<MocStepCommand>("application/json").Produces<MocDto>().Produces<RiskFailure>(422);
     }
 
@@ -355,7 +357,7 @@ public static class MocEndpoints
             .Select(x => new MocRevisionDto(x.Revision, x.State, x.ReasonCode, x.Reason, x.SavedAt)).ToArrayAsync(ct);
         var reviews = decisions.Where(d => d.Current && d.ReviewType != "APPROVAL").Select(d => new MocReview(d.ReviewType, d.Decision, d.ActorId, r.Hash)).ToArray();
         var authors = RiskCommands.AuthorIds(r.AuthorsJson); var impact = await Impact(h).StateAsync(db, r, ct); var missing = (string[])[.. MocPolicy.SubmitMissing(stored, approvedRisk != null, impact), .. await DynamicFieldGate.Missing(db, TenantDefinitionPolicy.Moc, r.Id, now, ct)]; var write = CanWrite(a, vessel) && complete; var reason = new string('x', 10);
-        string[] types = !CanReview(a) || !human || !complete ? [] : [.. MocPolicy.ReviewTypes.Where(t => MocPolicy.Review(r.State, t, "APPROVE", reason, a.Id, authors, r.SubmittedBy, reviews).ToState != null)];
+        string[] types = !CanReview(a) || !a.CanEditVessel(vessel) || !human || !complete ? [] : [.. MocPolicy.ReviewTypes.Where(t => MocPolicy.Review(r.State, t, "APPROVE", reason, a.Id, authors, r.SubmittedBy, reviews).ToState != null)];
         var method = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.MocImpact, ct); var steps = await Steps(db, id, ct); var rollbackImpact = await RollbackImpact(db, r, ct);
         var reasons = (await db.MocRevisions.AsNoTracking().Where(x => x.MocId == id && db.MocSteps.Any(s => s.MocId == id && s.Revision == x.Revision)).Select(x => new { x.Revision, x.Reason, x.SavedAt }).ToArrayAsync(ct)).ToDictionary(x => x.Revision);
         // A step is offered when the right, the state and the independence are given; its own fields are checked when it is recorded.
@@ -365,7 +367,7 @@ public static class MocEndpoints
             MocPolicy.Editable(r.State) ? missing : r.State == MocPolicy.InReview && impact != MocImpact.Complete ? [MocPolicy.ImpactMissing] : [], r.State == MocPolicy.InReview ? MocPolicy.PendingReviews(reviews) : [],
             impact == MocImpact.Complete ? "COMPLETE" : "UNKNOWN", MocPolicy.CurrentUse(r.State, stored, riskCurrent, now, r.RollbackFrom != null), decisions, revisions, types,
             MocPolicy.Editable(r.State) && write, MocPolicy.Editable(r.State) && write && human && missing.Length == 0, types.Length > 0,
-            CanApprove(a) && human && complete && riskCurrent && MocPolicy.Approve(r.State, reason, a.Id, authors, r.SubmittedBy, reviews, impact).ToState != null,
+            CanApprove(a) && a.CanEditVessel(vessel) && human && complete && riskCurrent && MocPolicy.Approve(r.State, reason, a.Id, authors, r.SubmittedBy, reviews, impact).ToState != null,
             write && human && MocPolicy.Cancel(r.State, reason).ToState != null, write && human && MocPolicy.Revise(r.State, reason).ToState != null, r.Provenance, r.SavedAt, MocPolicy.SourceVersion,
             CompanyRuleEndpoints.Ref(method), await ImpactDto(db, r.ImpactId, ct), await ImpactDto(db, r.RollbackImpactId, ct), write && human && method != null && (MocPolicy.Editable(r.State) || r.State == MocPolicy.RollbackPending),
             [.. steps.Select(s => new MocStepDto(s.Revision, s.Action, s.Detail, reasons[s.Revision].Reason!, s.ActorId, reasons[s.Revision].SavedAt))], actions);

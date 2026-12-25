@@ -82,10 +82,20 @@ public static class IdentityProviderRules
             if (!scopesValid) Error("scopes", "openid_required");
             if (c.LdapEmailAttribute != null) Error("kind", "fields_not_applicable");
         }
+        // SEC-HARDENING-20261225: the stored client secret / LDAP bind password is only ever sent to the endpoint it was entered
+        // for. Moving the provider to another authority, host, port or transport keeps it only if it is entered again, so an
+        // administrator cannot redirect a secret they never saw to a server of their choosing (credential pass-back).
+        if (errors.Count == 0 && existing?.ProtectedSecret != null && secret == null && c.ClearSecret != true && MovesSecretEndpoint(existing, authority, host, port, useSsl))
+            Error(kind == LocalIdentityPolicy.ProviderLdap ? "ldapBindPassword" : "clientSecret", "required");
         if (errors.Count > 0) return (null, errors);
         return (new IdentityProviderValues(kind!, code!, name!, c.Enabled ?? existing?.Enabled ?? false, authority, clientId, scopes, domains, host, port, useSsl,
             baseDn, bindDn, filter, emailAttribute, secret, c.ClearSecret == true && secret == null), errors);
     }
+
+    public static bool MovesSecretEndpoint(IdentityProvider existing, string? authority, string? host, int? port, bool useSsl) =>
+        existing.Kind == LocalIdentityPolicy.ProviderLdap
+            ? !string.Equals(existing.LdapHost, host, StringComparison.Ordinal) || existing.LdapPort != port || existing.LdapUseSsl != useSsl
+            : !string.Equals(existing.Authority, authority, StringComparison.Ordinal);
 
     // Fields that define the provider's subject namespace. Changing them while links exist could map a subject issued by a
     // different directory/issuer onto an existing account, so it is refused (unlink first).

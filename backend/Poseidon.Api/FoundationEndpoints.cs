@@ -91,7 +91,8 @@ public static class FoundationEndpoints
         }).WithName("Login").WithDescription("Redirects to the POSEIDON sign-in page (/app/sign-in). Sign-in itself is POST /api/v1/auth/password.")
             .Produces(302);
 
-        app.MapPost("/api/v1/auth/logout", async (HttpContext http, IAntiforgery csrf, SecurityAudit audit, ActorResolver actors, IdentityDatabase databases, TimeProvider clock) =>
+        app.MapPost("/api/v1/auth/logout", async (HttpContext http, IAntiforgery csrf, SecurityAudit audit, ActorResolver actors, IdentityDatabase databases, TimeProvider clock,
+            ExternalOidcClient oidc) =>
         {
             try { await csrf.ValidateRequestAsync(http); }
             catch (AntiforgeryValidationException)
@@ -100,6 +101,7 @@ public static class FoundationEndpoints
                 return Results.StatusCode(403);
             }
             // IDENTITY-LOCAL-01: the server session row ends with the cookie (and an impersonation with its session).
+            Guid? providerId = null, providerTenant = null;
             if (IdentityHttp.SessionId(http.User) is { } sessionId && actors.SessionIdentityFor(http.User) is { } identity)
             {
                 await using var db = databases.ForTenant(identity.TenantId, http.TraceIdentifier);
@@ -107,14 +109,31 @@ public static class FoundationEndpoints
                 if (await db.UserSessions.SingleOrDefaultAsync(s => s.Id == sessionId && s.AccountId == identity.ActorId && s.RevokedAt == null, http.RequestAborted) is { } row)
                 {
                     row.RevokedAt = now; row.RevokedBy = identity.ActorId.ToString("D"); row.RevocationReason = "SignOut";
+                    if (row.Method == Poseidon.Domain.LocalIdentityPolicy.ProviderOidc && row.ImpersonationId == null) { providerId = row.ProviderId; providerTenant = row.TenantId; }
                     if (row.ImpersonationId is { } imp && await db.Impersonations.SingleOrDefaultAsync(i => i.Id == imp && i.EndedAt == null, http.RequestAborted) is { } record)
                     { record.EndedAt = now; record.EndReason = "SignOut"; }
                     try { await db.SaveChangesAsync(http.RequestAborted); }
                     catch (DbUpdateConcurrencyException) { } // Revoked concurrently: the outcome is the same.
                 }
             }
+            // SEC-HARDENING-20261225 (old AUTH-L03): read the ID token hint before the cookie is removed.
+            var hint = providerId == null ? null : (await http.AuthenticateAsync(FoundationIdentity.Cookie)).Properties?.GetString(ExternalIdentityProtocol.IdTokenHintItem);
             await audit.WriteAsync(http, "Logout", "Success");
             await http.SignOutAsync(FoundationIdentity.Cookie);
+            if (hint != null && providerId is { } provider && providerTenant is { } tenant)
+            {
+                try
+                {
+                    await using var db = databases.ForTenant(tenant, http.TraceIdentifier);
+                    var p = await db.IdentityProviders.AsNoTracking().SingleOrDefaultAsync(x => x.Id == provider, http.RequestAborted);
+                    var config = p is { Enabled: true, Authority: { } authority } ? await oidc.DiscoverAsync(authority, http.RequestAborted) : null;
+                    if (ExternalIdentityProtocol.EndSessionUrl(config?.EndSessionEndpoint, hint, p?.ClientId) is { } endSession) return Results.Redirect(endSession);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    // The POSEIDON session has already ended; a provider that cannot be reached only leaves its own session open.
+                }
+            }
             return Results.LocalRedirect("/app");
         }).RequireAuthorization().WithName("Logout").Produces(302).Produces(401).Produces(403).Produces(503);
 

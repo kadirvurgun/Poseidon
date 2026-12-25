@@ -114,8 +114,15 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("weather:WeatherRecordMissing", view.ReviewReasons); Assert.Contains("weather:WeatherLimitSettingMissing", view.ReviewReasons);
         Assert.Contains("assignment:MasterAcknowledgementPending", view.ReviewReasons);
         Assert.Equal(TugReadinessEngine.DecisionAuthority, view.DecisionAuthority); Assert.True(view.CanDecide);
-        var go = await Send(c, $"tug-readiness/decisions?vessel={Tug.Id}", new TugReadinessDecisionCommand(proposal.Id, view.AssessmentHash, "GO", "FICTIONAL reason", TugMasterGrant));
+        // SEC-HARDENING 25.12.2026 (G4-I02): the proposer holds the Tug Master appointment as well, but never gives GO on the own proposal.
+        var own = await Send(c, $"tug-readiness/decisions?vessel={Tug.Id}", new TugReadinessDecisionCommand(proposal.Id, view.AssessmentHash, "GO", "FICTIONAL reason", TugMasterGrant));
+        Assert.Equal(HttpStatusCode.Forbidden, own.StatusCode); Assert.Contains("separation_of_duties", await own.Content.ReadAsStringAsync(Ct));
+        var proposer = host.Services.GetRequiredService<FederationSettings>().Memberships[0].ActorId;
+        { var s = host.Services.GetRequiredService<FederationSettings>(); s.Memberships[0] = s.Memberships[0] with { ActorId = Guid.NewGuid() }; await Token(c); }
+        var other = (await c.GetFromJsonAsync<TugReadinessView>($"/api/v1/tug-readiness?vessel={Tug.Id}&assignment={proposal.Id}", Ct))!;
+        var go = await Send(c, $"tug-readiness/decisions?vessel={Tug.Id}", new TugReadinessDecisionCommand(proposal.Id, other.AssessmentHash, "GO", "FICTIONAL reason", TugMasterGrant));
         Assert.Equal((HttpStatusCode)422, go.StatusCode);
+        { var s = host.Services.GetRequiredService<FederationSettings>(); s.Memberships[0] = s.Memberships[0] with { ActorId = proposer }; await Token(c); }
         var stale = await Send(c, $"tug-readiness/decisions?vessel={Tug.Id}", new TugReadinessDecisionCommand(proposal.Id, new string('0', 64), "NO_GO", "FICTIONAL reason", TugMasterGrant));
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
         var key = Guid.NewGuid().ToString();

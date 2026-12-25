@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -46,6 +48,39 @@ public sealed class ExternalIdentitySettings
     public string? PublicBaseUrl { get; set; }
     // Back-channel timeout for discovery, JWKS, token and LDAP calls (seconds, 2-60).
     public int TimeoutSeconds { get; set; } = 10;
+    // SEC-H02-01: an OIDC authority or an LDAP host is typed by a tenant identity administrator. By default only public unicast addresses are
+    // reached; true also lets the server reach a company network (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7) when POSEIDON runs inside it.
+    // Loopback, link-local (cloud metadata 169.254.169.254), multicast and documentation ranges stay refused whatever is set.
+    public bool AllowPrivateAddresses { get; set; }
+}
+
+// SEC-H02-01 (SSRF): every identity back-channel connection resolves the name itself and connects only to a checked result, so a second lookup cannot
+// change the target (DNS rebinding). The discovery document names the JWKS and token addresses, so they pass the same check. No proxy (the check would
+// see the proxy, not the target), no redirect, no cookie.
+public static class ExternalIdentityAddress
+{
+    public const string NotAllowed = "identity_provider_address_not_allowed";
+    internal static bool AllAllowed(IReadOnlyCollection<IPAddress> found, bool allowPrivate) => found.Count > 0 && found.All(a => ProfileAddress.Allowed(a, allowPrivate));
+
+    public static SocketsHttpHandler Handler(ExternalIdentitySettings settings, Func<string, CancellationToken, Task<IPAddress[]>>? resolve = null)
+    {
+        resolve ??= (host, ct) => Dns.GetHostAddressesAsync(host, ct);
+        var allowPrivate = settings.AllowPrivateAddresses;
+        return new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false, UseProxy = false, UseCookies = false, AutomaticDecompression = DecompressionMethods.None,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(10), ConnectTimeout = TimeSpan.FromSeconds(settings.TimeoutSeconds),
+            ConnectCallback = async (context, ct) =>
+            {
+                IPAddress[] found;
+                try { found = await resolve(context.DnsEndPoint.Host, ct); } catch (SocketException) { found = []; }
+                if (!AllAllowed(found, allowPrivate)) throw new HttpRequestException(NotAllowed);
+                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                try { await socket.ConnectAsync(found, context.DnsEndPoint.Port, ct); return new NetworkStream(socket, true); }
+                catch { socket.Dispose(); throw; }
+            }
+        };
+    }
 }
 
 // One HttpClient for every IdP back-channel call (discovery, JWKS, token endpoint). Tests replace the handler.
@@ -183,10 +218,20 @@ public static class LdapProviderSettingsFactory
 }
 
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Interoperability", "CA1416", Justification = "System.DirectoryServices.Protocols supports Windows and Linux (libldap).")]
-public sealed class LdapDirectory(ExternalIdentitySettings settings) : ILdapDirectory
+public sealed class LdapDirectory(ExternalIdentitySettings settings, Func<string, IPAddress[]>? resolve = null) : ILdapDirectory
 {
+    // SEC-H02-01: the host is checked before any connection (same address rule as the OIDC back-channel). The LDAP library resolves the name again, so a
+    // rebinding between the two lookups is not excluded here; LDAPS/StartTLS with the OS trust store still has to succeed against the typed host name.
+    internal bool HostAllowed(string host)
+    {
+        IPAddress[] found;
+        try { found = (resolve ?? Dns.GetHostAddresses)(host); } catch (Exception ex) when (ex is SocketException or ArgumentException) { found = []; }
+        return ExternalIdentityAddress.AllAllowed(found, settings.AllowPrivateAddresses);
+    }
+
     private System.DirectoryServices.Protocols.LdapConnection Connect(LdapProviderSettings s)
     {
+        if (!HostAllowed(s.Host)) throw new InvalidOperationException(ExternalIdentityAddress.NotAllowed);
         var connection = new System.DirectoryServices.Protocols.LdapConnection(new System.DirectoryServices.Protocols.LdapDirectoryIdentifier(s.Host, s.Port, false, false))
         {
             AuthType = System.DirectoryServices.Protocols.AuthType.Basic,
@@ -291,12 +336,9 @@ public static class ExternalIdentityRegistration
         if (!string.IsNullOrWhiteSpace(settings.PublicBaseUrl) && ExternalIdentityProtocol.CallbackUri(settings.PublicBaseUrl) == null)
             throw new InvalidOperationException("Identity:External:PublicBaseUrl must be an https origin.");
         services.AddSingleton(settings);
-        services.AddSingleton(_ => new ExternalIdentityBackchannel(new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(10), ConnectTimeout = TimeSpan.FromSeconds(settings.TimeoutSeconds)
-        }, TimeSpan.FromSeconds(settings.TimeoutSeconds)));
+        services.AddSingleton(_ => new ExternalIdentityBackchannel(ExternalIdentityAddress.Handler(settings), TimeSpan.FromSeconds(settings.TimeoutSeconds)));
         services.AddSingleton<ExternalOidcClient>();
-        services.AddSingleton<ILdapDirectory, LdapDirectory>();
+        services.AddSingleton<ILdapDirectory>(sp => new LdapDirectory(sp.GetRequiredService<ExternalIdentitySettings>()));
         services.AddSingleton<LdapSignInRateLimiter>();
         services.AddScoped<IPendingSecondFactor, LocalPendingSecondFactor>();
     }

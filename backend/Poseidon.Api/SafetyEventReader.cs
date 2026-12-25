@@ -109,10 +109,12 @@ internal static class SafetyEventReader
         var steps = ids.Length == 0 ? [] : await db.SafetyActionSteps.AsNoTracking().Where(s => ids.Contains(s.ActionId) && s.VesselId == vessel).OrderBy(s => s.ActionRevision).ToArrayAsync(ct);
         var today = DateOnly.FromDateTime(SafetyEventCommands.Now(h).UtcDateTime);
         var human = CertificateRenewalEndpoints.Human(h, a); var permissions = a.Permissions.ToHashSet(StringComparer.Ordinal);
+        // SEC-HARDENING 25.12.2026 (G3-F2): the same vessel edit boundary as SafetyEventCommands.Run(vesselEdit) for every team decision offered here.
+        var decides = a.CanEditVessel(vessel);
         var actions = rows.Select(r => {
             var v = View(r);
             string[] allowed = e.State != SafetyEventPolicy.ActionTracking ? [] : SafetyEventPolicy.StepKinds.Where(k =>
-                (k == "COMPLETE" || human) && SafetyEventPolicy.Step(v, k, k == "COMPLETE" ? null : k == "VERIFY" ? "VERIFIED" : "EFFECTIVE", a.Id, permissions).Ok).ToArray();
+                (k == "COMPLETE" || human && decides) && SafetyEventPolicy.Step(v, k, k == "COMPLETE" ? null : k == "VERIFY" ? "VERIFIED" : "EFFECTIVE", a.Id, permissions).Ok).ToArray();
             return new SafetyActionDto(r.Id, r.Kind, r.Title, r.Description, r.OwnerId, r.DueDate, r.State == "OPEN" && r.DueDate < today,
                 v.RootCauseIds, v.BarrierIds, r.FollowUpOf, r.Revision, r.Version, r.State, r.Effectiveness,
                 steps.Where(s => s.ActionId == r.Id).Select(s => new SafetyActionStepDto(s.Id, s.ActionRevision, s.Kind, s.Outcome, s.Text, Pins(s.EvidenceJson), s.ActorId, s.RecordedAt)).ToArray(),
@@ -126,13 +128,13 @@ internal static class SafetyEventReader
             SafetyEventPolicy.Edit(e.State, mine).Ok && SafetyEventAccess.Reporter(a),
             SafetyEventPolicy.Edit(e.State, mine).Ok && SafetyEventAccess.Reporter(a) && SafetyEventPolicy.Missing(fields).Length == 0,
             SafetyEventPolicy.Withdraw(e.State, mine).Ok && SafetyEventAccess.Reporter(a),
-            SafetyEventAccess.Triager(a) && human && !mine && e.State is SafetyEventPolicy.Submitted or SafetyEventPolicy.Triaged,
-            SafetyEventAccess.IdentityReader(a) && human && e.ReportingMode == SafetyEventPolicy.Confidential,
-            SafetyEventAccess.Team(a) && SafetyEventPolicy.Open(e.State),
-            SafetyEventAccess.Investigator(a) && human && !mine && (e.State == SafetyEventPolicy.Triaged && head == null || head?.State is "DRAFT" or "RETURNED" or "REJECTED"),
-            investigation?.CanReview == true,
-            SafetyEventAccess.ActionWriter(a) && human && e.State == SafetyEventPolicy.ActionTracking && approved != null,
-            SafetyEventAccess.Reviewer(a) && human && !mine && !uploader && !authorsOfInvestigation.Contains(a.Id) && e.State is SafetyEventPolicy.Triaged or SafetyEventPolicy.ActionTracking && blockers.Length == 0);
+            SafetyEventAccess.Triager(a) && human && decides && !mine && e.State is SafetyEventPolicy.Submitted or SafetyEventPolicy.Triaged,
+            SafetyEventAccess.IdentityReader(a) && human && decides && e.ReportingMode == SafetyEventPolicy.Confidential,
+            SafetyEventAccess.Team(a) && decides && SafetyEventPolicy.Open(e.State),
+            SafetyEventAccess.Investigator(a) && human && decides && !mine && (e.State == SafetyEventPolicy.Triaged && head == null || head?.State is "DRAFT" or "RETURNED" or "REJECTED"),
+            investigation?.CanReview == true && decides,
+            SafetyEventAccess.ActionWriter(a) && human && decides && e.State == SafetyEventPolicy.ActionTracking && approved != null,
+            SafetyEventAccess.Reviewer(a) && human && decides && !mine && !uploader && !authorsOfInvestigation.Contains(a.Id) && e.State is SafetyEventPolicy.Triaged or SafetyEventPolicy.ActionTracking && blockers.Length == 0);
         var reporter = e.ReportingMode == SafetyEventPolicy.Named ? new SafetyEventReporterDto(SafetyEventPolicy.Named, e.ReportedBy, mine)
             : new SafetyEventReporterDto(SafetyEventPolicy.Confidential, null, mine);
         return new(e.Id, e.VesselId, e.EventNo, e.Revision, e.Version, e.State, e.ReportingMode, fields, e.Hash, SafetyEventPolicy.Missing(fields), reporter,

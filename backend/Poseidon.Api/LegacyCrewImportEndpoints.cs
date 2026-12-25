@@ -17,7 +17,7 @@ public static class LegacyCrewImportEndpoints
     public static void MapLegacyCrewImports(this IEndpointRouteBuilder app) {
         var group = app.MapGroup("/api/v1/vessels/{vessel:guid}/imports/{batch:guid}/legacy-protection").RequireAuthorization("DirectoryRead");
         group.MapGet("", Status).WithName("LegacyCrewImportProtection");
-        group.MapPost("", Convert).WithName("LegacyCrewImportConvert");
+        group.MapPost("", Convert).WithFileRateLimit(FileTransferKind.Import).WithName("LegacyCrewImportConvert");
     }
     private static async Task<IResult> Fail(HttpContext h, int status, string code) {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "ImportSave", code);

@@ -81,7 +81,8 @@ public static class DefectLifecycleEndpoints
         if (decision.Status != 200) return TechnicalOutcome.Fail(decision.Status, decision.Code!, decision.Missing);
         // NP-02 safety QA6: verification, effectiveness and closure are what make a defect count as closed for GO. They compare persons both ways (PersonAccounts.Distinct):
         // the decider with an active person link, every account that recorded a corrective action resolved to a person, and none of them the decider (any account of it).
-        if (Positive(kind, cmd.Outcome) && await PersonAccounts.Distinct(db, c.Actor.Id, [.. evaluation.ActionOwners.Select(o => (Guid?)o)], c.Ct) is { } distinct)
+        // G2-04: a closure also compares the person with the verifier of the current cycle.
+        if (Positive(kind, cmd.Outcome) && await PersonAccounts.Distinct(db, c.Actor.Id, [.. evaluation.ActionOwners.Select(o => (Guid?)o), .. kind == "CLOSE" && evaluation.Verifier is { } verifier ? new Guid?[] { verifier } : []], c.Ct) is { } distinct)
             return TechnicalOutcome.Fail(PersonAccounts.Status(distinct), distinct == PersonAccounts.SamePerson ? "separation_of_duties" : distinct);
         if (head == null)
         {

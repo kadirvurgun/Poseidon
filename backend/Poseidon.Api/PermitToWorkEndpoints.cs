@@ -71,12 +71,14 @@ public static class PermitToWorkEndpoints
     internal static bool CanVerifyIsolation(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains(PermitToWorkPolicy.IsolationVerifyPermission);
     internal static bool CanRecordGas(TrustedActor? a, Guid vessel) => CanRead(a) && a!.HasWriteAttribution && a.CanEditVessel(vessel) &&
         (a.Permissions.Contains(PermitToWorkPolicy.GasRecordPermission) || a.Permissions.Contains(PermitToWorkPolicy.WritePermission));
+    internal static bool CanVerifyIsolationOn(TrustedActor? a, Guid vessel) => CanVerifyIsolation(a) && a!.CanEditVessel(vessel);
     internal static bool CanReadEquipment(TrustedActor? a) => a?.Permissions.Contains("equipment.read") == true;
     internal static bool CanClose(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains(PermitToWorkPolicy.ClosePermission);
     private static bool MayStep(TrustedActor? a, Guid vessel, string? step) => step switch
     {
-        PermitToWorkPolicy.Return or PermitToWorkPolicy.Reject or PermitToWorkPolicy.Approve or PermitToWorkPolicy.Resume => CanApprove(a),
-        PermitToWorkPolicy.Close => CanClose(a),
+        // SEC-HARDENING 25.12.2026 (05-safety-authz): a permit decision is a vessel edit action; a grant that only reads the vessel never decides.
+        PermitToWorkPolicy.Return or PermitToWorkPolicy.Reject or PermitToWorkPolicy.Approve or PermitToWorkPolicy.Resume => CanApprove(a) && a!.CanEditVessel(vessel),
+        PermitToWorkPolicy.Close => CanClose(a) && a!.CanEditVessel(vessel),
         // Anybody who may write on the vessel or decide permits may stop the work.
         PermitToWorkPolicy.Suspend => CanWrite(a, vessel) || CanApprove(a),
         null => CanWrite(a, vessel) || CanApprove(a) || CanClose(a),
@@ -106,7 +108,7 @@ public static class PermitToWorkEndpoints
         {
             string? action = null;
             return RiskCommands.Run<PermitIsolationCommand>(h, db, "PermitIsolationRecord", Command, true, id, null,
-                (a, v) => (action == null ? CanWrite(a, v!.Value) || CanVerifyIsolation(a) : action == "VERIFY" ? CanVerifyIsolation(a) : CanWrite(a, v!.Value)) && CertificateRenewalEndpoints.Human(h, a),
+                (a, v) => (action == null ? CanWrite(a, v!.Value) || CanVerifyIsolationOn(a, v!.Value) : action == "VERIFY" ? CanVerifyIsolationOn(a, v!.Value) : CanWrite(a, v!.Value)) && CertificateRenewalEndpoints.Human(h, a),
                 _ => id, c => { action = c.Command.Action; return Isolation(c); }, Fresh(h));
         }).WithName("PermitIsolationRecord").Accepts<PermitIsolationCommand>("application/json").Produces<PermitDto>().Produces<RiskFailure>(422);
         g.MapPost("/{id:guid}/gas-readings", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<PermitGasCommand>(h, db, "PermitGasRecord", Command, true, id, null,
@@ -327,7 +329,7 @@ public static class PermitToWorkEndpoints
         if (capturedOffline && cmd.Action != "ADD") return RiskOutcome.Fail(400, "invalid_request");
         if (cmd.PointId == Guid.Empty || !PermitToWorkPolicy.IsolationActions.Contains(cmd.Action) ||
             (cmd.Action == "ADD" ? !RiskPolicy.TextShort(cmd.Description) || !RiskPolicy.TextShort(cmd.Method) || cmd.AssetId == Guid.Empty : cmd.Description != null || cmd.Method != null || cmd.AssetId != null)) return RiskOutcome.Fail(400, "invalid_request");
-        if (!(cmd.Action == "VERIFY" ? CanVerifyIsolation(c.Actor) : CanWrite(c.Actor, vessel))) return RiskOutcome.Fail(403, "permission_denied");
+        if (!(cmd.Action == "VERIFY" ? CanVerifyIsolationOn(c.Actor, vessel) : CanWrite(c.Actor, vessel))) return RiskOutcome.Fail(403, "permission_denied");
         var r = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (r == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (r.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
@@ -436,7 +438,7 @@ public static class PermitToWorkEndpoints
         var equipment = CanReadEquipment(a) ? await db.Assets.AsNoTracking().Where(x => x.VesselId == vessel).OrderBy(x => x.Code).ThenBy(x => x.Name).ThenBy(x => x.Id).Take(MaxEquipmentOptions)
             .Select(x => new PermitEquipmentDto(x.Id, x.Code, x.Name, x.Level, true)).ToArrayAsync(ct) : [];
         await RiskCommands.Audit(h, Read, "Success", vessel);
-        return Results.Json(new PermitOptionsDto(vessel, CanWrite(a, vessel), CanApprove(a), CanVerifyIsolation(a), CanRecordGas(a, vessel), CanClose(a), rules.WorkTypeRule ? "APPROVED" : "NONE", rules.WorkTypes,
+        return Results.Json(new PermitOptionsDto(vessel, CanWrite(a, vessel), CanApprove(a) && a!.CanEditVessel(vessel), CanVerifyIsolationOn(a, vessel), CanRecordGas(a, vessel), CanClose(a) && a!.CanEditVessel(vessel), rules.WorkTypeRule ? "APPROVED" : "NONE", rules.WorkTypes,
             options, SafetyEventFileEndpoints.Accounts(h, a.TenantId, ship, CanRead), LimitsDto(rules), PermitToWorkPolicy.SourceVersion, equipment, CanReadEquipment(a),
             [.. SimopsReviewPolicy.Permissions.Where(p => a.Permissions.Contains(p))], PermitToWorkOfflineEndpoints.Capability(h, a, vessel)), RiskCommands.Json);
     }
@@ -456,7 +458,7 @@ public static class PermitToWorkEndpoints
         var r = await db.WorkPermits.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == id, ct); if (r == null) return null;
         var ship = await db.Vessels.AsNoTracking().SingleAsync(v => v.Id == vessel, ct);
         var now = RiskCommands.Now(h); var human = CertificateRenewalEndpoints.Human(h, a); var rules = await Rules(db, ct);
-        var approver = CanApprove(a) && human;
+        var approver = CanApprove(a) && human && a.CanEditVessel(vessel);
         var e = (await Evaluate(db, [r], rules, now, approver ? a.Id : null, ct))[r.Id]; var c = e.Content; var authors = RiskCommands.AuthorIds(r.AuthorsJson);
         var simops = await SimopsReviewEndpoints.Describe(h, db, a, r, c, e.Simops, ct);
         PermitRiskDto? risk = null;
@@ -466,7 +468,7 @@ public static class PermitToWorkEndpoints
                 e.Risk switch { "APPROVED_CURRENT" => "CURRENT", "CHANGED" => "STALE", _ => "NOT_APPROVED" });
         var people = SafetyEventFileEndpoints.Accounts(h, a.TenantId, ship, CanRead);
         var team = c.Team.Select(t => new PermitPersonDto(t.ActorId, t.Role, people.FirstOrDefault(p => p.Id == t.ActorId)?.Roles ?? [], t.ActorId == a.Id)).ToArray();
-        var write = CanWrite(a, vessel) && human; var verify = CanVerifyIsolation(a) && human;
+        var write = CanWrite(a, vessel) && human; var verify = CanVerifyIsolationOn(a, vessel) && human;
         var points = await db.WorkPermitIsolations.AsNoTracking().Where(p => p.PermitId == id).OrderBy(p => p.Description).ThenBy(p => p.Id).ToArrayAsync(ct);
         var assets = await EquipmentRefs(db, a, vessel, [.. (c.EquipmentIds ?? []), .. points.Where(p => p.AssetId != null).Select(p => p.AssetId!.Value)], ct);
         var isolations = points.Select(p => new PermitIsolationDto(p.Id, p.Description, p.Method, p.State, p.AppliedBy == a.Id, p.AppliedAt, p.VerifiedBy == a.Id, p.VerifiedAt, p.RemovedAt,

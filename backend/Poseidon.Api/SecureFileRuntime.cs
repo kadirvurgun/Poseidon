@@ -20,6 +20,12 @@ public sealed class SecureFileSettings
     public string? ScannerReference { get; set; }
     public S3ObjectSettings S3 { get; set; } = new();
     public string[] AllowedTypes { get; set; } = ["image/png"];
+    // SEC-HARDEN-FILES (F07-01): an upload attempt that is still Pending/Receiving after AbandonAfterHours is abandoned and its
+    // bytes removed by FileReconciliationWorker every ReconcileMinutes (0 = the operator runs reconciliation elsewhere). One
+    // actor holds at most MaxOpenUploadsPerActor open attempts. Out-of-range values make the file service unavailable.
+    public int AbandonAfterHours { get; set; } = 24;
+    public int ReconcileMinutes { get; set; } = 15;
+    public int MaxOpenUploadsPerActor { get; set; } = 20;
     // An upload must use one operator configuration even when a settings object
     // changes while its audited claim/provider request is awaited. Only references
     // are copied here; credentials are still resolved server-side by the adapter.
@@ -28,12 +34,14 @@ public sealed class SecureFileSettings
         Adapter = Adapter, Root = Root, MaxBytes = MaxBytes, MaxPixels = MaxPixels,
         ScanSeconds = ScanSeconds, ClamdPort = ClamdPort, CapabilitySeconds = CapabilitySeconds,
         RetentionReference = RetentionReference, ScannerReference = ScannerReference,
-        AllowedTypes = AllowedTypes.ToArray(), S3 = S3.Snapshot()
+        AllowedTypes = AllowedTypes.ToArray(), S3 = S3.Snapshot(),
+        AbandonAfterHours = AbandonAfterHours, ReconcileMinutes = ReconcileMinutes, MaxOpenUploadsPerActor = MaxOpenUploadsPerActor
     };
     public bool Ready(IHostEnvironment environment) => (Adapter == "S3" && S3.Valid(environment) || environment.IsDevelopment() && Adapter == "LocalDevelopment") &&
         Root != null && Path.IsPathFullyQualified(Root) && !Path.GetFullPath(Root).Equals(Path.GetFullPath(environment.ContentRootPath), StringComparison.OrdinalIgnoreCase) && !Path.GetFullPath(Root).StartsWith(Path.GetFullPath(environment.ContentRootPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && MaxBytes is > 0 and <= 5242880 && MaxPixels > 0 &&
         ScanSeconds is > 0 and <= 300 && ClamdPort is > 0 and <= 65535 && CapabilitySeconds is > 0 and <= 300 &&
-        Reference(RetentionReference) && Reference(ScannerReference) && AllowedTypes.Length > 0 && AllowedTypes.All(DocumentBinaryPolicy.Supported);
+        Reference(RetentionReference) && Reference(ScannerReference) && AllowedTypes.Length > 0 && AllowedTypes.All(DocumentBinaryPolicy.Supported) &&
+        AbandonAfterHours is >= 1 and <= 720 && ReconcileMinutes is >= 0 and <= 1440 && MaxOpenUploadsPerActor is >= 1 and <= 1000;
     private static bool Reference(string? value) => value is { Length: > 0 and <= 64 } && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
 }
 

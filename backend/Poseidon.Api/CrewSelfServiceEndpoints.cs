@@ -59,8 +59,8 @@ public static class CrewSelfServiceEndpoints
         var me = app.MapGroup("/api/v1/me").RequireAuthorization();
         me.MapGet("/profile", (HttpContext h, PoseidonDbContext db) => Profile(h, db)).WithName("CrewSelfProfile").Produces<SelfProfileDto>();
         me.MapPost("/credential-drafts", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CrewCredentialDraftCreateCommand>(h, db, "CrewCredentialDraftCreate", CommandAction, false, null, null,
-                (a, _) => HumanMembership.Is(h, a), c => c.Id, c => CreateDraft(c, h), FreshDraft(h))).WithName("CrewCredentialDraftCreate").Accepts<CrewCredentialDraftCreateCommand>("application/json").Produces<SelfCredentialDraftDto>();
-        me.MapPut("/credential-drafts/{id:guid}/bytes", (Guid id, HttpContext h) => Upload(id, h)).WithName("CrewCredentialDraftUpload")
+                (a, _) => HumanMembership.Is(h, a), c => c.Id, c => CreateDraft(c, h), FreshDraft(h))).WithFileRateLimit(FileTransferKind.Upload).WithName("CrewCredentialDraftCreate").Accepts<CrewCredentialDraftCreateCommand>("application/json").Produces<SelfCredentialDraftDto>();
+        me.MapPut("/credential-drafts/{id:guid}/bytes", (Guid id, HttpContext h) => Upload(id, h)).WithFileRateLimit(FileTransferKind.Upload).WithName("CrewCredentialDraftUpload")
             .Accepts<byte[]>("image/png", "image/jpeg", "application/pdf").Produces<SelfCredentialDraftDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).Produces(503);
         me.MapPost("/credential-drafts/{id:guid}/withdraw", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CrewCredentialDraftWithdrawCommand>(h, db, "CrewCredentialDraftWithdraw", CommandAction, false, id, null,
                 (a, _) => HumanMembership.Is(h, a), _ => id, Withdraw, FreshDraft(h))).WithName("CrewCredentialDraftWithdraw").Accepts<CrewCredentialDraftWithdrawCommand>("application/json").Produces<SelfCredentialDraftDto>();
@@ -71,8 +71,8 @@ public static class CrewSelfServiceEndpoints
         hr.MapGet("/reviews", (HttpContext h, PoseidonDbContext db) => Reviews(h, db)).WithName("CrewSelfServiceReviews").Produces<SelfServiceReviewPageDto>();
         hr.MapPost("/credential-drafts/{id:guid}/review", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CrewCredentialDraftReviewCommand>(h, db, "CrewCredentialDraftReview", ReviewCommand, false, id, null,
                 (a, _) => ReviewsDrafts(a) && HumanMembership.Is(h, a), _ => id, c => Review(c, h), FreshReviewDraft(h))).WithName("CrewCredentialDraftReview").Accepts<CrewCredentialDraftReviewCommand>("application/json").Produces<SelfServiceReviewDraftDto>();
-        hr.MapPost("/credential-drafts/{id:guid}/file-access", (Guid id, HttpContext h, PoseidonDbContext db) => FileAccess(id, h, db)).WithName("CrewCredentialDraftFileAccess").Produces<SelfServiceFileAccessDto>();
-        hr.MapGet("/credential-drafts/{id:guid}/file", (Guid id, HttpContext h, PoseidonDbContext db) => Download(id, h, db)).WithName("CrewCredentialDraftFile")
+        hr.MapPost("/credential-drafts/{id:guid}/file-access", (Guid id, HttpContext h, PoseidonDbContext db) => FileAccess(id, h, db)).WithFileRateLimit(FileTransferKind.Download).WithName("CrewCredentialDraftFileAccess").Produces<SelfServiceFileAccessDto>();
+        hr.MapGet("/credential-drafts/{id:guid}/file", (Guid id, HttpContext h, PoseidonDbContext db) => Download(id, h, db)).WithFileRateLimit(FileTransferKind.Download).WithName("CrewCredentialDraftFile")
             .Produces<byte[]>(contentType: "application/octet-stream").Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
         hr.MapPost("/correction-requests/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CrewCorrectionRequestDecideCommand>(h, db, "CrewCorrectionRequestDecide", ReviewCommand, false, id, null,
                 (a, _) => DecidesRequests(a) && HumanMembership.Is(h, a), _ => id, Decide, FreshReviewRequest(h))).WithName("CrewCorrectionRequestDecide").Accepts<CrewCorrectionRequestDecideCommand>("application/json").Produces<SelfServiceReviewRequestDto>();
@@ -227,6 +227,7 @@ public static class CrewSelfServiceEndpoints
         var settings = h.RequestServices.GetRequiredService<SecureFileSettings>();
         if (!settings.AllowedTypes.Contains(cmd.Mime) || cmd.Length is <= 0 || cmd.Length > settings.MaxBytes || !SecureFilePolicy.Hash(cmd.Checksum)) return RiskOutcome.Fail(400, "invalid_file_metadata");
         if (await c.Db.CrewCredentialDrafts.AnyAsync(d => d.Id == cmd.Id, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
+        if (await FileTransferGuards.OpenUploadsExceededAsync(h, c.Db, c.Actor.Id, c.Ct)) return RiskOutcome.Fail(429, "file_limit_reached");
         c.Db.CrewCredentialDrafts.Add(new() { TenantId = c.Actor.TenantId, Id = cmd.Id, PersonId = person, AccountId = c.Actor.Id, CertificateType = cmd.CertificateType, CertificateNumber = cmd.CertificateNumber,
             Issuer = cmd.Issuer, IssueDate = cmd.IssueDate, ExpiryDate = cmd.ExpiryDate, CreatedAt = c.Now, SavedAt = c.Now });
         await c.Db.SaveChangesAsync(c.Ct);
@@ -359,7 +360,7 @@ public static class CrewSelfServiceEndpoints
             .OrderBy(r => r.CreatedAt).Take(100).ToArrayAsync(ct);
         var links = await LinksOf(db, a.Id, ct); var labels = await Labels(h, db, a, rows.Select(r => r.PersonId), ct);
         return [.. rows.Select(r => new SelfServiceReviewRequestDto(r.Id, labels.GetValueOrDefault(r.PersonId) ?? new(r.PersonId, null, "Unavailable"), r.Field, r.Requested, r.State, r.CreatedAt, r.Version,
-            DecidesRequests(a) && r.State == CrewSelfServicePolicy.Open && !links.Ever.Contains(r.PersonId)))];
+            DecidesRequests(a) && r.State == CrewSelfServicePolicy.Open && !links.Ever.Contains(r.PersonId) && links.Own != null))];
     }
 
     private static async Task<IResult> Reviews(HttpContext h, PoseidonDbContext db)
@@ -399,8 +400,12 @@ public static class CrewSelfServiceEndpoints
         var reach = Reach(c.Db, c.Actor); var r = await c.Db.CrewCorrectionRequests.SingleOrDefaultAsync(x => x.Id == c.RouteId && reach.Contains(x.PersonId), c.Ct);
         if (r == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (r.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
-        var failure = CrewSelfServicePolicy.Decide(r.State, cmd.Decision, cmd.Note, r.PersonId, (await LinksOf(c.Db, c.Actor.Id, c.Ct)).Ever);
+        var links = await LinksOf(c.Db, c.Actor.Id, c.Ct);
+        var failure = CrewSelfServicePolicy.Decide(r.State, cmd.Decision, cmd.Note, r.PersonId, links.Ever);
         if (failure != null) return RiskOutcome.Fail(failure switch { "invalid_reason" => 400, "separation_of_duties" => 403, _ => 409 }, failure);
+        // SEC-HARDEN-20261225 (06-HR-FIN-03): as for a credential draft, the one who answers is a PERSON (an active link): an unlinked account, for instance a
+        // second account of the requester, cannot be told apart from the requester and answers nothing.
+        if (links.Own == null) return RiskOutcome.Fail(422, "reviewer_person_required");
         (r.State, r.DecidedBy, r.DecisionNote, r.DecidedAt) = (cmd.Decision, c.Actor.Id, cmd.Note, c.Now); r.Revision++;
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(r.Id, r.Revision);

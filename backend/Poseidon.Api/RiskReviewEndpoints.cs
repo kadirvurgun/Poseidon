@@ -30,7 +30,7 @@ public static class RiskReviewEndpoints
         var g = app.MapGroup("/api/v1/hse/risk-reviews").RequireAuthorization("DirectoryRead");
         g.MapGet("", (HttpContext h, PoseidonDbContext db) => List(h, db)).WithName("RiskReviewList").Produces<RiskReviewListDto>();
         g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskReviewDecisionCommand>(h, db, "RiskReviewDecide", Command, true, id, null,
-                (a, _) => RiskAssessmentEndpoints.CanApprove(h, a), _ => id, Decide, async (d, a, vessel, key, ct) => (await Rows(h, d, a, vessel, key, ct)).Items.SingleOrDefault()))
+                (a, v) => RiskAssessmentEndpoints.CanApproveOn(h, a, v!.Value), _ => id, Decide, async (d, a, vessel, key, ct) => (await Rows(h, d, a, vessel, key, ct)).Items.SingleOrDefault()))
             .WithName("RiskReviewDecide").Accepts<RiskReviewDecisionCommand>("application/json").Produces<RiskReviewRowDto>().Produces<RiskFailure>(422);
     }
 
@@ -103,7 +103,7 @@ public static class RiskReviewEndpoints
             return new RiskReviewRowDto(r.Id, r.VesselId, v.Code, v.Name, r.AssessmentNo, content.Title, content.WorkType, r.State, r.Revision, r.ApprovedRevision, content.Hazards.Length, content.Hazards.Sum(x => x.Controls.Length),
                 highest, status.State, status.Basis, status.DueOn, status.IntervalDays,
                 [.. reviews[r.Id].Take(20).Select(x => new RiskPeriodicReviewDto(x.Id, x.AssessmentRevision, x.Decision, x.Reason, x.IntervalDays, x.RuleRevision, x.NextDueOn, x.ActorId, x.DecidedAt))],
-                approver && approved && !RiskCommands.AuthorIds(r.AuthorsJson).Contains(a.Id));
+                approver && a.CanEditVessel(r.VesselId) && approved && !RiskCommands.AuthorIds(r.AuthorsJson).Contains(a.Id));
         }).ToArray();
         return new(Contract, today, vessel, items, rows.Length > Max, CompanyRuleEndpoints.Ref(rule), RiskReviewPolicy.DueSoonDays, RiskReviewPolicy.States, RiskReviewPolicy.SourceVersion);
     }

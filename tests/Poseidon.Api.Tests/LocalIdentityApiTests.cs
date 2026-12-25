@@ -235,6 +235,28 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
+    [Trait("Requirement", "SEC-HARDENING-20261225")]
+    public async Task Turning_the_email_code_off_needs_the_current_password()
+    {
+        // A stolen session must not be able to remove the account's second factor (same rule as disabling the authenticator).
+        var mail = new RecordingIdentityMail();
+        await using var host = LocalHost(mail);
+        await LocalCredential(localOperator, "email-otp-operator@example.invalid");
+        using var browser = Browser(host);
+        using (var first = await SignIn(browser, "email-otp-operator@example.invalid")) Assert.Equal(LocalSignInFlow.Done, await Next(first));
+        using (var on = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = true })) Assert.Equal(HttpStatusCode.OK, on.StatusCode);
+        using (var bare = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false }))
+        { Assert.Equal(HttpStatusCode.Forbidden, bare.StatusCode); Assert.Equal("current_password_invalid", await MembershipCode(bare)); }
+        using (var wrong = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false, password = "Wrong-Password-2026" }))
+            Assert.Equal(HttpStatusCode.Forbidden, wrong.StatusCode);
+        await using (var db = Db())
+            Assert.True((await db.LocalCredentials.AsNoTracking().SingleAsync(c => c.AccountId == localOperator, Ct)).EmailOtpEnabled);
+        using (var off = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false, password = LocalPassword })) Assert.Equal(HttpStatusCode.OK, off.StatusCode);
+        await using (var db = Db())
+            Assert.False((await db.LocalCredentials.AsNoTracking().SingleAsync(c => c.AccountId == localOperator, Ct)).EmailOtpEnabled);
+    }
+
+    [Fact]
     [Trait("Requirement", "IDENTITY-LOCAL-01")]
     public async Task A_mailed_reset_link_works_once_and_signs_out_every_session()
     {
