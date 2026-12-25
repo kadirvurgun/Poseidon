@@ -27,6 +27,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         // RATE-LIMIT-01: shared (PostgreSQL) or in-process technical rate limiting for invitation and pilot telemetry.
         services.AddSharedRateLimiting(configuration, hostEnvironment);
         services.AddCopilot(configuration);
+        services.AddPhotoReading(configuration); // RAD-007-S1: meter photo reading drafts (uses the Copilot service settings)
         // Pilot program kit: absent operator retention configuration leaves pilot feedback capture unavailable.
         services.AddSingleton(configuration.GetSection("PilotProgram").Get<PilotProgramSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton<IProfileFreshnessPolicySource, UnconfiguredProfileFreshnessPolicy>();
@@ -461,6 +462,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRegulatoryReviews(); // S11 WP-C DEV-073/093
             endpoints.MapMaintenanceObservations();
             endpoints.MapMeasurementPoints();
+            endpoints.MapPhotoReadings();
             endpoints.MapMaintenancePostponements();
             endpoints.MapTug();
             endpoints.MapDrydock(); // S9 WP-D DEV-111

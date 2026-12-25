@@ -18,11 +18,12 @@ public sealed record TranslationCommand([property: JsonRequired] string Text, [p
 public sealed record TranslationDto(string Text, string From, string To, string Provider);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 // ChatEnabled: null leaves the assistant switch as it is (QA PR #82).
-public sealed record AiSettingCommand([property: JsonRequired] bool TranslationEnabled, uint? ExpectedVersion, bool? ChatEnabled = null)
+public sealed record AiSettingCommand([property: JsonRequired] bool TranslationEnabled, uint? ExpectedVersion, bool? ChatEnabled = null, bool? VisionEnabled = null)
 { public override string ToString() => nameof(AiSettingCommand); }
 // TenantChoice: the stored choice of the company, null while the product default applies. ProviderReady: an AI service is configured on the server.
 public sealed record AiSettingsDto(string Key, bool TranslationEnabled, bool ProviderReady, bool? TenantChoice, string Source, bool CanManage, bool CanTranslate,
-    uint? Version, int MaxText, bool ChatEnabled, bool? ChatChoice, string ChatSource);
+    uint? Version, int MaxText, bool ChatEnabled, bool? ChatChoice, string ChatSource, bool VisionEnabled = false, bool? VisionChoice = null, string VisionSource = AiTranslationPolicy.SourceDefault,
+    bool VisionProviderReady = false);
 
 // The message is one of AiTranslationPolicy.Codes; never text of the request or the answer.
 public sealed class TranslationUnavailableException(string code = AiTranslationPolicy.Unavailable) : Exception(code);
@@ -117,7 +118,7 @@ public static class AiTranslationEndpoints
         g.MapGet("/ai-settings", (HttpContext h, PoseidonDbContext db) => Get(h, db)).WithName("AiSettingsRead").Produces<AiSettingsDto>()
             .WithDescription("The tenant switches ai.translation.enabled (\"Yapay zekâ ile çeviri\") and ai.chat.enabled (\"Yapay zekâ asistanı (sohbet)\"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate.");
         g.MapPut("/ai-settings", (HttpContext h, PoseidonDbContext db) => Save(h, db)).WithName("AiSettingsSave").Accepts<AiSettingCommand>("application/json").Produces<AiSettingsDto>()
-            .WithDescription("config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict).");
+            .WithDescription("config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation; visionEnabled (optional, null = unchanged) is ai.vision.enabled, photo reading drafts (off by default). expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict).");
         g.MapPost("/translations", (HttpContext h, PoseidonDbContext db) => Post(h, db)).WithName("AiTranslate").Accepts<TranslationCommand>("application/json").Produces<TranslationDto>()
             .WithDescription("Translates one definition text (tr⇄en, at most 2000 characters) with the configured AI service. Write-class permission, antiforgery, rate limited. 422 translation_disabled while the tenant switch is off; 503 translation_unavailable without a service. Nothing is stored.");
     }
@@ -130,10 +131,12 @@ public static class AiTranslationEndpoints
     private static async Task<AiSettingsDto> View(HttpContext h, PoseidonDbContext db, TrustedActor a, CancellationToken ct)
     {
         var row = await db.TenantAiSettings.AsNoTracking().SingleOrDefaultAsync(ct);
-        var ready = ProviderReady(h.RequestServices.GetRequiredService<CopilotSettings>());
+        var copilot = h.RequestServices.GetRequiredService<CopilotSettings>(); var ready = ProviderReady(copilot); var visionReady = PhotoReadingEndpoints.ProviderReady(copilot);
         return new(AiTranslationPolicy.ParameterKey, AiTranslationPolicy.Enabled(row?.TranslationEnabled, ready), ready, row?.TranslationEnabled,
             row == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant, MayManage(a), MayTranslate(a), row?.Version, AiTranslationPolicy.MaxText,
-            AiTranslationPolicy.Enabled(row?.ChatEnabled, ready), row?.ChatEnabled, row?.ChatEnabled == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant);
+            AiTranslationPolicy.Enabled(row?.ChatEnabled, ready), row?.ChatEnabled, row?.ChatEnabled == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant,
+            // RAD-007-S1: photo reading is off unless the company turned it on (ai.vision.enabled).
+            PhotoReadingPolicy.Enabled(row?.VisionEnabled, visionReady), row?.VisionEnabled, row?.VisionEnabled == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant, visionReady);
     }
 
     private static async Task<IResult> Get(HttpContext h, PoseidonDbContext db)
@@ -161,7 +164,7 @@ public static class AiTranslationEndpoints
             if (row == null && x.ExpectedVersion != null || row != null && row.Version != x.ExpectedVersion) return await RiskCommands.Fail(h, Command, 409, "version_conflict", a.TenantId);
             if (row == null) db.TenantAiSettings.Add(row = new TenantAiSetting { TenantId = a.TenantId, Revision = 1 });
             else { db.Entry(row).Property(r => r.Version).OriginalValue = x.ExpectedVersion!.Value; row.Revision = checked(row.Revision + 1); }
-            row.TranslationEnabled = x.TranslationEnabled; if (x.ChatEnabled is { } chat) row.ChatEnabled = chat; row.UpdatedBy = a.Id; row.UpdatedAt = RiskCommands.Now(h);
+            row.TranslationEnabled = x.TranslationEnabled; if (x.ChatEnabled is { } chat) row.ChatEnabled = chat; if (x.VisionEnabled is { } vision) row.VisionEnabled = vision; row.UpdatedBy = a.Id; row.UpdatedAt = RiskCommands.Now(h);
             await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateConcurrencyException) { return await RiskCommands.Fail(h, Command, 409, "version_conflict", a.TenantId); }

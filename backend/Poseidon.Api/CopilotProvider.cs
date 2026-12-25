@@ -66,7 +66,17 @@ internal interface ICopilotProvider
     // implementation answers it as a conversation of one question.
     Task<CopilotChatReply> Summarize(string instructions, string request, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct) =>
         Chat([new CopilotChat.Turn(CopilotChat.User, request)], records, model, ct);
+    // RAD-007-S1: one photo (bytes of a clean stored file) and the reading instructions; the answer is the service's JSON object as text,
+    // checked by PhotoReadingPolicy.Parse. Null: the service declined or stopped. A service without vision cannot read: UNREADABLE.
+    Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) => Task.FromResult<string?>(PhotoAnswer.Unreadable);
 }
+// The structured answer of a photo reading; the schema sent to the service is generated from this type.
+internal sealed record PhotoAnswer(
+    [property: System.Text.Json.Serialization.JsonPropertyName("status")] string Status,
+    [property: System.Text.Json.Serialization.JsonPropertyName("value")] string? Value,
+    [property: System.Text.Json.Serialization.JsonPropertyName("unit")] string? Unit,
+    [property: System.Text.Json.Serialization.JsonPropertyName("confidence")] double? Confidence)
+{ internal const string Unreadable = """{"status":"UNREADABLE","value":null,"unit":null,"confidence":null}"""; }
 
 // Opt-in for a server without a key. No AI: it returns the recorded text of the records that share a word with the question.
 internal sealed class TestExtractCopilotProvider : ICopilotProvider
@@ -196,6 +206,32 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
             var blocks = message.Content.Select(b => b.Value).OfType<TextBlock>().ToArray(); var whole = string.Concat(blocks.Select(t => t.Text));
             // Cut by the model's token limit or by our own reply limit: either way the draft is incomplete.
             return new(false, message.StopReason == StopReason.MaxTokens || whole.Length > CopilotChat.MaxReply, CopilotPolicy.Cut(whole, CopilotChat.MaxReply), [.. blocks.SelectMany(Quotes)]);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new CopilotUnavailableException(); }
+        catch (AnthropicApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) { throw new CopilotUnavailableException(CopilotUnavailableException.KeyRefused); }
+        catch (AnthropicApiException ex) when ((int)ex.StatusCode is >= 400 and < 500 and not (408 or 409 or 429)) { throw new CopilotUnavailableException(CopilotUnavailableException.RequestRefused); }
+        catch (Exception ex) when (ex is AnthropicException or HttpRequestException or IOException or System.Text.Json.JsonException) { throw new CopilotUnavailableException(); }
+    }
+    // RAD-007-S1: the photo first, then the request; the answer is forced into the PhotoAnswer schema. No tool, no memory: the service can
+    // only return the JSON object. A declined or cut answer is null; nothing of the photo or the answer is logged.
+    public async Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct)
+    {
+        model = model != null && settings.Catalogue.Contains(model) ? model : settings.Model;
+        var key = settings.Key(Environment.GetEnvironmentVariable) ?? throw new CopilotUnavailableException();
+        using var http = clients.CreateClient(HttpName);
+        using var client = new AnthropicClient { ApiKey = key, BaseUrl = "https://api.anthropic.com", HttpClient = http, MaxRetries = 1, Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds), OpenTelemetry = false };
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
+        List<ContentBlockParam> content = [
+            new ImageBlockParam { Source = new Base64ImageSource { Data = Convert.ToBase64String(image), MediaType = mime == "image/png" ? MediaType.ImagePng : MediaType.ImageJpeg } },
+            new TextBlockParam { Text = "Read the instrument display in this photo." }];
+        try
+        {
+            var request = new MessageCreateParams { Model = model, MaxTokens = Math.Min(settings.MaxOutputTokens, 4096), System = instructions, Messages = [new UserMessageParam { Content = content }],
+                OutputConfig = new OutputConfig { Format = Anthropic.Helpers.StructuredOutput.CreateJsonFormat<PhotoAnswer>() } };
+            if (CopilotPolicy.TakesEffort(model)) request = request with { OutputConfig = new OutputConfig { Format = request.OutputConfig!.Format, Effort = Effort.Low } };
+            var message = await client.Messages.Create(request, deadline.Token);
+            if (message.StopReason != StopReason.EndTurn) return null;
+            return string.Concat(message.Content.Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text)).Trim();
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new CopilotUnavailableException(); }
         catch (AnthropicApiException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) { throw new CopilotUnavailableException(CopilotUnavailableException.KeyRefused); }

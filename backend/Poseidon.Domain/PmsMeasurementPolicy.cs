@@ -45,7 +45,8 @@ public static class PmsMeasurementPolicy
     public static readonly string[] PointSources = [Manual, Device];
     // A caller may declare MANUAL/DEVICE/IMPORT; PROPAGATED is produced by the server only.
     public static readonly string[] CallerReadingSources = [Manual, Device, Import];
-    public static readonly string[] ReadingSources = [Manual, Device, Import, Propagated];
+    // RAD-007-S1: PHOTO_CONFIRMED is a value a person confirmed from a photo reading draft (PhotoReadingPolicy); produced by the server only.
+    public static readonly string[] ReadingSources = [Manual, Device, Import, Propagated, PhotoReadingPolicy.PhotoConfirmed];
     public static readonly string[] Bands = [Normal, Caution, Warning, Alarm, Unknown, Unconfigured, "COUNTER"];
     public static readonly string[] Triggers = [Warning, Alarm];
 

@@ -363,6 +363,7 @@ public sealed class PoseidonDbContext(
     public DbSet<MeasurementPoint> MeasurementPoints => Set<MeasurementPoint>();
     public DbSet<MeasurementPointRevision> MeasurementPointRevisions => Set<MeasurementPointRevision>();
     public DbSet<MeasurementReading> MeasurementReadings => Set<MeasurementReading>();
+    public DbSet<PhotoReadingDraft> PhotoReadingDrafts => Set<PhotoReadingDraft>();
     public DbSet<ReadinessChange> ReadinessChanges => Set<ReadinessChange>();
     public DbSet<ReadinessConfirmation> ReadinessConfirmations => Set<ReadinessConfirmation>();
     public DbSet<MaintenancePostponement> MaintenancePostponements => Set<MaintenancePostponement>();
@@ -1022,6 +1023,7 @@ public sealed class PoseidonDbContext(
         model.Entity<MeasurementPoint>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementPointRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementReading>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<PhotoReadingDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessChange>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessConfirmation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePostponement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);

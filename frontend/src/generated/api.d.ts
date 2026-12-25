@@ -14253,7 +14253,7 @@ export interface paths {
         };
         /** @description The tenant switches ai.translation.enabled ("Yapay zekâ ile çeviri") and ai.chat.enabled ("Yapay zekâ asistanı (sohbet)"): effective value, the stored company choice (null = product default: on while an AI service is configured) and whether the caller may change it or translate. */
         get: operations["AiSettingsRead"];
-        /** @description config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict). */
+        /** @description config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation; visionEnabled (optional, null = unchanged) is ai.vision.enabled, photo reading drafts (off by default). expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict). */
         put: operations["AiSettingsSave"];
         post?: never;
         delete?: never;
@@ -17256,6 +17256,90 @@ export interface paths {
         get: operations["MeasurementReadingList"];
         put?: never;
         post: operations["MeasurementReadingRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Photo reading drafts of one measurement point (newest first, at most 50). A draft is an AI suggestion, never a reading; EXPIRED is derived from its age. */
+        get: operations["PhotoReadingDraftList"];
+        put?: never;
+        /** @description Pins a clean vessel photo (PNG/JPEG) to a MANUAL measurement point as a PENDING draft. Needs ai.vision.enabled for the company and a configured AI service (422 vision_disabled / 503 vision_unavailable). Idempotency-Key. */
+        post: operations["PhotoReadingDraftCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhotoReadingDraftRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends the pinned photo to the configured AI service and stores its structured answer (SUGGESTED / UNREADABLE / FAILED). Rate limited; rights are checked again after the service answered. Repeating it on an answered draft returns the draft unchanged. */
+        post: operations["PhotoReadingDraftAsk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A named person confirms the value (the suggestion or a correction). Creates one PHOTO_CONFIRMED reading under every reading rule in the same transaction. A unit that differs from the point's is refused (no conversion). Idempotency-Key. */
+        post: operations["PhotoReadingDraftConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhotoReadingDraftReject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21135,6 +21219,7 @@ export interface components {
             /** Format: uint32 */
             expectedVersion: null | number;
             chatEnabled?: null | boolean;
+            visionEnabled?: null | boolean;
         };
         AiSettingsDto: {
             key: string;
@@ -21151,6 +21236,13 @@ export interface components {
             chatEnabled: boolean;
             chatChoice: null | boolean;
             chatSource: string;
+            /** @default false */
+            visionEnabled: boolean;
+            visionChoice?: null | boolean;
+            /** @default DEFAULT */
+            visionSource: string;
+            /** @default false */
+            visionProviderReady: boolean;
         };
         AisMapDto: {
             tilesEnabled: boolean;
@@ -36573,6 +36665,88 @@ export interface components {
             evidenceFileId: null | string;
             /** Format: uuid */
             authorityId?: null | string;
+        };
+        PhotoReadingConfirmCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            value: string;
+            /** Format: date-time */
+            measuredAt: string;
+            reason?: null | string;
+        };
+        PhotoReadingCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            fileId: string;
+        };
+        PhotoReadingDraftDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            pointId: string;
+            /** Format: uuid */
+            fileId: string;
+            /** Format: int64 */
+            fileRevision: number;
+            task: string;
+            state: string;
+            readStatus: null | string;
+            suggestedValue: null | string;
+            suggestedUnit: null | string;
+            /** Format: double */
+            confidence: null | number;
+            lowConfidence: boolean;
+            failureCode: null | string;
+            providerCode: null | string;
+            modelCode: null | string;
+            promptVersion: string;
+            /** Format: uuid */
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            answeredAt: null | string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: uuid */
+            readingId: null | string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            provenance: string;
+        };
+        PhotoReadingOutcome: {
+            draft: components["schemas"]["PhotoReadingDraftDto"];
+            reading: null | components["schemas"]["MeasurementReadingDto"];
+        };
+        PhotoReadingPage: {
+            items: components["schemas"]["PhotoReadingDraftDto"][];
+            visionEnabled: boolean;
+            providerReady: boolean;
+            canRequest: boolean;
+            canDecide: boolean;
+            /** Format: double */
+            lowConfidence: number;
+            /** Format: int32 */
+            draftDays: number;
+            pointUnit: string;
+            pointSource: string;
+        };
+        PhotoReadingReadCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        PhotoReadingRejectCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
         };
         PilotChecklistItem: {
             code: string;
@@ -86369,6 +86543,200 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeasurementReadingOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoReadingDraftList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                point: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoReadingPage"];
+                };
+            };
+        };
+    };
+    PhotoReadingDraftCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                point: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoReadingCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoReadingOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoReadingDraftRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                point: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoReadingOutcome"];
+                };
+            };
+        };
+    };
+    PhotoReadingDraftAsk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                point: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoReadingReadCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoReadingOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoReadingDraftConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                point: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoReadingConfirmCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoReadingOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoReadingDraftReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                point: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoReadingRejectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoReadingOutcome"];
                 };
             };
             /** @description Unprocessable Entity */

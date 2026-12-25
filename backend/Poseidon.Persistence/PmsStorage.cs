@@ -93,6 +93,38 @@ public sealed class MaintenancePostponement : ITenantEntity
     public long Revision { get; set; } = 1;
     public uint Version { get; set; }
 }
+// RAD-007-S1: one AI reading of a meter photo and its single human decision. The suggestion is never a reading; a confirmation
+// creates one MeasurementReading (PHOTO_CONFIRMED) with the person's value in the same audited transaction.
+public sealed class PhotoReadingDraft : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid Id { get; set; }
+    public Guid PointId { get; set; }
+    public Guid FileId { get; set; }
+    public long FileRevision { get; set; }
+    public string FileChecksum { get; set; } = "";
+    public string Task { get; set; } = "METER_READING";
+    public string PromptVersion { get; set; } = "";
+    public string State { get; set; } = "PENDING";
+    public string? ProviderCode { get; set; }
+    public string? ModelCode { get; set; }
+    public string? ReadStatus { get; set; }
+    public string? SuggestedValue { get; set; }
+    public string? SuggestedUnit { get; set; }
+    public decimal? Confidence { get; set; }
+    public string? FailureCode { get; set; }
+    public Guid RequestedBy { get; set; }
+    public DateTimeOffset RequestedAt { get; set; }
+    public DateTimeOffset? AnsweredAt { get; set; }
+    public Guid? DecidedBy { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+    public string? DecisionReason { get; set; }
+    public Guid? ReadingId { get; set; }
+    public string Provenance { get; set; } = "AiSuggestionUnverified";
+    public long Revision { get; set; } = 1;
+    public uint Version { get; set; }
+}
 public sealed class PmsCommandReceipt : ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -108,7 +140,8 @@ public sealed class PmsCommandReceipt : ITenantEntity
 
 internal static class PmsStorage
 {
-    internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide", "ReadinessChangeConfirm"];
+    internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide", "ReadinessChangeConfirm",
+        "PhotoReadingDraftCreate", "PhotoReadingDraftConfirm", "PhotoReadingDraftReject"];
 
     internal static void Configure(ModelBuilder model)
     {
@@ -144,7 +177,7 @@ internal static class PmsStorage
         });
         model.Entity<MeasurementReading>(b => {
             b.ToTable("MeasurementReadings", "technical", t => {
-                t.HasCheckConstraint("CK_MeasurementReading_Source", "\"SourceType\" IN ('MANUAL','DEVICE','IMPORT','PROPAGATED')");
+                t.HasCheckConstraint("CK_MeasurementReading_Source", "\"SourceType\" IN ('MANUAL','DEVICE','IMPORT','PROPAGATED','PHOTO_CONFIRMED')");
                 t.HasCheckConstraint("CK_MeasurementReading_Propagated", "(\"SourceType\" = 'PROPAGATED') = (\"PropagatedFromReadingId\" IS NOT NULL)");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id });
@@ -177,6 +210,33 @@ internal static class PmsStorage
             b.HasOne<MaintenancePlan>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.PlanId })
                 .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         });
+        model.Entity<PhotoReadingDraft>(b => {
+            b.ToTable("PhotoReadingDrafts", "technical", t => {
+                t.HasCheckConstraint("CK_PhotoReadingDraft_State", "\"State\" IN ('PENDING','SUGGESTED','UNREADABLE','FAILED','CONFIRMED','REJECTED') AND \"Task\" = 'METER_READING' AND " +
+                    "\"Revision\" > 0 AND \"FileRevision\" > 0 AND \"Provenance\" = 'AiSuggestionUnverified'");
+                // UNKNOWN never becomes a number: only a READ answer carries a value, and a READ answer always does.
+                t.HasCheckConstraint("CK_PhotoReadingDraft_Read", "(\"ReadStatus\" IS NULL OR \"ReadStatus\" IN ('READ','UNREADABLE','NOT_PRESENT')) AND " +
+                    "((\"ReadStatus\" = 'READ') = (\"SuggestedValue\" IS NOT NULL)) AND (\"Confidence\" IS NULL OR \"Confidence\" BETWEEN 0 AND 1) AND " +
+                    "(\"State\" <> 'PENDING' OR \"ReadStatus\" IS NULL AND \"AnsweredAt\" IS NULL) AND (\"State\" <> 'SUGGESTED' OR \"ReadStatus\" = 'READ') AND " +
+                    "(\"State\" <> 'UNREADABLE' OR \"ReadStatus\" IN ('UNREADABLE','NOT_PRESENT')) AND (\"State\" <> 'FAILED' OR \"FailureCode\" IS NOT NULL AND \"ReadStatus\" IS NULL)");
+                // A decision is a person's record; a confirmation always points at the reading it created.
+                t.HasCheckConstraint("CK_PhotoReadingDraft_Decision", "((\"State\" IN ('CONFIRMED','REJECTED')) = (\"DecidedBy\" IS NOT NULL AND \"DecidedAt\" IS NOT NULL)) AND " +
+                    "((\"State\" = 'CONFIRMED') = (\"ReadingId\" IS NOT NULL)) AND (\"State\" <> 'REJECTED' OR \"DecisionReason\" IS NOT NULL)");
+            });
+            b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id });
+            b.HasIndex(x => new { x.TenantId, x.VesselId, x.PointId, x.RequestedAt });
+            b.HasIndex(x => new { x.TenantId, x.ReadingId }).IsUnique().HasFilter("\"ReadingId\" IS NOT NULL");
+            b.Property(x => x.FileChecksum).HasMaxLength(64); b.Property(x => x.Task).HasMaxLength(24); b.Property(x => x.PromptVersion).HasMaxLength(40);
+            b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.ProviderCode).HasMaxLength(24); b.Property(x => x.ModelCode).HasMaxLength(64);
+            b.Property(x => x.ReadStatus).HasMaxLength(16); b.Property(x => x.SuggestedValue).HasMaxLength(60); b.Property(x => x.SuggestedUnit).HasMaxLength(16);
+            b.Property(x => x.Confidence).HasPrecision(4, 3); b.Property(x => x.FailureCode).HasMaxLength(40); b.Property(x => x.DecisionReason).HasMaxLength(500);
+            b.Property(x => x.Provenance).HasMaxLength(40); b.Property(x => x.Version).IsRowVersion();
+            b.HasOne<MeasurementPoint>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.PointId })
+                .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).HasConstraintName("FK_PhotoReadingDraft_Point").OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<StoredFile>().WithMany().HasForeignKey(x => new { x.TenantId, x.FileId }).HasConstraintName("FK_PhotoReadingDraft_File").OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<MeasurementReading>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.ReadingId })
+                .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).HasConstraintName("FK_PhotoReadingDraft_Reading").OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<PmsCommandReceipt>(b => {
             b.ToTable("PmsCommandReceipts", "technical", t => t.HasCheckConstraint("CK_PmsCommandReceipt_Revision", "\"Revision\" > 0"));
             b.HasKey(x => new { x.TenantId, x.ActorId, x.Key });
@@ -201,5 +261,12 @@ internal static class PmsStorage
              Changed(e, "State", "DecidedBy", "DecidedAt", "DecisionReason", "PolicyRef", "PolicyVersion", "MaxExtensionDays", "Revision") ||
              (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
             throw new InvalidOperationException("A postponement records exactly one decision; requests and decisions are immutable.");
+        // RAD-007-S1: a draft is answered once by the service and decided once by a person; it is never deleted and its photo pin never moves.
+        if (changes.Any(e => e.Entity is PhotoReadingDraft && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
+            ((string)e.Property("State").OriginalValue! is not ("PENDING" or "SUGGESTED" or "UNREADABLE" or "FAILED") ||
+             Changed(e, "State", "ProviderCode", "ModelCode", "ReadStatus", "SuggestedValue", "SuggestedUnit", "Confidence", "FailureCode", "AnsweredAt",
+                 "DecidedBy", "DecidedAt", "DecisionReason", "ReadingId", "Revision") ||
+             (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
+            throw new InvalidOperationException("A photo reading draft is answered once and decided once; its photo and request are immutable.");
     }
 }

@@ -42240,7 +42240,7 @@
         "tags": [
           "Poseidon.Api"
         ],
-        "description": "config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation. expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict).",
+        "description": "config.approve with write attribution; antiforgery. chatEnabled (optional, null = unchanged) is the switch ai.chat.enabled of the Copilot conversation; visionEnabled (optional, null = unchanged) is ai.vision.enabled, photo reading drafts (off by default). expectedVersion is required once the company has a stored choice (stale ⇒ 409 version_conflict).",
         "operationId": "AiSettingsSave",
         "requestBody": {
           "content": {
@@ -50358,6 +50358,370 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MeasurementReadingOutcome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts": {
+      "get": {
+        "tags": [
+          "PhotoReadingEndpoints"
+        ],
+        "description": "Photo reading drafts of one measurement point (newest first, at most 50). A draft is an AI suggestion, never a reading; EXPIRED is derived from its age.",
+        "operationId": "PhotoReadingDraftList",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "point",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoReadingPage"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Pins a clean vessel photo (PNG/JPEG) to a MANUAL measurement point as a PENDING draft. Needs ai.vision.enabled for the company and a configured AI service (422 vision_disabled / 503 vision_unavailable). Idempotency-Key.",
+        "operationId": "PhotoReadingDraftCreate",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "point",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoReadingCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoReadingOutcome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts/{id}": {
+      "get": {
+        "tags": [
+          "PhotoReadingEndpoints"
+        ],
+        "operationId": "PhotoReadingDraftRead",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "point",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoReadingOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts/{id}/read": {
+      "post": {
+        "tags": [
+          "PhotoReadingEndpoints"
+        ],
+        "description": "Sends the pinned photo to the configured AI service and stores its structured answer (SUGGESTED / UNREADABLE / FAILED). Rate limited; rights are checked again after the service answered. Repeating it on an answered draft returns the draft unchanged.",
+        "operationId": "PhotoReadingDraftAsk",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "point",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoReadingReadCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoReadingOutcome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-STATE-COMMAND-1"
+      }
+    },
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts/{id}/confirm": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "A named person confirms the value (the suggestion or a correction). Creates one PHOTO_CONFIRMED reading under every reading rule in the same transaction. A unit that differs from the point's is refused (no conversion). Idempotency-Key.",
+        "operationId": "PhotoReadingDraftConfirm",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "point",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoReadingConfirmCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoReadingOutcome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/equipment-hierarchy/{vessel}/measurement-points/{point}/photo-drafts/{id}/reject": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PhotoReadingDraftReject",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "point",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoReadingRejectCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoReadingOutcome"
                 }
               }
             }
@@ -70221,6 +70585,12 @@
               "null",
               "boolean"
             ]
+          },
+          "visionEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -70288,6 +70658,24 @@
           },
           "chatSource": {
             "type": "string"
+          },
+          "visionEnabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "visionChoice": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "visionSource": {
+            "type": "string",
+            "default": "DEFAULT"
+          },
+          "visionProviderReady": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -132315,6 +132703,313 @@
         },
         "additionalProperties": false
       },
+      "PhotoReadingConfirmCommand": {
+        "required": [
+          "expectedVersion",
+          "value",
+          "measuredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "value": {
+            "type": "string"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhotoReadingCreateCommand": {
+        "required": [
+          "id",
+          "fileId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhotoReadingDraftDto": {
+        "required": [
+          "id",
+          "pointId",
+          "fileId",
+          "fileRevision",
+          "task",
+          "state",
+          "readStatus",
+          "suggestedValue",
+          "suggestedUnit",
+          "confidence",
+          "lowConfidence",
+          "failureCode",
+          "providerCode",
+          "modelCode",
+          "promptVersion",
+          "requestedBy",
+          "requestedAt",
+          "answeredAt",
+          "decidedBy",
+          "decidedAt",
+          "decisionReason",
+          "readingId",
+          "expiresAt",
+          "revision",
+          "version",
+          "provenance"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "task": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "readStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "suggestedValue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "suggestedUnit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lowConfidence": {
+            "type": "boolean"
+          },
+          "failureCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "providerCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "promptVersion": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answeredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "readingId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "provenance": {
+            "type": "string"
+          }
+        }
+      },
+      "PhotoReadingOutcome": {
+        "required": [
+          "draft",
+          "reading"
+        ],
+        "type": "object",
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/PhotoReadingDraftDto"
+          },
+          "reading": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeasurementReadingDto"
+              }
+            ]
+          }
+        }
+      },
+      "PhotoReadingPage": {
+        "required": [
+          "items",
+          "visionEnabled",
+          "providerReady",
+          "canRequest",
+          "canDecide",
+          "lowConfidence",
+          "draftDays",
+          "pointUnit",
+          "pointSource"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoReadingDraftDto"
+            }
+          },
+          "visionEnabled": {
+            "type": "boolean"
+          },
+          "providerReady": {
+            "type": "boolean"
+          },
+          "canRequest": {
+            "type": "boolean"
+          },
+          "canDecide": {
+            "type": "boolean"
+          },
+          "lowConfidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "draftDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pointUnit": {
+            "type": "string"
+          },
+          "pointSource": {
+            "type": "string"
+          }
+        }
+      },
+      "PhotoReadingReadCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhotoReadingRejectCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "PilotChecklistItem": {
         "required": [
           "code",
@@ -183708,6 +184403,9 @@
     },
     {
       "name": "MeasurementPointEndpoints"
+    },
+    {
+      "name": "PhotoReadingEndpoints"
     },
     {
       "name": "MaintenancePostponementEndpoints"

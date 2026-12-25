@@ -1430,7 +1430,9 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("TranslationEnabled", entry.State == EntityState.Added ? null : (bool)entry.Property(nameof(TenantAiSetting.TranslationEnabled)).OriginalValue! ? "true" : "false",
                     s.TranslationEnabled ? "true" : "false"),
                 // QA PR #82: the assistant consent switch (null = product default).
-                Field("ChatEnabled", entry.State == EntityState.Added ? null : Switch((bool?)entry.Property(nameof(TenantAiSetting.ChatEnabled)).OriginalValue), Switch(s.ChatEnabled)))),
+                Field("ChatEnabled", entry.State == EntityState.Added ? null : Switch((bool?)entry.Property(nameof(TenantAiSetting.ChatEnabled)).OriginalValue), Switch(s.ChatEnabled)),
+                // RAD-007-S1: the photo reading switch (null = product default, off).
+                Field("VisionEnabled", entry.State == EntityState.Added ? null : Switch((bool?)entry.Property(nameof(TenantAiSetting.VisionEnabled)).OriginalValue), Switch(s.VisionEnabled)))),
             TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
                 Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
                 Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"),
@@ -1797,6 +1799,13 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Criticality", null, Closed(x.Criticality, Poseidon.Domain.EquipmentCriticality.All)),
                 Field("PlanRevision", null, Number(x.PlanRevision)), Field("ExtensionDays", null, Number(x.ExtensionDays)),
                 Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            // RAD-007-S1: closed state, read status and revision only; the suggested value, unit, confidence, reason and the photo are never copied.
+            PhotoReadingDraft x => new(x.VesselId, x.PointId, "PhotoReadingDraft", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.PhotoReadingPolicy.StoredStates), Closed(x.State, Poseidon.Domain.PhotoReadingPolicy.StoredStates)),
+                Field("ReadStatus", null, x.ReadStatus == null ? null : Closed(x.ReadStatus, Poseidon.Domain.PhotoReadingPolicy.ReadStatuses)),
+                Field("Task", null, Closed(x.Task, Poseidon.Domain.PhotoReadingPolicy.Tasks)), Field("Suggestion", null, null, "ValuesWithheld"),
+                Field("Evidence", null, "Referenced"), Field("Reading", null, x.ReadingId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
             PmsCommandReceipt c => new(c.VesselId, c.ResourceId, "PmsCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, PmsStorage.Operations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null

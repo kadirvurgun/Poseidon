@@ -10,6 +10,8 @@ public sealed class TenantAiSetting : ITenantEntity
     public bool TranslationEnabled { get; set; }
     // QA PR #82: "Yapay zekâ asistanı (sohbet)" (ai.chat.enabled). Null = the product default (on while an AI service is configured).
     public bool? ChatEnabled { get; set; }
+    // RAD-007-S1: "Fotoğraftan okuma (yapay zekâ)" (ai.vision.enabled). Null = the product default, which is OFF: a photo leaves the server only by company choice.
+    public bool? VisionEnabled { get; set; }
     public Guid UpdatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     // CI gate (AUDIT_BEFORE_AFTER_UNPROVEN): an application revision, 1 on the first save and +1 on every later one, so each audit row proves before/after.

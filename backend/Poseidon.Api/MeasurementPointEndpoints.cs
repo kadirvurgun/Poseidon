@@ -197,18 +197,27 @@ public static class MeasurementPointEndpoints
         if (await db.MeasurementReadings.AnyAsync(r => r.Id == cmd.Id, c.Ct)) return PmsOutcome.Fail(409, "version_conflict");
         if (cmd.EvidenceFileId is { } file && !await db.StoredFiles.AnyAsync(f => f.VesselId == c.Vessel && f.Id == file, c.Ct))
             return PmsOutcome.Fail(400, "linked_resource_unavailable");
+        return await Append(c.Db, c.Actor, c.Vessel, point, cmd.Id, cmd.Value, cmd.MeasuredAt, cmd.SourceType, cmd.SourceReference, cmd.EvidenceFileId, c.Now, c.Http, c.Ct);
+    }
+
+    // The reading rules every declared value passes, whatever its source (also a value a person confirmed from a photo draft, RAD-007-S1):
+    // precision, range, counter roll-back, readiness easing and running-hours propagation. Saves inside the caller's transaction.
+    internal static async Task<PmsOutcome> Append(PoseidonDbContext db, TrustedActor actor, Guid vessel, MeasurementPoint point, Guid id, string valueText, DateTimeOffset measured,
+        string sourceType, string? sourceReference, Guid? evidenceFileId, DateTimeOffset now, HttpContext http, CancellationToken ct)
+    {
+        var c = (Actor: actor, Vessel: vessel, Now: now, Http: http, Ct: ct);
         // PostgreSQL keeps microseconds; admit and store the same instant.
-        var utc = cmd.MeasuredAt.ToUniversalTime(); var measuredAt = utc.AddTicks(-(utc.Ticks % 10));
+        var utc = measured.ToUniversalTime(); var measuredAt = utc.AddTicks(-(utc.Ticks % 10));
         var previous = await LatestOf(db, c.Vessel, point.Id).FirstOrDefaultAsync(c.Ct);
         var definition = Definition(point);
-        if (PmsMeasurementPolicy.ValidateReading(definition, cmd.Value, measuredAt, c.Now, Latest(previous), out var value) is { } refused)
+        if (PmsMeasurementPolicy.ValidateReading(definition, valueText, measuredAt, c.Now, Latest(previous), out var value) is { } refused)
             return PmsOutcome.Fail(refused == "invalid_request" ? 400 : 422, refused);
         string? delta = null;
         if (PmsMeasurementPolicy.Counter(point.Kind) && previous != null && PmsMeasurementPolicy.Decimal(previous.Value, 18, out var prior))
             delta = PmsMeasurementPolicy.Format(value - prior);
-        var reading = new MeasurementReading { TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = cmd.Id, PointId = point.Id, AssetId = point.AssetId,
-            Value = cmd.Value, Unit = point.Unit, MeasuredAt = measuredAt, RecordedAt = c.Now, SourceType = cmd.SourceType, SourceReference = cmd.SourceReference,
-            EvidenceFileId = cmd.EvidenceFileId, PreviousReadingId = previous?.Id, Delta = delta, ActorId = c.Actor.Id };
+        var reading = new MeasurementReading { TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = id, PointId = point.Id, AssetId = point.AssetId,
+            Value = valueText, Unit = point.Unit, MeasuredAt = measuredAt, RecordedAt = c.Now, SourceType = sourceType, SourceReference = sourceReference,
+            EvidenceFileId = evidenceFileId, PreviousReadingId = previous?.Id, Delta = delta, ActorId = c.Actor.Id };
         db.MeasurementReadings.Add(reading);
         // A better reading after a warning or an alarm: the earlier one counts until a second person confirms or verified work answers for it.
         var limits = c.Http.RequestServices.GetRequiredService<MaintenanceObservationSettings>();
