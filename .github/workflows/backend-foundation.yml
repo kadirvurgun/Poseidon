@@ -221,6 +221,9 @@ jobs:
       - name: Closed signed-register diagnostic privacy tests
         run: node --test tests/Poseidon.Browser.Tests/lab/register-diagnostics.test.ts
       - name: Lint and typecheck
+        # tsc -b over the full app and generated contract types needs more than the default ~2 GB V8 heap on hosted runners.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           npm run generate:api --prefix frontend
           git diff --exit-code -- frontend/src/generated/api.d.ts
@@ -254,6 +257,8 @@ jobs:
       - name: Component tests
         run: npm test --prefix frontend
       - name: Build frontend and real API
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           npm run build --prefix frontend
           dotnet restore backend/Poseidon.Api --locked-mode
