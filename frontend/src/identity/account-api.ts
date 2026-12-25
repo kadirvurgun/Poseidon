@@ -99,7 +99,9 @@ export const accountApi = {
   signInTotpSetup: async (signal: AbortSignal) => decodeTotpSetup(await identityCall('auth/mfa/enroll/totp', { body: {}, signal })),
   signInTotpConfirm: async (code: string, signal: AbortSignal) => decodeRecoveryCodes(await identityCall('auth/mfa/enroll/totp/confirm', { body: { code }, signal })),
   totpDisable: (password: string, signal: AbortSignal) => identityCall('account/mfa/totp/disable', { body: { password }, signal }),
-  emailOtp: (enabled: boolean, signal: AbortSignal) => identityCall('account/mfa/email', { body: { enabled }, signal }),
+  // Turning the e-mail code off needs the current password when the account has one (server: 403 current_password_invalid).
+  emailOtp: (enabled: boolean, signal: AbortSignal, password?: string) =>
+    identityCall('account/mfa/email', { body: password === undefined ? { enabled } : { enabled, password }, signal }),
   regenerateRecoveryCodes: async (password: string, signal: AbortSignal) => decodeRecoveryCodes(await identityCall('account/mfa/recovery-codes', { body: { password }, signal })),
   sessions: async (signal: AbortSignal) => decodeSessions(await identityCall('account/sessions', at(signal))),
   revokeSession: (id: string, signal: AbortSignal) => identityCall(`account/sessions/${encodeURIComponent(id)}/revoke`, { body: {}, signal }),

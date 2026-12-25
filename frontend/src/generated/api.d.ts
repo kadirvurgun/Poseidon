@@ -3484,7 +3484,7 @@ export interface paths {
         put?: never;
         /**
          * SetAccountEmailOtp
-         * @description Turns the e-mail sign-in code on or off. Turning it on requires a verified e-mail and a policy that allows it.
+         * @description Turns the e-mail sign-in code on or off. Turning it on requires a verified e-mail and a policy that allows it. Turning it off requires the current password when the account has one (403 current_password_invalid).
          */
         post: operations["SetAccountEmailOtp"];
         delete?: never;
@@ -28255,6 +28255,7 @@ export interface components {
         };
         EmailOtpCommand: {
             enabled: null | boolean;
+            password?: null | string;
         };
         EmergencyDutyCommand: {
             /** Format: uuid */

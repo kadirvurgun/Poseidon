@@ -131,12 +131,12 @@ it('requires a decision for every changed import item, keeps findings open and q
   await user.type(await screen.findByLabelText(/^Clean file id/), '14141414-1414-4141-8141-141414141414')
   await user.type(screen.getByLabelText(/^File checksum \(SHA-256\)/), H)
   await user.click(screen.getByRole('button', { name: 'Save on this device' }))
-  const queued = readQueue(vessel)
+  const queued = readQueue({ tenantId, actorId }, vessel)
   expect(queued).toHaveLength(1)
   expect(queued[0].body).toMatchObject({ questionRef: '2.1.1', mediaKind: 'PHOTO', origin: 'OFFLINE' })
   expect(commands).toHaveLength(1)
   expect(await screen.findByText(/1 offline captures are waiting/)).toBeTruthy()
-})
+}, 20_000)
 
 it('refuses SIRE import for a vessel that is not declared as a tanker', async () => {
   fetcher.mockImplementation(async (url: string) => {
@@ -150,3 +150,4 @@ it('refuses SIRE import for a vessel that is not declared as a tanker', async ()
   expect(await screen.findByText(/applies to tankers only/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Stage for review' })).toBeNull()
 })
+

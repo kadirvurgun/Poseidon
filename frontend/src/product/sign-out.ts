@@ -3,6 +3,7 @@ import { rememberSessionHint } from './session-hint';
 import { forgetOfflineReader } from './offline-reader-binding';
 import { forgetRiskOutboxBinding } from './risk-outbox-binding';
 import { forgetCopilotChats } from './copilot-chat-store';
+import { purgeAssuranceQueues } from './assurance-api';
 
 // Ends the BFF session: a normal form POST (CSRF token in the body) so the browser follows the
 // API's redirect to the identity provider's end-session endpoint and back to /app.
@@ -18,6 +19,8 @@ export function submitSignOut(csrfToken: string): boolean {
     forgetRiskOutboxBinding();
     // A Copilot conversation can quote company records: it ends with the session (QA PR #82).
     forgetCopilotChats();
+    // Offline evidence captures waiting in this browser are never replayed under the next person's session (hardening FE-02).
+    purgeAssuranceQueues();
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = '/api/v1/auth/logout';

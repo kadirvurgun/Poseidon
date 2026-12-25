@@ -41,6 +41,7 @@ export function assuranceRoute(href: string) {
     ['vessel', 'inspection'].some(k => value(k) !== '' && !isGuid(value(k))) || value('inspection') !== '' && value('vessel') === '';
   return { vessel: value('vessel'), inspection: value('inspection'), invalid };
 }
+const ownerTag = (user: Session | null) => user ? `${user.tenantId ?? ''}:${user.actorId ?? ''}`.toLowerCase() : '';
 const routeHref = (vessel: string, inspection?: string) => `/app/industry-assurance?vessel=${vessel}${inspection ? `&inspection=${inspection}` : ''}`;
 
 // "header=field" per line; parsing is presentation only, the server validates the mapping.
@@ -56,8 +57,9 @@ export function IndustryAssuranceWorkspace() {
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine), [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState<Failure | null>(null), [pending, setPending] = useState<Command | null>(null);
   // Offline capture queue (device storage); re-read whenever the vessel or the stored queue changes.
-  const [stored, setStored] = useState<{ vessel: string; items: Command[] } | null>(null);
-  const queue = stored?.vessel === route.vessel ? stored.items : route.vessel ? readQueue(route.vessel) : [];
+  const [stored, setStored] = useState<{ vessel: string; owner: string; items: Command[] } | null>(null);
+  // FE-02: only the signed-in person's own queue for this tenant and vessel is read (and so ever replayed).
+  const queue = stored?.vessel === route.vessel && stored.owner === ownerTag(user) ? stored.items : route.vessel ? readQueue(user, route.vessel) : [];
   useEffect(() => {
     const on = () => setOffline(false), off = () => setOffline(true), pop = () => setRoute(assuranceRoute(window.location.href));
     addEventListener('online', on); addEventListener('offline', off); addEventListener('popstate', pop);
@@ -97,7 +99,7 @@ export function IndustryAssuranceWorkspace() {
   };
   const enqueue = (command: Command) => {
     const next = [...queue, command];
-    if (writeQueue(route.vessel, next)) setStored({ vessel: route.vessel, items: next }); else setFailure({ status: 0, code: 'offline_queue_unavailable', missing: [] });
+    if (writeQueue(user, route.vessel, next)) setStored({ vessel: route.vessel, owner: ownerTag(user), items: next }); else setFailure({ status: 0, code: 'offline_queue_unavailable', missing: [] });
   };
   const flush = async () => {
     if (!user?.csrfToken) return;
@@ -110,7 +112,7 @@ export function IndustryAssuranceWorkspace() {
         else break;
       }
     }
-    writeQueue(route.vessel, remaining); setStored({ vessel: route.vessel, items: remaining }); setReload(n => n + 1);
+    writeQueue(user, route.vessel, remaining); setStored({ vessel: route.vessel, owner: ownerTag(user), items: remaining }); setReload(n => n + 1);
   };
 
   return <div className="product-shell enterprise-shell tug-workspace industry-assurance">
