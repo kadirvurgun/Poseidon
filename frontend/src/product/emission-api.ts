@@ -93,6 +93,30 @@ const summary = rec<Summary>({ vesselId: guid, vesselCode: text, vesselName: tex
   ets: rec<Ets>({ applicability: one(applicability), applicabilityReasons: arr(text, 10), emissions: figure, surrenderShare: figure, surrender: figure, nonCo2Included: bool }),
   fuelEu: rec<FuelEu>({ applicability: one(applicability), applicabilityReasons: arr(text, 10), energy: figure, intensity: figure, target: figure, balance: figure, penalty: figure }), limits: arr(text, 10), finality: one(finalities), finalityReasons: arr(text, 10) })
 
+// RAD-013 / RAD-014 cost scenario. The price and the shares are the reader's assumptions; the server stores nothing.
+export type FuelSwitch = { from: string; to: string; percent: number }
+export type ScenarioInput = { switches: FuelSwitch[]; euaPriceEur: number | null; chartererEtsPct: number | null; chartererFuelEuPct: number | null }
+export type CostFigures = { etsSurrender: Figure; etsCost: Figure; fuelEuIntensity: Figure; fuelEuBalance: Figure; fuelEuPenalty: Figure; total: Figure; co2: Figure; ciiAttained: Figure; ciiRating: typeof ratings[number] | null }
+export type CostDelta = { etsCost: Figure; fuelEuPenalty: Figure; total: Figure; co2: Figure; fuelEuBalance: Figure }
+export type Allocation = { ownerEts: Figure; chartererEts: Figure; ownerFuelEu: Figure; chartererFuelEu: Figure; ownerTotal: Figure; chartererTotal: Figure }
+export type Scenario = { vesselId: string; vesselCode: string; vesselName: string; year: number; asOf: string; input: ScenarioInput; baseline: CostFigures; scenario: CostFigures; delta: CostDelta
+  baselineAllocation: Allocation; scenarioAllocation: Allocation; hints: string[]; assumptions: string[]; limits: string[]; finality: typeof finalities[number]; finalityReasons: string[] }
+const costFigures = rec<CostFigures>({ etsSurrender: figure, etsCost: figure, fuelEuIntensity: figure, fuelEuBalance: figure, fuelEuPenalty: figure, total: figure, co2: figure, ciiAttained: figure, ciiRating: nul(one(ratings)) })
+const allocation = rec<Allocation>({ ownerEts: figure, chartererEts: figure, ownerFuelEu: figure, chartererFuelEu: figure, ownerTotal: figure, chartererTotal: figure })
+const scenario = rec<Scenario>({ vesselId: guid, vesselCode: text, vesselName: text, year: int, asOf: time,
+  input: rec<ScenarioInput>({ switches: arr(rec<FuelSwitch>({ from: one(fuels), to: one(fuels), percent: num }), 5), euaPriceEur: n, chartererEtsPct: n, chartererFuelEuPct: n }),
+  baseline: costFigures, scenario: costFigures, delta: rec<CostDelta>({ etsCost: figure, fuelEuPenalty: figure, total: figure, co2: figure, fuelEuBalance: figure }),
+  baselineAllocation: allocation, scenarioAllocation: allocation, hints: arr(text, 20), assumptions: arr(text, 10), limits: arr(text, 20), finality: one(finalities), finalityReasons: arr(text, 10) })
+/** The query of a scenario; an empty value is left out so the server reads it as not given. */
+export const scenarioQuery = (year: number, input: ScenarioInput) => {
+  const q = new URLSearchParams({ year: String(year) })
+  if (input.switches.length > 0) q.set('switches', input.switches.map(s => `${s.from}>${s.to}:${s.percent}`).join(','))
+  if (input.euaPriceEur !== null) q.set('euaPrice', String(input.euaPriceEur))
+  if (input.chartererEtsPct !== null) q.set('chartererEts', String(input.chartererEtsPct))
+  if (input.chartererFuelEuPct !== null) q.set('chartererFuelEu', String(input.chartererFuelEuPct))
+  return q.toString()
+}
+
 export type Quantity = { state: string; quantity: string | null; unit: string | null; reasons: string[] }
 const quantity0 = rec<Quantity>({ state: one(quantityStates), quantity: s, unit: s, reasons: arr(text, 50) })
 const quantity: Check<Quantity> = (v): v is Quantity => quantity0(v) && (v.quantity !== null) === (v.state === 'KNOWN')
@@ -119,6 +143,8 @@ export const emissionApi = {
   saveReport: (r: Report, content: ReportContent) => recordCommand('PUT', reports(r.vesselId, '/' + r.id), { expectedVersion: r.version, content }),
   stepReport: (r: Report, action: ReportStep, reason: string | null) => recordCommand('POST', reports(r.vesselId, `/${r.id}/steps`), { action, expectedVersion: r.version, reason }),
   summary: async (vessel: string, year: number, signal: AbortSignal) => decodeHr(summary, await request<unknown>(`emissions/vessels/${encodeURIComponent(vessel)}/summary?year=${year}`, signal), x => x.vesselId === vessel && x.year === year),
+  scenario: async (vessel: string, year: number, input: ScenarioInput, signal: AbortSignal) =>
+    decodeHr(scenario, await request<unknown>(`emissions/vessels/${encodeURIComponent(vessel)}/cost-scenario?${scenarioQuery(year, input)}`, signal), x => x.vesselId === vessel && x.year === year),
   waste: async (vessel: string, from: string, to: string, signal: AbortSignal) =>
     decodeHr(waste, await request<unknown>(`emissions/vessels/${encodeURIComponent(vessel)}/waste-balance?from=${from}&to=${to}`, signal), x => x.vesselId === vessel),
   sendSet: recordSender(set),

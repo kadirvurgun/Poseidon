@@ -11,7 +11,7 @@ import { StateMessage } from '../components/ui/state-message'
 import type { Session } from './api'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns'
-import { emissionApi, emptyReport, fuels, reportReasoned, reportStates, scopes, type Figure, type Quantity, type Report, type ReportContent, type ReportRow, type Summary, type Waste } from './emission-api'
+import { emissionApi, emptyReport, fuels, reportReasoned, reportStates, scopes, type Allocation, type CostFigures, type Figure, type FuelSwitch, type Quantity, type Report, type ReportContent, type ReportRow, type Scenario, type ScenarioInput, type Summary, type Waste } from './emission-api'
 import { useOffline, usePageRoute } from './follow-up-view'
 import { Facts, hrCopy, HrNotice, HrState, useHrCommand, useHrData, type HrCopy } from './hr-shared'
 import { opener, RecordGrid, savedColumn } from './OperationRecordGrids'
@@ -59,14 +59,15 @@ export function EmissionsWorkspace() {
   </div>
 }
 
-type View = 'figures' | 'reports' | 'waste'
+type View = 'figures' | 'cost' | 'reports' | 'waste'
 function Overview({ language, w, vessel, go }: { language: Locale; w: Words; vessel: string | null; go: (href: string) => void }) {
   const [view, setView] = useState<View>(vessel ? 'figures' : 'reports')
   const shown: View = vessel ? view : 'reports'
   return <>
-    {vessel ? <SegmentedControl label={w('view')} value={shown} onChange={setView} options={(['figures', 'reports', 'waste'] as const).map(value => ({ value, label: w('v_' + value) }))}/>
+    {vessel ? <SegmentedControl label={w('view')} value={shown} onChange={setView} options={(['figures', 'cost', 'reports', 'waste'] as const).map(value => ({ value, label: w('v_' + value) }))}/>
       : <p role="note" data-state="NO_VESSEL">{w('chooseVessel')}</p>}
     {shown === 'figures' && vessel && <Figures language={language} w={w} vessel={vessel}/>}
+    {shown === 'cost' && vessel && <CostView language={language} w={w} vessel={vessel}/>}
     {shown === 'reports' && <ReportList language={language} w={w} vessel={vessel} go={go}/>}
     {shown === 'waste' && vessel && <WasteView language={language} w={w} vessel={vessel}/>}
   </>
@@ -125,6 +126,67 @@ function Figures({ language, w, vessel }: { language: Locale; w: Words; vessel: 
         : <dl className="record-facts"><dt>{w('energy')}</dt><dd>{f(s.fuelEu.energy, 'MJ', 0)} {why(s.fuelEu.energy)}</dd><dt>{w('intensity')}</dt><dd>{f(s.fuelEu.intensity, 'gCO2e/MJ', 4)}</dd>
           <dt>{w('target')}</dt><dd>{f(s.fuelEu.target, 'gCO2e/MJ', 4)}</dd><dt>{w('balance')}</dt><dd>{f(s.fuelEu.balance, 'gCO2e', 0)}</dd><dt>{w('penalty')}</dt><dd>{f(s.fuelEu.penalty, 'EUR', 2)} {why(s.fuelEu.penalty)}</dd></dl>}</section>
     <section aria-label={w('limits')}><h3>{w('limits')}</h3><ul>{s.limits.map(l => <li key={l} data-limit={l}>{w('lim_' + l)}</li>)}</ul></section>
+  </section>
+}
+
+// RAD-013 / RAD-014: the cost of the year by an assumed EUA price, a fuel switch at the same energy and the split by a contract share. The server stores
+// nothing; the inputs live in this view only. Every unknown stays unknown with its reason, and a hint is decision support, never a decision.
+const noScenario: ScenarioInput = { switches: [], euaPriceEur: null, chartererEtsPct: null, chartererFuelEuPct: null }
+function CostView({ language, w, vessel }: { language: Locale; w: Words; vessel: string }) {
+  const t = hrCopy[language], now = new Date().getUTCFullYear(), [year, setYear] = useState(now), [draft, setDraft] = useState<ScenarioInput>(noScenario)
+  const [asked, setAsked] = useState<{ input: ScenarioInput; n: number }>({ input: noScenario, n: 0 })
+  const key = `cost:${vessel}:${year}:${asked.n}`
+  const data = useHrData<Scenario>(key, signal => emissionApi.scenario(vessel, year, asked.input, signal)), x = data.data
+  const years = Array.from({ length: Math.max(1, now - 2019 + 1) }, (_, i) => String(now - i))
+  const set = (next: Partial<ScenarioInput>) => setDraft(old => ({ ...old, ...next }))
+  const change = (i: number, next: Partial<FuelSwitch>) => set({ switches: draft.switches.map((s, k) => k === i ? { ...s, ...next } : s) })
+  const used = new Set(draft.switches.map(s => s.from)), free = fuels.filter(f => !used.has(f))
+  const complete = draft.switches.every(s => s.from !== s.to && s.percent > 0 && s.percent <= 100)
+  const why = (r: string) => { const [code, fuel] = r.split(':'); return fuel ? `${w('why_' + code)} ${w('fu_' + fuel)}` : w('why_' + code) }
+  const fig = (f: Figure, unit: string, digits = 2) => <span data-state={f.state} data-reasons={f.reasons.join(' ') || undefined}>{figureText(language, w, f, unit, digits)}
+    {f.reasons.length > 0 && f.state !== 'KNOWN' && <small> {f.reasons.map(why).join(' · ')}</small>}</span>
+  const rating = (c: CostFigures) => c.ciiRating ? <Mark w={w} state={c.ciiRating} prefix="r_"/> : <Mark w={w} state="UNKNOWN"/>
+  const rows: [string, (c: CostFigures) => ReactNode, Figure | null][] = x ? [
+    ['rowEtsSurrender', c => fig(c.etsSurrender, 'EUA', 1), null], ['rowEtsCost', c => fig(c.etsCost, 'EUR'), x.delta.etsCost],
+    ['rowFuelEuIntensity', c => fig(c.fuelEuIntensity, 'gCO2e/MJ', 4), null], ['rowFuelEuBalance', c => fig(c.fuelEuBalance, 'gCO2e', 0), x.delta.fuelEuBalance],
+    ['rowFuelEuPenalty', c => fig(c.fuelEuPenalty, 'EUR'), x.delta.fuelEuPenalty], ['rowTotal', c => fig(c.total, 'EUR'), x.delta.total],
+    ['rowCo2', c => fig(c.co2, 't', 1), x.delta.co2], ['rowCiiRating', rating, null]] : []
+  const split = (a: Allocation, label: string) => <tr key={label}><th scope="row">{w(label)}</th><td>{fig(a.ownerEts, 'EUR')}</td><td>{fig(a.chartererEts, 'EUR')}</td><td>{fig(a.ownerFuelEu, 'EUR')}</td>
+    <td>{fig(a.chartererFuelEu, 'EUR')}</td><td>{fig(a.ownerTotal, 'EUR')}</td><td>{fig(a.chartererTotal, 'EUR')}</td></tr>
+  return <section aria-label={w('v_cost')} data-testid="emission-cost">
+    <p role="note">{w('costIntro')}</p>
+    <form className="entry-form" data-testid="emission-cost-form" onSubmit={e => { e.preventDefault(); if (complete) setAsked(a => ({ input: draft, n: a.n + 1 })) }}>
+      <div className="entry-form__columns">
+        <Choice label={w('year')} value={String(year)} onChange={v => setYear(Number(v ?? now))} empty={String(now)} options={years.map(y => [y, y])}/>
+        <NumberInput label={w('euaPrice')} value={draft.euaPriceEur} onChange={v => set({ euaPriceEur: v })}/>
+        <NumberInput label={w('chartererEts')} value={draft.chartererEtsPct} onChange={v => set({ chartererEtsPct: v === null ? null : Math.min(100, v) })}/>
+        <NumberInput label={w('chartererFuelEu')} value={draft.chartererFuelEuPct} onChange={v => set({ chartererFuelEuPct: v === null ? null : Math.min(100, v) })}/>
+      </div>
+      <fieldset><legend>{w('switches')}</legend>
+        {draft.switches.map((s, i) => <div key={i} className="entry-form__columns" data-testid="emission-switch">
+          <Choice label={w('switchFrom')} value={s.from} onChange={v => v && change(i, { from: v })} empty={w('switchFrom')} options={fuels.filter(f => f === s.from || !used.has(f)).map(f => [f, w('fu_' + f)])}/>
+          <Choice label={w('switchTo')} value={s.to} onChange={v => v && change(i, { to: v })} empty={w('switchTo')} options={fuels.filter(f => f !== s.from).map(f => [f, w('fu_' + f)])}/>
+          <NumberInput label={w('switchPct')} value={s.percent} onChange={v => change(i, { percent: v ?? 0 })}/>
+          <Button type="button" variant="outline" onClick={() => set({ switches: draft.switches.filter((_, k) => k !== i) })}>{w('removeSwitch')}</Button>
+        </div>)}
+        {draft.switches.length < 5 && free.length > 0 && <Button type="button" variant="outline" onClick={() => set({ switches: [...draft.switches, { from: free[0], to: free[0] === 'LNG' ? 'MDO_MGO' : 'LNG', percent: 10 }] })}>{w('addSwitch')}</Button>}
+      </fieldset>
+      <Button type="submit" disabled={!complete}>{w('calculate')}</Button>
+    </form>
+    {data.loading || data.error || !x ? <HrState t={t} loading={data.loading} error={data.error} retry={() => setAsked(a => ({ ...a, n: a.n + 1 }))}/> : <>
+      <p role="status" data-testid="emission-cost-finality" data-finality={x.finality}>{w('finality')}: <Mark w={w} state={x.finality} prefix="fin_"/>{x.finalityReasons.length > 0 && <small> {reasonsText(w, x.finalityReasons)}</small>}</p>
+      <div className="record-scroll" role="region" aria-label={w('v_cost')} tabIndex={0}><table className="ir-table" data-testid="emission-cost-table">
+        <thead><tr><th scope="col">{w('colItem')}</th><th scope="col">{w('colBaseline')}</th><th scope="col">{w('colScenario')}</th><th scope="col">{w('colDelta')}</th></tr></thead>
+        <tbody>{rows.map(([k, cell, delta]) => <tr key={k} data-row={k}><th scope="row">{w(k)}</th><td>{cell(x.baseline)}</td><td>{cell(x.scenario)}</td><td>{delta ? fig(delta, k === 'rowCo2' ? 't' : k === 'rowFuelEuBalance' ? 'gCO2e' : 'EUR', k === 'rowFuelEuBalance' ? 0 : 2) : '—'}</td></tr>)}</tbody></table></div>
+      <h3>{w('allocation')}</h3>
+      <div className="record-scroll" role="region" aria-label={w('allocation')} tabIndex={0}><table className="ir-table" data-testid="emission-cost-split">
+        <thead><tr><th scope="col">{w('colItem')}</th><th scope="col">{w('owner')} · ETS</th><th scope="col">{w('charterer')} · ETS</th><th scope="col">{w('owner')} · FuelEU</th><th scope="col">{w('charterer')} · FuelEU</th>
+          <th scope="col">{w('owner')} · {w('rowTotal')}</th><th scope="col">{w('charterer')} · {w('rowTotal')}</th></tr></thead>
+        <tbody>{split(x.baselineAllocation, 'colBaseline')}{split(x.scenarioAllocation, 'colScenario')}</tbody></table></div>
+      {x.hints.length > 0 && <section aria-label={w('hints')} data-testid="emission-cost-hints"><h3>{w('hints')}</h3><p role="note">{w('hintNote')}</p><ul>{x.hints.map(h => <li key={h} data-hint={h}>{w('hint_' + h)}</li>)}</ul></section>}
+      <section aria-label={w('assumptions')}><h3>{w('assumptions')}</h3><ul>{x.assumptions.map(a => <li key={a} data-assumption={a}>{w('as_' + a)}</li>)}</ul></section>
+      <section aria-label={w('limits')}><h3>{w('limits')}</h3><ul>{x.limits.map(l => <li key={l} data-limit={l}>{w('lim_' + l)}</li>)}</ul></section>
+    </>}
   </section>
 }
 

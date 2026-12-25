@@ -24,15 +24,32 @@ const content = { startAt: '2026-12-01T00:00:00Z', endAt: null, scope: null, sco
 const report = (patch = {}) => ({ id, ...named, state: 'DRAFT', version: 3, revision: 1, content, missing: ['endAt', 'scope', 'distance', 'cargo', 'fuels'], steps: ['SUBMIT', 'WITHDRAW'], canSave: true,
   createdBy: me, createdAt: at, savedAt: at, verifiedBy: null, verifiedAt: null, records: [], history: [], ...patch })
 const sent: { url: string; method: string; body: Record<string, unknown> }[] = []
+// RAD-013: the scenario echoes what the query asked for; without a price the ETS cost is unknown, without a share the split is unknown.
+const asked: string[] = []
+const cost = (url: string) => {
+  const q = new URL(url, 'http://x').searchParams, price = q.get('euaPrice'), share = q.get('chartererEts')
+  const etsCost = price ? known(2179.8 * Number(price)) : unknown('EUA_PRICE_NOT_GIVEN')
+  const c = (penalty: number) => ({ etsSurrender: known(2179.8), etsCost, fuelEuIntensity: known(91.7442), fuelEuBalance: known(penalty ? -97499700 : 1000), fuelEuPenalty: known(penalty),
+    total: price ? known(2179.8 * Number(price) + penalty) : unknown('EUA_PRICE_NOT_GIVEN'), co2: known(3114), ciiAttained: known(3.5), ciiRating: 'C' })
+  const split = share ? { ownerEts: known(0), chartererEts: etsCost, ownerFuelEu: unknown('CONTRACT_SHARE_NOT_GIVEN'), chartererFuelEu: unknown('CONTRACT_SHARE_NOT_GIVEN'), ownerTotal: unknown('CONTRACT_SHARE_NOT_GIVEN'), chartererTotal: unknown('CONTRACT_SHARE_NOT_GIVEN') }
+    : { ownerEts: unknown('EUA_PRICE_NOT_GIVEN', 'CONTRACT_SHARE_NOT_GIVEN'), chartererEts: unknown('EUA_PRICE_NOT_GIVEN', 'CONTRACT_SHARE_NOT_GIVEN'), ownerFuelEu: unknown('CONTRACT_SHARE_NOT_GIVEN'),
+      chartererFuelEu: unknown('CONTRACT_SHARE_NOT_GIVEN'), ownerTotal: unknown('CONTRACT_SHARE_NOT_GIVEN'), chartererTotal: unknown('CONTRACT_SHARE_NOT_GIVEN') }
+  const switched = q.get('switches')
+  return { ...named, year: Number(q.get('year')), asOf: at, input: { switches: switched ? [{ from: 'HFO', to: 'LNG', percent: 10 }] : [], euaPriceEur: price ? Number(price) : null, chartererEtsPct: share ? Number(share) : null, chartererFuelEuPct: null },
+    baseline: c(62208.83), scenario: switched ? c(0) : c(62208.83), delta: { etsCost: price ? known(0) : unknown('EUA_PRICE_NOT_GIVEN'), fuelEuPenalty: switched ? known(-62208.83) : known(0), total: price ? known(switched ? -62208.83 : 0) : unknown('EUA_PRICE_NOT_GIVEN'), co2: known(0), fuelEuBalance: known(0) },
+    baselineAllocation: split, scenarioAllocation: split, hints: [...(switched ? ['SCENARIO_LOWERS_COST'] : []), 'FUELEU_DEFICIT_POOLING_OR_BORROWING_MAY_APPLY', ...(share ? [] : ['NO_CONTRACT_SHARE_GIVEN'])],
+    assumptions: ['FUEL_COST_NOT_INCLUDED', ...(price ? ['EUA_PRICE_ASSUMED'] : []), switched ? 'FUEL_SWITCH_ENERGY_EQUIVALENT' : 'NO_FUEL_SWITCH'], limits: ['NOT_A_VERIFIED_REPORT', 'NOT_A_SURRENDER_OR_POOLING_DECISION'], finality: 'FINAL', finalityReasons: [] }
+}
 let shown: unknown, record: unknown
 beforeEach(async () => {
   await changeAppLanguage('en', false)
-  shown = summary(); record = report(); sent.length = 0
+  shown = summary(); record = report(); sent.length = 0; asked.length = 0
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, canReadCompanies: true, canCreate: false, canSearch: false, actorId: me, tenantId: '55555555-5555-4555-8555-555555555555', csrfToken: 'synthetic-only' })
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     if (init?.method && init.method !== 'GET') { sent.push({ url, method: init.method, body: JSON.parse(String(init.body)) as Record<string, unknown> }); return json(record) }
     if (url.includes('/summary')) return json(shown)
+    if (url.includes('/cost-scenario')) { asked.push(url); return json(cost(url)) }
     if (url.includes('/waste-balance')) return json({ ...named, from: '2026-01-01T00:00:00Z', to: at, tanks: [], pending: 2, records: [], soundingGaps: [{ tankId: 'T-1', label: 'Sludge tank 1', missing: ['OPENING', 'CLOSING'] }],
       epi: [{ stream: 'OIL_RESIDUE', measure: 'GENERATED', quantity: { state: 'UNKNOWN', quantity: null, unit: null, reasons: ['NO_RETENTION_RECORD'] }, verified: true, records: [] }] })
     if (url.includes(`/emissions/reports/${id}`)) return json(record)
@@ -147,5 +164,39 @@ describe('emission factors', () => {
     history.replaceState(null, '', '/app/emission-factors'); render(<EmissionFactorsWorkspace/>)
     expect(await screen.findByText('FICTIONAL title')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'New draft from the proposal' }).length).toBe(4)
+  })
+
+  it('shows the cost scenario with unknown ETS cost and split until a price and a share are given (RAD-013)', async () => {
+    open(`/app/emissions?vessel=${ship}`)
+    await userEvent.click(await screen.findByRole('radio', { name: 'Cost scenario' }))
+    const table = await screen.findByTestId('emission-cost-table')
+    const etsCost = table.querySelector('[data-row="rowEtsCost"] td') as HTMLElement
+    expect(etsCost.querySelector('[data-state="UNKNOWN"]')).not.toBeNull()
+    expect(within(etsCost).getByText(/no EUA price given/)).toBeInTheDocument()
+    expect(within(table.querySelector('[data-row="rowEtsCost"]') as HTMLElement).queryByText(/^0 EUR$/)).toBeNull()
+    expect(screen.getByTestId('emission-cost-hints').querySelector('[data-hint="NO_CONTRACT_SHARE_GIVEN"]')).not.toBeNull()
+    expect(screen.getByText('Hints are decision support for a person; they are no surrender, pooling or contract decision.')).toBeInTheDocument()
+    expect(document.querySelector('[data-assumption="NO_FUEL_SWITCH"]')).not.toBeNull()
+    expect(document.querySelector('[data-limit="NOT_A_SURRENDER_OR_POOLING_DECISION"]')).toHaveTextContent('Not a surrender, banking, borrowing or pooling decision.')
+    expect(asked[0]).toContain('/cost-scenario?year=')
+    expect(asked[0]).not.toContain('euaPrice')
+  })
+
+  it('sends the assumed price, the share and the fuel switch, and never as zero when left empty (RAD-013)', async () => {
+    open(`/app/emissions?vessel=${ship}`)
+    await userEvent.click(await screen.findByRole('radio', { name: 'Cost scenario' }))
+    await screen.findByTestId('emission-cost-table')
+    await userEvent.type(screen.getByLabelText('EUA price (EUR per t, assumed)'), '80')
+    await userEvent.type(screen.getByLabelText('Charterer share of the ETS cost (%)'), '100')
+    await userEvent.click(screen.getByRole('button', { name: 'Add switch' }))
+    const row = screen.getByTestId('emission-switch')
+    await userEvent.clear(within(row).getByLabelText('Share switched (%)')); await userEvent.type(within(row).getByLabelText('Share switched (%)'), '10')
+    await userEvent.click(screen.getByRole('button', { name: 'Calculate' }))
+    await waitFor(() => expect(asked).toHaveLength(2))
+    const q = new URL(asked[1], 'http://x').searchParams
+    expect(q.get('euaPrice')).toBe('80'); expect(q.get('chartererEts')).toBe('100'); expect(q.get('switches')).toBe('HFO>LNG:10'); expect(q.has('chartererFuelEu')).toBe(false)
+    expect(await screen.findByText('The scenario lowers the regulatory cost (fuel prices not included).')).toBeInTheDocument()
+    const split = screen.getByTestId('emission-cost-split')
+    expect(split.querySelectorAll('[data-reasons="CONTRACT_SHARE_NOT_GIVEN"]').length).toBeGreaterThan(0)
   })
 })
