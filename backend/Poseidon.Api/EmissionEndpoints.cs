@@ -38,6 +38,10 @@ public sealed record EmissionSetRefDto(string Kind, Guid? Id, int? Number, DateT
 public sealed record EmissionFactsDto(string Kind, string? ShipType, string ShipTypeKnowledge, decimal? GrossTonnage, string GrossTonnageKnowledge, decimal? Deadweight);
 public sealed record EmissionSummaryDto(Guid VesselId, string VesselCode, string VesselName, int Year, DateTimeOffset AsOf, EmissionFactsDto Facts, EmissionCoverageDto Coverage, EmissionSetRefDto[] Sets,
     EmissionTotals Totals, CiiResult Cii, EmissionFigure Eeoi, EtsResult Ets, FuelEuResult FuelEu, string[] Limits, string Finality, string[] FinalityReasons);
+// RAD-013 / RAD-014: the cost scenario of one vessel and year. Input echoes what was read from the query; Finality is that of the reports (FINAL, PROVISIONAL, UNKNOWN).
+public sealed record EmissionScenarioDto(Guid VesselId, string VesselCode, string VesselName, int Year, DateTimeOffset AsOf, EmissionScenarioInput Input, EmissionCostFigures Baseline,
+    EmissionCostFigures Scenario, EmissionCostDelta Delta, EmissionAllocation BaselineAllocation, EmissionAllocation ScenarioAllocation, string[] Hints, string[] Assumptions, string[] Limits,
+    string Finality, string[] FinalityReasons);
 public sealed record WasteTankDto(string TankId, string Label, WasteQuantity Opening, WasteQuantity Closing, WasteQuantity Landed, WasteQuantity Incinerated, WasteQuantity Transferred, WasteQuantity Discharged,
     WasteQuantity Other, WasteQuantity Generated, bool Verified, Guid[] Records);
 public sealed record WasteSoundingGapDto(string TankId, string Label, string[] Missing);
@@ -50,6 +54,7 @@ public static class EmissionEndpoints
 {
     private const string FactorRead = "EmissionFactorRead", FactorCommand = "EmissionFactorCommand", ReportRead = "EmissionReportRead", ReportCommand = "EmissionReportCommand";
     private const int MaxList = 500;
+    internal static readonly string[] ScenarioLimits = ["NOT_A_SURRENDER_OR_POOLING_DECISION", "NOT_A_CHARTER_PARTY_INTERPRETATION", "NO_MARKET_PRICE_FEED"];
     internal static readonly string[] Limits = ["NO_CII_CORRECTION_FACTORS", "NO_FUELEU_POOLING_BANKING_OR_RFNBO_REWARD", "NO_ETS_DEROGATIONS", "NOT_A_VERIFIED_REPORT"];
 
     public static void MapEmissions(this IEndpointRouteBuilder app)
@@ -77,6 +82,7 @@ public static class EmissionEndpoints
             .WithName("EmissionReportStep").Accepts<EmissionStepCommand>("application/json").Produces<EmissionReportDto>().Produces<RiskFailure>(422);
 
         g.MapGet("/vessels/{vesselId:guid}/summary", Summary).WithName("EmissionSummaryRead").Produces<EmissionSummaryDto>();
+        g.MapGet("/vessels/{vesselId:guid}/cost-scenario", Scenario).WithName("EmissionCostScenarioRead").Produces<EmissionScenarioDto>();
         g.MapGet("/vessels/{vesselId:guid}/waste-balance", Waste).WithName("WasteBalanceRead").Produces<WasteBalanceDto>();
     }
 
@@ -321,32 +327,69 @@ public static class EmissionEndpoints
     private static decimal? Number(ContextFact f) => f.Knowledge is "Known" or "Unverified" && f.Value.ValueKind == JsonValueKind.String && decimal.TryParse(f.Value.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d :
         f.Knowledge is "Known" or "Unverified" && f.Value.ValueKind == JsonValueKind.Number ? f.Value.GetDecimal() : null;
 
-    private static async Task<IResult> Summary(Guid vesselId, HttpContext h, PoseidonDbContext db)
+    // The year as the figures read it: the declared facts, the approved set of every kind and the counted reports.
+    private sealed record YearInput(EmissionVesselFacts Declared, string? ShipType, string TypeKnowledge, string GtKnowledge, Dictionary<string, EmissionFactorSet> Approved,
+        EmissionReport[] Reports, EmissionLeg[] Legs, EmissionReportPolicy.Coverage Coverage)
     {
-        var (a, vessel, refusal) = await OpenVessel(h, db, vesselId, ["year"]); if (refusal != null) return refusal; var ct = h.RequestAborted; var now = RiskCommands.Now(h);
-        var year = now.Year;
-        if (h.Request.Query.TryGetValue("year", out var y) && !(int.TryParse(y[0], NumberStyles.None, CultureInfo.InvariantCulture, out year) && year >= 2019 && year <= now.Year)) return await RiskCommands.Fail(h, ReportRead, 400, "invalid_query", vesselId);
-        var (_, resolved) = await ApplicabilityContextResolver.Resolve(db, vessel!, now, ct);
-        var facts = EmissionApplicability.Facts(resolved, vessel!.GrossTonnage, vessel.Version.ToString(CultureInfo.InvariantCulture));
+        public EmissionFactorContent? Set(string kind) => Approved.TryGetValue(kind, out var s) ? Read<EmissionFactorContent>(s.ContentJson) : null;
+    }
+
+    private static async Task<YearInput> LoadYear(PoseidonDbContext db, Vessel vessel, int year, DateTimeOffset now, CancellationToken ct)
+    {
+        var (_, resolved) = await ApplicabilityContextResolver.Resolve(db, vessel, now, ct);
+        var facts = EmissionApplicability.Facts(resolved, vessel.GrossTonnage, vessel.Version.ToString(CultureInfo.InvariantCulture));
         var type = facts["vessel.type"]; var gt = facts["vessel.gt"];
         var shipType = type.Knowledge is "Known" or "Unverified" && type.Value.ValueKind == JsonValueKind.String ? type.Value.GetString() : null;
         var declared = new EmissionVesselFacts(vessel.Kind == VesselKind.Tug ? "TUG" : "SHIP", shipType, Number(gt), vessel.Deadweight);
         // The approved set of every kind; no approval, no number.
         var approved = await db.EmissionFactorSets.AsNoTracking().Where(s => s.State == EmissionFactorPolicy.Approved).ToDictionaryAsync(s => s.Kind, ct);
-        EmissionFactorContent? Set(string kind) => approved.TryGetValue(kind, out var s) ? Read<EmissionFactorContent>(s.ContentJson) : null;
         var from = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero); var end = from.AddYears(1);
-        var reports = await db.EmissionReports.AsNoTracking().Where(r => r.VesselId == vesselId && r.StartAt < end && (r.EndAt == null || r.EndAt > from)).ToArrayAsync(ct);
+        var reports = await db.EmissionReports.AsNoTracking().Where(r => r.VesselId == vessel.Id && r.StartAt < end && (r.EndAt == null || r.EndAt > from)).ToArrayAsync(ct);
         var counted = reports.Where(r => EmissionReportPolicy.Counted.Contains(r.State) && r.StartAt != null && r.EndAt != null).ToArray();
         var legs = counted.Select(r => EmissionReportPolicy.Leg(r.Id, r.State, Read<EmissionReportContent>(r.ContentJson))).ToArray();
-        var coverage = EmissionReportPolicy.Covered(year, legs, now);
-        var figures = EmissionCalculations.Year(declared, year, legs, coverage, Set(EmissionFactorPolicy.Fuel), Set(EmissionFactorPolicy.CiiReference), Set(EmissionFactorPolicy.CiiReduction),
-            Set(EmissionFactorPolicy.Ets), Set(EmissionFactorPolicy.FuelEu));
-        var dto = new EmissionSummaryDto(vessel.Id, vessel.Code, vessel.Name, year, now,
-            new(declared.Kind, shipType, type.Knowledge, declared.GrossTonnage, gt.Knowledge, vessel.Deadweight),
+        return new(declared, shipType, type.Knowledge, gt.Knowledge, approved, reports, legs, EmissionReportPolicy.Covered(year, legs, now));
+    }
+
+    private static bool Year(HttpContext h, DateTimeOffset now, out int year)
+    {
+        year = now.Year;
+        return !h.Request.Query.TryGetValue("year", out var y) || int.TryParse(y[0], NumberStyles.None, CultureInfo.InvariantCulture, out year) && year >= 2019 && year <= now.Year;
+    }
+
+    private static async Task<IResult> Summary(Guid vesselId, HttpContext h, PoseidonDbContext db)
+    {
+        var (a, vessel, refusal) = await OpenVessel(h, db, vesselId, ["year"]); if (refusal != null) return refusal; var ct = h.RequestAborted; var now = RiskCommands.Now(h);
+        if (!Year(h, now, out var year)) return await RiskCommands.Fail(h, ReportRead, 400, "invalid_query", vesselId);
+        var y = await LoadYear(db, vessel!, year, now, ct);
+        var (declared, legs, coverage, reports, approved) = (y.Declared, y.Legs, y.Coverage, y.Reports, y.Approved);
+        var figures = EmissionCalculations.Year(declared, year, legs, coverage, y.Set(EmissionFactorPolicy.Fuel), y.Set(EmissionFactorPolicy.CiiReference), y.Set(EmissionFactorPolicy.CiiReduction),
+            y.Set(EmissionFactorPolicy.Ets), y.Set(EmissionFactorPolicy.FuelEu));
+        var dto = new EmissionSummaryDto(vessel!.Id, vessel.Code, vessel.Name, year, now,
+            new(declared.Kind, y.ShipType, y.TypeKnowledge, declared.GrossTonnage, y.GtKnowledge, vessel.Deadweight),
             new(coverage.From, coverage.CoveredUntil, coverage.FullYear, [.. coverage.Gaps.Select(x => new EmissionGapDto(x.From, x.To))], legs.Length, legs.Count(l => !l.Verified),
                 reports.Count(r => EmissionReportPolicy.Editable(r.State)), coverage.Finished, coverage.Tail is { } tail ? new EmissionGapDto(tail.From, tail.To) : null),
             [.. EmissionFactorPolicy.Kinds.Select(k => approved.TryGetValue(k, out var s) ? new EmissionSetRefDto(k, s.Id, s.Number, s.ApprovedAt) : new EmissionSetRefDto(k, null, null, null))],
             figures.Totals, figures.Cii, figures.Eeoi, figures.Ets, figures.FuelEu, Limits, figures.Finality, figures.FinalityReasons);
+        await RiskCommands.Audit(h, ReportRead, "Success", vesselId);
+        return Results.Json(dto, RiskCommands.Json);
+    }
+
+    // RAD-013 / RAD-014: what the year costs by the approved sets and an assumed EUA price, what a fuel switch would change, and how a contract share
+    // splits it. Read only: nothing is stored, the price and the shares are the reader's assumptions and the answer says so.
+    private static async Task<IResult> Scenario(Guid vesselId, HttpContext h, PoseidonDbContext db)
+    {
+        var (a, vessel, refusal) = await OpenVessel(h, db, vesselId, ["year", "switches", "euaPrice", "chartererEts", "chartererFuelEu"]); if (refusal != null) return refusal;
+        var ct = h.RequestAborted; var now = RiskCommands.Now(h);
+        if (!Year(h, now, out var year)) return await RiskCommands.Fail(h, ReportRead, 400, "invalid_query", vesselId);
+        string? Q(string key) => h.Request.Query.TryGetValue(key, out var v) ? v[0] : null;
+        var (input, invalid) = EmissionScenarios.Parse(Q("switches"), Q("euaPrice"), Q("chartererEts"), Q("chartererFuelEu"));
+        if (invalid.Length > 0) return await RiskCommands.Fail(h, ReportRead, 400, "invalid_query", vesselId);
+        var y = await LoadYear(db, vessel!, year, now, ct);
+        var result = EmissionScenarios.Run(y.Declared, year, y.Legs, y.Coverage, y.Set(EmissionFactorPolicy.Fuel), y.Set(EmissionFactorPolicy.CiiReference), y.Set(EmissionFactorPolicy.CiiReduction),
+            y.Set(EmissionFactorPolicy.Ets), y.Set(EmissionFactorPolicy.FuelEu), input);
+        var finality = EmissionCalculations.Year(y.Declared, year, y.Legs, y.Coverage, null, null, null, null, null);
+        var dto = new EmissionScenarioDto(vessel!.Id, vessel.Code, vessel.Name, year, now, input, result.Baseline, result.Scenario, result.Delta, result.BaselineAllocation, result.ScenarioAllocation,
+            result.Hints, result.Assumptions, [.. Limits, .. ScenarioLimits], finality.Finality, finality.FinalityReasons);
         await RiskCommands.Audit(h, ReportRead, "Success", vesselId);
         return Results.Json(dto, RiskCommands.Json);
     }

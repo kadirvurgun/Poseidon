@@ -138,6 +138,56 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
+    [Trait("Requirement", "RAD-013")]
+    public async Task The_cost_scenario_prices_the_year_with_the_assumed_price_splits_it_by_the_contract_share_and_stores_nothing()
+    {
+        // A verified report for the whole previous year, the proposed fuel, ETS and FuelEU drafts approved inside the test database only.
+        await using var host = OfficerHost(); using var c = Client(host); var vessel = SeedVessel.Id; Guid writer = Guid.NewGuid(), verifier = Guid.NewGuid(), drafter = Guid.NewGuid();
+        var year = DateTimeOffset.UtcNow.Year - 1; var jan = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await SamePerson(writer); await SamePerson(verifier); await SamePerson(drafter);
+        foreach (var kind in new[] { EmissionFactorPolicy.Fuel, EmissionFactorPolicy.Ets, EmissionFactorPolicy.FuelEu })
+        {
+            // The fuel proposal leaves the gaseous and alcohol fuels open; the four complete ones can be approved.
+            var proposal = EmissionFactorPolicy.Proposal(kind);
+            await ApprovedSet(host.Services, c, kind, kind == EmissionFactorPolicy.Fuel ? proposal with { Fuels = [.. proposal.Fuels.Take(4)] } : proposal, drafter, verifier);
+        }
+        await EmissionActor(host.Services, c, writer, EmissionReportPolicy.ReadPermission, EmissionReportPolicy.WritePermission);
+        var content = new EmissionReportContent(jan, jan.AddYears(1), EmissionReportPolicy.IntraEu, null, "FICTIONAL A", "FICTIONAL B", new("Known", 30000m, null),
+            new("Known", 20000m, null), [new("HFO", "Known", 1000m, null)], [], null);
+        var sent = await RiskOk<EmissionReportDto>(await ReportStep(c, await RiskOk<EmissionReportDto>(await Send(c, ReportPath(vessel), new EmissionReportCreateCommand(Guid.NewGuid(), content))), EmissionReportPolicy.Submit));
+        await EmissionActor(host.Services, c, verifier, EmissionReportPolicy.ReadPermission, EmissionReportPolicy.VerifyPermission);
+        await RiskOk<EmissionReportDto>(await ReportStep(c, sent, EmissionReportPolicy.Verify));
+
+        await EmissionActor(host.Services, c, verifier, EmissionReportPolicy.ReadPermission);
+        var path = $"/api/v1/emissions/vessels/{vessel}/cost-scenario?year={year}";
+        var r = (await c.GetFromJsonAsync<EmissionScenarioDto>($"{path}&switches=HFO>LNG:50&euaPrice=80&chartererEts=100&chartererFuelEu=50", Ct))!;
+        Assert.Equal((vessel, year, EmissionCalculations.Final), (r.VesselId, r.Year, r.Finality));
+        Assert.Equal([new EmissionFuelSwitch("HFO", "LNG", 50)], r.Input.Switches); Assert.Equal(80m, r.Input.EuaPriceEur);
+        Assert.Contains(EmissionScenarios.PriceAssumed, r.Assumptions); Assert.Contains(EmissionScenarios.EnergyEquivalent, r.Assumptions); Assert.Contains(EmissionScenarios.FuelCostNotIncluded, r.Assumptions);
+        Assert.Contains("NOT_A_SURRENDER_OR_POOLING_DECISION", r.Limits); Assert.Contains("NOT_A_CHARTER_PARTY_INTERPRETATION", r.Limits);
+        // The seed vessel's declared facts decide whether the EU regimes apply; either way nothing is silently zero.
+        if (r.Baseline.EtsCost.State == EmissionCalculations.Known)
+        {
+            Assert.Equal(decimal.Round(r.Baseline.EtsSurrender.Value!.Value * 80m, 2), r.Baseline.EtsCost.Value);
+            Assert.Equal(r.Baseline.EtsCost.Value, r.BaselineAllocation.ChartererEts.Value); Assert.Equal(0m, r.BaselineAllocation.OwnerEts.Value);
+        }
+        else Assert.True(r.Baseline.EtsCost.State == EmissionCalculations.NotApplicable || r.Baseline.EtsCost.Value == null);
+        // Without a price the ETS cost is unknown with its reason.
+        var noPrice = (await c.GetFromJsonAsync<EmissionScenarioDto>(path, Ct))!;
+        Assert.True(noPrice.Baseline.EtsCost.State == EmissionCalculations.NotApplicable || noPrice.Baseline.EtsCost.Reasons.Contains(EmissionScenarios.PriceNotGiven));
+        Assert.Contains(EmissionScenarios.NoContract, noPrice.Hints);
+        // Nothing was stored: the reports and the sets are as they were.
+        var fleet = (await c.GetFromJsonAsync<OperationFleetPage<EmissionReportRow>>("/api/v1/emissions/reports?vesselId=" + vessel, Ct))!;
+        Assert.Single(fleet.Items, x => x.Id == sent.Id && x.State == EmissionReportPolicy.Verified);
+
+        foreach (var bad in new[] { "&switches=HFO>LNG", "&switches=HFO>BIO:10", "&euaPrice=-1", "&chartererEts=101", "&unknown=1", "&year=1990" })
+            await AssertCode(await c.GetAsync(path + bad, Ct), HttpStatusCode.BadRequest, "invalid_query");
+        await AssertCode(await c.GetAsync($"/api/v1/emissions/vessels/{Guid.NewGuid()}/cost-scenario", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        await EmissionActor(host.Services, c, verifier, EmissionFactorPolicy.ReadPermission);
+        await AssertCode(await c.GetAsync(path, Ct), HttpStatusCode.Forbidden, "permission_denied");
+    }
+
+    [Fact]
     [Trait("Requirement", "NP-05")]
     public async Task A_fuel_report_is_verified_by_another_person_and_the_figures_say_unknown_where_data_or_an_approval_is_missing()
     {

@@ -36942,6 +36942,38 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/emissions/vessels/{vesselId}/cost-scenario": {
+      "get": {
+        "tags": [
+          "EmissionEndpoints"
+        ],
+        "operationId": "EmissionCostScenarioRead",
+        "parameters": [
+          {
+            "name": "vesselId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionScenarioDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/emissions/vessels/{vesselId}/waste-balance": {
       "get": {
         "tags": [
@@ -98560,6 +98592,37 @@
           }
         }
       },
+      "EmissionAllocation": {
+        "required": [
+          "ownerEts",
+          "chartererEts",
+          "ownerFuelEu",
+          "chartererFuelEu",
+          "ownerTotal",
+          "chartererTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "ownerEts": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "chartererEts": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "ownerFuelEu": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "chartererFuelEu": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "ownerTotal": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "chartererTotal": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          }
+        }
+      },
       "EmissionCiiBand": {
         "required": [
           "shipType",
@@ -98665,6 +98728,79 @@
           }
         },
         "additionalProperties": false
+      },
+      "EmissionCostDelta": {
+        "required": [
+          "etsCost",
+          "fuelEuPenalty",
+          "total",
+          "co2",
+          "fuelEuBalance"
+        ],
+        "type": "object",
+        "properties": {
+          "etsCost": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "fuelEuPenalty": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "total": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "co2": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "fuelEuBalance": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          }
+        }
+      },
+      "EmissionCostFigures": {
+        "required": [
+          "etsSurrender",
+          "etsCost",
+          "fuelEuIntensity",
+          "fuelEuBalance",
+          "fuelEuPenalty",
+          "total",
+          "co2",
+          "ciiAttained",
+          "ciiRating"
+        ],
+        "type": "object",
+        "properties": {
+          "etsSurrender": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "etsCost": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "fuelEuIntensity": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "fuelEuBalance": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "fuelEuPenalty": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "total": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "co2": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "ciiAttained": {
+            "$ref": "#/components/schemas/EmissionFigure"
+          },
+          "ciiRating": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "EmissionCoverageDto": {
         "required": [
@@ -99235,6 +99371,26 @@
           }
         },
         "additionalProperties": false
+      },
+      "EmissionFuelSwitch": {
+        "required": [
+          "from",
+          "to",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
       },
       "EmissionFuelTotal": {
         "required": [
@@ -99965,6 +100121,130 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "EmissionScenarioDto": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "year",
+          "asOf",
+          "input",
+          "baseline",
+          "scenario",
+          "delta",
+          "baselineAllocation",
+          "scenarioAllocation",
+          "hints",
+          "assumptions",
+          "limits",
+          "finality",
+          "finalityReasons"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "input": {
+            "$ref": "#/components/schemas/EmissionScenarioInput"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/EmissionCostFigures"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/EmissionCostFigures"
+          },
+          "delta": {
+            "$ref": "#/components/schemas/EmissionCostDelta"
+          },
+          "baselineAllocation": {
+            "$ref": "#/components/schemas/EmissionAllocation"
+          },
+          "scenarioAllocation": {
+            "$ref": "#/components/schemas/EmissionAllocation"
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "finality": {
+            "type": "string"
+          },
+          "finalityReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EmissionScenarioInput": {
+        "required": [
+          "switches",
+          "euaPriceEur",
+          "chartererEtsPct",
+          "chartererFuelEuPct"
+        ],
+        "type": "object",
+        "properties": {
+          "switches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionFuelSwitch"
+            }
+          },
+          "euaPriceEur": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "chartererEtsPct": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "chartererFuelEuPct": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

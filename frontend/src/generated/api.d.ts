@@ -12126,6 +12126,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/emissions/vessels/{vesselId}/cost-scenario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmissionCostScenarioRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/emissions/vessels/{vesselId}/waste-balance": {
         parameters: {
             query?: never;
@@ -28311,6 +28327,14 @@ export interface components {
             canWrite: boolean;
             qualifications: string[];
         };
+        EmissionAllocation: {
+            ownerEts: components["schemas"]["EmissionFigure"];
+            chartererEts: components["schemas"]["EmissionFigure"];
+            ownerFuelEu: components["schemas"]["EmissionFigure"];
+            chartererFuelEu: components["schemas"]["EmissionFigure"];
+            ownerTotal: components["schemas"]["EmissionFigure"];
+            chartererTotal: components["schemas"]["EmissionFigure"];
+        };
         EmissionCiiBand: {
             shipType: string;
             metric: null | string;
@@ -28335,6 +28359,24 @@ export interface components {
             /** Format: double */
             d4: null | number;
             source: null | string;
+        };
+        EmissionCostDelta: {
+            etsCost: components["schemas"]["EmissionFigure"];
+            fuelEuPenalty: components["schemas"]["EmissionFigure"];
+            total: components["schemas"]["EmissionFigure"];
+            co2: components["schemas"]["EmissionFigure"];
+            fuelEuBalance: components["schemas"]["EmissionFigure"];
+        };
+        EmissionCostFigures: {
+            etsSurrender: components["schemas"]["EmissionFigure"];
+            etsCost: components["schemas"]["EmissionFigure"];
+            fuelEuIntensity: components["schemas"]["EmissionFigure"];
+            fuelEuBalance: components["schemas"]["EmissionFigure"];
+            fuelEuPenalty: components["schemas"]["EmissionFigure"];
+            total: components["schemas"]["EmissionFigure"];
+            co2: components["schemas"]["EmissionFigure"];
+            ciiAttained: components["schemas"]["EmissionFigure"];
+            ciiRating: null | string;
         };
         EmissionCoverageDto: {
             /** Format: date-time */
@@ -28478,6 +28520,12 @@ export interface components {
             /** Format: double */
             slip: null | number;
             source: null | string;
+        };
+        EmissionFuelSwitch: {
+            from: string;
+            to: string;
+            /** Format: double */
+            percent: number;
         };
         EmissionFuelTotal: {
             fuel: string;
@@ -28656,6 +28704,36 @@ export interface components {
             unknownInputs: string[];
             unverifiedInputs: string[];
             blockers: string[];
+        };
+        EmissionScenarioDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int32 */
+            year: number;
+            /** Format: date-time */
+            asOf: string;
+            input: components["schemas"]["EmissionScenarioInput"];
+            baseline: components["schemas"]["EmissionCostFigures"];
+            scenario: components["schemas"]["EmissionCostFigures"];
+            delta: components["schemas"]["EmissionCostDelta"];
+            baselineAllocation: components["schemas"]["EmissionAllocation"];
+            scenarioAllocation: components["schemas"]["EmissionAllocation"];
+            hints: string[];
+            assumptions: string[];
+            limits: string[];
+            finality: string;
+            finalityReasons: string[];
+        };
+        EmissionScenarioInput: {
+            switches: components["schemas"]["EmissionFuelSwitch"][];
+            /** Format: double */
+            euaPriceEur: null | number;
+            /** Format: double */
+            chartererEtsPct: null | number;
+            /** Format: double */
+            chartererFuelEuPct: null | number;
         };
         EmissionSetRefDto: {
             kind: string;
@@ -76361,6 +76439,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmissionSummaryDto"];
+                };
+            };
+        };
+    };
+    EmissionCostScenarioRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vesselId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionScenarioDto"];
                 };
             };
         };
