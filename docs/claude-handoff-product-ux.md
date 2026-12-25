@@ -1,7 +1,7 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-25 05:00 (zamanlanmış oturum 03:40)
+Güncelleme: 2026-12-25 14:00 (zamanlanmış oturum 13:40)
 in_progress: yok
 
 ## Görev
@@ -17,6 +17,8 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
 - Kota: `usage.json` `fiveHourPct` ≥95 → dur, bu dosyayı güncelle, commit/push. ≥90 → yeni alt-ajan yok. En fazla 3 alt-ajan.
 
 ## Sıradaki iş (sıra)
+
+0000. **25.12 13:40 oturumu — DONDURMA:** Kullanıcı 25.12.2026'da repoyu private yaptı ve geliştirmeyi durdurdu (UAT testi sürüyor). Kullanıcı açıkça devam demedikçe **push/CI yok**. Bu oturum yalnız yerelde çalıştı. Yarım kalan RAD-007-S1 web dilimi tamamlandı (PhotoReadingPanel, 17 dil, 5 vitest vakası). Rapor: `docs/phases/PRODUCT-UX-25.md`. Yerel commit'ler origin'in önünde: c6de8d9e, 17a8511e ve bu oturumun commit'i. Gerçek sonuçlar: vitest geçti (2 i18n zaman aşımı seri koşuda geçti), tsc ve eslint temiz, i18n_untranslated OK, Domain PhotoReadingPolicyTests 32/32. PG `PhotoReadingApiTests` DEFERRED (Docker yanıtsız). Sıradaki zamanlanmış oturum: dondurma sürüyorsa **yeni iş başlatma**, handoff'a not düş ve çık. Geliştirme yeniden açılınca sıra şöyle: önce Actions kotası ve main koruması konusunu kullanıcıya bildir, sonra push et → CI → bağımsız QA → RAD-007-S2 / RAD-008.
 
 000. **25.12 03:40 oturumu:** Dal main'in 337 commit gerisindeydi; kimlik dalı ve product-ux içeriği PR #72/#81/#83/#88/#89/#92 ile main'e girmişti. `origin/main` birleştirildi (cf644c42), çakışma çıkmadı. Bundan sonra bu dalın tabanı main. **RAD-013/014 maliyet senaryosu TAMAM** (PRODUCT-UX-24, 1b0ab028 + web commit'i). Ayrıntılar ve gerçek test sonuçları faz raporunda. Kalan RAD adayları (Dalga C):
    - (a) **RAD-007**: fotoğraftan denetim bulgusu taslağı / sayaç okuma. İnsan onayı olmadan kayıt değişmez (AI-INT-008).

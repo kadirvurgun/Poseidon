@@ -14,3 +14,11 @@
 .pms-badge-recorded { background: var(--secondary); color: var(--secondary-foreground); }
 .pms-banner { border: 1px solid var(--border); border-radius: var(--radius, 0.5rem); padding: 0.5rem 0.75rem; display: flex; gap: 0.75rem; align-items: center; }
 @media (max-width: 40rem) { .pms-table { display: block; overflow-x: auto; } }
+/* RAD-007-S1: an AI suggestion is never green or "ready": the warning tokens mark it until a person decides. */
+.pms-badge-warning { background: var(--warning-surface); color: var(--warning); border-color: var(--warning-border); }
+.photo-reading { border: 1px solid var(--border); border-radius: var(--radius, 0.5rem); padding: 0.75rem; }
+.photo-reading__card { display: grid; gap: 0.5rem; border: 1px dashed var(--warning-border); border-radius: var(--radius, 0.5rem); padding: 0.75rem; }
+.photo-reading__warning { color: var(--warning); background: var(--warning-surface); border: 1px solid var(--warning-border); border-radius: var(--radius, 0.5rem); padding: 0.25rem 0.5rem; }
+.photo-reading__note { color: var(--muted-foreground); }
+.photo-reading__capture { display: grid; gap: 0.5rem; }
+.photo-reading__list > li[aria-current] { border-color: var(--warning-border); }

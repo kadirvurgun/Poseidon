@@ -9,8 +9,9 @@ import './mobile-inbox.css'
 // the live camera (getUserMedia) is offered. Location and camera details are removed unless the person keeps them on purpose. The result is a
 // File for the caller's existing upload (staging, malware scan, record link): this component uploads nothing itself.
 const megabytes = (bytes: number) => Math.round(bytes / 104857.6) / 10
-export function CameraCapture({ language, allowedTypes, maxBytes, disabled, onPhoto }: {
-  language: Locale; allowedTypes: readonly string[]; maxBytes: number; disabled?: boolean; onPhoto: (file: File | null) => void
+// keepAllowed false (RAD-007 photo reading): the details are always removed and the "keep" choice is not offered.
+export function CameraCapture({ language, allowedTypes, maxBytes, disabled, onPhoto, keepAllowed = true }: {
+  language: Locale; allowedTypes: readonly string[]; maxBytes: number; disabled?: boolean; onPhoto: (file: File | null) => void; keepAllowed?: boolean
 }) {
   const c = mobileCopy[language], id = useId(), input = useRef<HTMLInputElement>(null), video = useRef<HTMLVideoElement>(null), stream = useRef<MediaStream | null>(null)
   const [keep, setKeep] = useState(false), [photo, setPhoto] = useState<File | null>(null), [kept, setKept] = useState(false), [problem, setProblem] = useState(''), [live, setLive] = useState(false)
@@ -40,10 +41,10 @@ export function CameraCapture({ language, allowedTypes, maxBytes, disabled, onPh
   }
   if (types.length === 0) return null
   return <div className="camera-capture" data-testid="camera-capture">
-    <label className="camera-capture__keep"><input type="checkbox" checked={keep} disabled={disabled} onChange={e => setKeep(e.target.checked)} aria-describedby={`${id}-keep`}/> {c.keepDetails}</label>
-    <small id={`${id}-keep`}>{c.keepDetailsHint}</small>
+    {keepAllowed && <><label className="camera-capture__keep"><input type="checkbox" checked={keep} disabled={disabled} onChange={e => setKeep(e.target.checked)} aria-describedby={`${id}-keep`}/> {c.keepDetails}</label>
+    <small id={`${id}-keep`}>{c.keepDetailsHint}</small></>}
     <input ref={input} id={`${id}-file`} className="camera-capture__file" type="file" accept={types.join(',')} capture="environment" tabIndex={-1} aria-hidden="true"
-      onChange={e => { const f = e.target.files?.[0]; if (f) void accept(f, keep); e.target.value = '' }}/>
+      onChange={e => { const f = e.target.files?.[0]; if (f) void accept(f, keep && keepAllowed); e.target.value = '' }}/>
     <div className="mobile-inbox__actions">
       <Button type="button" className="mobile-inbox__action" disabled={disabled || live} onClick={() => input.current?.click()}>{c.cameraTake}</Button>
       {canLive && !live && <Button type="button" variant="outline" className="mobile-inbox__action" disabled={disabled} onClick={() => void openLive()}>{c.cameraLive}</Button>}

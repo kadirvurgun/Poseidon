@@ -14,6 +14,7 @@ import { businessProblemMessage } from './request-problem'
 import { PersonRef } from './person-directory'
 import { useAttempt, useLoad, type Issue } from './pms-hooks'
 import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel'
+import { PhotoReadingPanel } from './PhotoReadingPanel'
 
 // DEV-108 measurement points and DEV-109 postponement panels for the technical workspace.
 // Every unknown/unconfigured/unvalidated state uses the neutral or open tone; nothing here is
@@ -51,11 +52,14 @@ export function MeasurementPointsPanel({ vessel, asset, language }: { vessel: st
   const [draft, setDraft] = useState({ code: '', kind: 'RUNNING_HOURS', unit: 'HOUR', source: 'MANUAL', precision: '1', rangeMin: '', rangeMax: '', parent: '' })
   const [reading, setReading] = useState({ point: '', value: '', measuredAt: '', sourceType: 'MANUAL', sourceReference: '' })
   const [derived, setDerived] = useState<{ propagated: number; skipped: number } | null>(null)
+  const [photoPoint, setPhotoPoint] = useState<string | null>(null)
   const page = loader.value
   if (loader.issue && !page) return <section className="pms-panel" aria-label={t.titlePoints}><h3>{t.titlePoints}</h3><Banner issue={loader.issue} t={t} onReload={loader.reload}/></section>
   if (!page) return <section className="pms-panel" aria-label={t.titlePoints}><h3>{t.titlePoints}</h3><p role="status">{t.loading}</p></section>
   const items = page.items.filter(p => p.assetId === asset)
   const counters = page.items.filter(p => p.kind === 'RUNNING_HOURS')
+  // RAD-007-S1: a MANUAL point can take its reading from a meter photo (an AI draft a person confirms); the panel explains when it is closed.
+  const photoTarget = page.canWrite ? items.find(p => p.id === photoPoint && p.source === 'MANUAL') : undefined
   const units = page.units[draft.kind] ?? []
   const savePoint = () => {
     const id = crypto.randomUUID()
@@ -79,12 +83,14 @@ export function MeasurementPointsPanel({ vessel, asset, language }: { vessel: st
     {command.notice && <p role="status">{t.saved}</p>}
     {derived && <p role="status">{t.propagated.replace('{{count}}', String(derived.propagated))}{derived.skipped > 0 && <> · {t.skipped.replace('{{count}}', String(derived.skipped))}</>}</p>}
     {!items.length ? <p>{t.emptyPoints}</p> : <table className="pms-table"><thead><tr><th>{t.code}</th><th>{t.kind}</th><th>{t.latest}</th><th>{t.band}</th><th>{t.policy}</th><th>{t.freshness}</th></tr></thead>
-      <tbody>{items.map(p => <tr key={p.id}><td><SystemValue value={p.code}/>{p.parentPointId && <small> ↳ {page.items.find(x => x.id === p.parentPointId)?.code ?? '—'}</small>}</td>
+      <tbody>{items.map(p => <tr key={p.id}><td><SystemValue value={p.code}/>{p.parentPointId && <small> ↳ {page.items.find(x => x.id === p.parentPointId)?.code ?? '—'}</small>}
+        {page.canWrite && p.source === 'MANUAL' && <> <Button type="button" variant="outline" size="sm" aria-pressed={photoPoint === p.id} onClick={() => setPhotoPoint(photoPoint === p.id ? null : p.id)}>{t.photoOpen}</Button></>}</td>
         <td>{label(t, 'k_', p.kind)} · {p.unit}</td>
         <td>{p.latest ? <>{p.latest.value} {p.unit} · {formatInstant(p.latest.measuredAt, { locale: language })} · {label(t, 'src_', p.latest.sourceType)}</> : t.none}</td>
         <td><PmsBadge state={p.band} text={label(t, 'b_', p.band)} tone={bandTone(p.band)}/>{p.waiting && <> <WaitingBadge language={language}/></>}</td>
         <td>{label(t, 'pol_', p.policyState)}{p.policyVersion && <small> · {p.policyVersion}</small>}</td>
         <td>{label(t, 'fresh_', p.freshness)}</td></tr>)}</tbody></table>}
+    {photoTarget && <PhotoReadingPanel key={photoTarget.id} vessel={vessel} point={photoTarget.id} pointCode={photoTarget.code} language={language} onChanged={loader.reload} onClose={() => setPhotoPoint(null)}/>}
     {items.filter(p => p.waiting).map(p => <ReadinessChangePanel key={p.id} vessel={vessel} kind="MEASUREMENT_POINT" id={p.id} version={p.version} name={p.code} language={language} onChanged={loader.reload}/>)}
     {page.canWrite && <form className="pms-form" onSubmit={e => { e.preventDefault(); savePoint() }}><fieldset disabled={disabled}><legend>{t.definePoint}</legend>
       <Field name={t.code}><input required maxLength={64} pattern="[A-Za-z0-9._\-]+" value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })}/></Field>
