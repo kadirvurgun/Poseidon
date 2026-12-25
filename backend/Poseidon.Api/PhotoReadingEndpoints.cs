@@ -126,10 +126,10 @@ public static class PhotoReadingEndpoints
         if (row == null) return await PmsCommands.Fail(h, ReadAction, 404, "resource_not_found", point);
         var items = await db.PhotoReadingDrafts.AsNoTracking().Where(d => d.VesselId == vessel && d.PointId == point)
             .OrderByDescending(d => d.RequestedAt).ThenByDescending(d => d.Id).Take(50).ToArrayAsync(ct);
-        var a = PmsCommands.Actor(h);
+        var a = PmsCommands.Actor(h); var human = a != null && CertificateRenewalEndpoints.Human(h, a);
         await PmsCommands.Audit(h, ReadAction, "Success", point);
         return Results.Json(new PhotoReadingPage([.. items.Select(d => Dto(d, settings, now))], await VisionOn(db, copilot, ct), ProviderReady(copilot),
-            CanRequest(a, vessel), CanDecide(a, vessel), settings.LowConfidence, settings.DraftDays, row.Unit, row.Source), PmsCommands.Json);
+            human && CanRequest(a, vessel), human && CanDecide(a, vessel), settings.LowConfidence, settings.DraftDays, row.Unit, row.Source), PmsCommands.Json);
     }
 
     private static async Task<IResult> One(Guid vessel, Guid point, Guid id, HttpContext h, PoseidonDbContext db)
@@ -287,8 +287,9 @@ public static class PhotoReadingEndpoints
             catch (CopilotUnavailableException ex)
             {
                 h.RequestServices.GetRequiredService<ILogger<PhotoReadingSettings>>().LogWarning("The photo reading service failed with {Code}. Correlation {CorrelationId}", ex.Message, h.TraceIdentifier);
+                // An outage is not an answer: the draft stays PENDING and can be read again later.
                 await PmsCommands.Audit(h, VisionAction, ex.Message, id);
-                failure = PhotoReadingPolicy.VisionUnavailable;
+                return Results.Json(new PmsFailure(PhotoReadingPolicy.VisionUnavailable, h.TraceIdentifier), PmsCommands.Json, statusCode: 503);
             }
             catch (Exception ex) when (ex is not AuditUnavailableException) { await PmsCommands.Audit(h, VisionAction, ex is OperationCanceledException ? "copilot_cancelled" : "Failed", id); throw; }
         }

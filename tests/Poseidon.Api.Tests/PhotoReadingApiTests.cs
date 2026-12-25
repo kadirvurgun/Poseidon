@@ -20,10 +20,11 @@ public sealed partial class DirectoryWorkspaceTests
     {
         public string? Answer { get; set; } = answer;
         public int Calls { get; private set; }
+        public bool Down { get; set; }
         public string Name => CopilotPolicy.TestExtract;
         Task<CopilotReply> ICopilotProvider.Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct) => throw new NotSupportedException();
         public Task<CopilotChatReply> Chat(IReadOnlyList<CopilotChat.Turn> turns, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct) => throw new NotSupportedException();
-        public Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) { Calls++; return Task.FromResult(Answer); }
+        public Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) { Calls++; if (Down) throw new CopilotUnavailableException(); return Task.FromResult(Answer); }
     }
 
     private static readonly string[] PhotoPermissions = ["file.read", "file.write", "equipment.read", "equipment.write", "maintenance.read", "maintenance.write",
@@ -146,25 +147,32 @@ public sealed partial class DirectoryWorkspaceTests
         var file = await PhotoFile(client); var point = await PhotoPoint(client);
         await PmsOk<AiSettingsDto>(await Send(client, "ai-settings", new AiSettingCommand(false, null, null, true), update: true));
         var draft = (await PmsOk<PhotoReadingOutcome>(await Send(client, Drafts(point.Id), new PhotoReadingCreateCommand(Guid.NewGuid(), file)))).Draft;
+        // An outage is not an answer: 503 and the draft stays PENDING for a later attempt.
+        reader.Down = true;
+        await PmsCode(await Send(client, $"{Drafts(point.Id)}/{draft.Id}/read", new PhotoReadingReadCommand(draft.Version)), HttpStatusCode.ServiceUnavailable, PhotoReadingPolicy.VisionUnavailable);
+        Assert.Equal(PhotoReadingPolicy.Pending, (await PmsOk<PhotoReadingOutcome>(await client.GetAsync($"/api/v1/{Drafts(point.Id)}/{draft.Id}", Ct))).Draft.State);
+        reader.Down = false;
         draft = (await PmsOk<PhotoReadingOutcome>(await Send(client, $"{Drafts(point.Id)}/{draft.Id}/read", new PhotoReadingReadCommand(draft.Version)))).Draft;
         // UNREADABLE carries no value and is never shown as a reading.
         Assert.Equal((PhotoReadingPolicy.Unreadable, "UNREADABLE", (string?)null), (draft.State, draft.ReadStatus, draft.SuggestedValue));
         var other = (await PmsOk<PhotoReadingOutcome>(await Send(client, Drafts(point.Id), new PhotoReadingCreateCommand(Guid.NewGuid(), file)))).Draft;
 
         // Without the assistant right the service cannot be asked, but the person can still decide on the draft.
-        PmsActor(host.Services, Guid.NewGuid(), [.. PhotoPermissions.Where(p => p != CopilotPolicy.ReadPermission)]);
+        PmsActor(host.Services, Guid.NewGuid(), [.. PhotoPermissions.Where(p => p != CopilotPolicy.ReadPermission)]); await Token(client);
         await PmsCode(await Send(client, Drafts(point.Id), new PhotoReadingCreateCommand(Guid.NewGuid(), file)), HttpStatusCode.Forbidden, "permission_denied");
         var page = await PmsOk<PhotoReadingPage>(await client.GetAsync("/api/v1/" + Drafts(point.Id), Ct));
         Assert.False(page.CanRequest); Assert.True(page.CanDecide);
         var typed = await PmsOk<PhotoReadingOutcome>(await Send(client, $"{Drafts(point.Id)}/{draft.Id}/confirm", new PhotoReadingConfirmCommand(draft.Version, "9.80", DateTimeOffset.UtcNow.AddMinutes(-1))));
         Assert.Equal(PhotoReadingPolicy.Confirmed, typed.Draft.State);
 
-        // An automation principal never decides: the confirmation is a human record.
-        PmsActorOfKind(host.Services, Guid.NewGuid(), "Automation", PhotoPermissions);
+        // An AI principal never decides: the confirmation is a human record.
+        PmsActorOfKind(host.Services, Guid.NewGuid(), "AI", PhotoPermissions); await Token(client);
+        var machine = await PmsOk<PhotoReadingPage>(await client.GetAsync("/api/v1/" + Drafts(point.Id), Ct));
+        Assert.False(machine.CanRequest); Assert.False(machine.CanDecide);
         await PmsCode(await Send(client, $"{Drafts(point.Id)}/{other.Id}/reject", new PhotoReadingRejectCommand(other.Version, "FICTIONAL")), HttpStatusCode.Forbidden, "human_actor_required");
 
         // Without the reading write right nothing can be decided.
-        PmsActor(host.Services, Guid.NewGuid(), [.. PhotoPermissions.Where(p => p != "maintenance.measurement.write")]);
+        PmsActor(host.Services, Guid.NewGuid(), [.. PhotoPermissions.Where(p => p != "maintenance.measurement.write")]); await Token(client);
         await PmsCode(await Send(client, $"{Drafts(point.Id)}/{other.Id}/reject", new PhotoReadingRejectCommand(other.Version, "FICTIONAL")), HttpStatusCode.Forbidden, "permission_denied");
         Directory.Delete(root, true);
     }
