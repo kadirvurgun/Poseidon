@@ -29,7 +29,7 @@ Dosyalar: [infra/uat/](../../infra/uat/) · Workflow: [uat-deploy.yml](../../.gi
 ## 1. Tek seferlik kurulum
 
 ### 1.1 Sunucu ve alan adı
-- VPS: Ubuntu 24.04, en az 4 vCPU / 16 GB (UAT + Linux CI runner) veya yalnız UAT için 2 vCPU / 8 GB.
+- VPS: Ubuntu 24.04, yalnız UAT için 2 vCPU / 8 GB. **Bu sunucuya CI runner kurulmaz** (§7).
 - DNS: `uat.<alanadiniz>` için **A kaydı** → VPS IP. Tek kayıt yeterli (posta kutusu aynı adreste `/mail` altında).
 
 ### 1.2 Deploy anahtarı (yalnız GitHub Actions için)
@@ -63,7 +63,7 @@ Repo → Settings → Environments → **New environment: `uat`**
 - Variables:
   - `UAT_HOST`: VPS IP veya alan adı
   - `UAT_FEEDBACK_REPO`: `kadirvurgun/Poseidon-UAT`
-  - `UAT_BUILD_RUNNER` (isteğe bağlı): imaj build'i self-hosted runner'da yapmak için ör. `self-hosted`
+  - `UAT_BUILD_RUNNER` (isteğe bağlı): imaj build'i self-hosted runner'da yapmak için ör. `self-hosted`. O runner UAT sunucusunda **olamaz** (§7): build işi `packages: write` taşır ve UAT'nin çektiği imajları yazar.
 
 ### 1.6 İlk deploy ve kullanıcılar
 Actions → **UAT deploy** → Run workflow (ref: `main`). İlk deploy migration + sentetik seed + KURGUSAL demo taslaklarını yükler (karar, doğrulama, imza veya kimlik bilgisi içermez).
@@ -235,8 +235,11 @@ Veritabanı şeması **geri alınmaz**. Eski sürüm yeni şemayla çalışamıy
 ### Geri dönüş
 Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi commit'in **tam SHA**'sı. Otomatik koşu asla geri gitmez: dağıtılmış commit'in atası olan bir commit `older_than_deployed` ile reddedilir (eski bir yeşil koşunun yeniden çalıştırılması). Kilitli kurulumdan önceki commit'ler elle de `predates_staged_upload` ile reddedilir. Daha eskisi gerekirse hatayı düzelten yeni bir commit'i normal yoldan yayınlayın.
 
-### Şifreli ve sunucu dışı yedek (RAD-003)
-**Durum: UAT'de şifreleme etkin DEĞİL.** Operatör `backup-recipients.txt` dosyasını koyana kadar `backup.sh` eskisi gibi düz `*.dump` yazar ve her seferinde `WARNING backup_unencrypted` basar. Betikler yalnız sahte `docker`/`age`/`rclone` ile test edildi.
+### Şifreli ve sunucu dışı yedek (RAD-003, INF-02)
+**Güvenlik sertleştirmesi 25.12.2026'dan itibaren düz yedek varsayılan olarak REDDEDİLİR.** `backup-recipients.txt` içinde bir `age1...` açık anahtarı yoksa `backup.sh` hiçbir dosya yazmaz ve `backup_encryption_required` ile çıkar (çıkış 2). Yalnız bilerek düz yedek isteyen bir geliştirme sunucusu `backup.env` içine `POSEIDON_BACKUP_ALLOW_UNENCRYPTED=1` yazar; `POSEIDON_BACKUP_REQUIRE_ENCRYPTION=1` bunu da reddeder. Deploy, dosyalara dokunmadan önce `backup.sh --check` ile bunu sınar ve ayar yoksa `deploy REFUSED: backups are not configured` ile durur (çıkış 2, hiçbir şey değişmez). Betikler yalnız sahte `docker`/`age`/`rclone` ile test edildi.
+
+- **Data Protection anahtarları:** her yedekle birlikte API'nin anahtar halkası (`dataprotection-keys` birimi) `poseidon-<zaman>-<etiket>.dpkeys.tar[.age]` (+ `.sha256`) olarak yazılır; şifreli kurulumda aynı `age` alıcısıyla. Bu anahtarlar olmadan geri yüklenen veritabanındaki korunmuş değerler (MFA/TOTP sırları, dış sağlayıcı sırları, bekleyen girişler, kuyruktaki bildirim içerikleri) okunamaz. Anahtar halkası okunamazsa yedeğin tamamı başarısız sayılır. Sunucu dışı kopya bu dosyayı da taşır.
+- **Saklama:** yerel `POSEIDON_BACKUP_RETENTION_DAYS` (varsayılan 14), sunucu dışı `POSEIDON_BACKUP_OFFSITE_RETENTION_DAYS` (varsayılan 90).
 
 - **Anahtar çifti (sunucu DIŞINDA, operatör bilgisayarında):** `age-keygen -o poseidon-uat-backup.key` → çıktıdaki `Public key: age1...` satırı açık anahtardır. `.key` dosyası özel anahtardır: sunucuya **konmaz**, parola yöneticisi/kasa + çevrimdışı ikinci kopya ile saklanır. Kaybolursa şifreli yedekler açılamaz.
 - **Açık anahtarı sunucuya koyun:** `/opt/poseidon-uat/backup-recipients.txt` (her satırda bir `age1...`; `#` yorum). İkinci bir kurtarma anahtarı için ikinci satır ekleyin. Dosyada `age1...` dışında bir satır varsa (ör. yanlışlıkla yapıştırılmış özel anahtar) yedek `backup_recipients_invalid` ile reddedilir. `age` paketi `bootstrap-vps.sh` ile kurulur; eski sunucuda bir kez `sudo apt-get install age`.
@@ -250,7 +253,7 @@ Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi comm
   shred -u ~/poseidon-uat-backup.key
   ```
   Önce `.sha256` kontrol edilir; dosya geçici 700 dizine açılır ve her durumda silinir. Yanlış anahtar veya bozuk dosyada canlıya dokunulmaz.
-- **Üç ayda bir geri yükleme provası (operatör görevi — henüz YAPILMADI):** sunucu dışı kopyadan bir `.dump.age` alın, `--swap` olmadan geri yükleyin, tablo sayısını ve bir oturum açmayı kontrol edin, `dropdb` ile kopyayı silin; tarih, dosya, süre ve sonucu `deploy-history.log`'a ve faz raporuna yazın.
+- **Üç ayda bir geri yükleme provası (operatör görevi — henüz YAPILMADI):** sunucu dışı kopyadan bir `.dump.age` (ve yanındaki `.dpkeys.tar.age`) alın ve `bash restore.sh poseidon <dosya>.dump.age --identity <anahtar> --verify` çalıştırın. Komut yeni bir kopyaya yükler, tablo ve EF migration geçmişini, anahtar halkası arşivinin açılıp listelendiğini kontrol eder ve kopyayı **siler**; canlı veritabanına ve canlı anahtar halkasına dokunmaz. `restore VERIFIED` görülmezse yedek güvenilir değildir. Tarih, dosya, süre ve sonucu `deploy-history.log`'a ve faz raporuna yazın.
 
 ### Geri yükleme
 **Bu işlem gerçek bir sunucuda henüz prova edilmedi.** Yalnız sahte `docker` ile test edildi. İhtiyaç doğmadan önce 1. adımı deneyin; canlı veritabanına dokunmaz (risk: yalnız disk alanı ve süre).
@@ -286,23 +289,25 @@ Bunlar bilinen ve **kapatılmamış** maddelerdir. Ortamın yalnız sentetik ver
 
 | Madde | Durum ve risk | Yol |
 |---|---|---|
-| API veritabanı süper kullanıcısıyla bağlanır | `poseidon` rolü `POSTGRES_USER`'dır. API'deki bir SQL açığı denetim tablolarının korumasını (ve elle silinene kadar eski `keycloak` veritabanını) da açar. | Aşağıdaki geçiş |
+| Migrator süper kullanıcıyla bağlanır | INF-01 ile API artık `poseidon_app` rolüyle bağlanır (aşağıda). Migrator, `backup.sh` ve `restore.sh` hâlâ önyükleme süper kullanıcısı `poseidon`'u kullanır; nesnelerin sahibi odur. | Ayrı, süper kullanıcı olmayan bir sahip rolü ve `REASSIGN OWNED` (bakım penceresi, ayrı iş) |
 | Deploy anahtarı root'a eşittir | `deploy` kullanıcısı `docker` grubundadır; `UAT_SSH_KEY`'i ele geçiren sunucunun tamamını ele geçirir. SSH bütün internete açıktır. | Anahtarı `authorized_keys` içinde sabit komuta bağlamak (`restrict,command=...`) ve dosya yüklemeyi o komuttan geçirmek; root'suz Docker; IP kısıtı |
 | CSP yok | Caddy `Content-Security-Policy` göndermez; bir XSS açığını tarayıcı sınırlamaz. | `Content-Security-Policy-Report-Only` ile başlayıp SPA ve `/mail/` için ayrı politika |
 | Sunucu ayrıntıları herkese açıktır | Alan adı ve sunucu türü önceki commit'lerde yazılıdır. Güncel belgelerden çıkarıldı, Git geçmişinde kalır; TLS sertifika kayıtları da alan adını yayınlar. | Adresi gizli saymamak; gerekirse yeni adres |
 | Sabitlenmemiş imajlar | `dotnet/sdk:10.0.403`, `dotnet/aspnet:10.0`, `dotnet/runtime:10.0`, `node:26.13.0-bookworm-slim` ve `caddy:2.10.2-alpine` özetle (digest) sabit değildir; aynı commit farklı taban ile derlenebilir. GitHub Actions da etiketle çağrılır. | Digest sabitleme ([bağımlılık politikası](../dependency-policy.md)) |
 | Kullanıcılar için ikinci faktör | Yerleşik kimlik MFA'yı destekler (IDENTITY-LOCAL-01); UAT'de zorunlu kılınıp kılınmadığı ürün ayarına bağlıdır, sunucuda doğrulanmadı. | Zorunlu MFA politikası |
 | Posta kutusu herkese açık adreste | `/mail/` internetten erişilebilir; yalnız Mailpit'in temel kimlik doğrulaması korur. İçinde sentetik hesapların doğrulama/sıfırlama bağlantıları vardır. | Parolayı yalnız test ekibine vermek; gerekirse `mail-secrets --rotate` |
-| Yedekler | Aynı diskte, şifresizdir; geri yükleme prova edilmedi. | Sunucu dışı şifreli kopya ve prova |
+| Yedekler | Şifre anahtarı konana kadar deploy reddedilir (INF-02). Sunucu dışı hedef ve geri yükleme provası operatör işidir; prova edilmedi. | `POSEIDON_BACKUP_OFFSITE` ve `restore.sh --verify` |
 
-### Veritabanı rolü geçişi (uygulanmadı; elle yapılacak)
-Otomatik yapılmaz, çünkü canlı veritabanının sahibi bugünkü roldür ve yanlış bir adım API'yi veya migration'ları durdurur. Önerilen sıra, bakım penceresinde:
+### API veritabanı rolü (INF-01, 25.12.2026 — deploy ile otomatik)
+API artık önyükleme süper kullanıcısıyla değil, en az yetkili `poseidon_app` giriş rolüyle bağlanır. Yeni kurulumda da mevcut UAT veritabanında da deploy bunu kendisi yapar; elle adım yoktur:
 
-1. `bash backup.sh pre-role` ve `restore.sh` provası (canlıya dokunmaz).
-2. Yeni giriş rolü `poseidon_app` (`NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`). Nesnelerin sahibi ve migrator'ın rolü `poseidon` olarak **kalır**; sahiplik değişmez, veri taşınmaz.
-3. Haklar: bütün uygulama şemalarında `USAGE`, tablolarda `SELECT, INSERT, UPDATE, DELETE`, dizilerde `USAGE, SELECT`. `audit` şemasında yalnız `SELECT, INSERT`. `poseidon` rolü için `ALTER DEFAULT PRIVILEGES` ile gelecek migration'ların tabloları. (Eski `keycloak` veritabanı hâlâ duruyorsa önce §6'daki gibi silin.)
-4. Önce CI'da: PostgreSQL entegrasyon testleri API'yi bu rolle çalıştırır; tetikleyici ve fonksiyonların sahip hakkına bağlı olup olmadığı burada görülür. **Bu adım yeşil olmadan sunucuda yapmayın.**
-5. Sunucuda `secrets/db.env` ikiye ayrılır (API: `poseidon_app`, migrator: `poseidon`) ve yalnız API yeniden oluşturulur. Geri dönüş: API'ye eski `db.env` verilir; yeni rol durabilir.
+1. `manage.py app-db-secrets` (compose'dan önce, bir kez): `secrets/app-db.env` (600) içinde `poseidon_app` bağlantı dizesi ve rastgele parola. Hiç yazdırılmaz, döndürülmez.
+2. Migration ve sentetik seed'den sonra, API başlamadan önce `manage.py db-roles`: `infra/uat/app-role.sql` postgres konteynerinde `poseidon` olarak tek işlemde çalışır. Parola sunucuya hiç gitmez; yerine SCRAM-SHA-256 doğrulayıcısı gönderilir (sunucu logu ve `pg_stat_activity` parolayı göremez). Betik her deploy'da yeniden uygulanır (idempotent), böylece yeni migration'ların tabloları da hak alır.
+3. Haklar: `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS`, hiçbir role üyelik yok (`COPY ... PROGRAM`, dosya okuma yok). Yalnız `poseidon` veritabanına `CONNECT`; diğer veritabanlarında (`postgres`, eski `keycloak`) PUBLIC'in `CONNECT` hakkı kaldırılır (`keycloak` kendi rolünün sahipliğinde olduğundan onun için çalışmaya devam eder). Şemalarda yalnız `USAGE` (`CREATE` yok: DDL yok). Tablolarda `SELECT, INSERT, UPDATE, DELETE`; `TRUNCATE/REFERENCES/TRIGGER` hiçbir yerde yok. `audit` şemasında (AuditEvents, SecurityEvents) yalnız `SELECT, INSERT`; `__EFMigrationsHistory` yalnız `SELECT`. Rol tablo sahibi olmadığı için tetikleyicileri kapatamaz.
+4. **Varsayılan hak (DEFAULT PRIVILEGES) bilerek yoktur:** migrator elle çalıştırılırsa yeni tablolar API'ye kapalı kalır (güvenli taraf). Elle migration'dan sonra: `python3 manage.py db-roles`.
+5. `compose.uat.yaml`: API yalnız `secrets/app-db.env` okur; `secrets/db.env` (süper kullanıcı) yalnız migrator'dadır. Geri dönüş: eski sürüme dönüş eski compose dosyasıyla eski `db.env`'i kullanır; rol durur, zarar vermez.
+6. Geri yükleme: döküm `poseidon_app` haklarını içerir. `restore.sh` rol yoksa (yeni sunucu) önce onu `NOLOGIN` olarak oluşturur; `--swap` sonrası `python3 manage.py db-roles` çalıştırın.
+7. CI kanıtı: `tests/Poseidon.Persistence.Tests/AppRolePostgresTests.cs` aynı betiği gerçek PostgreSQL 18'de uygular ve denetimli yazma yolunun bu rolle çalıştığını, DDL/TRUNCATE/denetim güncelleme/tetikleyici kapatma/`COPY PROGRAM`/başka veritabanının reddedildiğini sınar.
 
 ## 6. Bu sürüme geçişte elle yapılacaklar
 
@@ -311,6 +316,9 @@ Hiçbiri otomatik uygulanmaz.
 | Adım | Nerede | Risk |
 |---|---|---|
 | `uat` ortamında yalnız `main` dalına izin verin (§1.5) | GitHub | Yok. Dallardan elle deploy artık çalışmaz (istenen budur). |
+| **INF-02 (25.12.2026), bir sonraki deploy'dan ÖNCE zorunlu:** `backup-recipients.txt`'ye operatörün `age1...` açık anahtarını koyun (§3 "Şifreli ve sunucu dışı yedek"). Konmazsa deploy `deploy REFUSED: backups are not configured: backup_encryption_required` ile hiçbir şeyi değiştirmeden durur. Yalnız geliştirme sunucusunda bilinçli olarak `backup.env` → `POSEIDON_BACKUP_ALLOW_UNENCRYPTED=1` | Operatör bilgisayarı + sunucu | Özel anahtar kaybolursa şifreli yedekler açılamaz |
+| INF-01 (25.12.2026): API veritabanı rolü deploy ile otomatik kurulur (§5 "API veritabanı rolü"). Deploy'dan sonra: `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml exec -T postgres psql -U poseidon -d poseidon -c '\du poseidon_app'` ile rolün süper kullanıcı olmadığını görün | Sunucu | Yalnız okur |
+| Kapsayıcı sertleştirmesi (25.12.2026): bütün servisler `no-new-privileges`, `cap_drop: [ALL]` (Caddy yalnız `NET_BIND_SERVICE`; postgres/clamav sahiplik ve kullanıcı değiştirme yetkileri), API/migrator/Caddy/Mailpit salt okunur kök dosya sistemiyle çalışır. İlk deploy'dan sonra `docker compose ps` ile her servisin `healthy`/`running` olduğunu kontrol edin | Sunucu | Bir servis açılmazsa deploy otomatik geri döner; günlük `logs/deploy-*.log` |
 | İlk deploy'dan önce `cp -p state/profiles.json ~/profiles.json.yedek` | Sunucu | Yok |
 | İlk deploy'dan sonra `python3 manage.py list-users` ile her hesabın profilini, sonra `state/profiles.json` → `_overrides` bölümünü gözden geçirin | Sunucu | Yeni sürümlerin yetkileri ilk kez görünür; beklenmeyen bir yetkiyi dosyadan silip `render` çalıştırın. `admin` hesapları sözleşme/bağlantı yürürlüğe alma ve güvenlik askıya alma yetkisini kaybeder (bkz. "Onay testi") |
 | İçe aktarılmış üyelerin kayıtlı rol bağlamı (aşağıdaki sorgu) | Sunucu | Yalnız okur |
@@ -340,8 +348,14 @@ Sıfır satır: sorun yok (üye hiç içe aktarılmamış da olabilir; o zaman y
 
 ## 7. CI dakikaları ve gizli repo
 
-Ücretsiz planda gizli repolar ayda 2.000 Actions dakikası alır (Windows ×2). Repoyu gizliye çekmeden önce:
-1. VPS'e Linux self-hosted runner kurun (Repo → Settings → Actions → Runners → New self-hosted runner; `deploy`'dan ayrı bir kullanıcıyla, `--labels poseidon-linux`). Aynı anda tek iş çalışır.
-2. `backend-foundation.yml` Linux işlerinin `runs-on` değerini runner etiketine taşıyın (ayrı PR) ve `UAT_BUILD_RUNNER` değişkenini ayarlayın.
-3. Windows işlerinin süresini ölçüp kotaya sığıp sığmadığına karar verin.
-Self-hosted runner gizli repoda yalnız güvenilir katkıcıların kodunu çalıştırır; fork PR'larından gelen iş çalıştırmayın.
+Ücretsiz planda gizli repolar ayda 2.000 Actions dakikası alır (Windows ×2).
+
+**UAT sunucusuna self-hosted runner kurulmaz (INF-05, güvenlik sertleştirmesi 25.12.2026).** `backend-foundation.yml` her push/PR'da çalışır ve işleri Docker ister; Docker erişimi olan bir runner kullanıcısı sunucuda root'a eşittir. Herhangi bir dalın test kodu veya ele geçirilmiş bir npm/NuGet bağımlılığı (`npm ci` yaşam döngüsü betikleri) `/opt/poseidon-uat/secrets/*`, veritabanı birimi ve Data Protection anahtarlarını okuyabilir, çalışan UAT imajlarını değiştirebilir; build işi `packages: write` taşıdığından GHCR imajlarını da zehirleyebilir.
+
+Dakika gerekiyorsa:
+1. Runner'ı UAT'den **ayrı**, geçici (ephemeral) bir VM veya kapsayıcıda çalıştırın (her işten sonra yeniden kurulan; `--ephemeral`), UAT sırlarına ve SSH anahtarına erişimi olmadan. Mümkünse root'suz Docker.
+2. Runner grubunu yalnız bu repoya ve gerekli iş akışlarına sınırlayın; fork PR'larından gelen işleri çalıştırmayın.
+3. `UAT_BUILD_RUNNER` yalnız böyle ayrı bir runner'ın etiketini gösterebilir; boşsa GitHub barındırmalı runner kullanılır.
+4. Windows işlerinin süresini ölçüp kotaya sığıp sığmadığına karar verin.
+
+**GitHub Actions sabitleme:** iş akışlarındaki eylemler sürüm etiketiyle çağrılır. `renovate.json` `helpers:pinGitHubActionDigests` ile her eylemi tam commit SHA'sına ve sürüm yorumuna sabitleyen PR açar; bu PR'lar gözden geçirilip birleştirilmelidir (SHA'lar elle uydurulmaz). Yapı çıktıları (`api-development-build`, `frontend-development-build`) 3 gün, kanıt dosyaları en çok 30 gün saklanır.

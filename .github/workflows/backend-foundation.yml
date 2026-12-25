@@ -17,8 +17,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v6.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
         with:
           python-version: '3.13.13'
       - name: Verify Windows scheduler construction without registration
@@ -43,8 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-dotnet@v6.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
       - name: Restore locked packages
@@ -83,11 +87,13 @@ jobs:
           if [ -f .runtime/clamd-gate.json ]; then
             python3 scripts/clamd_gate.py stop --state .runtime/clamd-gate.json
           fi
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: api-gate-part-${{ matrix.part }}
           overwrite: true
+          # Consumed by persistence-and-security of the same run; value-free evidence.
+          retention-days: 7
           path: |
             .runtime/api-gate/*.json
             .runtime/api-gate/critical-write-*/*.json
@@ -108,12 +114,14 @@ jobs:
         # Every later step is skipped in a cancelled run; this step keeps the required check red.
         if: ${{ cancelled() }}
         run: exit 1
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Scan every tracked repository input including controlled documents
         env:
           POSEIDON_SOURCE_REVIEW_SHA256: ${{ vars.POSEIDON_SOURCE_REVIEW_SHA256 }}
         run: python3 scripts/reviewed_secret_scan.py --mode repository
-      - uses: actions/setup-dotnet@v6.0.0
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
       - name: Restore locked packages and tools
@@ -129,7 +137,7 @@ jobs:
           python3 scripts/api_test_gate.py --scope unit
       - name: PostgreSQL integration tests
         run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration"
-      - uses: actions/download-artifact@v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: ${{ !cancelled() }}
         with:
           pattern: api-gate-part-*
@@ -145,10 +153,12 @@ jobs:
         run: python3 scripts/show_api_gate_evidence.py .runtime/api-gate
       - name: Check migration model
         run: dotnet ef migrations has-pending-model-changes --context PoseidonDbContext --project backend/Poseidon.Persistence --startup-project backend/Poseidon.DbMigrator --configuration Release --no-build
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: api-test-counts
+          # Read by pilot-hardening.yml (api_evidence_run_id) for the same commit.
+          retention-days: 30
           path: |
             .runtime/api-gate/*.json
             .runtime/api-gate/critical-write-*/*.json
@@ -175,11 +185,13 @@ jobs:
         run: python3 scripts/verify_sources.py
       - name: Publish API artifact
         run: dotnet publish backend/Poseidon.Api --configuration Release --no-build --no-restore --output .runtime/artifacts/api
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: api-development-build
           path: .runtime/artifacts/api
           if-no-files-found: error
+          # Build output (decompilable product code): short retention, nothing downstream reads it.
+          retention-days: 3
 
   frontend-and-browser:
     runs-on: ubuntu-latest
@@ -187,15 +199,17 @@ jobs:
     # 21.12.2026: 386 specs take 8.6 min on a fast runner and passed 10 min on a slower one (run 50706358944, stopped at spec 334, none failed).
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26.13.0
           cache: npm
           cache-dependency-path: |
             frontend/package-lock.json
             tests/Poseidon.Browser.Tests/package-lock.json
-      - uses: actions/setup-dotnet@v6.0.0
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
       - name: Restore frontend and browser packages
@@ -259,12 +273,13 @@ jobs:
         run: python3 scripts/browser_gate.py --project=chromium
       - name: Real API browser smoke (mobile)
         run: python3 scripts/browser_gate.py --project=mobile-chromium
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-development-build
           path: frontend/dist
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7.0.2
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: playwright-evidence
@@ -276,8 +291,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v6.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
         with:
           python-version: '3.13'
       - name: Construct nightly ScheduledTask in Preview only
