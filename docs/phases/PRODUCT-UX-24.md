@@ -34,7 +34,8 @@ Kaynak: `docs/requirements/po-rad-20261210.md` RAD-013 (AI destekli FuelEU maliy
 | vitest `EmissionsWorkspace.test.tsx` | 14/14 |
 | vitest `src/i18n` | 86/86 |
 | vitest tam | 425 dosya 6024/6024 |
-| CI 51701681551 (e35d60e6) | 6/7 yeşil; Document import tests'te `test_i18n_untranslated` kırmızı (de `charterer` = EN). Düzeltildi, yerelde 6/6; yeni koşu bekleniyor |
+| CI 51701681551 (e35d60e6) | 6/7 yeşil; Document import tests'te `test_i18n_untranslated` kırmızı (de `charterer` = EN). Düzeltildi, yerelde 6/6 |
+| CI 51714131149 (cdfb11a4) | **7/7 yeşil** |
 
 ## Varsayımlar ve açık kararlar
 - "AI önerileri" bu pakette deterministik ipucu kodları olarak karşılandı. LLM ile öneri, Copilot'un kaynak/yetki kurallarına (AI-INT-002/003/008) bağlanmalı. Bu sonraki iş olarak açık.
