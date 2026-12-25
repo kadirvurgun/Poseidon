@@ -1,8 +1,9 @@
 name: Application foundation
 
 on:
+  # One run per commit: a pull request shows the push run of its head commit. A pull_request trigger as well ran every job
+  # twice (push + pull_request) and, on the private repository, doubled the billed minutes.
   push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -12,6 +13,8 @@ concurrency:
   group: backend-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Linux jobs run where the repository variable CI_LINUX_RUNNER points (a JSON label list, e.g. ["self-hosted","poseidon"]
+# for the project's own runners, see docs/ci-runners.md); without it they use GitHub's ubuntu-latest.
 jobs:
   windows-automation:
     runs-on: windows-latest
@@ -42,7 +45,7 @@ jobs:
       matrix:
         part: [0, 1, 2]
     name: api-gate-part (${{ matrix.part }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 95
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,7 +110,7 @@ jobs:
     needs: api-gate-part
     # always(): a job skipped by `if` would count as a passed required check after a cancel.
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 60
     steps:
       - name: Refuse a cancelled run
@@ -194,7 +197,7 @@ jobs:
           retention-days: 3
 
   frontend-and-browser:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-latest"') }}
     # Component tests (~5-7 min) + build + 184 desktop/mobile browser specs (~5 min, one worker) exceeded 20 min on slower runners with no failing spec.
     # 21.12.2026: 386 specs take 8.6 min on a fast runner and passed 10 min on a slower one (run 50706358944, stopped at spec 334, none failed).
     timeout-minutes: 45
