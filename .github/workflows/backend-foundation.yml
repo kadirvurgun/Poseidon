@@ -43,7 +43,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2]
+        # Four parts keep each one well inside the 4200 s gate deadline on the self-hosted runner (docs/ci-runners.md).
+        part: [0, 1, 2, 3]
     name: api-gate-part (${{ matrix.part }})
     runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 95
@@ -148,7 +149,7 @@ jobs:
       - name: Merge PostgreSQL API integration gate parts
         if: ${{ !cancelled() }}
         run: |
-          python3 scripts/api_gate_merge.py --parts-root .runtime/api-gate-parts --parts 3
+          python3 scripts/api_gate_merge.py --parts-root .runtime/api-gate-parts --parts 4
           test "${{ needs.api-gate-part.result }}" = success
       - name: Show failed API gate evidence
         # Merged evidence carries every part's value-free diagnostics under `parts`.

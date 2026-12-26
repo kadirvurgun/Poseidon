@@ -69,11 +69,15 @@ public sealed partial class DirectoryWorkspaceTests
 
         // 2. The declarer (author) and the third account are the same human: both accounts carry an approved link to one other synthetic person.
         var (twin, twinRow) = await Declared("FICTIONAL-SEC-2");
-        Guid shared; await using (var db = Db())
+        // A link names an employment of its own person (composite foreign key), so the shared person gets one.
+        Guid shared = Guid.NewGuid(), sharedJob = Guid.NewGuid(); await using (var db = Db())
         {
-            shared = Guid.NewGuid(); db.Persons.Add(new() { TenantId = seed.Tenants[0].Id, Id = shared, Provenance = "SyntheticUnverified" }); await db.SaveChangesAsync(Ct);
+            db.Persons.Add(new() { TenantId = seed.Tenants[0].Id, Id = shared, Provenance = "SyntheticUnverified" }); await db.SaveChangesAsync(Ct);
+            db.Employments.Add(new() { TenantId = seed.Tenants[0].Id, Id = sharedJob, PersonId = shared, LegalEntityId = company, EmployeeNo = "SEC-" + Guid.NewGuid().ToString("N")[..8], EmploymentType = "Employee",
+                StartAt = DateTimeOffset.UtcNow.AddMonths(-3), CreatedBy = "synthetic-test", CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync(Ct);
         }
-        await SecLinkAccount(actorId, shared, employment, company); await SecLinkAccount(HrEditor, shared, employment, company);
+        await SecLinkAccount(actorId, shared, sharedJob, company); await SecLinkAccount(HrEditor, shared, sharedJob, company);
         Assert.False((await HrGet(third, $"hr/person-credentials/{twin}")).GetProperty("credential").GetProperty("canVerify").GetBoolean());
         Assert.Equal("separation_of_duties", HrCode(await HrJson(await HrSend(third, $"hr/person-credentials/{twin}/verifications", Decide(twinRow)), HttpStatusCode.Forbidden)));
         await using (var db = Db()) Assert.Equal(0, await db.PersonCredentialVerifications.CountAsync(v => v.CredentialId == twin, Ct));
