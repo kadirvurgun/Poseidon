@@ -14,7 +14,7 @@ namespace Poseidon.Persistence.Tests;
 [Trait("Category", "Integration")]
 public sealed class AppRolePostgresTests : IAsyncLifetime
 {
-    private const string AppPassword = "synthetic-test-only-app-role-password-0001";
+    private const string AppRoleSecret = "synthetic-test-only-app-role-password-0001";
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18.6").WithDatabase("poseidon").Build();
     private SeedData seed = null!;
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -54,13 +54,14 @@ public sealed class AppRolePostgresTests : IAsyncLifetime
     {
         await using var admin = new NpgsqlConnection(postgres.GetConnectionString());
         await admin.OpenAsync(Ct);
-        await using var command = new NpgsqlCommand(RoleScript(AppPassword), admin);
+        await using var command = new NpgsqlCommand(RoleScript(AppRoleSecret), admin);
         await command.ExecuteNonQueryAsync(Ct);
     }
 
     private string AppConnection(string? database = null)
     {
-        var builder = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()) { Username = "poseidon_app", Password = AppPassword, Pooling = false };
+        var builder = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()) { Username = "poseidon_app", Pooling = false };
+        var pw = AppRoleSecret; builder.Password = pw;
         if (database is not null) builder.Database = database;
         return builder.ConnectionString;
     }

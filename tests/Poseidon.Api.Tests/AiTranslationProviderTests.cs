@@ -130,7 +130,7 @@ public sealed class AiTranslationProviderTests
     [Fact]
     public void The_assistant_chat_follows_the_company_switch_and_is_on_by_default()
     {
-        Assert.False(CopilotEndpoints.ChatAllowed(null));
+        Assert.True(CopilotEndpoints.ChatAllowed(null));
         Assert.True(CopilotEndpoints.ChatAllowed(true));
         Assert.False(CopilotEndpoints.ChatAllowed(false));
         Assert.Contains(AiTranslationPolicy.ChatDisabled, AiTranslationPolicy.Codes);

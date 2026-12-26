@@ -133,7 +133,7 @@ public static class AiTranslationEndpoints
         var ready = ProviderReady(h.RequestServices.GetRequiredService<CopilotSettings>());
         return new(AiTranslationPolicy.ParameterKey, AiTranslationPolicy.Enabled(row?.TranslationEnabled, ready), ready, row?.TranslationEnabled,
             row == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant, MayManage(a), MayTranslate(a), row?.Version, AiTranslationPolicy.MaxText,
-            ready && CopilotEndpoints.ChatAllowed(row?.ChatEnabled), row?.ChatEnabled, row?.ChatEnabled == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant);
+            AiTranslationPolicy.Enabled(row?.ChatEnabled, ready), row?.ChatEnabled, row?.ChatEnabled == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant);
     }
 
     private static async Task<IResult> Get(HttpContext h, PoseidonDbContext db)

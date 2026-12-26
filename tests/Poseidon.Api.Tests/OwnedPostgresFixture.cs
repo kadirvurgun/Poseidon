@@ -22,7 +22,8 @@ public sealed class OwnedPostgresFixture : IAsyncLifetime
     private OwnedTestDatabase? migratedTemplate;
     public async ValueTask InitializeAsync()
     {
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        // Five shards start their containers at once; on a shared self-hosted runner (docs/ci-runners.md) that can exceed 90 s.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(240));
         try { await container.StartAsync(deadline.Token); }
         catch { await container.DisposeAsync(); throw; }
     }

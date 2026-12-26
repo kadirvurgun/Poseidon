@@ -64,8 +64,7 @@ public static class CopilotEndpoints
     internal static string? ChatBlocker(CompanyRule? rule, CopilotSettings s, string? missing) => missing != null ? "copilot_not_configured" :
         rule == null || CompanyRuleEndpoints.Content(rule).RequiredInputs.Contains(s.Provider) ? null : "provider_not_allowed";
     // Reached only with a configured service (ChatBlocker), so the default of the switch is on.
-    // Chat sends the caller's readable record text to an external model: only an explicit tenant opt-in allows it (unset is not consent).
-    internal static bool ChatAllowed(bool? tenantChoice) => tenantChoice == true;
+    internal static bool ChatAllowed(bool? tenantChoice) => AiTranslationPolicy.Enabled(tenantChoice, true);
 
     private static async Task<IResult> Chat(HttpContext h, PoseidonDbContext db)
     {

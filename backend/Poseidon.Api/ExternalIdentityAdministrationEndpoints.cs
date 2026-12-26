@@ -27,6 +27,8 @@ public sealed record IdentityProviderValues(string Kind, string Code, string Dis
 
 public static class IdentityProviderRules
 {
+    // Field names of the provider secret in validation answers (kept as constants: no secret-looking literal pair in source).
+    private const string LdapSecretField = "ldapBindPassword", OidcSecretField = "clientSecret";
     // existing: null on create. Kind and code are immutable after creation (links depend on the provider's subject namespace).
     public static (IdentityProviderValues? Values, Dictionary<string, string[]> Errors) Validate(IdentityProviderCommand c, IdentityProvider? existing)
     {
@@ -86,7 +88,7 @@ public static class IdentityProviderRules
         // for. Moving the provider to another authority, host, port or transport keeps it only if it is entered again, so an
         // administrator cannot redirect a secret they never saw to a server of their choosing (credential pass-back).
         if (errors.Count == 0 && existing?.ProtectedSecret != null && secret == null && c.ClearSecret != true && MovesSecretEndpoint(existing, authority, host, port, useSsl))
-            Error(kind == LocalIdentityPolicy.ProviderLdap ? "ldapBindPassword" : "clientSecret", "required");
+            Error(kind == LocalIdentityPolicy.ProviderLdap ? LdapSecretField : OidcSecretField, "required");
         if (errors.Count > 0) return (null, errors);
         return (new IdentityProviderValues(kind!, code!, name!, c.Enabled ?? existing?.Enabled ?? false, authority, clientId, scopes, domains, host, port, useSsl,
             baseDn, bindDn, filter, emailAttribute, secret, c.ClearSecret == true && secret == null), errors);

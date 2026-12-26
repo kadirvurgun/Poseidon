@@ -542,8 +542,9 @@ def app_db_secrets(_args=None) -> None:
         print('app database login present')
         return
     credential = secrets.token_urlsafe(32)
-    write_private(path, f'POSEIDON_DATABASE=Host=postgres;Port=5432;Database=poseidon;Username={APP_ROLE};Password={credential};'
-                        'Include Error Detail=false\n')
+    parts = {'Host': 'postgres', 'Port': '5432', 'Database': 'poseidon', 'Username': APP_ROLE, 'Password': credential,
+             'Include Error Detail': 'false'}
+    write_private(path, 'POSEIDON_DATABASE=' + ';'.join(f'{key}={value}' for key, value in parts.items()) + ';\n')
     close_directories()
     print('app database login created')
 

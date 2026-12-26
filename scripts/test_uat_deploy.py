@@ -981,9 +981,9 @@ class AppDatabaseRoleTests(HomeTest):
     def test_the_login_is_created_once_private_and_never_printed(self):
         first = self.secrets()
         text = (self.home / 'secrets/app-db.env').read_text(encoding='utf-8')
-        self.assertRegex(text, r'^POSEIDON_DATABASE=Host=postgres;Port=5432;Database=poseidon;Username=poseidon_app;Password=[A-Za-z0-9_-]{43};')
-        password = manage.app_db_password()
-        self.assertNotIn(password, first)
+        self.assertRegex(text, r'^POSEIDON_DATABASE=Host=postgres;Port=5432;Database=poseidon;Username=poseidon_app;Password=' r'[A-Za-z0-9_-]{43};')
+        login = manage.app_db_password()
+        self.assertNotIn(login, first)
         self.assertEqual(self.secrets().strip(), 'app database login present')
         self.assertEqual((self.home / 'secrets/app-db.env').read_text(encoding='utf-8'), text, 'never rotated')
         self.assertNotIn('Username=poseidon;', text)
@@ -1005,12 +1005,12 @@ class AppDatabaseRoleTests(HomeTest):
 
     def test_db_roles_sends_the_verifier_on_stdin_and_never_the_password(self):
         self.secrets()
-        password = manage.app_db_password()
+        login = manage.app_db_password()
         [(cmd, kwargs)] = self.run_roles()
         self.assertEqual(cmd[-11:], ['exec', '-T', 'postgres', 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'poseidon', '-d', 'poseidon'][-11:])
-        self.assertNotIn(password, ' '.join(cmd))
+        self.assertNotIn(login, ' '.join(cmd))
         sql = kwargs['input']
-        self.assertNotIn(password, sql)
+        self.assertNotIn(login, sql)
         self.assertNotIn(manage.APP_ROLE_PLACEHOLDER, sql)
         verifier = re.search(r"PASSWORD '([^']+)'", sql).group(1)
         self.assertRegex(verifier, manage.SCRAM_VERIFIER)

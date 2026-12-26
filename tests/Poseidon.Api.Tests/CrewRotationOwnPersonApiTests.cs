@@ -41,7 +41,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("separation_of_duties", (await Read<RotationPlanDetail>(client, item)).Steps.Single(s => s.Action == "APPROVE").Refusal);
         Assert.Contains("separation_of_duties", await Refused(client, item + "/approval", approval, HttpStatusCode.Forbidden));
         Assert.Contains("separation_of_duties", await Refused(client, item + "/state", new CrewPlanningStateCommand(saved.Version, "RETURN", StepReason), HttpStatusCode.Forbidden));
-        await using (var db = Db()) Assert.Equal(CrewRotationPolicy.Submitted, (await db.CrewRotationPlans.FindAsync([plan.Id], Ct))!.State);
+        await using (var db = Db()) Assert.Equal(CrewRotationPolicy.Submitted, (await db.CrewRotationPlans.AsNoTracking().SingleAsync(p => p.Id == plan.Id, Ct)).State);
         // An independent reviewer is not refused for separation of duties.
         await As(other);
         Assert.NotEqual("separation_of_duties", (await Read<RotationPlanDetail>(client, item)).Steps.Single(s => s.Action == "APPROVE").Refusal);

@@ -5,7 +5,7 @@
     "base": "origin/main@67e2fb16",
     "report": "docs/phases/SEC-HARDENING-20261225.md",
     "scope": [
-      "Full security review of main and hardening fixes (identity, SSRF, files, separation of duties, AI opt-in, CSP, offline queue ownership, least-privilege DB role, encrypted backups, CI hardening)"
+      "Full security review of main and hardening fixes (identity, SSRF, files, separation of duties, CSP, offline queue ownership, least-privilege DB role, encrypted backups, CI hardening)"
     ],
     "verification": {
       "backend_build": "PASS_0_WARNINGS",

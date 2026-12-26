@@ -25,7 +25,8 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Person_document_is_never_verified_by_its_own_person_or_by_a_second_account_of_its_declarer()
     {
         var root = Path.Combine(Path.GetTempPath(), "poseidon-files-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
-        using var clean = new ScanPeer("stream: OK\0");
+        // Two documents are uploaded and scanned: the peer answers every scan connection.
+        using var clean = new ScanPeer("stream: OK\0", repeat: true);
         await using var authorHost = HrWithFiles(HrHost(extra: PersonCredentialRights), root, clean.Port);
         await using var approverHost = HrWithFiles(HrHost(approver: true, extra: [.. PersonCredentialRights, HrEndpoints.CredentialTypePublish]), root, clean.Port);
         await using var thirdHost = HrWithFiles(HrHost(second: true, extra: PersonCredentialRights), root, clean.Port);

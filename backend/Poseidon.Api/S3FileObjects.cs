@@ -87,7 +87,8 @@ public sealed class FileObjects(SecureFileSettings settings, LocalFileObjects lo
                 throw new IOException("file_storage_unavailable");
             await using var verified = await FetchAsync(client, tenant, id, response.VersionId, response.ETag, checksum, length, ct);
             committed = (response.VersionId, response.ETag);
-        } catch (Exception e) when (e is AmazonServiceException or AmazonClientException or HttpRequestException) {
+        } catch (Exception e) when (e is AmazonServiceException or AmazonClientException or HttpRequestException or FileNotFoundException or DirectoryNotFoundException) {
+            // A missing local spool (already committed and removed, or never written) fails closed like a provider error.
             throw new IOException("file_storage_unavailable");
         }
         // SEC-HARDEN-FILES (F07-01): in S3 mode the local spool is quarantine only. Once the provider version has been read back

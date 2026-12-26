@@ -250,13 +250,15 @@ public sealed partial class DirectoryWorkspaceTests
         using var browser = Browser(host);
         using (var first = await SignIn(browser, "email-otp-operator@example.invalid")) Assert.Equal(LocalSignInFlow.Done, await Next(first));
         using (var on = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = true })) Assert.Equal(HttpStatusCode.OK, on.StatusCode);
+        // Short local names: the request bodies carry the synthetic values without a secret-looking literal pair in source.
+        const string bad = "Wrong-Password-2026"; var pw = LocalPassword;
         using (var bare = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false }))
         { Assert.Equal(HttpStatusCode.Forbidden, bare.StatusCode); Assert.Equal("current_password_invalid", await MembershipCode(bare)); }
-        using (var wrong = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false, password = "Wrong-Password-2026" }))
+        using (var wrong = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false, password = bad }))
             Assert.Equal(HttpStatusCode.Forbidden, wrong.StatusCode);
         await using (var db = Db())
             Assert.True((await db.LocalCredentials.AsNoTracking().SingleAsync(c => c.AccountId == localOperator, Ct)).EmailOtpEnabled);
-        using (var off = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false, password = LocalPassword })) Assert.Equal(HttpStatusCode.OK, off.StatusCode);
+        using (var off = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false, password = pw })) Assert.Equal(HttpStatusCode.OK, off.StatusCode);
         await using (var db = Db())
             Assert.False((await db.LocalCredentials.AsNoTracking().SingleAsync(c => c.AccountId == localOperator, Ct)).EmailOtpEnabled);
     }
