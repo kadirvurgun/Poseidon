@@ -1,7 +1,7 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-26 (zamanlanmış oturum)
+Güncelleme: 2026-12-26 09:40 (zamanlanmış oturum)
 in_progress: yok
 
 ## Görev
@@ -18,6 +18,7 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
 
 ## Sıradaki iş (sıra)
 
+0000. **26.12 09:40 oturumu — DONDURMA SÜRÜYOR:** Kullanıcıdan devam talimatı yok; yeni iş başlatılmadı, fetch/merge/push/CI yapılmadı, test koşulmadı. Yalnız bu not yerel commit olarak eklendi.
 0000. **26.12 (sonraki) oturumu — DONDURMA SÜRÜYOR:** Kullanıcıdan devam talimatı yok; yeni iş başlatılmadı, fetch/merge/push/CI yapılmadı, test koşulmadı. Yalnız bu not yerel commit olarak eklendi.
 0000. **26.12 oturumu — DONDURMA SÜRÜYOR:** Kullanıcıdan devam talimatı yok (repo private, yalnız UAT testi). Yeni iş başlatılmadı; fetch/merge/push/CI yapılmadı, test koşulmadı. Yalnız bu not yerel commit olarak eklendi. Sonraki oturumlar da aynı kuralla çıkar.
 0000. **25.12 18:40 oturumu — DONDURMA SÜRÜYOR:** Kullanıcıdan devam talimatı yok; yeni iş başlatılmadı, fetch/merge/push/CI yapılmadı. Yalnız bu not yerel commit olarak eklendi. Sonraki oturumlar da aynı kuralla çıkar.
