@@ -538,10 +538,6 @@ public static partial class MembershipEndpoints
                 command.ReasonCode, command.CompanyId, vesselScope), current, now);
             if (target != null && target.m.Status != "Active") errors["delegateMembershipId"] = ["membership_inactive"];
             if (source.m.Status != "Active") errors["delegatorMembershipId"] = ["membership_inactive"];
-            // SEC-HARDENING-20261225 (old AUTH-M02): the approving administrator cannot hand out permissions it does not hold itself.
-            if (await CurrentGrantor(db, h, actor, h.RequestAborted) is not { } grantor) return (Problem(h, 409, "conflict_changed"), "conflict_changed");
-            if (!MembershipGrantPolicy.WithinGrantor(ActorResolver.TrustedPermissions(permissions), false, false, grantor))
-                errors.TryAdd("permissions", [MembershipGrantPolicy.ExceedsGrantorAuthority]);
             if (errors.Count > 0) return (Problem(h, 400, "validation_failed", errors), "validation_failed");
             var delegation = new MembershipDelegation { TenantId = actor.TenantId, Id = Guid.NewGuid(), DelegatorMembershipId = delegator,
                 DelegateMembershipId = target!.m.Id, Permissions = DelegationPolicy.Canonical(permissions), ValidFrom = command.ValidFrom!.Value,

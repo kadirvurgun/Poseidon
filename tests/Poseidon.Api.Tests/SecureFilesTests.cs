@@ -122,10 +122,11 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.Equal("file_limit_reached", (await refused.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(Ct)).GetProperty("code").GetString());
         }
         await using var db = Db();
-        await FileReconciliation.AbandonAsync(db, new LocalFileObjects(new() { Root = root }), DateTimeOffset.UtcNow.AddMinutes(1), 100, Ct);
+        // The reconciliation cutoff must already have passed (FileReconciliation refuses a future cutoff).
+        await FileReconciliation.AbandonAsync(db, new LocalFileObjects(new() { Root = root }), DateTimeOffset.UtcNow, 100, Ct);
         Assert.Equal("Abandoned", (await db.FileStages.AsNoTracking().SingleAsync(x => x.Id == first.Id, Ct)).State);
         Assert.NotEqual(first.Id, (await StagePng(client)).Id);
-        await FileReconciliation.AbandonAsync(db, new LocalFileObjects(new() { Root = root }), DateTimeOffset.UtcNow.AddMinutes(1), 10, Ct);
+        await FileReconciliation.AbandonAsync(db, new LocalFileObjects(new() { Root = root }), DateTimeOffset.UtcNow, 10, Ct);
         Directory.Delete(root, false);
     }
 

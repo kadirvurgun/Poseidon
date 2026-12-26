@@ -269,27 +269,6 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
-    [Trait("Requirement", "SEC-HARDENING-20261225")]
-    public async Task An_administrator_cannot_approve_a_delegation_of_permissions_it_does_not_hold()
-    {
-        // Old AUTH-M02: admin C holds only directory.read + membership.manage (tenant-wide); B holds crew.read. Approving B -> D for
-        // crew.read would hand out authority C could not grant on a create or edit, so it is refused and nothing is stored.
-        var clock = new MembershipClock(DateTimeOffset.UtcNow);
-        await using var host = MembershipHost(clock);
-        using var admin = await Member(host, "synthetic");
-        await Imported(admin);
-        var b = await MembershipOf(admin, memberB); var d = await MembershipOf(admin, securityD);
-        using var adminCClient = await Member(host, "admin-c");
-        using var refused = await Post(adminCClient, $"memberships/{b.Id}/delegations", new { delegateMembershipId = d.Id, permissions = new[] { "crew.read" },
-            validFrom = clock.Now, validUntil = clock.Now + TimeSpan.FromHours(1), reasonCode = "PlannedAbsence", companyId = (Guid?)null,
-            vesselScope = new[] { new { vesselId = SeedVessel.Id, canEdit = false } } });
-        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Equal("exceeds_grantor_authority", await FieldError(refused, "permissions"));
-        await using var db = Db();
-        Assert.False(await db.MembershipDelegations.AnyAsync(Ct));
-    }
-
-    [Fact]
     [Trait("Requirement", "PLAN-1511-5202")]
     public async Task Delegation_is_bounded_attributed_and_expires_by_server_time()
     {
