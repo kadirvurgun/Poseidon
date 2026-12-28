@@ -1,8 +1,8 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-28 21:41 (zamanlanmış oturum)
-in_progress: yok
+Güncelleme: 2026-12-29 02:45 (zamanlanmış oturum)
+in_progress: 2026-12-29 02:45 zamanlanmış oturum (RAD-007-S1 CI + QA)
 
 ## Görev
 Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü İşlemler/Raporlar/Tanımlamalar/Altyapı; her işlem sayfası önce grid (filtre, sırala, sayfala, Yeni/Görüntüle/Düzenle/Sil); müşteri kendi ana verisini (gemi vb.) tanımlayabilsin. 5 saatlik zamanlanmış oturumlarla devam.
@@ -17,6 +17,8 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
 - Kota: `usage.json` `fiveHourPct` ≥95 → dur, bu dosyayı güncelle, commit/push. ≥90 → yeni alt-ajan yok. En fazla 3 alt-ajan.
 
 ## Sıradaki iş (sıra)
+
+00000. **29.12 02:41 oturumu — DONDURMA KALKTI:** Kullanıcı 28.12.2026'da repoyu yeniden public yaptı ve geliştirmeyi sürdürdü (CI yeniden GitHub-hosted runner'larda; `security/hardening-20261225` 52393866774 yeşil). 28.12 oturumlarının "dondurma" notları geçersiz. Bu oturum: 19 yerel commit (RAD-007-S1 c6de8d9e/17a8511e + web dilimi + notlar) push edildi → CI. Docker kapalı (pipe yok): `PhotoReadingApiTests` yerelde DEFERRED, CI'daki PG adımı kanıt. Ardından RAD-007-S1 bağımsız QA. Sonra RAD-007-S2 (fotoğraftan arıza/bulgu taslağı, `DefectWriter`) veya RAD-008.
 
 0000. **28.12 21:41 oturumu — DONDURMA SÜRÜYOR:** Kullanıcıdan devam talimatı yok; yeni iş başlatılmadı, fetch/merge/push/CI yapılmadı, test koşulmadı. Yalnız bu not yerel commit olarak eklendi (dal origin'in 19 commit önünde).
 0000. **28.12 16:42 oturumu — DONDURMA SÜRÜYOR:** Kullanıcıdan devam talimatı yok; yeni iş başlatılmadı, fetch/merge/push/CI yapılmadı, test koşulmadı. Yalnız bu not yerel commit olarak eklendi (dal origin'in 18 commit önünde).
