@@ -54,6 +54,8 @@ it('shows the description as an unverified AI suggestion and declares only the t
   expect(path).toBe(`defect-photo-drafts/${vessel}/${draftId}/confirm`)
   const body = JSON.parse(init!.body as string)
   expect(body).toMatchObject({ expectedVersion: 2, notes: 'FICTIONAL rust on the flange of the ballast pump, about 5 cm.', reason: null })
+  // The person stated no observation time: none is sent, the declaration keeps it Missing (never the upload time).
+  expect(body).not.toHaveProperty('observedAt')
   expect(body.defectId).toMatch(/^[0-9a-f-]{36}$/); expect((init!.headers as Record<string, string>)['Idempotency-Key']).toBeTruthy()
   expect(await screen.findByText(/Defect declared with your confirmation/)).toBeInTheDocument()
   // The created defect opens by its id in the address.

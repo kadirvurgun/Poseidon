@@ -1,6 +1,6 @@
 # PRODUCT-UX-26: RAD-007-S2 fotoğraftan arıza taslağı + RAD-007-S1 QA düzeltmeleri
 
-Durum: **YAZILDI; yerel hedefli testler geçti. PG integration testleri yerelde DEFERRED (Docker yok), CI bekleniyor.** S2 için bağımsız QA yapılmadı. Bu iş henüz kabul edilmiş değildir.
+Durum: **YAZILDI; yerel hedefli testler geçti; S2 bağımsız QA yapıldı (29.12), blocker yok, 2 major düzeltildi. PG integration testleri yerelde DEFERRED (Docker yok), CI bekleniyor.** Bu iş henüz kabul edilmiş değildir.
 Dal: `feature/product-ux-20261211`. Kaynak: `docs/requirements/po-rad-20261210.md:15` (RAD-007), PO metni L51-54. Tasarım: `docs/analysis/rad-007-photo-inspection-20261225.md` §9.
 
 ## Teslim edilen davranış
@@ -47,6 +47,16 @@ Dal: `feature/product-ux-20261211`. Kaynak: `docs/requirements/po-rad-20261210.m
 | `PhotoDefectApiTests` / `PhotoReadingApiTests` (gerçek PG) | **DEFERRED**: Docker çalışmıyor, sonuç CI'dan gelecek |
 
 Not: alt-ajan Node v22.15.0 ile koştu (`C:\Program Files\nodejs`). Pinli Node 26 bu makinede yok.
+
+## S2 bağımsız QA (29.12) ve düzeltmeler
+- Major #1 düzeltildi: gözlem zamanı artık yükleme zamanıyla önceden doldurulmuyor. Alan boş başlıyor ve isteğe bağlı. Boş bırakılırsa beyanda `record_datetime` Missing kalıyor. Bunu bir vitest vakası doğruluyor.
+- Major #2 düzeltildi: `PhotoDraftStorageGuardTests` eklendi (Persistence unit, Docker'sız, 4/4 geçti). Testler iki taslak türünde guard geçiş kurallarını sınıyor.
+- Minor #5 düzeltildi: onayda fotoğraf pini yeniden kontrol ediliyor. Minor #6 düzeltildi: gerekçe kırpıldıktan sonra doğrulanıyor.
+- Açık kalan minor'lar:
+  - #3: Onay yolunda yetki, commit öncesinde değil commit sonrasında yeniden okunuyor. Diğer PMS komutlarında da durum aynı.
+  - #4: Arıza kaydından taslağa geri bağ yok.
+  - #7: Karar vermek `file.read` istemiyor; metni kişi yazdığı için bu kabul edildi.
+- QA sonrası yeniden koşulan kontroller: vitest PhotoDefectPanel 7/7, eslint temiz, `tsc -b` exit 0, solution build 0/0.
 
 ## Açık
 - S2 bağımsız QA, PG testleri ve CI.

@@ -132,7 +132,7 @@ public static class PhotoDefectEndpoints
     {
         var cmd = c.Command; var db = c.Db; var id = c.RouteId!.Value;
         var settings = c.Http.RequestServices.GetRequiredService<PhotoReadingSettings>();
-        if (cmd.DefectId == Guid.Empty || cmd.ObservedAt == default(DateTimeOffset) || !PmsCommands.Text(cmd.Reason, PhotoDefectPolicy.MaxReason)) return PmsOutcome.Fail(400, "invalid_request");
+        if (cmd.DefectId == Guid.Empty || cmd.ObservedAt == default(DateTimeOffset) || !PmsCommands.Text(cmd.Reason?.Trim(), PhotoDefectPolicy.MaxReason)) return PmsOutcome.Fail(400, "invalid_request");
         if (!PhotoDefectPolicy.ValidNotes(cmd.Notes)) return PmsOutcome.Fail(422, PhotoDefectPolicy.NotesRequired);
         // An observation time in the future is not an observation.
         if (cmd.ObservedAt is { } observed && observed > c.Now.AddMinutes(5)) return PmsOutcome.Fail(400, "invalid_request");
@@ -141,6 +141,9 @@ public static class PhotoDefectEndpoints
         if (draft.Version != cmd.ExpectedVersion) return PmsOutcome.Fail(409, "version_conflict");
         if (PhotoDefectPolicy.CanConfirm(PhotoDefectPolicy.Effective(draft.State, draft.RequestedAt, c.Now, settings.DraftDays)) is { } refused)
             return PmsOutcome.Fail(409, refused);
+        // QA RAD-007-S2 #5: the photo of the draft must still be the clean pinned vessel photo (a file quarantined later declares nothing).
+        if (!await PhotoReadingEndpoints.Photos(db, c.Vessel).AsNoTracking().AnyAsync(f => f.Id == draft.FileId && f.Revision == draft.FileRevision && f.Checksum == draft.FileChecksum, c.Ct))
+            return PmsOutcome.Fail(409, PhotoReadingPolicy.FileNotUsable);
         if (await db.Defects.AnyAsync(d => d.Id == cmd.DefectId, c.Ct)) return PmsOutcome.Fail(409, PhotoDefectPolicy.DefectExists);
         // The text is the person's. The declaration passes the ordinary defect writer; nothing of the AI answer is copied by the server.
         var applied = await DefectWriter.Apply(db, c.Actor, c.Vessel, new DefectDraftCommand(cmd.DefectId, 0, PhotoDefectPolicy.DefectFields(cmd.Notes, cmd.ObservedAt),

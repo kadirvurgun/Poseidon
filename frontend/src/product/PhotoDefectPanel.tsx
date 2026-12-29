@@ -6,7 +6,7 @@ import { EnterpriseActions } from './EnterprisePatterns'
 import { ApiError, session } from './api'
 import { CameraCapture } from './CameraCapture'
 import { filePage } from './file-api'
-import { formatInstant, fromLocalInputValue, toLocalInputValue } from '../lib/datetime'
+import { formatInstant, fromLocalInputValue } from '../lib/datetime'
 import { hasPresentationText } from '../i18n/presentation'
 import { businessProblemMessage } from './request-problem'
 import { PersonRef } from './person-directory'
@@ -158,13 +158,14 @@ export function PhotoDefectPanel({ vessel, language, onChanged, onOpenDefect, on
 
 function DraftCard({ draft, page, t, r, language, busy, online, unknown, onAsk, onConfirm, onReject }: {
   draft: defectPhoto.DefectPhotoDraft; page: defectPhoto.DefectPhotoPage; t: Copy; r: ReadCopy; language: Locale; busy: boolean; online: boolean; unknown: boolean
-  onAsk?: () => void; onConfirm: (notes: string, observedAt: string, reason: string | null) => void; onReject: (reason: string) => void
+  onAsk?: () => void; onConfirm: (notes: string, observedAt: string | undefined, reason: string | null) => void; onReject: (reason: string) => void
 }) {
   const observed = draft.state === 'SUGGESTED' && draft.observationStatus === 'OBSERVED'
   // The text is the person's: it starts empty and the suggestion enters it only by the person's own click.
-  const [notes, setNotes] = useState(''), [observedAt, setObservedAt] = useState(() => toLocalInputValue(draft.requestedAt)), [reason, setReason] = useState('')
+  const [notes, setNotes] = useState(''), [observedAt, setObservedAt] = useState(''), [reason, setReason] = useState('')
   const decidable = page.canDecide && defectPhoto.canConfirmDefectState(draft.state), rejectable = page.canDecide && defectPhoto.canRejectDefectState(draft.state)
-  const at = fromLocalInputValue(observedAt)
+  // QA RAD-007-S2 #1: the observation time is the person's statement; empty stays Missing in the declaration (never the upload time).
+  const at = observedAt ? fromLocalInputValue(observedAt) : undefined, atInvalid = observedAt !== '' && !at
   const missing = draft.state === 'NOTHING_FOUND' ? t.nothingFound : draft.state === 'UNREADABLE' ? t.unreadable : draft.state === 'FAILED' ? t.failed : draft.state === 'EXPIRED' ? t.expired : null
   const addSuggestion = () => { const s = draft.suggestedText; if (!s) return; setNotes(n => (n.trim() ? n.trimEnd() + '\n' + s : s).slice(0, page.maxNotes)) }
   return <article className="photo-reading__card" data-state={draft.state} data-testid="photo-defect-draft" aria-label={t.draft}>
@@ -180,7 +181,7 @@ function DraftCard({ draft, page, t, r, language, busy, online, unknown, onAsk, 
     {observed && draft.lowConfidence && <p role="note" className="photo-reading__warning" data-low-confidence="true">{t.lowConfidence}</p>}
     {missing && <p role="note" className="photo-reading__warning" data-missing={draft.state}>{missing}{draft.failureCode && (word(t, 'e_' + draft.failureCode) ?? word(r, 'e_' + draft.failureCode)) && <> {word(t, 'e_' + draft.failureCode) ?? word(r, 'e_' + draft.failureCode)}</>}</p>}
     {draft.state === 'PENDING' && <p role="note">{r.pending}{onAsk && <> <Button type="button" size="sm" disabled={busy || !online} onClick={onAsk}>{r.readAgain}</Button></>}</p>}
-    {rejectable && <form className="pms-form" onSubmit={e => { e.preventDefault(); if (decidable && online && notes.trim() && at) onConfirm(notes.trim(), at, reason.trim() || null) }}>
+    {rejectable && <form className="pms-form" onSubmit={e => { e.preventDefault(); if (decidable && online && notes.trim() && !atInvalid) onConfirm(notes.trim(), at || undefined, reason.trim() || null) }}>
       <fieldset disabled={busy}><legend>{r.decision}</legend>
         {decidable && <><Field name={t.notes}><textarea rows={4} maxLength={page.maxNotes} value={notes} onChange={e => setNotes(e.target.value)} aria-describedby={`photo-defect-notes-${draft.id}`}/></Field>
           <small id={`photo-defect-notes-${draft.id}`}>{t.notesHint}</small>
@@ -189,7 +190,7 @@ function DraftCard({ draft, page, t, r, language, busy, online, unknown, onAsk, 
         <Field name={r.reason}><textarea rows={2} maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/></Field>
       </fieldset>
       <EnterpriseActions layout="form" aria-label={r.decision}>
-        {decidable && <Button type="submit" disabled={busy || !online || !notes.trim() || !at}>{unknown ? r.retry : t.confirm}</Button>}
+        {decidable && <Button type="submit" disabled={busy || !online || !notes.trim() || atInvalid}>{unknown ? r.retry : t.confirm}</Button>}
         <Button type="button" variant="outline" disabled={busy || !online || !reason.trim()} onClick={() => onReject(reason.trim())}>{r.reject}</Button>
       </EnterpriseActions>
       {!online && <small>{t.offline}</small>}
