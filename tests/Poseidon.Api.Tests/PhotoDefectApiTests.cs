@@ -127,7 +127,8 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Asking_for_a_photo_defect_needs_a_seeing_service_and_the_ai_right_and_deciding_is_human()
     {
         var root = Path.Combine(Path.GetTempPath(), "poseidon-photo-defect-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
-        using var peer = new ScanPeer("stream: OK\0");
+        // Two hosts upload one photo each: the scanner answers every connection (CI 52425722891: a one-shot peer left the second upload 503).
+        using var peer = new ScanPeer("stream: OK\0", repeat: true);
         // QA RAD-007-S1 #1: the built-in TEST_EXTRACT service cannot see a photo, so photo drafts are "not configured", never an UNREADABLE answer.
         await using (var blind = FileHost(root, peer.Port).WithWebHostBuilder(b =>
             b.ConfigureAppConfiguration((_, x) => x.AddInMemoryCollection([new("Copilot:Enabled", "true"), new("Copilot:Provider", CopilotPolicy.TestExtract)]))))
