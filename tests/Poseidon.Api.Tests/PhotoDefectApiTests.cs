@@ -158,7 +158,7 @@ public sealed partial class DirectoryWorkspaceTests
         var other = (await PmsOk<PhotoDefectOutcome>(await Send(client, DefectDrafts, new PhotoDefectCreateCommand(Guid.NewGuid(), file)))).Draft;
 
         // Without the assistant right the service cannot be asked, but the person can still declare the defect from the photo draft.
-        PmsActor(host.Services, Guid.NewGuid(), [.. DefectPhotoPermissions.Where(p => p != CopilotPolicy.ReadPermission)]); await Token(client);
+        PmsActorWithout(host.Services, Guid.NewGuid(), CopilotPolicy.ReadPermission, [.. DefectPhotoPermissions.Where(p => p != CopilotPolicy.ReadPermission)]); await Token(client);
         await PmsCode(await Send(client, DefectDrafts, new PhotoDefectCreateCommand(Guid.NewGuid(), file)), HttpStatusCode.Forbidden, "permission_denied");
         await PmsCode(await Send(client, $"{DefectDrafts}/{other.Id}/read", new PhotoDefectReadCommand(other.Version)), HttpStatusCode.Forbidden, "permission_denied");
         var page = await PmsOk<PhotoDefectPage>(await client.GetAsync("/api/v1/" + DefectDrafts, Ct));
@@ -173,9 +173,9 @@ public sealed partial class DirectoryWorkspaceTests
         await PmsCode(await Send(client, $"{DefectDrafts}/{other.Id}/reject", new PhotoDefectRejectCommand(other.Version, "FICTIONAL")), HttpStatusCode.Forbidden, "human_actor_required");
 
         // Without the defect write right nothing can be decided; without the read right nothing is listed.
-        PmsActor(host.Services, Guid.NewGuid(), [.. DefectPhotoPermissions.Where(p => p != "defect.write")]); await Token(client);
+        PmsActorWithout(host.Services, Guid.NewGuid(), "defect.write", [.. DefectPhotoPermissions.Where(p => p != "defect.write")]); await Token(client);
         await PmsCode(await Send(client, $"{DefectDrafts}/{other.Id}/reject", new PhotoDefectRejectCommand(other.Version, "FICTIONAL")), HttpStatusCode.Forbidden, "permission_denied");
-        PmsActor(host.Services, Guid.NewGuid(), [.. DefectPhotoPermissions.Where(p => p != "defect.read")]); await Token(client);
+        PmsActorWithout(host.Services, Guid.NewGuid(), "defect.read", [.. DefectPhotoPermissions.Where(p => p != "defect.read")]); await Token(client);
         await PmsCode(await client.GetAsync("/api/v1/" + DefectDrafts, Ct), HttpStatusCode.Forbidden, "permission_denied");
         Directory.Delete(root, true);
     }

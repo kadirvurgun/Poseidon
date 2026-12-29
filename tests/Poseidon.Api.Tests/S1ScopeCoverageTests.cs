@@ -152,9 +152,10 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-10 adds 1: the start of a schedule the server paused (owner, or config.approve for another person's schedule).
         // VDR phases 2-3 add 5: setting propose and decision, automatic intake and its decision (4 critical) and the AI draft summary (observation).
         // REST-BACKEND-20261224 adds 2 critical: the master's authorization to sign rest records on behalf of the master and its revocation (MLC A2.3.12).
-        Assert.Equal(790, observed.Count);
-        Assert.Equal(743, observed.Count(x => x.IsCritical));
-        Assert.Equal(778, S1SecurityContract.CriticalOperationIds.Count);
+        // RAD-007-S1 adds 4 critical (photo reading draft create, ask, confirm, reject) and RAD-007-S2 adds 4 critical (photo defect draft create, ask, confirm, reject).
+        Assert.Equal(798, observed.Count);
+        Assert.Equal(751, observed.Count(x => x.IsCritical));
+        Assert.Equal(786, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(47, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

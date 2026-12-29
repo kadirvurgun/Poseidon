@@ -44,6 +44,13 @@ public sealed partial class DirectoryWorkspaceTests
         await PmsOk<MeasurementPointOutcome>(await Send(client, PointsUrl, point));
         return point;
     }
+    // PmsActor keeps the base membership's rights and only adds; this one really removes a right (CI 52411408572: ai.copilot.read stayed in the base).
+    private void PmsActorWithout(IServiceProvider services, Guid actor, string removed, params string[] extra)
+    {
+        PmsActor(services, actor, extra);
+        var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
+        settings.Memberships[0] = m with { Permissions = [.. m.Permissions.Where(p => p != removed)] };
+    }
     private string Drafts(Guid point) => $"{PointsUrl}/{point}/photo-drafts";
 
     [Fact]
@@ -159,7 +166,7 @@ public sealed partial class DirectoryWorkspaceTests
         var other = (await PmsOk<PhotoReadingOutcome>(await Send(client, Drafts(point.Id), new PhotoReadingCreateCommand(Guid.NewGuid(), file)))).Draft;
 
         // Without the assistant right the service cannot be asked, but the person can still decide on the draft.
-        PmsActor(host.Services, Guid.NewGuid(), [.. PhotoPermissions.Where(p => p != CopilotPolicy.ReadPermission)]); await Token(client);
+        PmsActorWithout(host.Services, Guid.NewGuid(), CopilotPolicy.ReadPermission, [.. PhotoPermissions.Where(p => p != CopilotPolicy.ReadPermission)]); await Token(client);
         await PmsCode(await Send(client, Drafts(point.Id), new PhotoReadingCreateCommand(Guid.NewGuid(), file)), HttpStatusCode.Forbidden, "permission_denied");
         var page = await PmsOk<PhotoReadingPage>(await client.GetAsync("/api/v1/" + Drafts(point.Id), Ct));
         Assert.False(page.CanRequest); Assert.True(page.CanDecide);
