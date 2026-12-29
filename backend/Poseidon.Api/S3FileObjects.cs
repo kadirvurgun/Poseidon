@@ -71,6 +71,7 @@ public sealed class FileObjects(SecureFileSettings settings, LocalFileObjects lo
     public async Task<(string? Version, string? ETag)> CommitAsync(Guid tenant, Guid id, string checksum, long length, string mime, CancellationToken ct)
     {
         Ready(); if (settings.Adapter != "S3") return (null, null);
+        (string? Version, string? ETag) committed;
         try {
             using var client = settings.S3.Client();
             var versioning = await client.GetBucketVersioningAsync(new GetBucketVersioningRequest { BucketName = settings.S3.Bucket }, ct);
@@ -85,10 +86,17 @@ public sealed class FileObjects(SecureFileSettings settings, LocalFileObjects lo
                 string.IsNullOrEmpty(response.ETag) || response.ETag.Length > 256 || response.ChecksumSHA256 != sha)
                 throw new IOException("file_storage_unavailable");
             await using var verified = await FetchAsync(client, tenant, id, response.VersionId, response.ETag, checksum, length, ct);
-            return (response.VersionId, response.ETag);
-        } catch (Exception e) when (e is AmazonServiceException or AmazonClientException or HttpRequestException) {
+            committed = (response.VersionId, response.ETag);
+        } catch (Exception e) when (e is AmazonServiceException or AmazonClientException or HttpRequestException or FileNotFoundException or DirectoryNotFoundException) {
+            // A missing local spool (already committed and removed, or never written) fails closed like a provider error.
             throw new IOException("file_storage_unavailable");
         }
+        // SEC-HARDEN-FILES (F07-01): in S3 mode the local spool is quarantine only. Once the provider version has been read back
+        // and checked, the plain local copy is removed (its handles are closed above); the stage is Receiving, so no request of
+        // this attempt can recreate it. A failed removal is not a failed commit: the version exists and is verified.
+        try { local.Remove(tenant, id); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return committed;
     }
     public async Task<FileStream> OpenAsync(StoredFile file, CancellationToken ct)
     {

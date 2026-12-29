@@ -104,6 +104,9 @@ public sealed class DefectLifecyclePolicyTests
         Assert.Equal(403, l.Try("EFFECTIVENESS", Engineer, Cmd(5, outcome: "EFFECTIVE", text: "FICTIONAL self effectiveness")).Status);
         Assert.Equal(200, l.Try("EFFECTIVENESS", Verifier, Cmd(5, outcome: "EFFECTIVE", text: "FICTIONAL effective")).Status);
         Assert.Equal(403, l.Try("CLOSE", Engineer, Cmd(6, text: "FICTIONAL self closure")).Status);
+        // SEC-HARDENING 25.12.2026 (G2-04): the verifier of the current cycle never closes alone.
+        Assert.Equal((403, "separation_of_duties"), (l.Try("CLOSE", Verifier, Cmd(6, text: "FICTIONAL verifier closure")) is var v ? (v.Status, v.Code) : default));
+        Assert.Equal(Verifier, l.Eval().Verifier);
         Assert.Equal((403, "permission_denied"), (l.Try("CLOSE", Chief, Cmd(6, text: "FICTIONAL closure"), permissions: ["defect.write", DefectLifecyclePolicy.VerifyPermission]) is var c ? (c.Status, c.Code) : default));
     }
 

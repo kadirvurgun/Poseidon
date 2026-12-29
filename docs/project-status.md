@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## SEC-HARDENING-20261225 — Tüm kodun güvenlik incelemesi ve sertleştirme; yerel doğrulandı, CI bekliyor, kabul edilmedi (25.12.2026)
+- main üzerinde 9 alanlı inceleme: SQLi/XSS/path traversal/tenant sızıntısı yok; bir SSRF (harici kimlik arka kanalı) ve ~30 orta/düşük yetki, görevler ayrılığı, dosya, oturum ve altyapı bulgusu düzeltildi (en az yetkili DB rolü, şifreli yedek, CSP, Actions SHA). Yerel: build 0, Domain 3500/3500, Persistence 409/409, API birim 67/67, tsc/eslint 0, hedefli vitest 43/43. PG testleri CI'da. İlk UAT deploy öncesi operatör eylemi gerekir (age anahtarı). Ayrıntı: `docs/phases/SEC-HARDENING-20261225.md`.
+
 ## REST-BACKEND-20261224 — Tüm bildirim aileleri için şirket yükseltme kuralları; kaptanın dinlenme kaydı imza yetkisi (NP-04); yerel alt paket (24.12.2026)
 - Sertifika (gemi/personel), tatbikat, eğitim ve geçici MoC bildirimleri yürürlükteki şirket kurallarıyla olay başına bir kez, yalnız kaydı okuyabilen hedefe yükseltilir; hedef yoksa görünür "NO_RECIPIENT"; "yalnız tanım" notu kaldırıldı (17 dil). Atanmış kaptan gemideki bir kişiye süreli, gerekçeli, geri alınabilir "Kaptan adına imza" yetkisi verir (MLC A2.3.12); kendine veremez (domain + DB); imza temsilciyi ve veren atamayı saklar; PDF/CSV "Kaptan adına: <görev>". Yerel: domain 27/27, API PG 8/8 + regresyon 17/17, MigrationRollback 9/9, python 46/46, tsc/eslint 0, vitest 113/113. Bağımsız QA PASS, iki orta bulgu düzeltildi. Kabul değildir. Ayrıntı: `docs/phases/REST-BACKEND-20261224.md`.
 ## REST-FRONTEND-20261224 — çevrimdışı kabukta yalnız seçili dil + kılavuz kaynağı (24.12.2026)

@@ -276,6 +276,18 @@ public static partial class MembershipEndpoints
         return CanManageMemberships(fresh) ? new Grantor(actor.Id, permissions, grant.TenantWideRead, grant.TenantWideManage) : null;
     }
 
+    // SEC-HARDENING-20261225 (old AUTH-M02): the authority a membership holds or will hold once its invitation is accepted (latest
+    // grant revision ∪ assigned published tenant roles ∪ active groups, the same union MembershipStateReader resolves) is within the
+    // grantor's current authority. A membership without a grant revision grants nothing.
+    private static async Task<bool> MembershipWithinGrantor(PoseidonDbContext db, Grantor grantor, Guid membership, CancellationToken ct)
+    {
+        if ((await ProvisionedGrants.LoadAsync(db, [membership], ct)).GetValueOrDefault(membership) is not { } grant) return true;
+        var roles = await TenantRoleStorage.EffectivePermissionsAsync(db, membership, ct);
+        var groups = await UserGroupStorage.EffectivePermissionsAsync(db, membership, ct);
+        return MembershipGrantPolicy.WithinGrantor(ActorResolver.TrustedPermissions([.. ActorResolver.GrantPermissions(grant), .. roles, .. groups]),
+            grant.TenantWideRead, grant.TenantWideManage, grantor);
+    }
+
     // Validates the grant against the grantor's current authority and the tenant's real vessels/companies (tenant
     // filter ⇒ a foreign vessel or company id is unknown here).
     private static async Task<(GrantOutcome Outcome, Dictionary<string, string[]> Errors)> CheckGrant(PoseidonDbContext db, Grantor grantor,

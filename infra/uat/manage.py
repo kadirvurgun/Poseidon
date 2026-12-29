@@ -16,6 +16,8 @@
   python3 manage.py storage                              # S3 bucket + versioning (idempotent; deploy.sh runs it)
   python3 manage.py crew-secrets                         # crew identity/profile key (once; never rotated; deploy.sh runs it)
   python3 manage.py copilot-secrets                      # secrets/copilot.env with the built-in test provider (deploy.sh runs it)
+  python3 manage.py app-db-secrets                       # secrets/app-db.env: the API's least-privilege database login (once; deploy.sh runs it)
+  python3 manage.py db-roles                             # (re)apply app-role.sql: role poseidon_app and its grants (idempotent; deploy.sh runs it after migrate)
   python3 manage.py copilot-key                          # the operator types the Anthropic API key (hidden); restarts the API
   python3 manage.py copilot-key --remove                 # back to the built-in test provider; restarts the API
   python3 manage.py copilot-model claude-sonnet-5-6      # the Claude model of the assistant; restarts the API
@@ -503,6 +505,80 @@ def copilot_model(args) -> None:
     restart_api()
 
 
+# INF-01: the API connects as poseidon_app (app-role.sql), never as the bootstrap superuser 'poseidon' of secrets/db.env, which
+# stays the owner of every object and the login of the migrator, backup.sh and restore.sh only.
+APP_DB_ENV = 'app-db.env'
+APP_ROLE = 'poseidon_app'
+APP_ROLE_SQL = 'app-role.sql'
+APP_ROLE_PLACEHOLDER = '__POSEIDON_APP_VERIFIER__'
+SCRAM_VERIFIER = re.compile(r'SCRAM-SHA-256\$[0-9]+:[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+')
+
+
+def scram_verifier(password: str, salt: bytes | None = None, iterations: int = 4096) -> str:
+    """The SCRAM-SHA-256 verifier PostgreSQL stores for a password (RFC 5802/7677). Sending the verifier instead of the password
+    keeps the password out of every server log and statement view. The password is ASCII (token_urlsafe): SASLprep keeps it."""
+    salt = salt if salt is not None else secrets.token_bytes(16)
+    salted = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, iterations)
+    stored = hashlib.sha256(hmac.new(salted, b'Client Key', hashlib.sha256).digest()).digest()
+    server = hmac.new(salted, b'Server Key', hashlib.sha256).digest()
+    b64 = lambda raw: base64.b64encode(raw).decode('ascii')
+    return f'SCRAM-SHA-256${iterations}:{b64(salt)}${b64(stored)}:{b64(server)}'
+
+
+def app_db_password() -> str:
+    found = re.search(r'Password=([^;\n]+)', (SECRETS / APP_DB_ENV).read_text(encoding='utf-8'))
+    if not found or not re.fullmatch(r'[A-Za-z0-9_-]{32,}', found.group(1)):
+        fail('app_db_env_invalid: compare secrets/app-db.env by hand')
+    return found.group(1)
+
+
+def app_db_secrets(_args=None) -> None:
+    """Once per host: secrets/app-db.env, the API's connection string with the poseidon_app login. compose reads it, so it must
+    exist before compose runs (deploy.sh runs this). Never rotated here, never printed."""
+    path = SECRETS / APP_DB_ENV
+    if path.exists():
+        os.chmod(path, 0o600)
+        app_db_password()
+        print('app database login present')
+        return
+    credential = secrets.token_urlsafe(32)
+    parts = {'Host': 'postgres', 'Port': '5432', 'Database': 'poseidon', 'Username': APP_ROLE, 'Password': credential,
+             'Include Error Detail': 'false'}
+    write_private(path, 'POSEIDON_DATABASE=' + ';'.join(f'{key}={value}' for key, value in parts.items()) + ';\n')
+    close_directories()
+    print('app database login created')
+
+
+def app_role_sql() -> str:
+    template = (HOME / APP_ROLE_SQL).read_text(encoding='utf-8')
+    if template.count(APP_ROLE_PLACEHOLDER) != 1:
+        fail('app_role_sql_invalid')
+    verifier = scram_verifier(app_db_password())
+    if not SCRAM_VERIFIER.fullmatch(verifier):
+        fail('app_role_verifier_invalid')
+    return template.replace(APP_ROLE_PLACEHOLDER, verifier)
+
+
+def db_roles(_args=None) -> None:
+    """Creates or repairs poseidon_app and grants exactly its rights (app-role.sql), as the bootstrap superuser inside the
+    postgres container. Idempotent; deploy.sh runs it after every migration and before the API starts. The SQL goes on stdin;
+    only psql's ERROR lines are passed on (the statement context is dropped: it would hold the verifier)."""
+    sql = app_role_sql()
+    tag = os.environ.get('POSEIDON_TAG') or ((HOME / 'deployed-tag').read_text().strip() if (HOME / 'deployed-tag').exists() else '')
+    if not tag:
+        fail('not_deployed_yet')
+    result = subprocess.run(['docker', 'compose', '-f', str(HOME / 'compose.uat.yaml'), 'exec', '-T', 'postgres',
+                             'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'poseidon', '-d', 'poseidon'],
+                            cwd=HOME, env=dict(os.environ, POSEIDON_TAG=tag), input=sql, text=True,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if result.returncode != 0:
+        for line in (result.stderr or '').splitlines():
+            if line.startswith(('ERROR:', 'psql: error:')):
+                print(line[:300], file=sys.stderr)
+        fail('db_roles_failed')
+    print(f'database role {APP_ROLE}: rights applied')
+
+
 def files_secrets(_args=None) -> None:
     """Once per host: the MinIO root credentials and the same pair for the API. Existing files are never rewritten."""
     if (SECRETS / 's3.env').exists() and (SECRETS / 'files.env').exists():
@@ -593,12 +669,26 @@ def database_managed(user: dict) -> bool:
     return user.get('managed') == DATABASE
 
 
+def decision_vessel_grants(profile: str, perms: list) -> list:
+    """SEC-HARDENING-20261225 QA M4: PTW, MoC, risk, safety-event, drydock, SIMOPS and assurance decisions now need CanEditVessel
+    (directory.write plus TenantWideManage or a vessel grant with CanEdit). The manage profiles have TenantWideManage. A profile
+    that is not a manage profile but holds a decision permission (an operator's recorded addition in profiles.json, SYNTHETIC
+    UAT only) gets edit grants on the FICTIONAL fleet, so its decision buttons keep working; any other profile keeps read only."""
+    if profile in MANAGE_PROFILES or not any(AUTHORITY.search(p) for p in perms):
+        return []
+    return [{'VesselId': v, 'CanEdit': True} for v in (*SHIPS, *TUGS)]
+
+
 def membership(user: dict, profiles: dict, known: set, roles: list) -> dict:
     perms = [p for p in profiles[user['profile']] if p in known and not never_opened(p)]
+    grants = decision_vessel_grants(user['profile'], perms)
+    if grants and 'directory.write' not in perms:
+        print(f"WARN user {user['username']}: profile {user['profile']} holds decision permissions without directory.write; "
+              'its decisions still answer 403 (CanEditVessel)', file=sys.stderr)
     return {
         'Issuer': issuer(), 'Subject': user['subject'], 'ActorId': user['actorId'], 'TenantId': TENANT,
         'Permissions': perms, 'TenantWideRead': True, 'TenantWideManage': user['profile'] in MANAGE_PROFILES,
-        'VesselGrants': [], 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human',
+        'VesselGrants': grants, 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human',
         # SYSADMIN-01: the setup account is the built-in system administrator (a Human ActorKind only; the API expands it from
         # its catalog without release gates or expert verdicts).
         **({'SystemAdministrator': True} if user['profile'] in SYSTEM_ADMINISTRATOR_PROFILES else {}),
@@ -943,6 +1033,8 @@ def main() -> None:
     sub.add_parser('storage').set_defaults(fn=storage)
     sub.add_parser('crew-secrets').set_defaults(fn=crew_secrets)
     sub.add_parser('copilot-secrets').set_defaults(fn=copilot_secrets)
+    sub.add_parser('app-db-secrets').set_defaults(fn=app_db_secrets)
+    sub.add_parser('db-roles').set_defaults(fn=db_roles)
     p_copilot = sub.add_parser('copilot-key')
     p_copilot.add_argument('--remove', action='store_true')
     p_copilot.set_defaults(fn=copilot_key)

@@ -8,18 +8,26 @@
 {$UAT_DOMAIN} {
 	encode zstd gzip
 
+	# Security hardening 25.12.2026 (FE-01/FE-05): headers for every response. COOP/CORP isolate the origin from other sites'
+	# windows and embeds; camera/microphone are used by evidence capture and voice drafts (self only), geolocation by nothing.
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "no-referrer"
-		Permissions-Policy "camera=(self), microphone=(self), geolocation=()"
+		Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), display-capture=(), browsing-topics=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
 		-Server
 	}
 
 	# API and liveness.
 	@api path /api/* /health/live
+	# API answers are data, never a page: a file or error body opened directly cannot run script or be framed (object-src 'self'
+	# keeps a PDF opened from the API viewable). An endpoint that sets its own CSP or Cache-Control keeps it ("?" = default only).
 	handle @api {
+		header ?Content-Security-Policy "default-src 'none'; object-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		header ?Cache-Control "no-store"
 		reverse_proxy api:8080
 	}
 
@@ -42,9 +50,19 @@
 	}
 
 	# SPA: offline shell manifest checks exact bytes, so no rewriting of static assets.
+	# CSP (FE-01): every script is a same-origin file (index.html has no inline script; appearance-init.js is a file), so script-src
+	# is 'self' only. style-src keeps 'unsafe-inline' because React/Leaflet/ECharts set style attributes. img-src blob:/data: are
+	# the avatar/logo previews and bundled icons; object-src blob: is the PDF viewer of document compare and the offline shelf
+	# (<object data="blob:...">), 'self' the user manual PDF. connect-src 'self': the SPA calls only its own API. Sign-out is a
+	# fetch to /api/v1/auth/logout that answers JSON {next}; the SPA then navigates (location.assign) to /app or the IdP end-session
+	# URL, because form-action 'self' would block a form post redirected to the IdP (QA M1). External sign-in is a link, not a form.
+	# POSEIDON_CSP_TILE_ORIGINS: space-separated https origins of the AIS map tile server, only when the operator turned
+	# Ais:Map:TilesEnabled on (docs/dependency-policy.md); empty by default (no external tiles).
 	handle {
 		root * /srv/poseidon
-		@spa path /app /app/* /agents
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$POSEIDON_CSP_TILE_ORIGINS}; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'self' blob:; frame-src 'none'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+		# The local ops dashboard (/agents) is not served on UAT (FE-06): /ops is 404 here, so the route only advertised tooling.
+		@spa path /app /app/*
 		rewrite @spa /index.html
 		@nocache path /index.html /offline-shell.js /appearance-init.js /version.txt
 		header @nocache Cache-Control "no-cache"

@@ -212,6 +212,12 @@ public static class MembershipGrantPolicy
             IsAdministrator(effective, request.TenantWideManage, canonicalBundles.Length));
     }
 
+    // SEC-HARDENING-20261225 (old AUTH-M02): an existing grant (effective permissions and scope) re-issued or delegated by an
+    // administrator must lie within that administrator's current authority, exactly like a new or edited grant.
+    public static bool WithinGrantor(IEnumerable<string> effective, bool tenantWideRead, bool tenantWideManage, Grantor grantor) =>
+        effective.All(p => grantor.Permissions.Contains(p)) && (!tenantWideManage || grantor.TenantWideManage) &&
+        (!tenantWideRead || grantor.TenantWideRead || grantor.TenantWideManage);
+
     public static string Canonical(IEnumerable<string> values) => string.Join(',', values.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
 
     public static string[] Split(string? csv) => string.IsNullOrEmpty(csv) ? [] : csv.Split(',');

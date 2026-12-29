@@ -37,7 +37,7 @@ public static class TenantBrandingEndpoints
         // UXF-04: the logo is set (Data: base64 PNG/JPEG) or removed (Data: null) on the saved branding row; read by every member to draw the shell.
         g.MapPost("/logo", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<TenantLogoCommand>(h, db, "TenantLogoSave", Command, false, null, null, (a, _) => CanEdit(h, a),
                 _ => db.TenantId, SaveLogo, async (db2, a, _, _, ct) => await Dto(h, db2, a, ct)))
-            .WithName("TenantLogoSave").Accepts<TenantLogoCommand>("application/json").Produces<TenantBrandingDto>();
+            .WithFileRateLimit(FileTransferKind.Upload).WithName("TenantLogoSave").Accepts<TenantLogoCommand>("application/json").Produces<TenantBrandingDto>();
         g.MapGet("/logo", (HttpContext h, PoseidonDbContext db) => Logo(h, db)).WithName("TenantLogoRead");
     }
 

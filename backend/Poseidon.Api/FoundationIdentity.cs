@@ -360,6 +360,10 @@ public static class FoundationIdentity
         services.AddSingleton<Poseidon.Security.PasswordHashing>();
         services.AddSingleton<LocalAccountAuthority>();
         services.AddSingleton<LocalPasswords>();
+        // SEC-HARDENING-20261225 (old AUTH-M01): bounded audit writes for unattributed (anonymous) security events.
+        var anonymousAudit = configuration.GetSection("SecurityAudit:Anonymous").Get<AnonymousAuditSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new();
+        _ = anonymousAudit.PerNetwork; _ = anonymousAudit.Global; // out-of-range values stop startup instead of being clamped silently
+        services.AddSingleton(sp => AnonymousAuditThrottle.From(anonymousAudit, environment, sp.GetRequiredService<TimeProvider>()));
         services.AddAntiforgery(o =>
         {
             o.HeaderName = "X-CSRF-TOKEN";

@@ -56,6 +56,10 @@ const optTime = (v: unknown) => v === null || time(v)
 const oneOf = <T extends readonly string[]>(v: unknown, values: T): v is T[number] => typeof v === 'string' && (values as readonly string[]).includes(v)
 const hash = (v: unknown) => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
 const sameVessel = (v: unknown, vessel: string) => typeof v === 'string' && v.toLowerCase() === vessel.toLowerCase()
+// Hardening FE-XSS-01: an evidence link is rendered as <a href>; only the exact file address of this vessel is accepted (never a
+// javascript:, data: or foreign URL, whatever the server answer contains).
+const evidenceFileHref = (v: unknown, vessel: string) => typeof v === 'string' &&
+  /^\/api\/v1\/vessels\/[0-9A-Fa-f-]{36}\/files\/[0-9A-Fa-f-]{36}$/.test(v) && v.slice(16, 52).toLowerCase() === vessel.toLowerCase()
 
 export function decodePackItem(v: unknown): PackItem {
   if (!obj(v) || !int(v.ordinal) || !oneOf(v.kind, packKinds) || !isGuid(v.resourceId) || !int(v.revision) || !oneOf(v.state, packStates) ||
@@ -98,7 +102,7 @@ export function decodeInspection(v: unknown, vessel: string): Inspection {
   if (!obj(v) || !isGuid(v.id) || !sameVessel(v.vesselId, vessel) || v.programme !== 'SIRE_2_0' || !Array.isArray(v.items) || !Array.isArray(v.findings) ||
     !Array.isArray(v.evidence) || !Array.isArray(v.imports) || !int(v.revision, 1) ||
     v.findings.some(f => !obj(f) || f.state !== 'OPEN' || f.verification !== 'UNVERIFIED' || !oneOf(f.actionLinkState, ['UNLINKED', 'LINKED'] as const)) ||
-    v.evidence.some(e => !obj(e) || e.verification !== 'UNVERIFIED' || !oneOf(e.mediaKind, mediaKinds)) ||
+    v.evidence.some(e => !obj(e) || e.verification !== 'UNVERIFIED' || !oneOf(e.mediaKind, mediaKinds) || !evidenceFileHref(e.fileHref, vessel)) ||
     v.imports.some(i => !obj(i) || !oneOf(i.state, ['PENDING_REVIEW', 'ACCEPTED', 'REJECTED'] as const) || !hash(i.diffHash) || !Array.isArray(i.diff) ||
       (i.diff as unknown[]).some(d => !obj(d) || !oneOf(d.change, changes)))) return fail()
   return v as unknown as Inspection
@@ -142,19 +146,65 @@ export async function sendCommand(command: Command, csrf: string, signal: AbortS
   return body
 }
 
-// Durable per-vessel queue of offline evidence captures (DEV-113). Each entry keeps its exact command (key + body), so a
-// replay after reconnect is idempotent at the server receipt. Storage failures degrade to "not queued", never to "sent".
-const queueKey = (vessel: string) => `poseidon.assurance.evidence-queue.v1:${vessel.toLowerCase()}`
-export function readQueue(vessel: string): Command[] {
+// Durable queue of offline evidence captures (DEV-113). Each entry keeps its exact command (key + body), so a replay after
+// reconnect is idempotent at the server receipt. Storage failures degrade to "not queued", never to "sent".
+// Hardening FE-02: the queue belongs to ONE person of ONE tenant on ONE vessel. It is keyed and stamped with tenant + actor +
+// vessel, a queue of anyone else is never read (so never replayed under another session's CSRF token and audit identity),
+// and every owned (v2) queue is removed at sign-out (sign-out.ts).
+// QA minor 6: the unowned v1 queues of earlier builds carry no owner, so they are never sent by anybody. They are not dropped
+// silently either: the workspace says how many such captures wait on this device and lets the person discard them.
+export type QueueOwner = { tenantId?: string | null; actorId?: string | null }
+const queuePrefix = 'poseidon.assurance.evidence-queue.'
+const owned = (o: QueueOwner | null | undefined): o is { tenantId: string; actorId: string } => !!o && isGuid(o.tenantId) && isGuid(o.actorId)
+const queueKey = (o: { tenantId: string; actorId: string }, vessel: string) =>
+  `${queuePrefix}v2:${o.tenantId.toLowerCase()}:${o.actorId.toLowerCase()}:${vessel.toLowerCase()}`
+const evidencePath = (path: unknown, vessel: string) => typeof path === 'string' &&
+  /^industry-assurance\/inspections\/[0-9A-Fa-f-]{36}\/evidence\?vesselId=[0-9A-Fa-f-]{36}$/.test(path) && path.slice(-36).toLowerCase() === vessel.toLowerCase()
+export function readQueue(owner: QueueOwner | null | undefined, vessel: string): Command[] {
+  if (!owned(owner) || !isGuid(vessel)) return []
   try {
-    const raw = localStorage.getItem(queueKey(vessel)); if (!raw) return []
+    const raw = localStorage.getItem(queueKey(owner, vessel)); if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter((c): c is Command => obj(c) && typeof c.key === 'string' && isGuid(c.key) && typeof c.path === 'string' &&
-      c.path.startsWith('industry-assurance/inspections/') && c.method === 'POST' && obj(c.body)).slice(0, 100) : []
+    if (!obj(parsed) || !sameVessel(parsed.tenantId, owner.tenantId) || !sameVessel(parsed.actorId, owner.actorId) || !sameVessel(parsed.vesselId, vessel) ||
+      !Array.isArray(parsed.commands)) return []
+    return parsed.commands.filter((c): c is Command => obj(c) && typeof c.key === 'string' && isGuid(c.key) && evidencePath(c.path, vessel) &&
+      c.method === 'POST' && obj(c.body)).slice(0, 100)
   } catch { return [] }
 }
-export function writeQueue(vessel: string, commands: Command[]): boolean {
-  try { localStorage.setItem(queueKey(vessel), JSON.stringify(commands.slice(0, 100))); return true } catch { return false }
+export function writeQueue(owner: QueueOwner | null | undefined, vessel: string, commands: Command[]): boolean {
+  if (!owned(owner) || !isGuid(vessel)) return false
+  try {
+    if (commands.length === 0) localStorage.removeItem(queueKey(owner, vessel))
+    else localStorage.setItem(queueKey(owner, vessel), JSON.stringify({ tenantId: owner.tenantId.toLowerCase(), actorId: owner.actorId.toLowerCase(),
+      vesselId: vessel.toLowerCase(), commands: commands.slice(0, 100) }))
+    return true
+  } catch { return false }
+}
+const ownedPrefix = `${queuePrefix}v2:`, legacyPrefix = `${queuePrefix}v1:`
+/** Sign-out: no owned offline evidence queue of this browser survives the session (FE-02). Unowned v1 queues stay until discarded. */
+export function purgeAssuranceQueues(): void {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key?.startsWith(ownedPrefix)) localStorage.removeItem(key) }
+  } catch { /* storage unavailable: nothing readable either */ }
+}
+/** How many captures of earlier builds (unowned v1 queues) wait on this device. They are never sent; an unreadable queue counts as one. */
+export function legacyQueueCount(): number {
+  let count = 0
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i); if (!key?.startsWith(legacyPrefix)) continue
+      try { const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null'); count += Array.isArray(parsed) ? parsed.length : 1 }
+      catch { count += 1 }
+    }
+  } catch { return 0 }
+  return count
+}
+/** The person's explicit discard of the unowned v1 captures; owned queues are untouched. False when storage refused it. */
+export function discardLegacyQueues(): boolean {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key?.startsWith(legacyPrefix)) localStorage.removeItem(key) }
+    return true
+  } catch { return false }
 }
 
 export function base64(bytes: ArrayBuffer): string {

@@ -8,6 +8,7 @@ import { gridRow } from './list-grid.test-helper';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductApp } from './ProductApp';
+import { signOutNavigation } from './sign-out';
 const anonymous = { authenticated: false, setupRequired: false, actorId: null, tenantId: null, canRead: false, csrfToken: '' };
 const signedIn = { ...anonymous, authenticated: true, canRead: true, canReadCompanies: true, canCreate: false, ...navigationTestIdentity, csrfToken: 'synthetic-csrf' };
 const reply = (data: unknown, status = 200) => ({ ok: status === 200, status, json: async () => data }) as Response;
@@ -164,6 +165,7 @@ describe('S3 gate B1: per-tab UNKNOWN qualification envelopes (mocked HTTP)', ()
         window.sessionStorage.setItem('poseidon.qualification.unknown.v1:legacy-rule', JSON.stringify({ owner: own, body: '{"content":{"sourceBytesBase64":"AQID"}}' }));
     };
     const fetchFor = (session: unknown) => vi.fn(async (url: string) => url.endsWith('auth/session') ? reply(session)
+        : url.endsWith('auth/logout') ? reply({ next: '/app' })
         : url.endsWith('workspace') ? reply(navigationTestWorkspace()) : reply({ items: [], offset: 0, limit: 25, hasMore: false }));
     it('removes another owner and legacy envelopes when the shell observes the session owner', async () => {
         seedEnvelopes();
@@ -186,7 +188,7 @@ describe('S3 gate B1: per-tab UNKNOWN qualification envelopes (mocked HTTP)', ()
     it('removes every envelope on sign-out before the logout navigation', async () => {
         seedEnvelopes();
         let atSubmit: (string | null)[] = [];
-        const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => { atSubmit = [ownKey, foreignKey].map(k => window.sessionStorage.getItem(k)); });
+        const submit = vi.spyOn(signOutNavigation, 'assign').mockImplementation(() => { atSubmit = [ownKey, foreignKey].map(k => window.sessionStorage.getItem(k)); });
         try {
             vi.stubGlobal('fetch', fetchFor(signedIn));
             const user = userEvent.setup();

@@ -85,13 +85,18 @@ public static class CrewWorkRestEndpoints
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new DutyLedgerView(Dto(ledger), segments, (long)(ledger.CoverageEnd - ledger.CoverageStart).TotalSeconds - recorded,
             history.Select(r => new DutyLedgerRevisionDto(r.Revision, r.State, r.Action, r.Reason, r.Origin, r.SourceReference, r.ActorId == actor!.Id, r.SavedAt)).ToArray(),
-            await Prepared(db, id, actor!.Id, ct), Writes(actor, vessel), Verifies(actor) && CertificateRenewalEndpoints.Human(h, actor)));
+            await Prepared(db, id, actor!.Id, ct) || await OwnHours(db, ledger, actor.Id, ct), Writes(actor, vessel), Verifies(actor) && CertificateRenewalEndpoints.Human(h, actor)));
     }
 
     // The append-only history names every author, also for records that were verified before this rule.
     private static async Task<bool> Prepared(PoseidonDbContext db, Guid ledger, Guid actor, CancellationToken ct) =>
         await PersonAccounts.All(db, actor, ct) is var self && !CrewWorkRestPolicy.Independent((await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == ledger && self.Contains(r.ActorId)).Select(r => r.Action).Distinct().ToArrayAsync(ct))
             .Select(action => (actor, action)), actor);
+
+    // SEC-HARDEN-20261225 (06b): the hours of one's own person (approved HR link, ended ones too) are never verified or returned by that person, also when a
+    // colleague recorded them: a work/rest record is checked by somebody else than the seafarer it is about.
+    private static Task<bool> OwnHours(PoseidonDbContext db, CrewDutyLedger ledger, Guid actor, CancellationToken ct) =>
+        db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.AccountId == actor && l.ApprovedBy != null && l.PersonId == ledger.PersonId, ct);
 
     private static CrewDutyLedgerRevision Snapshot(CrewDutyLedger l, string action, string segments, string? source, string? reason, Guid actor, DateTimeOffset now) => new() {
         TenantId = l.TenantId, LedgerId = l.Id, VesselId = l.VesselId, Revision = l.Revision, State = l.State, Action = action, CoverageStart = l.CoverageStart, CoverageEnd = l.CoverageEnd,
@@ -136,7 +141,7 @@ public static class CrewWorkRestEndpoints
                 if (ledger == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (ledger.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));
                 if (CrewWorkRestPolicy.Next(ledger.State, command.Action) is not { } next) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
-                if (review && await Prepared(db, id, actor.Id, ct)) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
+                if (review && (await Prepared(db, id, actor.Id, ct) || await OwnHours(db, ledger, actor.Id, ct))) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
                 // NP-01 QA5: a verification compares persons both ways; the verifier and every author of the hours linked to persons (PersonAccounts.Distinct).
                 if (command.Action == "VERIFY" && await PersonAccounts.Distinct(db, actor.Id, (await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == id).Select(r => new { r.ActorId, r.Action }).Distinct().ToArrayAsync(ct))
                         .Where(r => CrewWorkRestPolicy.Authored(r.Action)).Select(r => (Guid?)r.ActorId), ct) is { } distinct)

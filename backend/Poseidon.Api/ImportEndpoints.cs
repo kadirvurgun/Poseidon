@@ -31,11 +31,11 @@ public static class ImportEndpoints
         group.MapGet("/coverage", Coverage).WithName("ImportSourceCoverage").Produces<ImportSourceCoverageDto>();
         group.MapGet("/templates", Templates).WithName("ImportTemplates").Produces<ImportTemplateDto[]>();
         group.MapGet("/templates/{category}/download", DownloadTemplate).WithName("ImportTemplateDownload");
-        group.MapPost("/uploads/{category}", Upload).WithName("ImportUpload").Produces<ImportBatchDto>();
+        group.MapPost("/uploads/{category}", Upload).WithFileRateLimit(FileTransferKind.Import).WithName("ImportUpload").Produces<ImportBatchDto>();
         group.MapGet("", History).WithName("ImportHistory");
         group.MapGet("/{batch:guid}", Detail).WithName("ImportDetail").Produces<ImportBatchDto>();
         group.MapPut("/{batch:guid}/mapping", Draft).WithName("ImportMappingDraft").Accepts<ImportMappingCommand>("application/json").Produces<ImportBatchDto>();
-        group.MapPost("/{batch:guid}/preview", Preview).WithName("ImportPreview").Produces<ImportPreviewPageDto>();
+        group.MapPost("/{batch:guid}/preview", Preview).WithFileRateLimit(FileTransferKind.Import).WithName("ImportPreview").Produces<ImportPreviewPageDto>();
         group.MapGet("/{batch:guid}/previews/{preview:guid}", Page).WithName("ImportPreviewPage").Produces<ImportPreviewPageDto>();
         group.MapGet("/{batch:guid}/previews/{preview:guid}/rejects", Rejects).WithName("ImportRejectDownload");
         // S11 WP-A DEV-069: insert-only row lineage of a committed batch (identifiers/hashes/revisions only).

@@ -90,6 +90,10 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains(center.Sources, s => s.Source == "tugOperations" && s.State == "Included");
         var detail = (await c.GetFromJsonAsync<TugOperationsConflictDto>($"/api/v1/tug-operations-offline/conflicts/{stale.CommandId}?vessel={Tug.Id}", Ct))!;
         Assert.False(detail.Resolved); Assert.Equal(conflict.Choices, detail.Choices);
+        // SEC-HARDENING 25.12.2026 (G4-L01): a daily entry naming a tug outside the reader's scope is refused before any log or slot lookup (no state oracle) and stores nothing.
+        var probe = Entry(null, "FICTIONAL hidden tug probe"); probe = probe with { DailyEntry = probe.DailyEntry! with { LogId = Guid.NewGuid(), TugId = Guid.NewGuid() } };
+        await AssertCode(await OfflineReplay(c, probe), HttpStatusCode.NotFound, "resource_not_found");
+        await using (var probed = Db()) Assert.False(await probed.TugOperationOfflineOutcomes.AnyAsync(o => o.CommandId == probe.CommandId, Ct));
 
         // Another actor never sees or uses this snapshot.
         FieldActor(host.Services, other); await Token(c);

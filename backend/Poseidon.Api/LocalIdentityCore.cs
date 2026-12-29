@@ -114,7 +114,7 @@ public static class IdentityMailOutbox
 // impersonation returns the impersonator to the origin session) instead of creating a new row.
 public sealed record SignInGrant(Guid TenantId, Guid AccountId, string Method, string? MfaMethod = null, Guid? ProviderId = null,
     Guid? ImpersonationId = null, Guid? ImpersonatorAccountId = null, DateTimeOffset? NotAfter = null, Guid? SessionId = null,
-    Guid? ResumeSessionId = null);
+    Guid? ResumeSessionId = null, string? IdTokenHint = null);
 
 public enum SignInOutcome { SignedIn, MembershipUnavailable, Unavailable }
 
@@ -191,8 +191,12 @@ public sealed class SessionIssuer(ActorResolver actors, ProvisionedIdentityLocat
         }
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, FoundationIdentity.Cookie));
         // An impersonated session never slides past its time box; any other session slides within its row's absolute end.
-        await http.SignInAsync(FoundationIdentity.Cookie, principal, new AuthenticationProperties
-            { IssuedUtc = now, ExpiresUtc = expires, IsPersistent = false, AllowRefresh = grant.ImpersonationId == null });
+        var properties = new AuthenticationProperties { IssuedUtc = now, ExpiresUtc = expires, IsPersistent = false, AllowRefresh = grant.ImpersonationId == null };
+        // SEC-HARDENING-20261225: the external provider's ID token rides in the protected (encrypted, HttpOnly) cookie only, as the
+        // id_token_hint for ending the provider session at sign-out. It is never stored server-side or logged.
+        if (grant.IdTokenHint is { Length: > 0 and <= ExternalIdentityProtocol.MaxIdTokenHintLength } hint && grant.ImpersonationId == null)
+            properties.Items[ExternalIdentityProtocol.IdTokenHintItem] = hint;
+        await http.SignInAsync(FoundationIdentity.Cookie, principal, properties);
         await audit.WriteAsync(http, grant.ImpersonationId != null ? "Impersonation" : "Login", grant.ImpersonationId != null ? "Started" : "Success", principal, session.Id);
         return SignInOutcome.SignedIn;
     }

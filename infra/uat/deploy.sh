@@ -38,7 +38,8 @@ UP_LIMIT="${UAT_UP_LIMIT:-300}"           # seconds for one 'compose up', which 
 HEALTH_LIMIT="${UAT_HEALTH_LIMIT:-240}"   # seconds until the outside checks must pass
 HEALTH_PAUSE="${UAT_HEALTH_PAUSE:-5}"
 
-SET_FILES=(compose.uat.yaml deploy.sh backup.sh restore.sh manage.py capabilities.json)
+# app-role.sql (INF-01): the least-privilege API role; 'manage.py db-roles' applies it after every migration.
+SET_FILES=(compose.uat.yaml deploy.sh backup.sh restore.sh manage.py app-role.sql capabilities.json)
 # IDENTITY-LOCAL-01: no Keycloak (theme, realm) and no postgres-init any more. Their old copies stay on the host untouched,
 # so a rollback to a version from before can still start its Keycloak.
 SET_DIRS=(clamav)
@@ -178,6 +179,18 @@ if [[ "$SOURCE" == incoming* ]]; then
   INCOMING=1
 fi
 
+# INF-02: the pre-deploy backup below must be able to run. Checked here, before any file changes, with the backup.sh of the
+# upload (the live one may be older and would take '--check' for a label). Without an age recipient, backups are refused unless
+# POSEIDON_BACKUP_ALLOW_UNENCRYPTED=1 is set on purpose (backup.env).
+if [[ -n "$PREV" ]]; then
+  CHECK_FROM=.; (( INCOMING )) && CHECK_FROM="$SOURCE"
+  if ! check_out="$(bash "$CHECK_FROM/backup.sh" --check 2>&1 < /dev/null)"; then
+    log "deploy REFUSED: backups are not configured: $(printf '%s' "$check_out" | grep -Eo '^[a-z_]+' | head -n 1)"
+    log "see docs/operations/uat-deployment.md, 'Şifreli ve sunucu dışı yedek'"
+    exit 2
+  fi
+fi
+
 log "deploy start tag=$TAG sha=$SHA prev=${PREV:-none}"
 INTERRUPTED=0
 if [[ -f state/deploying ]]; then
@@ -211,6 +224,8 @@ quiet python3 manage.py crew-secrets < /dev/null || failed "crew key"
 quiet python3 manage.py copilot-secrets < /dev/null || failed "copilot settings"
 # IDENTITY-LOCAL-01: the login of the Mailpit mailbox UI (secrets/mail.env). Created once; compose reads it.
 quiet python3 manage.py mail-secrets < /dev/null || failed "mail secrets"
+# INF-01: the API's least-privilege database login (secrets/app-db.env). Created once; compose reads it.
+quiet python3 manage.py app-db-secrets < /dev/null || failed "app database login"
 # SKIP_PULL=1: images were built locally on this host (first bring-up before the workflow is on main).
 if [[ "${SKIP_PULL:-0}" != 1 ]]; then
   quiet dc "$TAG" --profile ops pull web api migrator s3 clamav mailpit || failed "pull"
@@ -233,13 +248,16 @@ fi
 
 log "migrate"
 quiet dc "$TAG" --profile ops run --rm -T migrator || failed "migrate"
+# Synthetic seed switch (security hardening 25.12.2026): Staging + POSEIDON_UAT_SYNTHETIC_SEED; the migrator never runs as the Development environment.
+# The migrator refuses the switch in Production and in every environment but Staging (SyntheticSeedPolicy).
+UAT_SEED_ENV=(-e DOTNET_ENVIRONMENT=Staging -e POSEIDON_UAT_SYNTHETIC_SEED=synthetic-only)
 
 if [[ ! -f state/seeded ]]; then
   # Synthetic seed + FICTIONAL demo drafts (no decisions, verifications, signatures or credentials).
-  # The migrator only allows these in Development/Test; this is the documented UAT exception.
+  # The migrator allows these in Development/Test, and in Staging only with the explicit UAT switch (never in Production).
   log "first-run synthetic seed"
   for kind in --seed --demo-fixtures; do
-    quiet dc "$TAG" --profile ops run --rm -T -e DOTNET_ENVIRONMENT=Development migrator "$kind" /app/backend/seed/synthetic-demo.json \
+    quiet dc "$TAG" --profile ops run --rm -T "${UAT_SEED_ENV[@]}" migrator "$kind" /app/backend/seed/synthetic-demo.json \
       || failed "seed"
   done
   date -u +%FT%TZ > state/seeded
@@ -252,12 +270,15 @@ if [[ "$(cat state/seed-set 2>/dev/null || true)" != "$SEED_SET" ]]; then
   log "synthetic seed set $SEED_SET"
   for manifest in synthetic-demo.json synthetic-fleet.json; do
     for kind in --seed --demo-fixtures; do
-      quiet dc "$TAG" --profile ops run --rm -T -e DOTNET_ENVIRONMENT=Development migrator "$kind" "/app/backend/seed/$manifest" \
+      quiet dc "$TAG" --profile ops run --rm -T "${UAT_SEED_ENV[@]}" migrator "$kind" "/app/backend/seed/$manifest" \
         || failed "seed set"
     done
   done
   echo "$SEED_SET" > state/seed-set
 fi
+
+# INF-01: role poseidon_app and exactly its rights, also on the tables of the migration above, before the API starts with it.
+POSEIDON_TAG="$TAG" quiet python3 manage.py db-roles < /dev/null || failed "database roles"
 
 # PO-UAT2: the versioned evidence bucket. MinIO keeps its data in the s3-data volume; 'storage' is idempotent.
 up "$TAG" s3 || failed "start s3"

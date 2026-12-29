@@ -1,0 +1,86 @@
+using Poseidon.Api;
+using Poseidon.Domain;
+using Poseidon.Persistence;
+using Xunit;
+
+namespace Poseidon.Api.Tests;
+
+// SEC-HARDEN-FILES unit coverage without a host or database: per-actor transfer budgets (F07-04), the reconciliation window
+// (F07-01) and the avatar content rules (F07-02).
+[Trait("Requirement", "SEC-HARDEN-FILES")]
+public sealed class FileTransferHardeningTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 25, 9, 0, 0, TimeSpan.Zero);
+
+    private sealed class Clock(DateTimeOffset start) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = start;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private static FileTransferRateLimiter Limiter(TimeProvider clock) =>
+        new(new SharedRateLimiter(RateLimitPartitionKeys.Ephemeral(), null, new LocalRateLimitCounters(clock), clock,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<SharedRateLimiter>.Instance));
+
+    [Fact]
+    public void Every_transfer_kind_has_its_own_bounded_policy()
+    {
+        var policies = Enum.GetValues<FileTransferKind>().Select(FileTransferRateLimiter.For).ToArray();
+        Assert.Equal(policies.Length, policies.Select(p => p.Name).Distinct(StringComparer.Ordinal).Count());
+        Assert.All(policies, p => Assert.InRange(p.PermitLimit, 1, 1000));
+        Assert.Throws<ArgumentOutOfRangeException>(() => FileTransferRateLimiter.For((FileTransferKind)99));
+    }
+
+    [Fact]
+    public async Task The_budget_is_per_actor_and_kind_and_returns_in_the_next_window()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var clock = new Clock(Now); var limiter = Limiter(clock);
+        Guid tenant = Guid.NewGuid(), actor = Guid.NewGuid(), other = Guid.NewGuid();
+        for (var i = 0; i < FileTransferRateLimiter.Extraction.PermitLimit; i++)
+            Assert.True((await limiter.AcquireAsync(FileTransferKind.Extraction, tenant, actor, ct)).Allowed);
+        Assert.False((await limiter.AcquireAsync(FileTransferKind.Extraction, tenant, actor, ct)).Allowed);
+        Assert.True((await limiter.AcquireAsync(FileTransferKind.Extraction, tenant, other, ct)).Allowed);
+        Assert.True((await limiter.AcquireAsync(FileTransferKind.Download, tenant, actor, ct)).Allowed);
+        clock.Now = clock.Now + FileTransferRateLimiter.Extraction.Window;
+        Assert.True((await limiter.AcquireAsync(FileTransferKind.Extraction, tenant, actor, ct)).Allowed);
+    }
+
+    [Fact]
+    public void Reconciliation_abandons_after_the_setting_and_retries_recent_abandonments_only()
+    {
+        var (cutoff, since) = FileReconciliationWorker.Window(Now, 24);
+        Assert.Equal(Now.AddHours(-24), cutoff);
+        Assert.Equal(cutoff - FileReconciliationWorker.RetryWindow, since);
+        Assert.True(since < cutoff);
+    }
+
+    // A baseline JPEG of width x height with the given segments before its frame (same layout as the domain tests).
+    private static byte[] Jpeg(int width, int height, params byte[][] segments)
+    {
+        var bytes = new List<byte> { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x02 };
+        foreach (var s in segments) bytes.AddRange(s);
+        bytes.AddRange([0xFF, 0xC0, 0x00, 0x0B, 0x08, (byte)(height >> 8), (byte)height, (byte)(width >> 8), (byte)width, 0x01, 0x01, 0x11, 0x00]);
+        bytes.AddRange([0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00, 0x00, 0xFF, 0xD9]);
+        return [.. bytes];
+    }
+
+    // APP1 EXIF with a little-endian IFD0 holding one entry of the given tag.
+    private static byte[] Exif(ushort tag)
+    {
+        byte[] payload = [.. "Exif\0\0"u8, (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0, 1, 0, (byte)tag, (byte)(tag >> 8), 4, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0];
+        return [0xFF, 0xE1, (byte)((payload.Length + 2) >> 8), (byte)(payload.Length + 2), .. payload];
+    }
+
+    [Fact]
+    public void An_avatar_keeps_no_location_metadata_and_declares_a_bounded_size()
+    {
+        var gps = Jpeg(64, 64, Exif(0x8825));
+        var clean = AccountProfileEndpoints.SafeAvatar(gps, "image/jpeg");
+        Assert.NotNull(clean);
+        Assert.False(DocumentBinaryPolicy.ReadJpeg(clean, AccountProfileEndpoints.MaxAvatarPixels)!.Location);
+        Assert.Null(AccountProfileEndpoints.SafeAvatar(Jpeg(60000, 60000), "image/jpeg"));
+        byte[] hugePng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52, 0, 0, 0xEA, 0x60, 0, 0, 0xEA, 0x60, 8, 6, 0, 0, 0];
+        Assert.Null(AccountProfileEndpoints.SafeAvatar(hugePng, "image/png"));
+    }
+}

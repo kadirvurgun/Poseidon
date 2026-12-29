@@ -27,8 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-dotnet@v6.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
       - name: Restore and build
@@ -37,20 +39,29 @@ jobs:
           dotnet restore Poseidon.slnx --locked-mode
           dotnet build Poseidon.slnx --configuration Release --no-restore
       - name: Measure pilot workload baseline (measured, no SLA claim)
-        run: python3 scripts/perf_baseline.py --work-orders "${{ inputs.work_orders }}"
-      - uses: actions/upload-artifact@v7.0.2
+        # Inputs reach the script through the environment only, never as expanded script text (script injection).
+        env:
+          WORK_ORDERS: ${{ inputs.work_orders }}
+        run: |
+          set -euo pipefail
+          [[ "$WORK_ORDERS" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "work_orders must be a whole number between 1 and 999999"; exit 1; }
+          python3 scripts/perf_baseline.py --work-orders "$WORK_ORDERS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: perf-baseline
           path: .runtime/perf/perf-baseline-*.json
           if-no-files-found: error
+          retention-days: 30
 
   pre-pilot-security-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26.13.0
           cache: npm
@@ -65,6 +76,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.api_evidence_run_id }}
         run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]{1,20}$ ]] || { echo "api_evidence_run_id must be a numeric run id"; exit 1; }
           head=$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --json headSha --jq .headSha)
           if [ "$head" != "$GITHUB_SHA" ]; then echo "evidence run is for $head, not $GITHUB_SHA"; exit 1; fi
           gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n api-test-counts -D .runtime/api-evidence
@@ -73,9 +86,10 @@ jobs:
         env:
           POSEIDON_SOURCE_REVIEW_SHA256: ${{ vars.POSEIDON_SOURCE_REVIEW_SHA256 }}
         run: python3 scripts/pre_pilot_security_gate.py $EVIDENCE_ARGS
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pre-pilot-security-gate
           path: .runtime/security-gate/pre-pilot.json
           if-no-files-found: error
+          retention-days: 30

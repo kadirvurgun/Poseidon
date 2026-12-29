@@ -366,7 +366,7 @@ class WorkflowWiringTests(unittest.TestCase):
 
     def test_each_part_runs_owned_s3_and_clamav_and_uploads_its_evidence(self):
         part = self.job('api-gate-part', 'persistence-and-security')
-        self.assertIn('part: [0, 1, 2]', part)
+        self.assertIn('part: [0, 1, 2, 3]', part)
         self.assertIn('fail-fast: false', part)
         for step in ('docker build --iidfile .runtime/s3-gate-image-id', 'python3 scripts/clamd_gate.py start',
                      'python3 scripts/clamd_gate.py stop', 'POSEIDON_API_GATE_SHARDS: 5',

@@ -23,7 +23,8 @@ public static class AccountPersonLabels
         app.MapGet("/api/v1/people/accounts", async (HttpContext h, PoseidonDbContext db, ActorResolver actors, SecurityAudit audit) =>
         {
             h.Response.Headers.CacheControl = "no-store";
-            var actor = actors.Resolve(h.User)!;
+            // SEC-HARDEN-20261225 (06-HR-FIN-04): a signed-in principal without a trusted membership is refused (403), never a null dereference (500).
+            if (actors.Resolve(h.User) is not { } actor || db.TenantId != actor.TenantId) { await audit.WriteAsync(h, "HrRead", "Denied"); return Results.Json(new { code = "permission_denied" }, statusCode: 403); }
             var values = h.Request.Query["id"];
             var ids = new List<Guid>();
             var valid = h.Request.Query.Keys.All(k => k == "id") && values.Count is > 0 and <= MaxIds;

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button } from '../components/ui/button'
 import { ApiError, session } from './api'
+import { businessProblemMessage } from './request-problem'
 import { contractApi, sendContractFile, openContractFile, type Contract, type ContractFile } from './hr-contract-api'
 import { Facts, HrState, showTime, useHrData, word, type HrCopy } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
@@ -20,7 +21,7 @@ export function ContractDocument({ ctx: { t: shared, reload, refresh, disabled, 
       const s = await session(limit.signal)
       if (!s.authenticated || !s.csrfToken) throw new ApiError(403, 'identity_boundary_changed')
       await job(s.csrfToken, limit.signal)
-    } catch (e) { setNotice(e instanceof ApiError && e.code === 'file_upload_not_accepted' ? t.documentRefused : t.documentFailed) }
+    } catch (e) { setNotice(e instanceof ApiError && e.code === 'pdf_encrypted' ? businessProblemMessage(e.code) : e instanceof ApiError && e.code === 'file_upload_not_accepted' ? t.documentRefused : t.documentFailed) }
     finally { clearTimeout(timer); setBusy(false) }
   }
   const upload = (file: File | undefined) => {

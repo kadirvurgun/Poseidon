@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UserMenu, signedInName } from './UserMenu'
+import { signOutNavigation, signOutTarget } from './sign-out'
 import type { Session } from './directory-contract'
 import { openNavigationTestUserMenu } from './workspace-navigation.test-fixture'
 
@@ -9,28 +10,62 @@ import { openNavigationTestUserMenu } from './workspace-navigation.test-fixture'
 const session = { authenticated: true, csrfToken: 'csrf-synthetic', displayName: 'FICTIONAL Operator', tenantName: 'FICTIONAL Shipping', canRead: true } as unknown as Session
 
 describe('UserMenu sign-out', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+  // SEC-HARDENING-20261225 QA M1: sign-out is a same-origin fetch with the CSRF header; the browser then navigates to the address the API names.
+  const logout = () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ next: '/app' }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetch)
+    return fetch
+  }
 
   it('signs out only after the page guard lets it leave', async () => {
-    const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {})
+    const fetch = logout()
+    const submit = vi.spyOn(signOutNavigation, 'assign').mockImplementation(() => {})
     let pending: (() => void) | null = null
     const user = userEvent.setup()
     render(<UserMenu session={session} language="tr" onNavigate={() => {}} guardSignOut={action => { pending = action }} />)
     await openNavigationTestUserMenu(user)
     await user.click(await screen.findByRole('button', { name: 'Çıkış yap' }))
     expect(submit).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
     expect(pending).not.toBeNull()
     pending!()
-    expect(submit).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+    expect(submit).toHaveBeenCalledWith('/app')
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/v1/auth/logout')
+    expect(init.method).toBe('POST')
+    expect((init.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('csrf-synthetic')
   })
 
   it('signs out at once without a guard', async () => {
-    const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {})
+    logout()
+    const submit = vi.spyOn(signOutNavigation, 'assign').mockImplementation(() => {})
     const user = userEvent.setup()
     render(<UserMenu session={session} language="tr" onNavigate={() => {}} />)
     await openNavigationTestUserMenu(user)
     await user.click(await screen.findByRole('button', { name: 'Çıkış yap' }))
-    expect(submit).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+  })
+
+  it('reports a failed sign-out and never navigates to an address the API did not vouch for', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ next: 'javascript:alert(1)' }), { status: 200 })))
+    const submit = vi.spyOn(signOutNavigation, 'assign').mockImplementation(() => {})
+    const user = userEvent.setup()
+    render(<UserMenu session={session} language="en" onNavigate={() => {}} />)
+    await openNavigationTestUserMenu(user)
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
+    expect(submit).not.toHaveBeenCalled()
+  })
+})
+
+describe('signOutTarget', () => {
+  it('accepts the app and an https end-session address only', () => {
+    expect(signOutTarget('/app')).toBe('/app')
+    expect(signOutTarget('https://idp.example.invalid/logout?id_token_hint=a.b.c')).toBe('https://idp.example.invalid/logout?id_token_hint=a.b.c')
+    for (const bad of ['//evil.example', 'http://idp.example.invalid/logout', 'javascript:alert(1)', '/app/../x', '', 'https://u:p@idp.example.invalid/', null, 5])
+      expect(signOutTarget(bad)).toBeNull()
   })
 })
 

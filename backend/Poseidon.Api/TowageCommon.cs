@@ -27,8 +27,14 @@ internal static class TowageReader
 
     internal static TowagePlanFacts Facts(TowagePlan p) => new(p.Id, p.Revision, p.State, p.ApprovedRevision, p.JobRevision, PlanContent(p.ContentJson));
 
-    internal static async Task<TowageRiskFacts?> Risk(PoseidonDbContext db, Guid? id, CancellationToken ct) => id == null ? null :
-        await db.RiskAssessments.AsNoTracking().Where(r => r.Id == id).Select(r => new TowageRiskFacts(r.Id, r.State, r.Revision, r.ApprovedRevision)).SingleOrDefaultAsync(ct);
+    // SEC-HARDENING 25.12.2026 (G4-L02): the linked assessment is read only on a vessel in the reader's scope; one on a hidden vessel is unreadable (null),
+    // never its state, revision or acknowledgement.
+    internal static async Task<TowageRiskFacts?> Risk(PoseidonDbContext db, TrustedActor a, Guid? id, CancellationToken ct)
+    {
+        if (id == null) return null;
+        var scoped = a.Scope(db.Vessels).Select(v => v.Id);
+        return await db.RiskAssessments.AsNoTracking().Where(r => r.Id == id && scoped.Contains(r.VesselId)).Select(r => new TowageRiskFacts(r.Id, r.State, r.Revision, r.ApprovedRevision)).SingleOrDefaultAsync(ct);
+    }
 
     internal static async Task<string?> RiskAcknowledgement(PoseidonDbContext db, Guid id, CancellationToken ct) {
         var r = await db.RiskAssessments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
@@ -52,7 +58,7 @@ internal static class TowageReader
         }
         var readable = RiskAssessmentEndpoints.CanRead(a);
         var riskId = facts?.Content.RiskAssessmentId;
-        var risk = readable ? await Risk(db, riskId, ct) : null;
+        var risk = readable ? await Risk(db, a, riskId, ct) : null;
         var ack = readable && risk != null ? await RiskAcknowledgement(db, risk.Id, ct) : null;
         return new(plan, plan == null ? null : Facts(plan), briefing, facts, risk, readable, ack);
     }

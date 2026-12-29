@@ -73,8 +73,18 @@ public static class MaintenancePostponementEndpoints
         return new(plan, current?.Row.Due.NextDueDate, current?.Row.Due.State ?? "ReviewRequired", criticality, inputs?.PostponementAllowed == "False");
     }
 
-    private static async Task<bool> ApprovedRiskReview(PoseidonDbContext db, Guid vessel, Guid? id, CancellationToken ct) =>
-        id != null && await db.RiskAssessments.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.Id == id && r.ApprovedRevision != null, ct);
+    // SEC-HARDENING 25.12.2026 (G2-05): the risk review that lets a critical postponement be approved is the CURRENT approved assessment of this vessel and it
+    // is tied to this request: it links the request's work order or one of its defects (RiskPolicy.LinkKinds has no plan kind). Any other approved assessment of
+    // the vessel never unlocks it; a request without a work order or defect cannot be tied and stays "risk_review_required" (fail closed).
+    private static async Task<bool> ApprovedRiskReview(PoseidonDbContext db, MaintenancePostponement x, CancellationToken ct)
+    {
+        if (x.RiskAssessmentId is not { } id) return false;
+        var links = await db.RiskAssessments.AsNoTracking().Where(r => r.VesselId == x.VesselId && r.Id == id && r.State == RiskPolicy.Approved && r.ApprovedRevision != null)
+            .Select(r => r.LinksJson).SingleOrDefaultAsync(ct);
+        return links != null && RiskTiedToRequest(JsonSerializer.Deserialize<RiskLinkPin[]>(links, RiskCommands.Json) ?? [], x.WorkOrderId, JsonSerializer.Deserialize<Guid[]>(x.DefectIdsJson) ?? []);
+    }
+    internal static bool RiskTiedToRequest(IEnumerable<RiskLinkPin> links, Guid? workOrder, IReadOnlyCollection<Guid> defects) =>
+        links.Any(l => l.Kind == "WorkOrder" && workOrder is { } wo && l.Id == wo || l.Kind == "Defect" && defects.Contains(l.Id));
 
     private static async Task<MaintenancePostponementDto> Dto(PoseidonDbContext db, MaintenancePostponement x, PlanContext? plan, TrustedActor actor,
         MaintenanceObservationSettings settings, DateTimeOffset now, bool human, CancellationToken ct)
@@ -90,7 +100,7 @@ public static class MaintenancePostponementEndpoints
         {
             var current = plan != null && plan.Plan.Revision == x.PlanRevision && plan.OriginalDue == x.OriginalDue;
             var code = MaintenancePostponementPolicy.ValidateApproval(x.RequestedBy, actor.Id, criticality,
-                await ApprovedRiskReview(db, x.VesselId, x.RiskAssessmentId, ct), x.OriginalDue, x.RequestedDeadline, settings.Postponement(x.TenantId), current);
+                await ApprovedRiskReview(db, x, ct), x.OriginalDue, x.RequestedDeadline, settings.Postponement(x.TenantId), current);
             if (code != null) blockers.Add(code);
             canDecide = x.RequestedBy != actor.Id;
         }
@@ -189,7 +199,7 @@ public static class MaintenancePostponementEndpoints
                 ? EquipmentCriticality.Critical : row.Criticality;
             var current = plan != null && plan.Plan.Revision == row.PlanRevision && plan.OriginalDue == row.OriginalDue;
             var code = MaintenancePostponementPolicy.ValidateApproval(row.RequestedBy, c.Actor.Id, criticality,
-                await ApprovedRiskReview(db, c.Vessel, row.RiskAssessmentId, c.Ct), row.OriginalDue, row.RequestedDeadline, rule, current);
+                await ApprovedRiskReview(db, row, c.Ct), row.OriginalDue, row.RequestedDeadline, rule, current);
             if (code != null) return PmsOutcome.Fail(code switch { "separation_of_duties" => 403, "plan_context_stale" => 409, _ => 422 }, code);
             row.PolicyRef = rule!.PolicyRef; row.PolicyVersion = rule.Version; row.MaxExtensionDays = rule.MaxExtensionDays;
             row.State = MaintenancePostponementPolicy.Approved;

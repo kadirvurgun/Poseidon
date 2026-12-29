@@ -2,6 +2,12 @@
 # Restore one backup into a NEW, empty database; with --swap also put it in the place of the live one.
 #   bash /opt/poseidon-uat/restore.sh poseidon backups/poseidon-<time>-<label>.dump [--swap]
 #   bash /opt/poseidon-uat/restore.sh poseidon backups/poseidon-<time>-<label>.dump.age --identity <key file> [--swap]
+#   bash /opt/poseidon-uat/restore.sh poseidon <file> [--identity <key file>] --verify
+# INF-02 --verify (restore rehearsal): restores into a new database, checks that it holds tables and the EF migration history,
+# checks the Data Protection key ring archive next to the backup (poseidon-<time>-<label>.dpkeys.tar[.age]) and then DROPS the
+# rehearsal copy again. It never touches the live database or the live key ring.
+# INF-01: the dump carries the grants of the least-privilege API role poseidon_app; on a host where that role does not exist yet
+# (a fresh host) it is created first WITHOUT login, so the grants restore. 'python3 manage.py db-roles' gives it its login.
 # RAD-003: an encrypted *.dump.age needs the operator's age identity (private key), brought to the host only for the
 # restore and removed afterwards. Its *.sha256 is checked first; the dump is decrypted into a 0700 temporary directory
 # that is always removed. The key path and key material are never printed.
@@ -21,12 +27,13 @@ DB="${1:-}" FILE="${2:-}" MODE="" IDENTITY=""
 case "$DB" in
   poseidon) SERVICES=(web api) ;;
   keycloak) echo "Keycloak is gone (IDENTITY-LOCAL-01): a keycloak-*.dump of an older backup set is not restored" >&2; exit 2 ;;
-  *) echo "usage: restore.sh poseidon <file.dump|file.dump.age> [--identity <key file>] [--swap]" >&2; exit 2 ;;
+  *) echo "usage: restore.sh poseidon <file.dump|file.dump.age> [--identity <key file>] [--swap|--verify]" >&2; exit 2 ;;
 esac
 shift 2 2>/dev/null || shift $#
 while (( $# )); do
   case "$1" in
-    --swap) MODE=--swap; shift ;;
+    --swap) [[ -z "$MODE" ]] || { echo "--swap and --verify exclude each other" >&2; exit 2; }; MODE=--swap; shift ;;
+    --verify) [[ -z "$MODE" ]] || { echo "--swap and --verify exclude each other" >&2; exit 2; }; MODE=--verify; shift ;;
     --identity) [[ $# -ge 2 ]] || { echo "--identity needs a file" >&2; exit 2; }; IDENTITY="$2"; shift 2 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -72,6 +79,10 @@ if (( ENCRYPTED )); then
     || { echo "the backup could not be decrypted with this identity; nothing was changed" >&2; exit 1; }
 fi
 pg pg_restore --list < "$DUMP" > /dev/null || { echo "the backup file is not readable; nothing was changed" >&2; exit 1; }
+# The grants in the dump name poseidon_app: the role must exist (NOLOGIN until 'manage.py db-roles' runs) or pg_restore stops.
+pg psql -X -q -v ON_ERROR_STOP=1 -U poseidon -d postgres \
+  -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'poseidon_app') THEN CREATE ROLE poseidon_app NOLOGIN; END IF; END \$\$" \
+  < /dev/null > /dev/null || { echo "the role poseidon_app could not be prepared; nothing was changed" >&2; exit 1; }
 pg createdb -U poseidon -O "$DB" -T template0 "$NEW" < /dev/null
 if ! pg pg_restore -U poseidon -d "$NEW" --exit-on-error < "$DUMP"; then
   echo "restore FAILED; the live database was not touched" >&2
@@ -81,6 +92,42 @@ fi
 TABLES="$(pg psql -U poseidon -d "$NEW" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')" < /dev/null | tr -d '\r')"
 [[ "$TABLES" =~ ^[1-9][0-9]*$ ]] || { echo "the restored database $NEW has no tables; the live database was not touched" >&2; exit 1; }
 say "restored $FILE into $NEW ($TABLES tables)"
+
+if [[ "$MODE" == --verify ]]; then
+  ok=1
+  HISTORY="$(pg psql -U poseidon -d "$NEW" -Atc "SELECT count(*) FROM pg_tables WHERE tablename = '__EFMigrationsHistory'" < /dev/null | tr -d '\r')"
+  [[ "$HISTORY" =~ ^[1-9][0-9]*$ ]] || { say "VERIFY FAILED: no EF migration history in the restored copy"; ok=0; }
+  KEYS="" KEYS_ENCRYPTED=0
+  case "$FILE" in
+    *.dump.age) if [[ -f "${FILE%.dump.age}.dpkeys.tar.age" ]]; then KEYS="${FILE%.dump.age}.dpkeys.tar.age" KEYS_ENCRYPTED=1; fi ;;
+    *.dump) if [[ -f "${FILE%.dump}.dpkeys.tar" ]]; then KEYS="${FILE%.dump}.dpkeys.tar"; fi ;;
+  esac
+  if [[ -z "$KEYS" ]]; then
+    # QA minor 8: a rehearsal without the key ring is not a verified restore (MFA secrets and other protected values would be lost).
+    say "VERIFY FAILED: no Data Protection key ring archive next to this backup (older backup set?): protected values (MFA secrets) would be unreadable"
+    ok=0
+  else
+    if (( KEYS_ENCRYPTED )) && [[ -f "$KEYS.sha256" ]]; then
+      ( cd "$(dirname "$KEYS")" && sha256sum -c --status "$(basename "$KEYS").sha256" ) || { say "VERIFY FAILED: key ring archive does not match its sha256"; ok=0; }
+    fi
+    if (( KEYS_ENCRYPTED )); then
+      entries=0
+      if ( umask 077; age -d -i "$IDENTITY" -o "$PLAIN_DIR/keys.tar" "$KEYS" ) > /dev/null 2>&1; then
+        entries="$( { tar -tf "$PLAIN_DIR/keys.tar" 2>/dev/null; } | grep -cE '(^|/)key-[^/]+\.xml$' || true)"
+      fi
+    else
+      entries="$( { tar -tf "$KEYS" 2>/dev/null; } | grep -cE '(^|/)key-[^/]+\.xml$' || true)"
+    fi
+    # An empty archive still lists "./": at least one Data Protection key file (key-<id>.xml) must be in it.
+    [[ "$entries" =~ ^[1-9][0-9]*$ ]] || { say "VERIFY FAILED: the key ring archive cannot be read or holds no key-*.xml"; ok=0; }
+  fi
+  pg dropdb -U poseidon --if-exists "$NEW" < /dev/null || say "remove $NEW by hand"
+  if (( ok )); then
+    say "restore VERIFIED: $FILE restores ($TABLES tables, migration history present); the rehearsal copy $NEW was removed"
+    exit 0
+  fi
+  exit 1
+fi
 
 if [[ "$MODE" != --swap ]]; then
   say "The live database was not touched. Remove the copy with:"
@@ -102,6 +149,7 @@ then
   exit 1
 fi
 say "swapped. The former live database is kept as $OLD."
+say "Then re-apply the API database role (INF-01): python3 manage.py db-roles"
 say "The application is stopped (${SERVICES[*]}). Start the version that fits this schema:"
 say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d web api postgres s3 clamav mailpit"
 say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d --force-recreate --no-deps clamav mailpit   # both follow the API container"

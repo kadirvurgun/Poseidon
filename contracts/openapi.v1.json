@@ -57,8 +57,15 @@
         ],
         "operationId": "Logout",
         "responses": {
-          "302": {
-            "description": "Found"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -14732,7 +14739,7 @@
           "Poseidon.Api"
         ],
         "summary": "SetAccountEmailOtp",
-        "description": "Turns the e-mail sign-in code on or off. Turning it on requires a verified e-mail and a policy that allows it.",
+        "description": "Turns the e-mail sign-in code on or off. Turning it on requires a verified e-mail and a policy that allows it. Turning it off requires the current password when the account has one (403 current_password_invalid).",
         "operationId": "SetAccountEmailOtp",
         "parameters": [
           {
@@ -99052,6 +99059,12 @@
               "null",
               "boolean"
             ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -159048,6 +159061,17 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SignOutDto": {
+        "required": [
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": "string"
           }
         }
       },

@@ -79,8 +79,12 @@ public static partial class LocalIdentityEndpoints
         }
         if (write && !await IdentityHttp.CsrfValid(h)) { await Audit(h, AdminAction, "csrf_invalid", resource: target); return (null, IdentityHttp.Problem(h, 403, "csrf_invalid")); }
         if (write && !allowSelf && target == actor.Id) { await Audit(h, AdminAction, "self_modification", resource: target); return (null, IdentityHttp.Problem(h, 403, "self_modification")); }
-        var authority = await Service<LocalAccountAuthority>(h).ResolveAsync(actor.TenantId, target, h.TraceIdentifier, h.RequestAborted);
-        if (write && authority != null && authority.Permissions.Any(p => !actor.Permissions.Contains(p)))
+        var accounts = Service<LocalAccountAuthority>(h);
+        var authority = await accounts.ResolveAsync(actor.TenantId, target, h.TraceIdentifier, h.RequestAborted);
+        // SEC-HARDENING-20261225: an account without a current authority (suspended, revoked) is bounded by what it would regain on
+        // reactivation, so a lesser administrator cannot prepare a credential, unlock or MFA reset on a dormant superior account.
+        var bound = write ? authority?.Permissions ?? await accounts.LatentPermissionsAsync(actor.TenantId, target, h.TraceIdentifier, h.RequestAborted) : null;
+        if (write && bound != null && bound.Any(p => !actor.Permissions.Contains(p)))
         {
             await Audit(h, AdminAction, "exceeds_grantor_authority", resource: target);
             return (null, IdentityHttp.Problem(h, 403, "exceeds_grantor_authority"));
@@ -157,6 +161,11 @@ public static partial class LocalIdentityEndpoints
             return IdentityHttp.Problem(h, 400, "validation_failed", new() { ["email"] = ["invalid"] });
         if (!await TenantAccount(h, c.Db, c.Actor, accountId)) return await NotFound(h, accountId);
         if (c.Credential != null) { await Audit(h, AdminAction, "invalid_state", resource: accountId); return IdentityHttp.Problem(h, 409, "invalid_state"); }
+        // SEC-HARDENING-20261225: an account that already signs in through a linked external identity is not given a second, administrator-
+        // chosen sign-in address: the set-password link would go to a mailbox of the administrator's choosing and hand over the account
+        // (a full session, unlike the audited, read-only and policy-gated impersonation). The holder recovers through their provider.
+        if (await c.Db.ExternalLogins.AsNoTracking().AnyAsync(l => l.AccountId == accountId, h.RequestAborted))
+        { await Audit(h, AdminAction, "invalid_state", resource: accountId); return IdentityHttp.Problem(h, 409, "invalid_state"); }
         var login = LocalIdentityPolicy.NormalizeLogin(command.Email);
         bool taken;
         await using (var locator = Service<IdentityDatabase>(h).Locator(h.TraceIdentifier))

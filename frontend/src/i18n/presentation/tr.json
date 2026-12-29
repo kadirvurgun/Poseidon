@@ -48,6 +48,7 @@
     },
     "business": "Bu işlem kaydın şu anki durumunda yapılamaz.",
     "codes": {
+      "pdf_encrypted": "Bu PDF parola korumalı (şifreli) olduğu için içeriği denetlenemiyor. Korumasız bir kopya yükleyin (örneğin yeni bir PDF olarak yazdırarak).",
       "duplicate_name": "Bu adla bir kayıt zaten var; başka bir ad girin.",
       "profile_enabled": "Profil etkin; değiştirmek veya silmek için önce pasife alın.",
       "test_not_supported": "Bu entegrasyon tipi için bağlantı testi henüz yok.",

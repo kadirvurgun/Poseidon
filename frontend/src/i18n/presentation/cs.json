@@ -48,6 +48,7 @@
     },
     "business": "Tuto akci nelze v aktuálním stavu záznamu provést.",
     "codes": {
+      "pdf_encrypted": "Toto PDF je chráněno heslem (šifrováno), proto nelze zkontrolovat jeho obsah. Nahrajte kopii bez ochrany, například vytištěnou do nového PDF.",
       "duplicate_name": "Záznam s tímto názvem již existuje; zadejte jiný název.",
       "profile_enabled": "Profil je povolen; před změnou nebo smazáním jej vypněte.",
       "test_not_supported": "Test připojení zatím pro tento typ integrace není k dispozici.",

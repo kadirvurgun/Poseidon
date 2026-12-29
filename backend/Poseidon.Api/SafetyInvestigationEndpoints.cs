@@ -36,21 +36,21 @@ public static class SafetyInvestigationEndpoints
     {
         var g = app.MapGroup("/api/v1/safety-events/{id:guid}").RequireAuthorization("DirectoryRead");
         g.MapPut("/investigation", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyInvestigationSaveCommand>(h, db, "SafetyInvestigationSave", id, null,
-                (a, _) => SafetyEventAccess.Investigator(a), _ => id, Save, SafetyEventEndpoints.Fresh, humanOnly: true))
+                (a, _) => SafetyEventAccess.Investigator(a), _ => id, Save, SafetyEventEndpoints.Fresh, humanOnly: true, vesselEdit: true))
             .WithName("SafetyInvestigationSave").Accepts<SafetyInvestigationSaveCommand>("application/json").Produces<SafetyEventDto>();
         g.MapPost("/investigation/submit", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyInvestigationSubmitCommand>(h, db, "SafetyInvestigationSubmit", id, null,
-                (a, _) => SafetyEventAccess.Investigator(a), _ => id, Submit, SafetyEventEndpoints.Fresh, humanOnly: true))
+                (a, _) => SafetyEventAccess.Investigator(a), _ => id, Submit, SafetyEventEndpoints.Fresh, humanOnly: true, vesselEdit: true))
             .WithName("SafetyInvestigationSubmit").Accepts<SafetyInvestigationSubmitCommand>("application/json").Produces<SafetyEventDto>().Produces<SafetyFailure>(422);
         g.MapPost("/investigation/review", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyInvestigationReviewCommand>(h, db, "SafetyInvestigationReview", id, null,
-                (a, _) => SafetyEventAccess.Reviewer(a), _ => id, Review, SafetyEventEndpoints.Fresh, humanOnly: true))
+                (a, _) => SafetyEventAccess.Reviewer(a), _ => id, Review, SafetyEventEndpoints.Fresh, humanOnly: true, vesselEdit: true))
             .WithName("SafetyInvestigationReview").Accepts<SafetyInvestigationReviewCommand>("application/json").Produces<SafetyEventDto>();
         g.MapPost("/actions", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyActionCreateCommand>(h, db, "SafetyActionCreate", id, null,
-                (a, _) => SafetyEventAccess.ActionWriter(a), _ => id, CreateAction, SafetyEventEndpoints.Fresh, humanOnly: true))
+                (a, _) => SafetyEventAccess.ActionWriter(a), _ => id, CreateAction, SafetyEventEndpoints.Fresh, humanOnly: true, vesselEdit: true))
             .WithName("SafetyActionCreate").Accepts<SafetyActionCreateCommand>("application/json").Produces<SafetyEventDto>().Produces<SafetyFailure>(422);
         g.MapPost("/actions/{actionId:guid}/steps", (Guid id, Guid actionId, HttpContext h, PoseidonDbContext db) => Step(id, actionId, h, db))
             .WithName("SafetyActionStep").Accepts<SafetyActionStepCommand>("application/json").Produces<SafetyEventDto>();
         g.MapPost("/close", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyEventReasonCommand>(h, db, "SafetyEventClose", id, null,
-                (a, _) => SafetyEventAccess.Reviewer(a), _ => id, Close, SafetyEventEndpoints.Fresh, humanOnly: true))
+                (a, _) => SafetyEventAccess.Reviewer(a), _ => id, Close, SafetyEventEndpoints.Fresh, humanOnly: true, vesselEdit: true))
             .WithName("SafetyEventClose").Accepts<SafetyEventReasonCommand>("application/json").Produces<SafetyEventDto>().Produces<SafetyFailure>(422);
     }
 
@@ -67,7 +67,7 @@ public static class SafetyInvestigationEndpoints
         catch (JsonException) { }
         finally { h.Request.Body.Position = 0; }
         return await SafetyEventCommands.Run<SafetyActionStepCommand>(h, db, "SafetyActionStep", id, action, (a, _) => SafetyEventAccess.ActionActor(a), _ => id, ApplyStep,
-            SafetyEventEndpoints.Fresh, humanOnly: human);
+            SafetyEventEndpoints.Fresh, humanOnly: human, vesselEdit: human); // COMPLETE is the owner's own step; VERIFY/EFFECTIVENESS are decisions
     }
 
     private static string Hash(PoseidonDbContext db, SafetyInvestigation v) => SafetyEventReader.Hash(v);

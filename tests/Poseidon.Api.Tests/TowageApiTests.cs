@@ -145,6 +145,11 @@ public sealed partial class DirectoryWorkspaceTests
         var briefingUpdated = await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings", $"/{draft.Id}"),
             new TowageBriefingUpdateCommand(draft.Version, TowageBriefing(ra.Id, crew)), update: true));
         Assert.Equal(2L, briefingUpdated.Revision);
+        // SEC-HARDENING 25.12.2026 (G4-I02): the planner holds the same synthetic Tug Master appointment but wrote the briefing: it never issues it.
+        var plannerView = (await c.GetFromJsonAsync<TowageBriefingView>($"/api/v1/towage-risk-briefings?vessel={Tug.Id}&job={job.Id}", Ct))!;
+        Assert.False(plannerView.CanIssue);
+        await AssertCode(await Send(c, TowagePath("towage-risk-briefings", $"/{draft.Id}/issue"),
+            new TowageBriefingIssueCommand(briefingUpdated.Version, briefingUpdated.Hash, TugMasterGrant)), HttpStatusCode.Forbidden, "separation_of_duties");
 
         RiskActor(host.Services, master, RiskPermissions); await Token(c);
         var issued = await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings", $"/{draft.Id}/issue"),

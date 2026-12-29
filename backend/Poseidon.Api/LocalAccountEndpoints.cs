@@ -17,7 +17,9 @@ public sealed record AccountSecurityDto(bool CredentialPresent, bool PasswordSet
     bool TotpEnabled, bool EmailOtpEnabled, int RecoveryCodesRemaining, bool MustChangePassword, PasswordPolicySummaryDto Policy);
 public sealed record AccountPasswordCommand(string? Current, string? New);
 public sealed record CurrentPasswordCommand(string? Password);
-public sealed record EmailOtpCommand(bool? Enabled);
+// SEC-HARDENING-20261225: turning the e-mail code OFF removes a second factor, so it needs the current password like disabling the
+// authenticator (a stolen session must not downgrade the account's sign-in). Not needed to turn it on, nor for an account without a password.
+public sealed record EmailOtpCommand(bool? Enabled, string? Password = null);
 public sealed record RecoveryCodesDto(string[] RecoveryCodes);
 public sealed record UserSessionDto(Guid Id, string Method, string? MfaMethod, string? ClientLabel, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt,
     DateTimeOffset ExpiresAt, bool Current, bool Impersonation);
@@ -45,7 +47,7 @@ public static partial class LocalIdentityEndpoints
             "Disables the authenticator (current password required) and removes the recovery codes. 409 mfa_required when the policy requires a second factor that would then be missing.")
             .Accepts<CurrentPasswordCommand>("application/json");
         Self(account.MapPost("/mfa/email", (HttpContext h, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => SetEmailOtp(h)), "SetAccountEmailOtp",
-            "Turns the e-mail sign-in code on or off. Turning it on requires a verified e-mail and a policy that allows it.")
+            "Turns the e-mail sign-in code on or off. Turning it on requires a verified e-mail and a policy that allows it. Turning it off requires the current password when the account has one (403 current_password_invalid).")
             .Accepts<EmailOtpCommand>("application/json");
         Self(account.MapPost("/mfa/recovery-codes", (HttpContext h, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => RegenerateRecoveryCodes(h)), "RegenerateAccountRecoveryCodes",
             "Replaces the recovery codes (current password and an enabled authenticator required); the 10 new codes are returned once.")
@@ -199,6 +201,8 @@ public static partial class LocalIdentityEndpoints
         await using var _ = c;
         var command = await IdentityHttp.Body<EmailOtpCommand>(h);
         if (command?.Enabled is not { } enabled || c.Credential == null) return IdentityHttp.Problem(h, 400, "invalid_request");
+        if (!enabled && c.Credential.EmailOtpEnabled && c.Credential.PasswordHash != null && !await CurrentPasswordValid(h, c, command.Password))
+            return await CurrentPasswordRefused(h, c, "MfaEnrollment");
         if (enabled && (!c.Policy.AllowEmailOtp || c.Credential.EmailVerifiedAt == null))
         { await Audit(h, "MfaEnrollment", "email_unverified"); return IdentityHttp.Problem(h, 409, c.Credential.EmailVerifiedAt == null ? "email_unverified" : "invalid_state"); }
         if (!enabled && MfaRequiredFor(c, c.Credential.TotpEnabledAt != null && c.Policy.AllowTotp))

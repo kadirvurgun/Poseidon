@@ -116,7 +116,11 @@ public sealed class FoundationIdentitySecretTests
         var configuration = Appointed(list, duty, "KURGUSAL UAT gorevlendirmesi");
         var error = Assert.Throws<InvalidOperationException>(() => Register(configuration, environment));
         Assert.Equal("fictional_appointment_not_allowed", error.Message);
-        foreach (var synthetic in new[] { "Staging", "Development", "Test" }) Assert.NotEmpty(Register(configuration, synthetic));
+        foreach (var synthetic in new[] { "Development", "Test" }) Assert.NotEmpty(Register(configuration, synthetic));
+        // OE-04: Staging alone is not proof of a UAT host; it also needs the exact UAT switch.
+        Assert.Equal("fictional_appointment_not_allowed", Assert.Throws<InvalidOperationException>(() => Register(configuration, "Staging")).Message);
+        Assert.NotEmpty(Register(UatSwitch(configuration), "Staging"));
+        Assert.Equal("fictional_appointment_not_allowed", Assert.Throws<InvalidOperationException>(() => Register(UatSwitch(configuration, "Synthetic-Only"), "Staging")).Message);
         Assert.NotEmpty(Register(Appointed(list, duty, "synthetic-appointment-letter-1"), environment));
     }
 
@@ -127,7 +131,8 @@ public sealed class FoundationIdentitySecretTests
     {
         var fictional = Overlay("KURGUSAL UAT gorevlendirmesi");
         Assert.Equal("fictional_appointment_not_allowed", Assert.Throws<InvalidOperationException>(() => Register(fictional, "Production")).Message);
-        Assert.NotEmpty(Register(fictional, "Staging"));
+        Assert.Equal("fictional_appointment_not_allowed", Assert.Throws<InvalidOperationException>(() => Register(fictional, "Staging")).Message);
+        Assert.NotEmpty(Register(UatSwitch(fictional), "Staging"));
         Assert.NotEmpty(Register(Overlay("synthetic-appointment-letter-1"), "Production"));
         foreach (var (key, value) in new[] { ("Permissions:0", "directory.read"), ("TenantWideManage", "true"), ("SystemAdministrator", "true"),
                      ("RoleReferences:0", "00000000-0000-0000-0000-000000000001"), ("ActiveCompanyId", "00000000-0000-0000-0000-000000000001"),
@@ -136,6 +141,9 @@ public sealed class FoundationIdentitySecretTests
         Assert.Equal("appointment_overlay_not_human",
             Assert.Throws<InvalidOperationException>(() => Register(Overlay("synthetic-appointment-letter-1", ("ActorKind", "Service")), "Staging")).Message);
     }
+
+    private static IConfiguration UatSwitch(IConfiguration configuration, string value = "synthetic-only") => new ConfigurationBuilder().AddConfiguration(configuration)
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["Uat:FictionalAppointments"] = value }).Build();
 
     private static IConfiguration Overlay(string source, params (string Key, string Value)[] extra)
     {

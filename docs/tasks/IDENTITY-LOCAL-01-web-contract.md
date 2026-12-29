@@ -23,7 +23,7 @@ Existing SessionDto + `displayName?`, `language?`, `signInMethod?`, `impersonati
 - `POST auth/password/reset {token, newPassword}` → 204 | 400 `token_invalid` | 400 `password_policy {errors:[codes]}` | 400 `password_reused`.
 - `POST auth/email/verify {token}` → 204 | 400 `token_invalid`.
 - `POST auth/invitation/preview {token}` (existing) and `POST auth/invitation/accept {token, email, password, displayName?}` → signs in.
-- `POST auth/logout` (existing form post), `POST auth/impersonation/end`.
+- `POST auth/logout` (fetch with the CSRF header; answers `{ next }`, the SPA navigates there; SEC-HARDENING-20261225 QA M1), `POST auth/impersonation/end`.
 Links in e-mails: `/app/reset-password#token=…`, `/app/verify-email#token=…`, `/app/accept-invitation#token=…` (read the fragment, clear it with history.replaceState before any request).
 
 Password policy error codes (LocalIdentityPolicy.ValidatePassword): password_required, password_too_short, password_too_long,
