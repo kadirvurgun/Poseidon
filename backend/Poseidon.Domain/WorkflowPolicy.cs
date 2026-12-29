@@ -241,9 +241,11 @@ public static partial class WorkflowPolicy
     // Only for a text without Issues. Invented people and typed values; nothing is stored, sent or started, and no record is read.
     public static WorkflowRun Simulate(WorkflowContent c, WorkflowSample s)
     {
-        var g = new Graph(c); var trace = new List<WorkflowTrace>(); var voted = new HashSet<int> { 0 };
+        var g = new Graph(c); var trace = new List<WorkflowTrace>(); var voted = new HashSet<int> { 0 }; var steps = 0;
         (string? Next, string? Stop, string? Code) Step(WorkflowNode n)
         {
+            // HARDEN-03-F2: a text without Issues visits every node at most once. A cycle that reached this point is refused, never walked forever.
+            if (++steps > c.Nodes.Length) throw new InvalidOperationException("workflow_cycle");
             string To(string outcome) => g.Out(n.Id).Single(e => e.Outcome == outcome).To;
             (string?, string?, string?) Go(string outcome) { trace.Add(new(n.Id, n.Kind, outcome)); return (To(outcome), null, null); }
             (string?, string?, string?) Halt(string stop, string? code = null) { trace.Add(new(n.Id, n.Kind, code ?? stop)); return (null, stop, code); }

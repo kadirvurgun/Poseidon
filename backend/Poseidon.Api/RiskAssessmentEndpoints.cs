@@ -60,6 +60,10 @@ public static class RiskAssessmentEndpoints
     internal static bool CanWrite(TrustedActor? a, Guid vessel) => CanRead(a) && a!.HasWriteAttribution && a.CanEditVessel(vessel) && a.Permissions.Contains("hse.risk.write");
     internal static bool CanApprove(HttpContext h, TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("hse.risk.approve") && HumanMembership.Is(h, a);
     internal static bool CanAcknowledge(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("hse.risk.acknowledge");
+    // SEC-HARDENING 25.12.2026 (G3-F1): an approval or periodic review decision is a write on the vessel record. A read-only vessel grant never approves,
+    // the same boundary as CanWrite. An acknowledgement is a personal attestation by a listed participant: it needs a human membership, not a vessel edit grant.
+    internal static bool CanApproveOn(HttpContext h, TrustedActor? a, Guid vessel) => CanApprove(h, a) && a!.CanEditVessel(vessel);
+    internal static bool CanAcknowledgeAs(HttpContext h, TrustedActor? a) => CanAcknowledge(a) && HumanMembership.Is(h, a!);
 
     public static void MapRiskAssessments(this IEndpointRouteBuilder app)
     {
@@ -80,13 +84,13 @@ public static class RiskAssessmentEndpoints
                 (a, v) => CanWrite(a, v!.Value), _ => id, Submit, Fresh(h)))
             .WithName("RiskAssessmentSubmit").Accepts<RiskAssessmentSubmitCommand>("application/json").Produces<RiskAssessmentDto>().Produces<RiskFailure>(422);
         g.MapPost("/{id:guid}/review", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskAssessmentReviewCommand>(h, db, "RiskAssessmentReview", Command, true, id, null,
-                (a, _) => CanApprove(h, a), _ => id, Review, Fresh(h)))
+                (a, v) => CanApproveOn(h, a, v!.Value), _ => id, Review, Fresh(h)))
             .WithName("RiskAssessmentReview").Accepts<RiskAssessmentReviewCommand>("application/json").Produces<RiskAssessmentDto>();
         g.MapPost("/{id:guid}/amend", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskAssessmentAmendCommand>(h, db, "RiskAssessmentAmend", Command, true, id, null,
                 (a, v) => CanWrite(a, v!.Value), _ => id, Amend, Fresh(h)))
             .WithName("RiskAssessmentAmend").Accepts<RiskAssessmentAmendCommand>("application/json").Produces<RiskAssessmentDto>();
         g.MapPost("/{id:guid}/acknowledgements", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskAssessmentAcknowledgeCommand>(h, db, "RiskAssessmentAcknowledge", Command, true, id, null,
-                (a, _) => CanAcknowledge(a), _ => id, Acknowledge, Fresh(h)))
+                (a, _) => CanAcknowledgeAs(h, a), _ => id, Acknowledge, Fresh(h)))
             .WithName("RiskAssessmentAcknowledge").Accepts<RiskAssessmentAcknowledgeCommand>("application/json").Produces<RiskAssessmentDto>();
     }
 
@@ -300,7 +304,7 @@ public static class RiskAssessmentEndpoints
             .Select(m => new { m.Id, m.Code, m.Revision, m.Status, m.ContentJson }).ToArrayAsync(h.RequestAborted);
         var summaries = methods.Select(m => new RiskMethodSummaryDto(m.Id, m.Code, m.Revision, m.Status, JsonSerializer.Deserialize<RiskMethodContent>(m.ContentJson, RiskCommands.Json)!.Title)).ToArray();
         await RiskCommands.Audit(h, Read, "Success", vessel);
-        return Results.Json(new RiskCapabilitiesDto(vessel, true, CanWrite(actor, vessel), CanApprove(h, actor), CanAcknowledge(actor), summaries.Length > 0, summaries,
+        return Results.Json(new RiskCapabilitiesDto(vessel, true, CanWrite(actor, vessel), CanApproveOn(h, actor, vessel), CanAcknowledgeAs(h, actor), summaries.Length > 0, summaries,
             RiskPolicy.LinkKinds, RiskPolicy.WorkTypes, RiskPolicy.SourceVersion, RiskAssessmentOfflineEndpoints.Capability(h, actor!, vessel)), RiskCommands.Json);
     }
 
@@ -316,7 +320,7 @@ public static class RiskAssessmentEndpoints
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)
     {
         var (actor, vessel, failure) = await ReadGate(h, db); if (failure != null) return failure;
-        var dto = await Describe(db, actor!, vessel, id, CanApprove(h, actor), h.RequestAborted);
+        var dto = await Describe(db, actor!, vessel, id, CanApproveOn(h, actor, vessel), h.RequestAborted);
         if (dto == null) return await RiskCommands.Fail(h, Read, 404, "resource_not_found", id);
         await RiskCommands.Audit(h, Read, "Success", id);
         return Results.Json(dto, RiskCommands.Json);
@@ -333,7 +337,7 @@ public static class RiskAssessmentEndpoints
     }
 
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, actor, vessel, id, ct) =>
-        await Describe(db, actor, vessel!.Value, id, CanApprove(h, actor), ct);
+        await Describe(db, actor, vessel!.Value, id, CanApproveOn(h, actor, vessel!.Value), ct);
 
     internal static async Task<RiskAssessmentDto?> Describe(PoseidonDbContext db, TrustedActor actor, Guid vessel, Guid id, bool approve, CancellationToken ct)
     {

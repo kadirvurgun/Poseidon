@@ -39,7 +39,7 @@ beforeEach(async () => {
     return Object.hasOwn(replies, path) ? json(replies[path]) : json({ code: 'resource_not_found' }, 404)
   }))
 })
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
 const watches = `vessels/${ship}/watch-handovers`, voyages = `vessels/${ship}/voyages`, arrivals = `vessels/${ship}/arrival-assessments?voyageId=${record}`
 
 const nav = (patch: Partial<RecordNav> = {}): RecordNav => ({ record, mode: 'view', back: '/app/back', go: vi.fn(), href: (id, mode) => `/app/x?record=${id}${mode ? '&mode=' + mode : ''}`, ...patch })
@@ -207,6 +207,8 @@ const fleetRow = (patch: Record<string, unknown> = {}) => ({ id: record, vesselI
 const fleetPage = (items: unknown[], patch: Record<string, unknown> = {}) => ({ items, truncated: false, canWrite: true, fleet: [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', canWrite: true, status: 'Active' }], coverage: [], ...patch })
 
 it('opens the voyage page on the voyages of every ship, a row on its record, and goes back to the same list', async () => {
+  // The fixture records are dated 04.12.2026; the list is judged against the clock, so the test runs on that day (only Date is faked).
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-04T09:00:00Z') })
   replies['command-dashboards/voyage-live'] = dashboard({ vesselId: null, sections: [] }); replies[`command-dashboards/voyage-live?vesselId=${ship}`] = dashboard()
   replies.voyages = fleetPage([fleetRow()])
   const item = voyage({ state: 'DRAFT', phase: 'NOT_OBSERVED', actualDepartureAt: null, missingFields: [] })

@@ -35,6 +35,22 @@ public static partial class ExternalIdentityProtocol
     public static bool SameValue(string? expected, string? actual) =>
         expected is { Length: > 0 } && actual is { Length: > 0 } && LocalIdentityPolicy.FixedTimeEquals(expected, actual);
 
+    // SEC-HARDENING-20261225 (old AUTH-L03): RP-initiated logout (OpenID Connect RP-Initiated Logout 1.0) so signing out of
+    // POSEIDON also ends the provider session on a shared workstation. Only an https end_session_endpoint from the provider's
+    // validated discovery is used; post_logout_redirect_uri is omitted (it must be pre-registered at each provider, and the
+    // provider then shows its own signed-out page). Null when the provider cannot end its session this way.
+    public const string IdTokenHintItem = "poseidon:idt";
+    public const int MaxIdTokenHintLength = 4096;
+
+    public static string? EndSessionUrl(string? endSessionEndpoint, string? idTokenHint, string? clientId)
+    {
+        if (string.IsNullOrEmpty(idTokenHint) || idTokenHint.Length > MaxIdTokenHintLength || string.IsNullOrEmpty(clientId) ||
+            !Uri.TryCreate(endSessionEndpoint, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.Fragment))
+            return null;
+        var separator = endSessionEndpoint!.Contains('?') ? '&' : '?';
+        return endSessionEndpoint + separator + "id_token_hint=" + Uri.EscapeDataString(idTokenHint) + "&client_id=" + Uri.EscapeDataString(clientId);
+    }
+
     public static string AuthorizationUrl(string authorizationEndpoint, string clientId, string redirectUri, string scopes, string state, string nonce,
         string challenge, string kind)
     {

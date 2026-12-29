@@ -24,13 +24,13 @@ public static partial class HrEndpoints
         g.MapGet("/contracts/{id:guid}/files", (Guid id, HttpContext h) => ListContractFiles(id, h)).WithName("HrListContractFiles")
             .WithSummary("Document files of one contract version").Produces<HrContractFileListDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
         Command<HrContractFileStageCommand, HrContractFileDto>(g.MapPost("/contracts/{id:guid}/files", (Guid id, HttpContext h) =>
-            Run<HrContractFileStageCommand>(h, "HrContractFileStage", "hr.contract.write", id, null, StageContractFile, ContractFileRepresentation)), "HrStageContractFile");
-        g.MapPut("/contracts/{id:guid}/files/{file:guid}/bytes", (Guid id, Guid file, HttpContext h) => UploadContractFile(id, file, h)).WithName("HrUploadContractFile")
+            Run<HrContractFileStageCommand>(h, "HrContractFileStage", "hr.contract.write", id, null, StageContractFile, ContractFileRepresentation)).WithFileRateLimit(FileTransferKind.Upload), "HrStageContractFile");
+        g.MapPut("/contracts/{id:guid}/files/{file:guid}/bytes", (Guid id, Guid file, HttpContext h) => UploadContractFile(id, file, h)).WithFileRateLimit(FileTransferKind.Upload).WithName("HrUploadContractFile")
             .WithSummary("Upload the declared bytes; they are validated and scanned before they are accepted").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf")
             .Produces<HrContractFileDto>().ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).Produces(503);
-        g.MapPost("/contracts/{id:guid}/files/{file:guid}/access", (Guid id, Guid file, HttpContext h) => ContractFileAccess(id, file, h)).WithName("HrIssueContractFileAccess")
+        g.MapPost("/contracts/{id:guid}/files/{file:guid}/access", (Guid id, Guid file, HttpContext h) => ContractFileAccess(id, file, h)).WithFileRateLimit(FileTransferKind.Download).WithName("HrIssueContractFileAccess")
             .WithSummary("Short-lived permission to read the bytes once").Produces<HrContractFileAccessDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
-        g.MapGet("/contracts/{id:guid}/files/{file:guid}/bytes", (Guid id, Guid file, HttpContext h) => DownloadContractFile(id, file, h)).WithName("HrDownloadContractFile")
+        g.MapGet("/contracts/{id:guid}/files/{file:guid}/bytes", (Guid id, Guid file, HttpContext h) => DownloadContractFile(id, file, h)).WithFileRateLimit(FileTransferKind.Download).WithName("HrDownloadContractFile")
             .Produces<byte[]>(contentType: "application/octet-stream").Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
     }
 
@@ -61,6 +61,7 @@ public static partial class HrEndpoints
         var state = await c.Db.HrContracts.Where(x => x.Id == id).Select(x => x.State).SingleOrDefaultAsync(c.Ct);
         if (state == null) return Outcome.Fail(404, "resource_not_found");
         if (state != "Draft") return Outcome.Fail(409, "invalid_transition");
+        if (await FileTransferGuards.OpenUploadsExceededAsync(c.Http, c.Db, c.Actor.Id, c.Ct)) return Outcome.Fail(429, "file_limit_reached");
         var row = new HrContractFile { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), ContractId = id!.Value, ActorId = c.Actor.Id, Mime = cmd.Mime, Length = cmd.Length.Value, Checksum = cmd.Checksum!.ToUpperInvariant(),
             StorageReference = settings.Adapter == "S3" ? settings.S3.ContextHash() : null, CreatedAt = c.Now };
         c.Db.HrContractFiles.Add(row);
@@ -122,7 +123,8 @@ public static partial class HrEndpoints
         {
             // An unknown outcome keeps the fenced attempt and its private bytes for the audited reconciliation; nothing is deleted here.
             db.ChangeTracker.Clear();
-            return await Fail(h, CommandAction, 503, finalizing ? "file_quarantined_or_unknown" : "file_upload_not_accepted", file);
+            var (status, code) = SecureFileEndpoints.TransferRefusal(e, finalizing);
+            return await Fail(h, CommandAction, status, code, file);
         }
     }
 

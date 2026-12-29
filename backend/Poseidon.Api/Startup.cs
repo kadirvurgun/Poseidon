@@ -142,6 +142,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton(configuration.GetSection("SecureFiles").Get<SecureFileSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton<LocalFileObjects>();
         services.AddSingleton<FileObjects>();
+        // SEC-HARDEN-FILES (F07-01): scheduled reconciliation of abandoned upload attempts and their bytes.
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<FileReconciliationWorker>(sp));
+        services.AddHostedService(sp => sp.GetRequiredService<FileReconciliationWorker>());
         services.AddScoped<IQualifiedInputRuntime, QualifiedInputRuntime>();
         services.AddDailyReferenceReaders();
         services.AddSingleton<ClamdScanner>();
@@ -202,6 +205,10 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             // USER-ADMIN-02 (QA N1): no URL (path, query or fragment-derived state) ever leaves in a Referer header. The
             // OIDC code flow (state/nonce/PKCE via cookies and parameters) does not rely on Referer.
             context.Response.Headers["Referrer-Policy"] = "no-referrer";
+            // SEC-HARDENING-20261225: API responses are data, never a document: nothing may render, frame, open or embed them
+            // cross-origin. Endpoints that serve a document-like body (the avatar image) set their own stricter policy.
+            if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/health"))
+                SecurityHeaders.ApplyApi(context.Response.Headers);
             try
             {
                 await next(context);

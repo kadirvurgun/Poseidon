@@ -122,3 +122,23 @@ it('reports a refused external link from the return address and removes the code
   expect(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('link', { name: 'Linked accounts' }).getAttribute('aria-current')).toBe('page')
   expect(await screen.findByRole('button', { name: 'Link Google account' })).toBeTruthy()
 })
+
+// SEC-HARDENING-20261225: turning the e-mail code off removes a second factor, so the page asks for the current password and
+// sends it; the server refuses the change without it (403 current_password_invalid).
+it('asks for the current password before turning the e-mail code off', async () => {
+  const user = userEvent.setup()
+  const typed = 'Synthetic-Password-2026'
+  history.replaceState(null, '', '/app/account?tab=security')
+  replies['GET account/security'] = () => json({ passwordSet: true, passwordChangedAt: null, emailVerified: true, totpEnabled: false, emailOtpEnabled: true,
+    recoveryCodesRemaining: 0, policy: { minLength: 12, mfaMode: 'Optional', allowTotp: true, allowEmailOtp: true } })
+  replies['POST account/mfa/email'] = () => json({ emailOtpEnabled: false })
+  render(<AccountWorkspace/>)
+  await user.click(await screen.findByRole('button', { name: 'Turn off code by e-mail' }))
+  expect(calls.some(c => c.url.includes('account/mfa/email'))).toBe(false)
+  const form = screen.getByRole('form', { name: 'Turn off code by e-mail' })
+  await user.type(within(form).getByLabelText('Current password'), typed)
+  await user.click(within(form).getByRole('button', { name: 'Turn off code by e-mail' }))
+  await waitFor(() => expect(calls.some(c => c.url.includes('account/mfa/email'))).toBe(true))
+  const post = calls.find(c => c.url.includes('account/mfa/email'))!
+  expect(JSON.parse(String(post.init!.body))).toEqual({ enabled: false, password: typed })
+})

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
 import { CopilotChatDrawer, CopilotChatPage, CopilotChatToggle } from './CopilotChat'
 import { copilotChat, forgetCopilotChats, setActiveChatOwner } from './copilot-chat-store'
-import { submitSignOut } from './sign-out'
+import { signOutNavigation, submitSignOut } from './sign-out'
 import { recentTurns } from './copilot-chat-api'
 
 // UXF-01 Copilot conversation. Synthetic values only; no real service is called.
@@ -108,13 +108,17 @@ it('forgets every conversation of the tab, in memory and in sessionStorage, when
   window.sessionStorage.setItem('poseidon.copilot.chat.v1:other-owner', JSON.stringify({ open: true, messages: [{ id: 'x', role: 'user', text: 'FICTIONAL earlier' }] }))
   window.sessionStorage.setItem('poseidon.unrelated', 'kept')
   setActiveChatOwner(owner)
-  const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {})
-  act(() => { expect(submitSignOut('synthetic-only')).toBe(true) })
+  const submit = vi.spyOn(signOutNavigation, 'assign').mockImplementation(() => {})
+  const fetchBefore = globalThis.fetch
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ next: '/app' }), { status: 200 })))
+  let signedOut: Promise<boolean> = Promise.resolve(false)
+  act(() => { signedOut = submitSignOut('synthetic-only') })
+  expect(await signedOut).toBe(true)
+  vi.stubGlobal('fetch', fetchBefore)
   expect(submit).toHaveBeenCalledOnce()
   expect(Object.keys({ ...window.sessionStorage }).filter(k => k.startsWith('poseidon.copilot.chat.v1:'))).toEqual([])
   expect(window.sessionStorage.getItem('poseidon.unrelated')).toBe('kept')
   await waitFor(() => expect(screen.queryByText(/FICTIONAL reply line one/)).toBeNull())
-  document.querySelectorAll('form[action="/api/v1/auth/logout"]').forEach(f => f.remove())
 })
 
 it('keeps only the conversation of the person now signed in on the tab', () => {

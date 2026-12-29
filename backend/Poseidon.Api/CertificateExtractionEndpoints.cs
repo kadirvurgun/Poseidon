@@ -26,9 +26,9 @@ public static class CertificateExtractionEndpoints
     private static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web){PropertyNameCaseInsensitive=false,MaxDepth=10,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static void MapCertificateExtraction(this IEndpointRouteBuilder app) {
         app.MapPost("/api/v1/vessels/{vessel:guid}/certificates/{id:guid}/extractions",(Guid vessel,Guid id,HttpContext h,PoseidonDbContext db)=>Extract(vessel,id,null,h,db))
-            .RequireAuthorization("DirectoryRead").WithName("CertificateExtract").Accepts<CertificateExtractCommand>("application/json").Produces<CertificateExtractionDto>();
+            .RequireAuthorization("DirectoryRead").WithFileRateLimit(FileTransferKind.Extraction).WithName("CertificateExtract").Accepts<CertificateExtractCommand>("application/json").Produces<CertificateExtractionDto>();
         app.MapPost("/api/v1/vessels/{vessel:guid}/crew/{assignment:guid}/certificates/{id:guid}/extractions",(Guid vessel,Guid assignment,Guid id,HttpContext h,PoseidonDbContext db)=>Extract(vessel,id,assignment,h,db))
-            .RequireAuthorization("DirectoryRead").WithName("CredentialExtract").Accepts<CertificateExtractCommand>("application/json").Produces<CertificateExtractionDto>();
+            .RequireAuthorization("DirectoryRead").WithFileRateLimit(FileTransferKind.Extraction).WithName("CredentialExtract").Accepts<CertificateExtractCommand>("application/json").Produces<CertificateExtractionDto>();
         app.MapPost("/api/v1/vessels/{vessel:guid}/certificates/{id:guid}/extractions/confirm",Confirm).RequireAuthorization("DirectoryRead")
             .WithName("CertificateExtractionConfirm").Accepts<CertificateExtractConfirm>("application/json").Produces<CertificateDto>();
     }

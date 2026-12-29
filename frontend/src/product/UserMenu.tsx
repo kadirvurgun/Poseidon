@@ -86,7 +86,7 @@ export function UserMenu({ session, language, onNavigate, helpHref, guardSignOut
       {workView}
       <div className="user-menu__section"><AppearanceControls language={language}/></div>
       <div className="user-menu__separator" role="presentation"/>
-      <button type="button" className="user-menu__item enterprise-signout" onClick={() => { const signOut = () => { if (!submitSignOut(session.csrfToken)) setFailed(true); }; if (guardSignOut) guardSignOut(signOut); else signOut(); }}>
+      <button type="button" className="user-menu__item enterprise-signout" onClick={() => { const signOut = () => { setFailed(false); void submitSignOut(session.csrfToken).then(ok => { if (!ok) setFailed(true); }); }; if (guardSignOut) guardSignOut(signOut); else signOut(); }}>
         <LogOut aria-hidden="true"/>{signOutCopy[language].signout}</button>
       {failed && <span role="alert" className="sr-only">{signOutCopy[language].signoutFailed}</span>}
     </div>

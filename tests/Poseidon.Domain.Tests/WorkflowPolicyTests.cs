@@ -177,4 +177,20 @@ public sealed class WorkflowPolicyTests
         nodes.AddRange([Node("last", "APPROVAL", "DECISION"), Node("yes", "END", result: "APPROVED"), Node("no", "END", result: "REJECTED")]); edges.AddRange([Edge(tail.Item1, "last", tail.Item2), Edge("last", "yes", "APPROVE"), Edge("last", "no", "REJECT")]);
         var clock = System.Diagnostics.Stopwatch.StartNew(); Assert.Empty(WorkflowPolicy.Issues(new(null, null, null, null, [.. nodes], [.. edges]), Postponement)); Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5));
     }
+
+    // HARDEN-03-F2: the walk of a run is bounded by the size of the text. A cyclic text that reached the walk (Issues not asked first) is refused
+    // at once with an exception: it never loops, and it never ends in an approval.
+    [Fact]
+    public async Task A_cyclic_text_is_refused_by_the_walk_instead_of_looping()
+    {
+        var plain = WorkflowPolicy.Template(Risk);
+        var cyclic = With(plain, null, [Edge("check", "check", "PASS")], e => e.From == "check" && e.Outcome == "PASS");
+        Assert.Contains("cycle:check", WorkflowPolicy.Issues(cyclic, Risk));
+        var walk = Task.Run(() => Assert.Throws<InvalidOperationException>(() => WorkflowPolicy.Simulate(cyclic, new([], [new("check", true)], []))));
+        // WaitAsync throws TimeoutException when the walk does not end.
+        var thrown = await walk.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal("workflow_cycle", thrown.Message);
+        // A text without Issues is walked as before.
+        Assert.Equal("WAITING", WorkflowPolicy.Simulate(plain, new([], [new("check", true)], [])).Outcome);
+    }
 }

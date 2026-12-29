@@ -263,6 +263,10 @@ public static partial class MembershipEndpoints
             }
             if (target.Version != command.ExpectedVersion) return (Problem(h, 409, "version_conflict"), "version_conflict");
             if (target.Status != "Invited" || target.Source != ProvisionedGrants.Source) return (Problem(h, 409, "invalid_transition"), "invalid_transition");
+            // SEC-HARDENING-20261225 (old AUTH-M02): a fresh working token for a grant the caller could not create is an escalation.
+            if (await CurrentGrantor(db, h, actor, h.RequestAborted) is not { } grantor) return (Problem(h, 409, "conflict_changed"), "conflict_changed");
+            if (!await MembershipWithinGrantor(db, grantor, id, h.RequestAborted))
+                return (Problem(h, 403, MembershipGrantPolicy.ExceedsGrantorAuthority), MembershipGrantPolicy.ExceedsGrantorAuthority);
             var previous = await db.MembershipInvitations.Where(i => i.MembershipId == id).OrderByDescending(i => i.CreatedAt).ThenBy(i => i.Id)
                 .ToArrayAsync(h.RequestAborted);
             foreach (var open in previous.Where(i => i.Status == "Pending"))

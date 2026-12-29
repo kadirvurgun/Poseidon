@@ -33,8 +33,11 @@ public static class ImportWorkbook
                     x.FullName.Contains('\\') || x.FullName.Contains("vba", StringComparison.OrdinalIgnoreCase) ||
                     x.FullName.Contains("external", StringComparison.OrdinalIgnoreCase) ||
                     !x.FullName.EndsWith(".xml", StringComparison.Ordinal) && !x.FullName.EndsWith(".rels", StringComparison.Ordinal))) throw new ImportInputException();
+            // F07-05: the central directory sizes are only declarations. Every part is read through one counter of the bytes
+            // actually inflated, so the whole workbook can never expand beyond MaxExpandedBytes whatever its entries claim.
+            var budget = new InflationBudget(MaxExpandedBytes);
             XDocument Read(ZipArchiveEntry entry) {
-                using var input = entry.Open();
+                using var input = new CountingStream(entry.Open(), budget);
                 using var xml = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit,
                     XmlResolver = null, MaxCharactersInDocument = MaxExpandedBytes });
                 return XDocument.Load(xml);
@@ -137,6 +140,27 @@ public static class ImportWorkbook
             Write("xl/worksheets/sheet1.xml", new XDocument(new XElement(Ns + "worksheet", columns, new XElement(Ns + "sheetData", row))).ToString());
         }
         return output.ToArray();
+    }
+    private sealed class InflationBudget(long limit)
+    {
+        private long used;
+        public void Take(int count) { used += count; if (used > limit) throw new ImportInputException(); }
+    }
+    // Read-only, forward-only wrapper that charges each inflated byte to the shared budget.
+    private sealed class CountingStream(Stream inner, InflationBudget budget) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) { var read = inner.Read(buffer, offset, count); budget.Take(read); return read; }
+        public override int Read(Span<byte> buffer) { var read = inner.Read(buffer); budget.Take(read); return read; }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
     }
     private static string Column(int index) => index < 26 ? ((char)('A' + index)).ToString() : Column(index / 26 - 1) + (char)('A' + index % 26);
 }

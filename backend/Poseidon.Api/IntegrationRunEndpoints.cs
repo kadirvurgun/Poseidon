@@ -79,7 +79,7 @@ public static class IntegrationRunEndpoints
         g.MapPost("/activations/{id:guid}/start", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<IntegrationStartCommand>(h, db, "IntegrationRunStart", Command, false, id, null, (a, _) => Starter(h, a), c => c.Id, c => Start(c, h), FreshRun(h)))
             .WithName("IntegrationRunStart").Accepts<IntegrationStartCommand>("application/json").Produces<IntegrationRunDto>().Produces<RiskFailure>(422);
         g.MapPost("/activations/{id:guid}/file", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<IntegrationFileCommand>(h, db, "IntegrationRunFile", Command, false, id, null, (a, _) => Starter(h, a), c => c.Id, c => Receive(c, h), FreshRun(h)))
-            .WithName("IntegrationRunFile").Accepts<IntegrationFileCommand>("application/json").Produces<IntegrationRunDto>().Produces<RiskFailure>(422);
+            .WithFileRateLimit(FileTransferKind.Import).WithName("IntegrationRunFile").Accepts<IntegrationFileCommand>("application/json").Produces<IntegrationRunDto>().Produces<RiskFailure>(422);
         g.MapPost("/runs/{id:guid}/review", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<IntegrationReviewCommand>(h, db, "IntegrationRunReview", Command, false, id, null, (a, _) => Reviewer(h, a), _ => id, c => Review(c, h), FreshRun(h)))
             .WithName("IntegrationRunReview").Accepts<IntegrationReviewCommand>("application/json").Produces<IntegrationRunDto>().Produces<RiskFailure>(422);
         g.MapPost("/runs/{id:guid}/cancel", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<DefinitionReasonCommand>(h, db, "IntegrationRunCancel", Command, false, id, null, (a, _) => Starter(h, a), _ => id, Cancel, FreshRun(h)))

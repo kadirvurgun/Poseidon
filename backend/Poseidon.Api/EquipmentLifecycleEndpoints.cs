@@ -34,6 +34,13 @@ public static class EquipmentLifecycleEndpoints
 
     private static TrustedActor Actor(HttpContext http) => http.RequestServices.GetRequiredService<ActorResolver>().Resolve(http.User)!;
 
+    internal static async Task<bool> WriteHoldsBeforeCommit(HttpContext http, PoseidonDbContext db, TrustedActor actor, Guid vessel)
+    {
+        var live = http.RequestServices.GetRequiredService<ActorResolver>().Resolve(http.User);
+        return live != null && live.Id == actor.Id && live.TenantId == actor.TenantId && db.TenantId == live.TenantId &&
+            TechnicalEndpoints.Write(live, vessel, "equipment") && await live.Scope(db.Vessels.AsNoTracking()).AnyAsync(x => x.Id == vessel, http.RequestAborted);
+    }
+
     private static IResult Problem(HttpContext http, int status, string code, Dictionary<string, string[]>? errors = null) =>
         Results.Problem(statusCode: status, title: code, extensions: new Dictionary<string, object?>
         { ["code"] = code, ["errors"] = errors ?? [], ["correlationId"] = http.TraceIdentifier });
@@ -116,6 +123,13 @@ public static class EquipmentLifecycleEndpoints
             db.CommandReceipts.Add(new CommandReceipt { TenantId = actor.TenantId, ActorId = actor.Id, Key = key, Action = CommandAction,
                 Fingerprint = fingerprint, ResourceId = id, RegisterRevision = asset.Revision, RegisterVersion = asset.Version, CommittedAt = http.UtcNow() });
             await db.SaveChangesAsync(http.RequestAborted);
+            // Fresh-rights fence: the write right and the vessel scope are re-resolved from the CURRENT membership immediately
+            // before commit, as in the other vessel commands; a right revoked during the request rolls back change, history and receipt.
+            if (!await WriteHoldsBeforeCommit(http, db, actor, vessel))
+            {
+                if (transaction != null) { await transaction.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear(); }
+                return await Fail(403, "permission_denied");
+            }
             if (transaction != null) await transaction.CommitAsync(http.RequestAborted);
         }
         catch (DbUpdateConcurrencyException)
