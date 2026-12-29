@@ -32,7 +32,7 @@ public static class PhotoReadingPolicy
     public const string VisionDisabled = "vision_disabled", VisionUnavailable = "vision_unavailable", FileNotUsable = "file_not_usable",
         OutputInvalid = "vision_output_invalid", DraftExpired = "photo_draft_expired", DraftDecided = "photo_draft_decided",
         UnitMismatch = "photo_unit_mismatch", ValueRequired = "photo_value_required", PointNotManual = "photo_point_not_manual",
-        DraftNotPending = "photo_draft_not_pending", VisionBusy = "vision_busy", MetadataPresent = "vision_metadata_present";
+        DraftNotPending = "photo_draft_pending", VisionBusy = "vision_busy", MetadataPresent = "vision_metadata_present";
     public static readonly string[] Codes = [VisionDisabled, VisionUnavailable, FileNotUsable, OutputInvalid, DraftExpired, DraftDecided,
         UnitMismatch, ValueRequired, PointNotManual, DraftNotPending, VisionBusy, MetadataPresent, Suggested, Unreadable, Failed];
 

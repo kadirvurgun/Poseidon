@@ -463,6 +463,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapMaintenanceObservations();
             endpoints.MapMeasurementPoints();
             endpoints.MapPhotoReadings();
+            endpoints.MapPhotoDefects(); // RAD-007-S2
             endpoints.MapMaintenancePostponements();
             endpoints.MapTug();
             endpoints.MapDrydock(); // S9 WP-D DEV-111

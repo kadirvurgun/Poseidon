@@ -68,7 +68,11 @@ internal interface ICopilotProvider
         Chat([new CopilotChat.Turn(CopilotChat.User, request)], records, model, ct);
     // RAD-007-S1: one photo (bytes of a clean stored file) and the reading instructions; the answer is the service's JSON object as text,
     // checked by PhotoReadingPolicy.Parse. Null: the service declined or stopped. A service without vision cannot read: UNREADABLE.
-    Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) => Task.FromResult<string?>(PhotoAnswer.Unreadable);
+    // QA RAD-007-S1 #1: only a service that can see a photo is offered for photo drafts; any other one is "not configured" (503), never an UNREADABLE answer.
+    bool SeesImages => false;
+    Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) => throw new CopilotUnavailableException();
+    // RAD-007-S2: one equipment photo described into the PhotoObservation schema, checked by PhotoDefectPolicy.Parse. A service without vision cannot see: UNREADABLE.
+    Task<string?> DescribePhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) => throw new CopilotUnavailableException();
 }
 // The structured answer of a photo reading; the schema sent to the service is generated from this type.
 internal sealed record PhotoAnswer(
@@ -77,6 +81,13 @@ internal sealed record PhotoAnswer(
     [property: System.Text.Json.Serialization.JsonPropertyName("unit")] string? Unit,
     [property: System.Text.Json.Serialization.JsonPropertyName("confidence")] double? Confidence)
 { internal const string Unreadable = """{"status":"UNREADABLE","value":null,"unit":null,"confidence":null}"""; }
+// RAD-007-S2: the structured description of an equipment photo; the schema sent to the service is generated from this type.
+internal sealed record PhotoObservation(
+    [property: System.Text.Json.Serialization.JsonPropertyName("status")] string Status,
+    [property: System.Text.Json.Serialization.JsonPropertyName("kind")] string? Kind,
+    [property: System.Text.Json.Serialization.JsonPropertyName("observation")] string? Observation,
+    [property: System.Text.Json.Serialization.JsonPropertyName("confidence")] double? Confidence)
+{ internal const string Unreadable = """{"status":"UNREADABLE","kind":null,"observation":null,"confidence":null}"""; }
 
 // Opt-in for a server without a key. No AI: it returns the recorded text of the records that share a word with the question.
 internal sealed class TestExtractCopilotProvider : ICopilotProvider
@@ -122,6 +133,7 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
         Write short plain sentences in the language of the question, without tables or markup.
         """;
     public string Name => CopilotPolicy.Anthropic;
+    public bool SeesImages => true;
 
     public async Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct)
     {
@@ -214,7 +226,12 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
     }
     // RAD-007-S1: the photo first, then the request; the answer is forced into the PhotoAnswer schema. No tool, no memory: the service can
     // only return the JSON object. A declined or cut answer is null; nothing of the photo or the answer is logged.
-    public async Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct)
+    public Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) =>
+        Photo<PhotoAnswer>(image, mime, instructions, "Read the instrument display in this photo.", model, ct);
+    // RAD-007-S2: the same single request, answered in the PhotoObservation schema.
+    public Task<string?> DescribePhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) =>
+        Photo<PhotoObservation>(image, mime, instructions, "Describe the visible condition of the equipment in this photo.", model, ct);
+    private async Task<string?> Photo<T>(byte[] image, string mime, string instructions, string ask, string? model, CancellationToken ct)
     {
         model = model != null && settings.Catalogue.Contains(model) ? model : settings.Model;
         var key = settings.Key(Environment.GetEnvironmentVariable) ?? throw new CopilotUnavailableException();
@@ -223,11 +240,11 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
         List<ContentBlockParam> content = [
             new ImageBlockParam { Source = new Base64ImageSource { Data = Convert.ToBase64String(image), MediaType = mime == "image/png" ? MediaType.ImagePng : MediaType.ImageJpeg } },
-            new TextBlockParam { Text = "Read the instrument display in this photo." }];
+            new TextBlockParam { Text = ask }];
         try
         {
             var request = new MessageCreateParams { Model = model, MaxTokens = Math.Min(settings.MaxOutputTokens, 4096), System = instructions, Messages = [new UserMessageParam { Content = content }],
-                OutputConfig = new OutputConfig { Format = Anthropic.Helpers.StructuredOutput.CreateJsonFormat<PhotoAnswer>() } };
+                OutputConfig = new OutputConfig { Format = Anthropic.Helpers.StructuredOutput.CreateJsonFormat<T>() } };
             if (CopilotPolicy.TakesEffort(model)) request = request with { OutputConfig = new OutputConfig { Format = request.OutputConfig!.Format, Effort = Effort.Low } };
             var message = await client.Messages.Create(request, deadline.Token);
             if (message.StopReason != StopReason.EndTurn) return null;

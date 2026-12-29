@@ -141,7 +141,8 @@ public sealed class PmsCommandReceipt : ITenantEntity
 internal static class PmsStorage
 {
     internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide", "ReadinessChangeConfirm",
-        "PhotoReadingDraftCreate", "PhotoReadingDraftConfirm", "PhotoReadingDraftReject"];
+        "PhotoReadingDraftCreate", "PhotoReadingDraftConfirm", "PhotoReadingDraftReject",
+        "PhotoDefectDraftCreate", "PhotoDefectDraftConfirm", "PhotoDefectDraftReject"];
 
     internal static void Configure(ModelBuilder model)
     {
@@ -233,7 +234,9 @@ internal static class PmsStorage
             b.Property(x => x.Provenance).HasMaxLength(40); b.Property(x => x.Version).IsRowVersion();
             b.HasOne<MeasurementPoint>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.PointId })
                 .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).HasConstraintName("FK_PhotoReadingDraft_Point").OnDelete(DeleteBehavior.Restrict);
-            b.HasOne<StoredFile>().WithMany().HasForeignKey(x => new { x.TenantId, x.FileId }).HasConstraintName("FK_PhotoReadingDraft_File").OnDelete(DeleteBehavior.Restrict);
+            // QA RAD-007-S1 #3: the photo of this vessel at the pinned revision and checksum (AK_StoredFiles_Evidence), not any file of the tenant.
+            b.HasOne<StoredFile>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.FileId, x.FileRevision, x.FileChecksum })
+                .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id, x.Revision, x.Checksum }).HasConstraintName("FK_PhotoReadingDraft_File").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<MeasurementReading>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.ReadingId })
                 .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).HasConstraintName("FK_PhotoReadingDraft_Reading").OnDelete(DeleteBehavior.Restrict);
         });
@@ -245,6 +248,18 @@ internal static class PmsStorage
     }
 
     private static bool Changed(EntityEntry e, params string[] allowed) => e.Properties.Any(p => p.IsModified && !allowed.Contains(p.Metadata.Name));
+
+    // RAD-007 photo drafts (S1 readings, S2 defects): PENDING -> one answered state (answer columns) or a decision; answered -> a decision only
+    // (decision columns, the answer stays as the service gave it). A decision is final. Revision moves by exactly one.
+    internal static bool DraftStep(EntityEntry e, string[] answered, string[] answerColumns, string outcomeColumn)
+    {
+        string from = (string)e.Property("State").OriginalValue!, to = (string)e.Property("State").CurrentValue!;
+        if ((long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1) return false;
+        string[] decision = ["State", "DecidedBy", "DecidedAt", "DecisionReason", outcomeColumn, "Revision"];
+        var decided = to is "CONFIRMED" or "REJECTED";
+        if (from == "PENDING") return answered.Contains(to) ? !Changed(e, [.. answerColumns, "State", "Revision"]) : decided && !Changed(e, decision);
+        return answered.Contains(from) && decided && !Changed(e, decision);
+    }
 
     // Called before audit projection: history and outcomes are append-only; a postponement only
     // moves once from REQUESTED to a recorded decision.
@@ -262,11 +277,9 @@ internal static class PmsStorage
              (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
             throw new InvalidOperationException("A postponement records exactly one decision; requests and decisions are immutable.");
         // RAD-007-S1: a draft is answered once by the service and decided once by a person; it is never deleted and its photo pin never moves.
-        if (changes.Any(e => e.Entity is PhotoReadingDraft && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
-            ((string)e.Property("State").OriginalValue! is not ("PENDING" or "SUGGESTED" or "UNREADABLE" or "FAILED") ||
-             Changed(e, "State", "ProviderCode", "ModelCode", "ReadStatus", "SuggestedValue", "SuggestedUnit", "Confidence", "FailureCode", "AnsweredAt",
-                 "DecidedBy", "DecidedAt", "DecisionReason", "ReadingId", "Revision") ||
-             (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
+        // QA #7: PENDING moves once to an answer or a decision; an answer moves once to a decision and its suggestion is never rewritten.
+        if (changes.Any(e => e.Entity is PhotoReadingDraft && (e.State == EntityState.Deleted || e.State == EntityState.Modified && !DraftStep(e,
+            ["SUGGESTED", "UNREADABLE", "FAILED"], ["ProviderCode", "ModelCode", "ReadStatus", "SuggestedValue", "SuggestedUnit", "Confidence", "FailureCode", "AnsweredAt"], "ReadingId"))))
             throw new InvalidOperationException("A photo reading draft is answered once and decided once; its photo and request are immutable.");
     }
 }

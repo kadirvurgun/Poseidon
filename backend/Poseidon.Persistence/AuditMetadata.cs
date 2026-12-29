@@ -1806,6 +1806,14 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("ReadStatus", null, x.ReadStatus == null ? null : Closed(x.ReadStatus, Poseidon.Domain.PhotoReadingPolicy.ReadStatuses)),
                 Field("Task", null, Closed(x.Task, Poseidon.Domain.PhotoReadingPolicy.Tasks)), Field("Suggestion", null, null, "ValuesWithheld"),
                 Field("Evidence", null, "Referenced"), Field("Reading", null, x.ReadingId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
+            // RAD-007-S2: closed state, answer status, kind and revision only; the suggested text, confidence, reason and the photo are never copied.
+            PhotoDefectDraft x => new(x.VesselId, x.Id, "PhotoDefectDraft", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.PhotoDefectPolicy.StoredStates), Closed(x.State, Poseidon.Domain.PhotoDefectPolicy.StoredStates)),
+                Field("ObservationStatus", null, x.ObservationStatus == null ? null : Closed(x.ObservationStatus, Poseidon.Domain.PhotoDefectPolicy.Statuses)),
+                Field("SuggestedKind", null, x.SuggestedKind == null ? null : Closed(x.SuggestedKind, Poseidon.Domain.PhotoDefectPolicy.Kinds)),
+                Field("Task", null, Closed(x.Task, Poseidon.Domain.PhotoDefectPolicy.Tasks)), Field("Suggestion", null, null, "ValuesWithheld"),
+                Field("Evidence", null, "Referenced"), Field("Defect", null, x.DefectId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
             PmsCommandReceipt c => new(c.VesselId, c.ResourceId, "PmsCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, PmsStorage.Operations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null

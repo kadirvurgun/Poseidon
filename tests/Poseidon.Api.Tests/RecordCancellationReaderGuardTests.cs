@@ -53,6 +53,8 @@ public sealed class RecordCancellationReaderGuardTests
         ["WorkOrderExecutionEndpoints.cs"] = (5, Own),
         ["WorkOrderOfflineEndpoints.cs"] = (2, Refused),
         ["WorkOrderWriter.cs"] = (1, Own),
+        // RAD-007-S2: whether the id of the new declaration is already taken; a cancelled defect keeps its id, so it must be seen.
+        ["PhotoDefectEndpoints.cs"] = (1, "whether the id of the declaration a photo draft creates is taken, by any defect, also a cancelled one"),
         ["WorkflowSources.cs"] = (2, "the review of one log that the list chose with Kept; a review of a cancelled log is refused on save"),
     };
 

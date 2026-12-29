@@ -49,6 +49,8 @@ public static class SecurityEventCodes
         "EmissionApplicabilityRead",
         // RAD-007-S1 photo reading drafts: list/read, commands, the AI step and which service got which photo task.
         "PhotoReadingRead", "PhotoReadingCommand", "PhotoReadingVision", "PhotoReadingSend",
+        // RAD-007-S2 photo defect drafts: the same four steps.
+        "PhotoDefectRead", "PhotoDefectCommand", "PhotoDefectVision", "PhotoDefectSend",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "VdrRead", "VdrCommand", "VdrAiSummary", "VdrAiSend", "DueNoticeRead", "DueNoticeCommand", "WebPushRead", "WebPushCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
         "TugAssignmentRead", "TugAssignmentCommand", "TugReadinessRead", "TugReadinessDecision", "TugEquipmentRead", "TugEquipmentCommand", "TugCrewReadinessRead",
         "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead", "PermitRead", "PermitCommand",
@@ -307,6 +309,8 @@ public static class SecurityEventCodes
         .. Poseidon.Domain.AiTranslationPolicy.Codes,
         // RAD-007-S1: photo reading refusals and draft results; PhotoReadingSend: which service got a photo for which task (never the photo or a value).
         .. Poseidon.Domain.PhotoReadingPolicy.Codes, .. Poseidon.Domain.PhotoReadingPolicy.SentCodes,
+        // RAD-007-S2: photo defect refusals and draft results (never the text).
+        .. Poseidon.Domain.PhotoDefectPolicy.Codes, .. Poseidon.Domain.PhotoDefectPolicy.SentCodes,
         // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
         .. Poseidon.Domain.IntegrationProfilePolicy.AuditCodes, .. Poseidon.Domain.IntegrationProfilePolicy.ResultCodes,
         // UXF-10 notification escalation rule refusals.

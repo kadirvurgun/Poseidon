@@ -17346,6 +17346,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/defect-photo-drafts/{vessel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Photo defect drafts of one vessel (newest first, at most 50). A draft is an AI suggestion, never a defect; EXPIRED is derived from its age. */
+        get: operations["PhotoDefectDraftList"];
+        put?: never;
+        /** @description Pins a clean vessel photo (PNG/JPEG) as a PENDING defect draft. Needs ai.vision.enabled for the company and a configured AI service (422 vision_disabled / 503 vision_unavailable). Idempotency-Key. */
+        post: operations["PhotoDefectDraftCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/defect-photo-drafts/{vessel}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhotoDefectDraftRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/defect-photo-drafts/{vessel}/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends the pinned photo to the configured AI service and stores its structured description (SUGGESTED / NOTHING_FOUND / UNREADABLE / FAILED). Rate limited; rights are checked again after the service answered. Repeating it on an answered draft returns the draft unchanged. */
+        post: operations["PhotoDefectDraftAsk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/defect-photo-drafts/{vessel}/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A named person confirms the defect text (the suggestion or their own). Creates one defect declaration (UserDeclaredUnverified, criticality and every assessment field Missing) in the same transaction. Idempotency-Key. */
+        post: operations["PhotoDefectDraftConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/defect-photo-drafts/{vessel}/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhotoDefectDraftReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maintenance-plan/{vessel}/{id}/postponements": {
         parameters: {
             query?: never;
@@ -36665,6 +36749,90 @@ export interface components {
             evidenceFileId: null | string;
             /** Format: uuid */
             authorityId?: null | string;
+        };
+        PhotoDefectConfirmCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            defectId: string;
+            notes: string;
+            /** Format: date-time */
+            observedAt?: null | string;
+            reason?: null | string;
+        };
+        PhotoDefectCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            fileId: string;
+        };
+        PhotoDefectDraftDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: uuid */
+            fileId: string;
+            /** Format: int64 */
+            fileRevision: number;
+            task: string;
+            state: string;
+            observationStatus: null | string;
+            suggestedKind: null | string;
+            suggestedText: null | string;
+            /** Format: double */
+            confidence: null | number;
+            lowConfidence: boolean;
+            failureCode: null | string;
+            providerCode: null | string;
+            modelCode: null | string;
+            promptVersion: string;
+            /** Format: uuid */
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            answeredAt: null | string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: uuid */
+            defectId: null | string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            provenance: string;
+        };
+        PhotoDefectOutcome: {
+            draft: components["schemas"]["PhotoDefectDraftDto"];
+        };
+        PhotoDefectPage: {
+            items: components["schemas"]["PhotoDefectDraftDto"][];
+            visionEnabled: boolean;
+            providerReady: boolean;
+            canRequest: boolean;
+            canDecide: boolean;
+            /** Format: double */
+            lowConfidence: number;
+            /** Format: int32 */
+            draftDays: number;
+            kinds: string[];
+            /** Format: int32 */
+            maxNotes: number;
+        };
+        PhotoDefectReadCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        PhotoDefectRejectCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
         };
         PhotoReadingConfirmCommand: {
             /** Format: uint32 */
@@ -86737,6 +86905,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhotoReadingOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoDefectDraftList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoDefectPage"];
+                };
+            };
+        };
+    };
+    PhotoDefectDraftCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoDefectCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoDefectOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoDefectDraftRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoDefectOutcome"];
+                };
+            };
+        };
+    };
+    PhotoDefectDraftAsk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoDefectReadCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoDefectOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoDefectDraftConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoDefectConfirmCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoDefectOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoDefectDraftReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoDefectRejectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoDefectOutcome"];
                 };
             };
             /** @description Unprocessable Entity */

@@ -131,7 +131,7 @@ public static class AiTranslationEndpoints
     private static async Task<AiSettingsDto> View(HttpContext h, PoseidonDbContext db, TrustedActor a, CancellationToken ct)
     {
         var row = await db.TenantAiSettings.AsNoTracking().SingleOrDefaultAsync(ct);
-        var copilot = h.RequestServices.GetRequiredService<CopilotSettings>(); var ready = ProviderReady(copilot); var visionReady = PhotoReadingEndpoints.ProviderReady(copilot);
+        var copilot = h.RequestServices.GetRequiredService<CopilotSettings>(); var ready = ProviderReady(copilot); var visionReady = PhotoReadingEndpoints.ProviderReady(copilot, h.RequestServices);
         return new(AiTranslationPolicy.ParameterKey, AiTranslationPolicy.Enabled(row?.TranslationEnabled, ready), ready, row?.TranslationEnabled,
             row == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant, MayManage(a), MayTranslate(a), row?.Version, AiTranslationPolicy.MaxText,
             AiTranslationPolicy.Enabled(row?.ChatEnabled, ready), row?.ChatEnabled, row?.ChatEnabled == null ? AiTranslationPolicy.SourceDefault : AiTranslationPolicy.SourceTenant,

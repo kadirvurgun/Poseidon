@@ -22,6 +22,7 @@ public sealed partial class DirectoryWorkspaceTests
         public int Calls { get; private set; }
         public bool Down { get; set; }
         public string Name => CopilotPolicy.TestExtract;
+        public bool SeesImages => true;
         Task<CopilotReply> ICopilotProvider.Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct) => throw new NotSupportedException();
         public Task<CopilotChatReply> Chat(IReadOnlyList<CopilotChat.Turn> turns, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct) => throw new NotSupportedException();
         public Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) { Calls++; if (Down) throw new CopilotUnavailableException(); return Task.FromResult(Answer); }

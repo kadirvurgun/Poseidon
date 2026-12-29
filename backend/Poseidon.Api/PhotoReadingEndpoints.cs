@@ -72,7 +72,8 @@ public static class PhotoReadingEndpoints
         a.Permissions.Contains(CopilotPolicy.ReadPermission) && a.ImpersonatorId == null;
     // Deciding needs only the right to record a reading: a person may confirm or reject without the AI right.
     internal static bool CanDecide(TrustedActor? a, Guid vessel) => MeasurementPointEndpoints.CanWrite(a, vessel) && a!.ImpersonatorId == null;
-    internal static bool ProviderReady(CopilotSettings s) => s.Provider != null && s.Missing(Environment.GetEnvironmentVariable) == null;
+    internal static bool ProviderReady(CopilotSettings s, IServiceProvider services) => s.Provider != null && s.Missing(Environment.GetEnvironmentVariable) == null &&
+        services.GetServices<ICopilotProvider>().LastOrDefault(p => p.Name == s.Provider)?.SeesImages == true;
 
     internal static void AddPhotoReading(this IServiceCollection services, IConfiguration configuration)
     {
@@ -106,8 +107,8 @@ public static class PhotoReadingEndpoints
         d.ReadStatus == PhotoReadingPolicy.Read && PhotoReadingPolicy.LowConfidence(d.Confidence, s.LowConfidence), d.FailureCode, d.ProviderCode, d.ModelCode, d.PromptVersion,
         d.RequestedBy, d.RequestedAt, d.AnsweredAt, d.DecidedBy, d.DecidedAt, d.DecisionReason, d.ReadingId, d.RequestedAt.AddDays(s.DraftDays), d.Revision, d.Version, d.Provenance);
 
-    private static async Task<bool> VisionOn(PoseidonDbContext db, CopilotSettings s, CancellationToken ct) =>
-        PhotoReadingPolicy.Enabled(await db.TenantAiSettings.AsNoTracking().Select(r => r.VisionEnabled).SingleOrDefaultAsync(ct), ProviderReady(s));
+    private static async Task<bool> VisionOn(PoseidonDbContext db, CopilotSettings s, IServiceProvider services, CancellationToken ct) =>
+        PhotoReadingPolicy.Enabled(await db.TenantAiSettings.AsNoTracking().Select(r => r.VisionEnabled).SingleOrDefaultAsync(ct), ProviderReady(s, services));
 
     private static async Task<IResult?> ReadGate(HttpContext h, PoseidonDbContext db, Guid vessel)
     {
@@ -128,7 +129,7 @@ public static class PhotoReadingEndpoints
             .OrderByDescending(d => d.RequestedAt).ThenByDescending(d => d.Id).Take(50).ToArrayAsync(ct);
         var a = PmsCommands.Actor(h); var human = a != null && CertificateRenewalEndpoints.Human(h, a);
         await PmsCommands.Audit(h, ReadAction, "Success", point);
-        return Results.Json(new PhotoReadingPage([.. items.Select(d => Dto(d, settings, now))], await VisionOn(db, copilot, ct), ProviderReady(copilot),
+        return Results.Json(new PhotoReadingPage([.. items.Select(d => Dto(d, settings, now))], await VisionOn(db, copilot, h.RequestServices, ct), ProviderReady(copilot, h.RequestServices),
             human && CanRequest(a, vessel), human && CanDecide(a, vessel), settings.LowConfidence, settings.DraftDays, row.Unit, row.Source), PmsCommands.Json);
     }
 
@@ -150,7 +151,7 @@ public static class PhotoReadingEndpoints
     }
 
     // Only a plain vessel photo: not a personal crew file, an expense receipt or a controlled document revision (those never go to the AI service).
-    private static IQueryable<StoredFile> Photos(PoseidonDbContext db, Guid vessel) =>
+    internal static IQueryable<StoredFile> Photos(PoseidonDbContext db, Guid vessel) =>
         db.StoredFiles.Where(f => f.VesselId == vessel && PhotoReadingPolicy.ImageMimes.Contains(f.Mime) &&
             db.FileStages.Any(s => s.Id == f.Id && s.VesselId == vessel && s.PersonId == null && s.DocumentId == null && s.ExpenseClaimId == null));
 
@@ -159,8 +160,8 @@ public static class PhotoReadingEndpoints
         var cmd = c.Command; var db = c.Db; var pointId = c.RouteId!.Value;
         if (cmd.Id == Guid.Empty || cmd.FileId == Guid.Empty) return PmsOutcome.Fail(400, "invalid_request");
         var copilot = c.Http.RequestServices.GetRequiredService<CopilotSettings>();
-        if (!ProviderReady(copilot)) return PmsOutcome.Fail(503, PhotoReadingPolicy.VisionUnavailable);
-        if (!await VisionOn(db, copilot, c.Ct)) return PmsOutcome.Fail(422, PhotoReadingPolicy.VisionDisabled);
+        if (!ProviderReady(copilot, c.Http.RequestServices)) return PmsOutcome.Fail(503, PhotoReadingPolicy.VisionUnavailable);
+        if (!await VisionOn(db, copilot, c.Http.RequestServices, c.Ct)) return PmsOutcome.Fail(422, PhotoReadingPolicy.VisionDisabled);
         var point = await db.MeasurementPoints.AsNoTracking().SingleOrDefaultAsync(p => p.VesselId == c.Vessel && p.Id == pointId, c.Ct);
         if (point == null) return PmsOutcome.Fail(404, "resource_not_found");
         // A photo reading is a manual reading; a DEVICE point is fed by its device.
@@ -244,8 +245,8 @@ public static class PhotoReadingEndpoints
         if (draft.Version != x.ExpectedVersion) return await PmsCommands.Fail(h, VisionAction, 409, "version_conflict", id);
         if (PhotoReadingPolicy.Effective(draft.State, draft.RequestedAt, PmsCommands.Now(h), settings.DraftDays) == PhotoReadingPolicy.Expired)
             return await PmsCommands.Fail(h, VisionAction, 409, PhotoReadingPolicy.DraftExpired, id);
-        if (!ProviderReady(copilot)) return await PmsCommands.Fail(h, VisionAction, 503, PhotoReadingPolicy.VisionUnavailable, id);
-        if (!await VisionOn(db, copilot, ct)) return await PmsCommands.Fail(h, VisionAction, 422, PhotoReadingPolicy.VisionDisabled, id);
+        if (!ProviderReady(copilot, h.RequestServices)) return await PmsCommands.Fail(h, VisionAction, 503, PhotoReadingPolicy.VisionUnavailable, id);
+        if (!await VisionOn(db, copilot, h.RequestServices, ct)) return await PmsCommands.Fail(h, VisionAction, 422, PhotoReadingPolicy.VisionDisabled, id);
         var pointRow = await db.MeasurementPoints.AsNoTracking().SingleOrDefaultAsync(p => p.VesselId == vessel && p.Id == point, ct);
         var file = await Photos(db, vessel).AsNoTracking().SingleOrDefaultAsync(f => f.Id == draft.FileId, ct);
         if (pointRow == null) return await PmsCommands.Fail(h, VisionAction, 404, "resource_not_found", id);
@@ -304,6 +305,12 @@ public static class PhotoReadingEndpoints
         }
         catch (Exception ex) when (ex is not AuditUnavailableException && !ct.IsCancellationRequested && MembershipSessionGate.StateUnavailable(ex))
         { return await PmsCommands.Fail(h, VisionAction, 503, "service_unavailable", id); }
+        // QA RAD-007-S1 #2: the company switch, the point definition and the photo pin can also have changed; an answer to an earlier question is not stored.
+        if (!await VisionOn(db, copilot, h.RequestServices, ct)) return await PmsCommands.Fail(h, VisionAction, 422, PhotoReadingPolicy.VisionDisabled, id);
+        if (!await db.MeasurementPoints.AsNoTracking().AnyAsync(p => p.VesselId == vessel && p.Id == point && p.Kind == pointRow.Kind && p.Unit == pointRow.Unit &&
+                p.Precision == pointRow.Precision && p.Source == pointRow.Source, ct)) return await PmsCommands.Fail(h, VisionAction, 409, "version_conflict", id);
+        if (!await Photos(db, vessel).AsNoTracking().AnyAsync(f => f.Id == draft.FileId && f.Revision == draft.FileRevision && f.Checksum == draft.FileChecksum, ct))
+            return await PmsCommands.Fail(h, VisionAction, 409, PhotoReadingPolicy.FileNotUsable, id);
 
         var row = await db.PhotoReadingDrafts.SingleOrDefaultAsync(d => d.VesselId == vessel && d.Id == id, ct);
         if (row == null) return await PmsCommands.Fail(h, VisionAction, 404, "resource_not_found", id);

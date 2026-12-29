@@ -364,6 +364,7 @@ public sealed class PoseidonDbContext(
     public DbSet<MeasurementPointRevision> MeasurementPointRevisions => Set<MeasurementPointRevision>();
     public DbSet<MeasurementReading> MeasurementReadings => Set<MeasurementReading>();
     public DbSet<PhotoReadingDraft> PhotoReadingDrafts => Set<PhotoReadingDraft>();
+    public DbSet<PhotoDefectDraft> PhotoDefectDrafts => Set<PhotoDefectDraft>();
     public DbSet<ReadinessChange> ReadinessChanges => Set<ReadinessChange>();
     public DbSet<ReadinessConfirmation> ReadinessConfirmations => Set<ReadinessConfirmation>();
     public DbSet<MaintenancePostponement> MaintenancePostponements => Set<MaintenancePostponement>();
@@ -1019,11 +1020,13 @@ public sealed class PoseidonDbContext(
         model.Entity<MaintenanceObservationRevocation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         TechnicalStorage.Configure(model);
         PmsStorage.Configure(model);
+        PhotoDefectStorage.Configure(model); // RAD-007-S2
         ReadinessChangeStorage.Configure(model);
         model.Entity<MeasurementPoint>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementPointRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementReading>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PhotoReadingDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<PhotoDefectDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessChange>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessConfirmation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePostponement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1735,6 +1738,7 @@ public sealed class PoseidonDbContext(
         WorkflowRunStorage.Guard(changes);
         IntegrationRunStorage.Guard(changes);
         PmsStorage.Guard(changes);
+        PhotoDefectStorage.Guard(changes);
         ReadinessChangeStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);
