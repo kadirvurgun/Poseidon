@@ -1,6 +1,6 @@
 # PRODUCT-UX-26: RAD-007-S2 fotoğraftan arıza taslağı + RAD-007-S1 QA düzeltmeleri
 
-Durum: **YAZILDI; yerel hedefli testler geçti; S2 bağımsız QA yapıldı (29.12), blocker yok, 2 major düzeltildi. PG integration testleri yerelde DEFERRED (Docker yok), CI bekleniyor.** Bu iş henüz kabul edilmiş değildir.
+Durum: **YAZILDI; yerel hedefli testler geçti; S2 bağımsız QA yapıldı (29.12), blocker yok, 2 major düzeltildi. PG integration testleri yerelde DEFERRED (Docker yok); CI 52439709074 (7474a76e) 7/7 yeşil, PG testleri CI'da geçti.** Kabul için bundle PR + main CI gerekir. Bu iş henüz kabul edilmiş değildir.
 Dal: `feature/product-ux-20261211`. Kaynak: `docs/requirements/po-rad-20261210.md:15` (RAD-007), PO metni L51-54. Tasarım: `docs/analysis/rad-007-photo-inspection-20261225.md` §9.
 
 ## Teslim edilen davranış
@@ -44,7 +44,7 @@ Dal: `feature/product-ux-20261211`. Kaynak: `docs/requirements/po-rad-20261210.m
 | `tsc -b` | exit 0 |
 | eslint (değişen dosyalar) | temiz |
 | i18n_untranslated | 6/6 OK |
-| `PhotoDefectApiTests` / `PhotoReadingApiTests` (gerçek PG) | **DEFERRED**: Docker çalışmıyor, sonuç CI'dan gelecek |
+| `PhotoDefectApiTests` / `PhotoReadingApiTests` (gerçek PG) | yerelde DEFERRED; **CI 52439709074'te geçti** (önce 52411408572 ve 52425722891 kırmızıydı: S1 kapsam sayıları, test izin kurgusu, tek atımlık tarayıcı — hepsi test kurgusu, ürün kodu değil) |
 
 Not: alt-ajan Node v22.15.0 ile koştu (`C:\Program Files\nodejs`). Pinli Node 26 bu makinede yok.
 

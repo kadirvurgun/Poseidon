@@ -1,7 +1,7 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-29 06:00 (zamanlanmış oturum)
+Güncelleme: 2026-12-29 07:35 (zamanlanmış oturum)
 in_progress: yok
 
 ## Görev
@@ -26,9 +26,10 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
      - `S1ScopeCoverageTests.cs:155`: sabit sayılar güncellenmemişti; 790/743/778 → 798/751/786 yapıldı.
      - `PhotoReadingApiTests.cs:162`: `PmsActor` temel üyelik izinlerini koruyor, bu yüzden test `ai.copilot.read`'i gerçekte kaldırmıyordu. Test yardımcısı `PmsActorWithout` eklendi. Ürün kodu değişmedi.
    - CI 52425722891 (dda39395): önceki iki hata düzeldi (part 0/1 yeşil). Part 2 KIRMIZI, bu kez yeni bir hata: `PhotoDefectApiTests.cs:148`, `Asking_for_a_photo_defect_needs_a_seeing_service...` (beklenen OK, gelen 503). Sebep: testteki sahte tarayıcı `ScanPeer` tek bağlantıya cevap veriyor, test ise iki dosya yüklüyor; ikinci yükleme 503 aldı. Düzeltme: `repeat: true`. Ürün kodu değişmedi. Bu branch'teki 2. kırmızı koşu ve 2. düzeltme push'u. **Bir sonraki koşu da kırmızıysa (3. koşu) protokolün 5. maddesine göre DUR:** push yok, kullanıcıya rapor.
+   - **CI 52439709074 (7474a76e): 7/7 YEŞİL.** RAD-007-S1 ve S2 PG integration testleri (`PhotoReadingApiTests`, `PhotoDefectApiTests`) CI'da geçti; kırmızı seri bitti.
    - Bu iki hata yerelde yeniden üretilemedi (Docker kapalı). Düzeltme tek push ile gönderildi; bu, 1. düzeltme denemesi. **Sıradaki oturum önce bu koşunun sonucuna baksın.** Aynı adım tekrar kırmızıysa bu 2. deneme sayılır ve CI protokolünün 5. maddesine göre durulup kullanıcıya rapor edilir.
    - Yerel sonuçlar: solution build 0/0, pending yok, Domain photo 75/75, Persistence unit 389/389 + guard 4/4, API unit 966/966, contract script'leri 38/38, vitest 25/25 (+i18n/PmsPanels 79/79), tsc 0, eslint temiz, i18n OK. PG testleri DEFERRED (CI'da koşacak).
-   - Sıradaki iş (CI yeşil olunca):
+   - Sıradaki iş:
      - (a) RAD-007-S3: etiket/plaka okuma → ekipman eşleştirme önerisi. `Asset` alanları yalnız onayla değişir.
      - (b) RAD-008.
      - (c) Kalan QA maddeleri: S1 #4 test boşlukları (429, EXPIRED, metadata uçtan uca), #6 eşzamanlı `/read`, #12 `MeasuredAt` alt sınırı; S2 #3/#4/#7.
