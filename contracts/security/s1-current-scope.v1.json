@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 798,
-  "criticalRouteTemplates": 751,
-  "criticalOperations": 786,
+  "mutationRouteTemplates": 802,
+  "criticalRouteTemplates": 755,
+  "criticalOperations": 790,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -62,6 +62,10 @@
     {"operationId": "PhotoDefectDraftAsk", "method": "POST", "routePattern": "/api/v1/defect-photo-drafts/{vessel:guid}/{id:guid}/read", "family": "Defect", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "PhotoDefectVision", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "PhotoDefectDraftConfirm", "method": "POST", "routePattern": "/api/v1/defect-photo-drafts/{vessel:guid}/{id:guid}/confirm", "family": "Defect", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "PhotoDefectCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "PhotoDefectDraftReject", "method": "POST", "routePattern": "/api/v1/defect-photo-drafts/{vessel:guid}/{id:guid}/reject", "family": "Defect", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "PhotoDefectCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "PhotoNameplateDraftCreate", "method": "POST", "routePattern": "/api/v1/equipment-photo-drafts/{vessel:guid}", "family": "Equipment", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "PhotoNameplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "PhotoNameplateDraftAsk", "method": "POST", "routePattern": "/api/v1/equipment-photo-drafts/{vessel:guid}/{id:guid}/read", "family": "Equipment", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "PhotoNameplateVision", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "PhotoNameplateDraftConfirm", "method": "POST", "routePattern": "/api/v1/equipment-photo-drafts/{vessel:guid}/{id:guid}/confirm", "family": "Equipment", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "PhotoNameplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "PhotoNameplateDraftReject", "method": "POST", "routePattern": "/api/v1/equipment-photo-drafts/{vessel:guid}/{id:guid}/reject", "family": "Equipment", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "PhotoNameplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "MaintenancePostponementDecide", "method": "POST", "routePattern": "/api/v1/maintenance-plan/{vessel:guid}/{id:guid}/postponements/{postponement:guid}/decision", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MaintenancePostponementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "ReadinessChangeConfirm", "method": "POST", "routePattern": "/api/v1/readiness-changes/{vessel:guid}/{kind}/{id:guid}/confirm", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "ReadinessChangeCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewCredentialAssertionRecord", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/{assignment:guid}/certificates/{id:guid}/verification", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CredentialVerificationCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},

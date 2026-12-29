@@ -142,7 +142,8 @@ internal static class PmsStorage
 {
     internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide", "ReadinessChangeConfirm",
         "PhotoReadingDraftCreate", "PhotoReadingDraftConfirm", "PhotoReadingDraftReject",
-        "PhotoDefectDraftCreate", "PhotoDefectDraftConfirm", "PhotoDefectDraftReject"];
+        "PhotoDefectDraftCreate", "PhotoDefectDraftConfirm", "PhotoDefectDraftReject",
+        "PhotoNameplateDraftCreate", "PhotoNameplateDraftConfirm", "PhotoNameplateDraftReject"];
 
     internal static void Configure(ModelBuilder model)
     {
@@ -251,11 +252,11 @@ internal static class PmsStorage
 
     // RAD-007 photo drafts (S1 readings, S2 defects): PENDING -> one answered state (answer columns) or a decision; answered -> a decision only
     // (decision columns, the answer stays as the service gave it). A decision is final. Revision moves by exactly one.
-    internal static bool DraftStep(EntityEntry e, string[] answered, string[] answerColumns, string outcomeColumn)
+    internal static bool DraftStep(EntityEntry e, string[] answered, string[] answerColumns, params string[] outcomeColumns)
     {
         string from = (string)e.Property("State").OriginalValue!, to = (string)e.Property("State").CurrentValue!;
         if ((long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1) return false;
-        string[] decision = ["State", "DecidedBy", "DecidedAt", "DecisionReason", outcomeColumn, "Revision"];
+        string[] decision = ["State", "DecidedBy", "DecidedAt", "DecisionReason", .. outcomeColumns, "Revision"];
         var decided = to is "CONFIRMED" or "REJECTED";
         if (from == "PENDING") return answered.Contains(to) ? !Changed(e, [.. answerColumns, "State", "Revision"]) : decided && !Changed(e, decision);
         return answered.Contains(from) && decided && !Changed(e, decision);

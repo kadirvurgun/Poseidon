@@ -18986,6 +18986,138 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.PhotoNameplateDraft", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AppliedFields")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid?>("AssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("AssetRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("Confidence")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("numeric(4,3)");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("FileChecksum")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("FileRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ModelCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("ProviderCode")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("ReadStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("SuggestedMaker")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SuggestedModel")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SuggestedSerial")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Task")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasAlternateKey("TenantId", "VesselId", "Id");
+
+                    b.HasIndex("TenantId", "VesselId", "AssetId");
+
+                    b.HasIndex("TenantId", "VesselId", "RequestedAt");
+
+                    b.HasIndex("TenantId", "VesselId", "FileId", "FileRevision", "FileChecksum");
+
+                    b.ToTable("PhotoNameplateDrafts", "technical", t =>
+                        {
+                            t.HasCheckConstraint("CK_PhotoNameplateDraft_Answer", "(\"ReadStatus\" IS NULL OR \"ReadStatus\" IN ('READ','UNREADABLE','NOT_PRESENT')) AND ((\"ReadStatus\" = 'READ') = (\"SuggestedMaker\" IS NOT NULL OR \"SuggestedModel\" IS NOT NULL OR \"SuggestedSerial\" IS NOT NULL)) AND (\"Confidence\" IS NULL OR \"Confidence\" BETWEEN 0 AND 1) AND (\"State\" <> 'PENDING' OR \"ReadStatus\" IS NULL AND \"AnsweredAt\" IS NULL) AND (\"State\" <> 'SUGGESTED' OR \"ReadStatus\" = 'READ') AND (\"State\" <> 'UNREADABLE' OR \"ReadStatus\" = 'UNREADABLE') AND (\"State\" <> 'NOT_FOUND' OR \"ReadStatus\" = 'NOT_PRESENT') AND (\"State\" <> 'FAILED' OR \"FailureCode\" IS NOT NULL AND \"ReadStatus\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_PhotoNameplateDraft_Decision", "((\"State\" IN ('CONFIRMED','REJECTED')) = (\"DecidedBy\" IS NOT NULL AND \"DecidedAt\" IS NOT NULL)) AND ((\"State\" = 'CONFIRMED') = (\"AssetId\" IS NOT NULL)) AND ((\"AssetId\" IS NULL) = (\"AssetRevision\" IS NULL)) AND ((\"AssetId\" IS NULL) = (\"AppliedFields\" IS NULL)) AND (\"AppliedFields\" IS NULL OR \"AppliedFields\" IN ('','MAKER','MODEL','SERIAL','MAKER,MODEL','MAKER,SERIAL','MODEL,SERIAL','MAKER,MODEL,SERIAL')) AND (\"State\" <> 'REJECTED' OR \"DecisionReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PhotoNameplateDraft_State", "\"State\" IN ('PENDING','SUGGESTED','UNREADABLE','NOT_FOUND','FAILED','CONFIRMED','REJECTED') AND \"Task\" = 'NAMEPLATE_READING' AND \"Revision\" > 0 AND \"FileRevision\" > 0 AND \"Provenance\" = 'AiSuggestionUnverified'");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.PhotoReadingDraft", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -39330,6 +39462,31 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_PhotoDefectDraft_File");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PhotoNameplateDraft", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PhotoNameplateDraft_Vessel");
+
+                    b.HasOne("Poseidon.Persistence.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "AssetId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_PhotoNameplateDraft_Asset");
+
+                    b.HasOne("Poseidon.Persistence.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "FileId", "FileRevision", "FileChecksum")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id", "Revision", "Checksum")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PhotoNameplateDraft_File");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.PhotoReadingDraft", b =>

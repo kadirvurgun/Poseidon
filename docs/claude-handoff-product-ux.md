@@ -1,7 +1,7 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-29 07:35 (zamanlanmış oturum)
+Güncelleme: 2026-12-29 23:30 (zamanlanmış oturum)
 in_progress: yok
 
 ## Görev
@@ -17,6 +17,17 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
 - Kota: `usage.json` `fiveHourPct` ≥95 → dur, bu dosyayı güncelle, commit/push. ≥90 → yeni alt-ajan yok. En fazla 3 alt-ajan.
 
 ## Sıradaki iş (sıra)
+
+000000. **29.12 22:41 oturumu — RAD-007-S3 TAMAM (PRODUCT-UX-27):**
+   - 12:42/17:41 oturumları S3 backend'ini yazmış, ama commit etmemiş ve handoff'u güncellememişti. Bu oturum işi tamamladı: migration `20261229194446_Rad007PhotoNameplateDrafts`, sözleşmeler (OpenAPI, endpoint profilleri, S1 kapsamı 802/755/790, audit sözlüğü), Domain/guard/PG testleri ve web paneli (`PhotoNameplatePanel`, ekipman ekranı, 17 dil).
+   - Yerel sonuçlar: build 0/0, pending yok, Domain 3640/3640, Persistence 414/414, API unit 1020/1020, script'ler 38/38, vitest 43/43 (+S2 15/15, i18n 65/65), tsc 0, eslint temiz, i18n OK.
+   - PG `PhotoNameplateApiTests` (2 vaka) DEFERRED, CI'da koşacak.
+   - Son CI 52494856438 (c59b81af) YEŞİLDİ. Bu oturumun push'u yeni bir koşu başlattı. **Sıradaki oturum önce bu koşunun sonucuna baksın.** Kırmızıysa AGENTS.md CI protokolünü uygula.
+   - Sıradaki iş:
+     - (a) RAD-007-S3 bağımsız QA.
+     - (b) RAD-008: uzaktan yönetilen/yarı otonom gemi operasyon kaydı, alarm entegrasyonu ve insan müdahalesi kuyruğu. Önce bir tasarım notu yazılmalı.
+     - (c) S1/S2 kalan QA maddeleri: S1 #4/#6/#12; S2 #3/#4/#7.
+   - Varsayımlar: pasif ekipmana bağlama serbest (durum görünür); alan silme bu akışta yok; okunan değerler alanlara yalnız kişi düğmeye basınca kopyalanır.
 
 00000. **29.12 02:41-05:15 oturumu — DONDURMA KALKTI, RAD-007-S2 TAMAM (PRODUCT-UX-26):**
    - Bağlam: kullanıcı 28.12.2026'da repoyu yeniden public yaptı ve geliştirmeyi sürdürdü. CI tekrar GitHub-hosted runner'larda koşuyor. 28.12 oturumlarındaki "dondurma" notları geçersiz.

@@ -73,6 +73,8 @@ internal interface ICopilotProvider
     Task<string?> ReadPhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) => throw new CopilotUnavailableException();
     // RAD-007-S2: one equipment photo described into the PhotoObservation schema, checked by PhotoDefectPolicy.Parse. A service without vision cannot see: UNREADABLE.
     Task<string?> DescribePhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) => throw new CopilotUnavailableException();
+    // RAD-007-S3: one nameplate photo read into the PhotoNameplate schema, checked by PhotoNameplatePolicy.Parse.
+    Task<string?> ReadNameplate(byte[] image, string mime, string instructions, string? model, CancellationToken ct) => throw new CopilotUnavailableException();
 }
 // The structured answer of a photo reading; the schema sent to the service is generated from this type.
 internal sealed record PhotoAnswer(
@@ -88,6 +90,13 @@ internal sealed record PhotoObservation(
     [property: System.Text.Json.Serialization.JsonPropertyName("observation")] string? Observation,
     [property: System.Text.Json.Serialization.JsonPropertyName("confidence")] double? Confidence)
 { internal const string Unreadable = """{"status":"UNREADABLE","kind":null,"observation":null,"confidence":null}"""; }
+// RAD-007-S3: the plate values of an equipment nameplate photo; the schema sent to the service is generated from this type.
+internal sealed record PhotoNameplate(
+    [property: System.Text.Json.Serialization.JsonPropertyName("status")] string Status,
+    [property: System.Text.Json.Serialization.JsonPropertyName("maker")] string? Maker,
+    [property: System.Text.Json.Serialization.JsonPropertyName("model")] string? Model,
+    [property: System.Text.Json.Serialization.JsonPropertyName("serial")] string? Serial,
+    [property: System.Text.Json.Serialization.JsonPropertyName("confidence")] double? Confidence);
 
 // Opt-in for a server without a key. No AI: it returns the recorded text of the records that share a word with the question.
 internal sealed class TestExtractCopilotProvider : ICopilotProvider
@@ -231,6 +240,9 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
     // RAD-007-S2: the same single request, answered in the PhotoObservation schema.
     public Task<string?> DescribePhoto(byte[] image, string mime, string instructions, string? model, CancellationToken ct) =>
         Photo<PhotoObservation>(image, mime, instructions, "Describe the visible condition of the equipment in this photo.", model, ct);
+    // RAD-007-S3: the same single request, answered in the PhotoNameplate schema.
+    public Task<string?> ReadNameplate(byte[] image, string mime, string instructions, string? model, CancellationToken ct) =>
+        Photo<PhotoNameplate>(image, mime, instructions, "Copy the maker, model and serial number from the equipment nameplate in this photo.", model, ct);
     private async Task<string?> Photo<T>(byte[] image, string mime, string instructions, string ask, string? model, CancellationToken ct)
     {
         model = model != null && settings.Catalogue.Contains(model) ? model : settings.Model;

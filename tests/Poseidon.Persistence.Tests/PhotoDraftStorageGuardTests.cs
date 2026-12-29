@@ -94,4 +94,38 @@ public sealed class PhotoDraftStorageGuardTests
         using var db = Context(); db.Entry(Reading("PENDING")).State = EntityState.Deleted;
         Assert.Contains(Guard, Assert.Throws<InvalidOperationException>(() => db.SaveChanges()).Message, StringComparison.Ordinal);
     }
+    // RAD-007-S3: a nameplate draft follows the same steps; a confirmation names the equipment, its revision and the fields the person typed.
+    private static PhotoNameplateDraft Nameplate(string state) => new()
+    {
+        TenantId = Tenant, VesselId = Guid.NewGuid(), Id = Guid.NewGuid(), FileId = Guid.NewGuid(), FileRevision = 1, FileChecksum = new string('A', 64), State = state,
+        ReadStatus = state switch { "SUGGESTED" => "READ", "NOT_FOUND" => "NOT_PRESENT", "UNREADABLE" => "UNREADABLE", _ => null },
+        SuggestedSerial = state == "SUGGESTED" ? "FICTIONAL-1" : null, FailureCode = state == "FAILED" ? "vision_output_invalid" : null,
+        RequestedBy = Guid.NewGuid(), RequestedAt = DateTimeOffset.UtcNow, Revision = state == "PENDING" ? 1 : 2,
+    };
+    private static void Decide(PhotoNameplateDraft d, string state)
+    {
+        d.State = state; d.DecidedBy = Guid.NewGuid(); d.DecidedAt = DateTimeOffset.UtcNow; d.DecisionReason = "FICTIONAL"; d.Revision++;
+        if (state == "CONFIRMED") { d.AssetId = Guid.NewGuid(); d.AssetRevision = 2; d.AppliedFields = "SERIAL"; }
+    }
+
+    [Fact]
+    public void A_nameplate_draft_is_answered_once_decided_once_and_keeps_its_reading()
+    {
+        Allowed(Nameplate("PENDING"), d => { d.State = "SUGGESTED"; d.ReadStatus = "READ"; d.SuggestedModel = "FICTIONAL"; d.AnsweredAt = DateTimeOffset.UtcNow; d.Revision++; });
+        Allowed(Nameplate("PENDING"), d => Decide(d, "REJECTED"));
+        foreach (var from in new[] { "SUGGESTED", "NOT_FOUND", "UNREADABLE", "FAILED" })
+        {
+            Allowed(Nameplate(from), d => Decide(d, "CONFIRMED"));
+            Allowed(Nameplate(from), d => Decide(d, "REJECTED"));
+            Refused(Nameplate(from), d => { d.SuggestedSerial = "FICTIONAL-2"; d.ReadStatus = "READ"; d.State = "SUGGESTED"; d.Revision++; });
+            Refused(Nameplate(from), d => { Decide(d, "CONFIRMED"); d.SuggestedMaker = "FICTIONAL rewritten"; });
+        }
+        // An answer never names equipment in the same step; the photo pin never moves; a decision is final.
+        Refused(Nameplate("PENDING"), d => { d.State = "SUGGESTED"; d.ReadStatus = "READ"; d.SuggestedModel = "X"; d.AssetId = Guid.NewGuid(); d.Revision++; });
+        Refused(Nameplate("PENDING"), d => { d.State = "FAILED"; d.FailureCode = "x"; d.FileRevision = 2; d.Revision++; });
+        Refused(Nameplate("CONFIRMED"), d => { d.AppliedFields = "MAKER"; d.Revision++; });
+        Refused(Nameplate("REJECTED"), d => { d.State = "CONFIRMED"; d.Revision++; });
+        using var db = Context(); db.Entry(Nameplate("SUGGESTED")).State = EntityState.Deleted;
+        Assert.Contains(Guard, Assert.Throws<InvalidOperationException>(() => db.SaveChanges()).Message, StringComparison.Ordinal);
+    }
 }

@@ -365,6 +365,7 @@ public sealed class PoseidonDbContext(
     public DbSet<MeasurementReading> MeasurementReadings => Set<MeasurementReading>();
     public DbSet<PhotoReadingDraft> PhotoReadingDrafts => Set<PhotoReadingDraft>();
     public DbSet<PhotoDefectDraft> PhotoDefectDrafts => Set<PhotoDefectDraft>();
+    public DbSet<PhotoNameplateDraft> PhotoNameplateDrafts => Set<PhotoNameplateDraft>();
     public DbSet<ReadinessChange> ReadinessChanges => Set<ReadinessChange>();
     public DbSet<ReadinessConfirmation> ReadinessConfirmations => Set<ReadinessConfirmation>();
     public DbSet<MaintenancePostponement> MaintenancePostponements => Set<MaintenancePostponement>();
@@ -1021,12 +1022,14 @@ public sealed class PoseidonDbContext(
         TechnicalStorage.Configure(model);
         PmsStorage.Configure(model);
         PhotoDefectStorage.Configure(model); // RAD-007-S2
+        PhotoNameplateStorage.Configure(model); // RAD-007-S3
         ReadinessChangeStorage.Configure(model);
         model.Entity<MeasurementPoint>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementPointRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementReading>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PhotoReadingDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PhotoDefectDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<PhotoNameplateDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessChange>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessConfirmation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePostponement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1739,6 +1742,7 @@ public sealed class PoseidonDbContext(
         IntegrationRunStorage.Guard(changes);
         PmsStorage.Guard(changes);
         PhotoDefectStorage.Guard(changes);
+        PhotoNameplateStorage.Guard(changes);
         ReadinessChangeStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);

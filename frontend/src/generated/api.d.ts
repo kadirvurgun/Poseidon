@@ -17430,6 +17430,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/equipment-photo-drafts/{vessel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Nameplate photo drafts of one vessel (newest first, at most 50) with candidate equipment. A draft is an AI suggestion; equipment changes only by a person's confirmation. EXPIRED is derived from its age. */
+        get: operations["PhotoNameplateDraftList"];
+        put?: never;
+        /** @description Pins a clean vessel photo (PNG/JPEG) as a PENDING nameplate draft. Needs ai.vision.enabled for the company and a configured AI service (422 vision_disabled / 503 vision_unavailable). Idempotency-Key. */
+        post: operations["PhotoNameplateDraftCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-photo-drafts/{vessel}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PhotoNameplateDraftRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-photo-drafts/{vessel}/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sends the pinned photo to the configured AI service and stores the plate values it read (SUGGESTED / NOT_FOUND / UNREADABLE / FAILED). Rate limited; rights are checked again after the service answered. Repeating it on an answered draft returns the draft unchanged. */
+        post: operations["PhotoNameplateDraftAsk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-photo-drafts/{vessel}/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A named person links the photo to the equipment they chose and, for the plate values they typed, saves one equipment revision in the same transaction. Idempotency-Key. */
+        post: operations["PhotoNameplateDraftConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment-photo-drafts/{vessel}/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PhotoNameplateDraftReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maintenance-plan/{vessel}/{id}/postponements": {
         parameters: {
             query?: never;
@@ -34590,6 +34674,19 @@ export interface components {
             /** Format: int32 */
             capacity: null | number;
         };
+        NameplateCandidate: {
+            /** Format: uuid */
+            assetId: string;
+            code: null | string;
+            name: null | string;
+            maker: null | string;
+            model: null | string;
+            serialNumber: null | string;
+            status: string;
+            /** Format: uint32 */
+            version: number;
+            match: string;
+        };
         NavigationDto: {
             key: string;
             href: string;
@@ -36831,6 +36928,96 @@ export interface components {
             expectedVersion: number;
         };
         PhotoDefectRejectCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        PhotoNameplateConfirmCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            assetId: string;
+            /** Format: uint32 */
+            assetVersion: number;
+            maker?: null | string;
+            model?: null | string;
+            serial?: null | string;
+            reason?: null | string;
+        };
+        PhotoNameplateCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            fileId: string;
+        };
+        PhotoNameplateDraftDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: uuid */
+            fileId: string;
+            /** Format: int64 */
+            fileRevision: number;
+            task: string;
+            state: string;
+            readStatus: null | string;
+            suggestedMaker: null | string;
+            suggestedModel: null | string;
+            suggestedSerial: null | string;
+            /** Format: double */
+            confidence: null | number;
+            lowConfidence: boolean;
+            failureCode: null | string;
+            providerCode: null | string;
+            modelCode: null | string;
+            promptVersion: string;
+            /** Format: uuid */
+            requestedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            answeredAt: null | string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            /** Format: uuid */
+            assetId: null | string;
+            /** Format: int64 */
+            assetRevision: null | number;
+            appliedFields: null | string;
+            candidates: components["schemas"]["NameplateCandidate"][];
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            provenance: string;
+        };
+        PhotoNameplateOutcome: {
+            draft: components["schemas"]["PhotoNameplateDraftDto"];
+        };
+        PhotoNameplatePage: {
+            items: components["schemas"]["PhotoNameplateDraftDto"][];
+            visionEnabled: boolean;
+            providerReady: boolean;
+            canRequest: boolean;
+            canDecide: boolean;
+            /** Format: double */
+            lowConfidence: number;
+            /** Format: int32 */
+            draftDays: number;
+            /** Format: int32 */
+            maxValue: number;
+        };
+        PhotoNameplateReadCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        PhotoNameplateRejectCommand: {
             /** Format: uint32 */
             expectedVersion: number;
             reason: string;
@@ -87099,6 +87286,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhotoDefectOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoNameplateDraftList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoNameplatePage"];
+                };
+            };
+        };
+    };
+    PhotoNameplateDraftCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoNameplateCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoNameplateOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoNameplateDraftRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoNameplateOutcome"];
+                };
+            };
+        };
+    };
+    PhotoNameplateDraftAsk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoNameplateReadCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoNameplateOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoNameplateDraftConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoNameplateConfirmCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoNameplateOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    PhotoNameplateDraftReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoNameplateRejectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoNameplateOutcome"];
                 };
             };
             /** @description Unprocessable Entity */

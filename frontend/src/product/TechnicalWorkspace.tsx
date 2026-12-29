@@ -45,6 +45,7 @@ import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { EquipmentTypeSelect, useEquipmentTypeOptions } from './EquipmentTypeSelect';
 import type { EquipmentTypeRow } from './equipment-types-api';
+import { PhotoNameplatePanel, photoNameplateCopy } from './PhotoNameplatePanel';
 type Route = {
     vessel: string;
     plan: boolean;
@@ -94,6 +95,8 @@ export function TechnicalWorkspace() {
     const [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
     const [notice, setNotice] = useState(''), [offline, setOffline] = useState(!navigator.onLine), [tree, setTree] = useState(false);
     const [pending, setPending] = useState<(() => void) | null>(null);
+    // RAD-007-S3: the nameplate photo panel stays collapsed until asked for; it is secondary to the register.
+    const [nameplateOpen, setNameplateOpen] = useState(false);
     // MD-03: the tenant equipment type catalog, read only while an equipment form is open.
     const equipmentTypes = useEquipmentTypeOptions(!!editor && !('inputs' in editor));
     const historyGeneration = useRef(0);
@@ -495,6 +498,13 @@ export function TechnicalWorkspace() {
         {/* The counts of the current scope follow the list; nothing but the context line stands above it. */}
         {!route.id && !editor && <TechnicalOverview assets={assets} plans={route.plan ? plans : null} en={en}/>}
       </>}
+      {/* RAD-007-S3: kept outside the scoped register so that a reload after a confirmation keeps the panel and its result; the panel reads
+          its own drafts and rights from the server, and the vessel equipment list is offered only while the register is current. */}
+      {!error && owner && !route.id && !editor && !route.plan && <div className="technical-nameplate">
+        <EnterpriseActions align="start" aria-label={photoNameplateCopy[language].title}><Button type="button" variant="outline" aria-expanded={nameplateOpen} aria-controls="equipment-nameplate-panel" onClick={() => setNameplateOpen(open => !open)}>{photoNameplateCopy[language].title}</Button></EnterpriseActions>
+        {nameplateOpen && <div id="equipment-nameplate-panel"><PhotoNameplatePanel key={`${owner}:${route.vessel}`} vessel={route.vessel} language={language} equipment={canShowPrivate ? assets?.items ?? null : null}
+          onChanged={() => setAttempt(x => x + 1)} onOpenEquipment={id => navigate({ vessel: route.vessel, plan: false, id, list: route.list })} onClose={() => setNameplateOpen(false)}/></div>}
+      </div>}
       {/* Suspension removes private DOM without discarding the separately owned
           observation component's in-memory attempt during access revalidation. */}
       {observationContext && !editor && <MaintenanceObservations key={`${observationContext.owner}:${observationContext.vessel}:${observationContext.asset}`} vessel={observationContext.vessel} asset={observationContext.asset} owner={observationContext.owner} en={en} onDirty={setObservationDirty} onUncertain={setObservationUncertain} onBusy={setObservationBusy} onAccessLost={recheckObservationAccess}

@@ -1814,6 +1814,14 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("SuggestedKind", null, x.SuggestedKind == null ? null : Closed(x.SuggestedKind, Poseidon.Domain.PhotoDefectPolicy.Kinds)),
                 Field("Task", null, Closed(x.Task, Poseidon.Domain.PhotoDefectPolicy.Tasks)), Field("Suggestion", null, null, "ValuesWithheld"),
                 Field("Evidence", null, "Referenced"), Field("Defect", null, x.DefectId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
+            // RAD-007-S3: closed state, read status, applied plate fields and revision only; plate values, confidence, reason and the photo are never copied.
+            PhotoNameplateDraft x => new(x.VesselId, x.Id, "PhotoNameplateDraft", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.PhotoNameplatePolicy.StoredStates), Closed(x.State, Poseidon.Domain.PhotoNameplatePolicy.StoredStates)),
+                Field("ReadStatus", null, x.ReadStatus == null ? null : Closed(x.ReadStatus, Poseidon.Domain.PhotoNameplatePolicy.Statuses)),
+                Field("AppliedFields", null, x.AppliedFields == null ? null : Poseidon.Domain.PhotoNameplatePolicy.ValidApplied(x.AppliedFields) ? (x.AppliedFields.Length == 0 ? "None" : x.AppliedFields) : "Unrecognized"),
+                Field("Task", null, Closed(x.Task, Poseidon.Domain.PhotoNameplatePolicy.Tasks)), Field("Suggestion", null, null, "ValuesWithheld"),
+                Field("Evidence", null, "Referenced"), Field("Equipment", null, x.AssetId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
             PmsCommandReceipt c => new(c.VesselId, c.ResourceId, "PmsCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, PmsStorage.Operations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null
