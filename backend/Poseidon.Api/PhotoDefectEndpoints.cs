@@ -200,11 +200,6 @@ public static class PhotoDefectEndpoints
         if (file == null || file.Revision != draft.FileRevision || file.Checksum != draft.FileChecksum) return await PmsCommands.Fail(h, VisionAction, 409, PhotoReadingPolicy.FileNotUsable, id);
         if (!SecureFileEndpoints.Ready(h)) return await PmsCommands.Fail(h, VisionAction, 503, "file_settings_unavailable", id);
 
-        var limiter = h.RequestServices.GetRequiredService<PhotoReadingRateLimiter>(); using var place = limiter.Enter(a.TenantId);
-        if (place == null) { h.Response.Headers.RetryAfter = "5"; return await PmsCommands.Fail(h, VisionAction, 429, PhotoReadingPolicy.VisionBusy, id); }
-        var decision = await limiter.AcquireAsync(a.TenantId, a.Id, ct);
-        if (!decision.Allowed) { RateLimitingRuntime.RetryAfter(h, decision); return await PmsCommands.Fail(h, VisionAction, 429, "request_limit", id); }
-
         // The pinned bytes, checked again against the pin (length, SHA-256) before anything leaves the server.
         byte[] bytes;
         try
@@ -221,6 +216,11 @@ public static class PhotoDefectEndpoints
         if (PhotoReadingPolicy.HasMetadata(bytes, file.Mime)) failure = PhotoReadingPolicy.MetadataPresent;
         else
         {
+            // QA RAD-007-S1 #11: only a photo that really leaves the server uses the limits.
+            var limiter = h.RequestServices.GetRequiredService<PhotoReadingRateLimiter>(); using var place = limiter.Enter(a.TenantId);
+            if (place == null) { h.Response.Headers.RetryAfter = "5"; return await PmsCommands.Fail(h, VisionAction, 429, PhotoReadingPolicy.VisionBusy, id); }
+            var decision = await limiter.AcquireAsync(a.TenantId, a.Id, ct);
+            if (!decision.Allowed) { RateLimitingRuntime.RetryAfter(h, decision); return await PmsCommands.Fail(h, VisionAction, 429, "request_limit", id); }
             // Written before the photo leaves the server, with closed codes only: never the photo, a text or the answer.
             await PmsCommands.Audit(h, VisionAction, "Attempted", id);
             await PmsCommands.Audit(h, "CopilotModel", CopilotPolicy.ModelCode(model), id);

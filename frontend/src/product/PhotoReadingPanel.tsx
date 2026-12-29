@@ -147,8 +147,8 @@ function DraftCard({ draft, page, t, language, busy, online, unknown, onAsk, onC
   onAsk?: () => void; onConfirm: (value: string, measuredAt: string, reason: string | null) => void; onReject: (reason: string) => void
 }) {
   const read = draft.state === 'SUGGESTED' && draft.readStatus === 'READ' && draft.suggestedValue !== null
-  // The suggestion fills the field but stays editable: the stored value is the person's, never the service's.
-  const [value, setValue] = useState(read ? draft.suggestedValue! : ''), [measuredAt, setMeasuredAt] = useState(() => toLocalInputValue(draft.requestedAt)), [reason, setReason] = useState('')
+  // The value field starts empty: the stored value is the person's, never the service's; the suggestion enters it only on the person's click.
+  const [value, setValue] = useState(''), [measuredAt, setMeasuredAt] = useState(() => toLocalInputValue(draft.requestedAt)), [reason, setReason] = useState('')
   const unitMismatch = !!draft.suggestedUnit && draft.suggestedUnit !== page.pointUnit
   const decidable = page.canDecide && photo.canConfirmState(draft.state), rejectable = page.canDecide && photo.canRejectState(draft.state)
   const at = fromLocalInputValue(measuredAt)
@@ -166,17 +166,19 @@ function DraftCard({ draft, page, t, language, busy, online, unknown, onAsk, onC
     {missing && <p role="note" className="photo-reading__warning" data-missing={draft.state}>{missing}{draft.failureCode && word(t, 'e_' + draft.failureCode) && <> {word(t, 'e_' + draft.failureCode)}</>}</p>}
     {draft.state === 'PENDING' && <p role="note">{t.pending}{onAsk && <> <Button type="button" size="sm" disabled={busy || !online} onClick={onAsk}>{t.readAgain}</Button></>}</p>}
     {unitMismatch && <p role="note" className="photo-reading__warning" data-unit-mismatch="true">{t.unitMismatch.replace('{{unit}}', draft.suggestedUnit!).replace('{{pointUnit}}', page.pointUnit)}</p>}
-    {rejectable && <form className="pms-form" onSubmit={e => { e.preventDefault(); if (decidable && value.trim() && at && !unitMismatch) onConfirm(value.trim(), at, reason.trim() || null) }}>
+    {rejectable && <form className="pms-form" onSubmit={e => { e.preventDefault(); if (decidable && online && value.trim() && at && !unitMismatch) onConfirm(value.trim(), at, reason.trim() || null) }}>
       <fieldset disabled={busy}><legend>{t.decision}</legend>
         {decidable && <><Field name={`${t.yourValue} (${page.pointUnit})`}><input inputMode="decimal" maxLength={60} value={value} onChange={e => setValue(e.target.value)} aria-describedby={`photo-value-${draft.id}`}/></Field>
           <small id={`photo-value-${draft.id}`}>{read ? t.valueHint : t.valueManual}</small>
+          {read && !unitMismatch && <EnterpriseActions align="start" aria-label={t.yourValue}><Button type="button" variant="outline" size="sm" onClick={() => setValue(draft.suggestedValue!)}>{t.useSuggestion}</Button></EnterpriseActions>}
           <Field name={t.measuredAt}><input type="datetime-local" value={measuredAt} onChange={e => setMeasuredAt(e.target.value)}/></Field></>}
         <Field name={t.reason}><textarea rows={2} maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/></Field>
       </fieldset>
       <EnterpriseActions layout="form" aria-label={t.decision}>
-        {decidable && <Button type="submit" disabled={busy || !value.trim() || !at || unitMismatch}>{unknown ? t.retry : t.confirm}</Button>}
-        <Button type="button" variant="outline" disabled={busy || !reason.trim()} onClick={() => onReject(reason.trim())}>{t.reject}</Button>
+        {decidable && <Button type="submit" disabled={busy || !online || !value.trim() || !at || unitMismatch}>{unknown ? t.retry : t.confirm}</Button>}
+        <Button type="button" variant="outline" disabled={busy || !online || !reason.trim()} onClick={() => onReject(reason.trim())}>{t.reject}</Button>
       </EnterpriseActions>
+      {!online && <small>{t.offline}</small>}
     </form>}
   </article>
 }

@@ -14,7 +14,7 @@ const actor = '77777777-7777-4777-8777-777777777777'
 const draft = (over: object = {}) => ({ id: draftId, pointId: point, fileId: file, fileRevision: 1, task: 'METER_READING', state: 'SUGGESTED', readStatus: 'READ', suggestedValue: '12345.6',
   suggestedUnit: 'HOUR', confidence: 0.93, lowConfidence: false, failureCode: null, providerCode: 'SYNTHETIC', modelCode: 'synthetic-vision', promptVersion: 'v1', requestedBy: actor,
   requestedAt: '2026-12-25T08:00:00Z', answeredAt: '2026-12-25T08:00:05Z', decidedBy: null, decidedAt: null, decisionReason: null, readingId: null,
-  expiresAt: '2027-01-01T08:00:00Z', revision: 3, version: 2, provenance: 'AI_SUGGESTED', ...over })
+  expiresAt: '2027-01-01T08:00:00Z', revision: 3, version: 2, provenance: 'AiSuggestionUnverified', ...over })
 const pageOf = (over: object = {}) => ({ items: [draft()], visionEnabled: true, providerReady: true, canRequest: true, canDecide: true, lowConfidence: 0.8, draftDays: 7, pointUnit: 'HOUR', pointSource: 'MANUAL', ...over })
 const posts = () => mocked.mock.calls.filter(call => call[2]?.method === 'POST')
 let page: ReturnType<typeof pageOf>
@@ -38,7 +38,10 @@ it('shows a suggestion as an unverified AI value and records only the value the 
   const card = await open()
   expect(card.getByTestId('ai-badge')).toHaveTextContent('AI suggestion — not verified'); expect(card.getByTestId('suggested-value')).toHaveTextContent('12345.6 HOUR')
   expect(screen.getByTestId('photo-draft').querySelector('.pms-badge-recorded')).toBeNull()
-  const value = card.getByRole('textbox', { name: /Value you confirm/ }); expect(value).toHaveValue('12345.6')
+  // The value is never prefilled: the person copies the suggestion on purpose or types the value.
+  const value = card.getByRole('textbox', { name: /Value you confirm/ }); expect(value).toHaveValue('')
+  expect(card.getByRole('button', { name: 'Confirm reading' })).toBeDisabled()
+  fireEvent.click(card.getByRole('button', { name: 'Use suggestion' })); expect(value).toHaveValue('12345.6')
   // The person corrects the suggestion; the stored value is theirs.
   fireEvent.change(value, { target: { value: '12346.0' } }); fireEvent.click(card.getByRole('button', { name: 'Confirm reading' }))
   await waitFor(() => expect(changed).toHaveBeenCalled())
@@ -82,7 +85,32 @@ it('explains a closed setting or provider instead of offering the camera', async
 
 it('refuses wire answers that could make an unknown look accepted', () => {
   expect(decodeDraft(draft(), point).state).toBe('SUGGESTED')
-  for (const bad of [{ state: 'ACCEPTED' }, { readStatus: 'UNREADABLE' }, { readStatus: 'MAYBE', suggestedValue: null }, { confidence: 1.5 }, { pointId: file }, { version: 1.5 }])
+  for (const bad of [{ state: 'ACCEPTED' }, { readStatus: 'UNREADABLE' }, { readStatus: 'MAYBE', suggestedValue: null }, { confidence: 1.5 }, { pointId: file }, { version: 1.5 },
+    { provenance: 'AI_SUGGESTED' }, { provenance: 'UserVerified' }])
     expect(() => decodeDraft(draft(bad), point)).toThrow(expect.objectContaining({ code: 'invalid_photo_reading_contract' }))
   expect(() => decodePhotoPage({ ...pageOf(), visionEnabled: 'yes' }, point)).toThrow(expect.objectContaining({ code: 'invalid_photo_reading_contract' }))
+})
+
+it('closes confirm and reject while offline and explains why', async () => {
+  render(<PhotoReadingPanel vessel={vessel} point={point} pointCode="ME-RH" language="en"/>)
+  const card = await open()
+  fireEvent.click(card.getByRole('button', { name: 'Use suggestion' }))
+  fireEvent.change(card.getByRole('textbox', { name: /rejection reason/ }), { target: { value: 'FICTIONAL wrong meter' } })
+  expect(card.getByRole('button', { name: 'Confirm reading' })).toBeEnabled(); expect(card.getByRole('button', { name: 'Reject draft' })).toBeEnabled()
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  try {
+    fireEvent(window, new Event('offline'))
+    await waitFor(() => expect(card.getByRole('button', { name: 'Confirm reading' })).toBeDisabled())
+    expect(card.getByRole('button', { name: 'Reject draft' })).toBeDisabled()
+    expect(card.getByText(/Offline: photo reading needs a connection/)).toBeInTheDocument()
+    fireEvent.click(card.getByRole('button', { name: 'Confirm reading' })); expect(posts()).toHaveLength(0)
+  } finally { online.mockRestore() }
+})
+
+it('highlights a low-confidence suggestion without making it look accepted', async () => {
+  page = pageOf({ items: [draft({ confidence: 0.41, lowConfidence: true })] })
+  render(<PhotoReadingPanel vessel={vessel} point={point} pointCode="ME-RH" language="en"/>)
+  const card = await open()
+  expect(screen.getByTestId('photo-draft').querySelector('[data-low-confidence="true"]')).toHaveTextContent(/Low confidence/)
+  expect(card.getByText('41%')).toBeInTheDocument(); expect(screen.getByTestId('photo-draft').querySelector('.pms-badge-recorded')).toBeNull()
 })

@@ -33,7 +33,8 @@ export function decodeDraft(v: unknown, point?: string): PhotoDraft {
   if (!object(v) || !isGuid(v.id) || !isGuid(v.pointId) || !isGuid(v.fileId) || (point && v.pointId !== point) || !oneOf(v.state, photoStates) ||
     !(v.readStatus === null || oneOf(v.readStatus, photoReadStatuses)) || !text(v.suggestedValue) || !text(v.suggestedUnit) || !text(v.failureCode) ||
     !(v.confidence === null || typeof v.confidence === 'number' && v.confidence >= 0 && v.confidence <= 1) || typeof v.lowConfidence !== 'boolean' ||
-    typeof v.version !== 'number' || !Number.isSafeInteger(v.version) || typeof v.requestedAt !== 'string' || typeof v.expiresAt !== 'string') return invalid()
+    typeof v.version !== 'number' || !Number.isSafeInteger(v.version) || typeof v.requestedAt !== 'string' || typeof v.expiresAt !== 'string' ||
+    v.provenance !== 'AiSuggestionUnverified') return invalid()
   // A value only ever comes with a READ answer: an unreadable or missing gauge never carries a number.
   if (v.readStatus !== 'READ' && v.suggestedValue !== null) return invalid()
   return v as unknown as PhotoDraft

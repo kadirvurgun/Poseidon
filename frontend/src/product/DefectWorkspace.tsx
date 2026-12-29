@@ -28,6 +28,7 @@ import { RequestProblemNotice } from './RequestProblemNotice';
 import { presentationText } from '../i18n/presentation';
 import { RecordForm, RecordFormActions, patternText, useFailureCount, useSuccessToast } from '../components/patterns';
 import { navigateTo } from './app-navigation';
+import { PhotoDefectPanel, photoDefectCopy } from './PhotoDefectPanel';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 // U-07: a parked defect command is offered back only when it still has the exact frozen shape.
 const isDefectAttempt = (value: unknown): value is DefectAttempt => !!value && typeof value === 'object' && ['owner', 'vessel', 'id', 'key', 'body'].every(key => typeof (value as Record<string, unknown>)[key] === 'string') &&
@@ -92,6 +93,8 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     const en = language === 'en', epoch = useWorkspaceRevalidation(), [attempt, retry] = useState(0), [historyOffset, setHistoryOffset] = useState(0);
     const [draftId] = useState(() => crypto.randomUUID()), [resumed, setResumed] = useState(false), [edited, setEdited] = useState(false);
     const [source, setSource] = useState<Source | null>(null), [editor, setEditor] = useState<Editor | null>(null), [frozen, setFrozen] = useState<DefectAttempt | null>(null);
+    // RAD-007-S2: the photo defect draft panel of the selected vessel, opened on request (nothing is read until then).
+    const [photoOpen, setPhotoOpen] = useState(false), [photoTick, setPhotoTick] = useState(0);
     const [lifecycle, setLifecycle] = useState<{ defect: string; stage: string | null } | null>(null);
     const onLifecycleStage = useCallback((defect: string, stage: string | null) => setLifecycle(previous => previous?.defect === defect && previous.stage === stage ? previous : { defect, stage }), []);
     const toast = useSuccessToast(language);
@@ -346,7 +349,7 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     const fieldProblems = frozen ? [] : defectFieldInfo().filter(info => (namedErrors[info.key] ?? namedErrors['fields.' + info.key])?.length).map(info => ({ fieldId: 'defect-form-' + info.key, label: localizedLabel(info, en), message: defectFieldError(language) }));
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const assetContext = current?.assetContext && (!editor?.asset || current.assetContext.pin.id === editor.asset.id && current.assetContext.pin.revision === editor.asset.revision && current.assetContext.pin.version === editor.asset.version && current.assetContext.pin.hash === editor.asset.hash) ? current.assetContext : undefined;
-    const grid = <DefectGrid key={`${route.vessel}:${attempt}`} onVessel={id => onNavigate(defectLocationPath({ vessel: id, id: null, offset: 0 }))} vessel={route.vessel} label={title} language={language} canNew={!!owner && (!route.vessel || !!current?.caps?.canWrite)}
+    const grid = <DefectGrid key={`${route.vessel}:${attempt}:${photoTick}`} onVessel={id => onNavigate(defectLocationPath({ vessel: id, id: null, offset: 0 }))} vessel={route.vessel} label={title} language={language} canNew={!!owner && (!route.vessel || !!current?.caps?.canWrite)}
         open={(vessel, record, mode) => opened(vessel, record === 'new' ? { create: true } : { id: record, edit: mode === 'edit', remove: mode === 'remove' })}/>;
     const listing = !route.invalid && !route.id && !route.create && !route.asset;
     return <div className="product-shell enterprise-shell defect-workspace">
@@ -396,7 +399,10 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
           {editor.record && route.vessel && !cancel.cancelled && user?.csrfToken && <DefectLifecyclePanel vessel={route.vessel} defect={editor.record.id} defectRevision={editor.record.revision} csrf={user.csrfToken} language={language} unsaved={editor.dirty} onStage={onLifecycleStage}/>}
           {current.history && <DefectRecordHistory value={current.history} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} language={language} onOffset={setHistoryOffset}/>}
         </section>
-                                    : current.caps && !route.asset && !route.create ? <>{parked && <UncertainOutcomePanel busy={busy} parked language={language} onCheck={() => resumeParked(true)} onEdit={() => resumeParked(false)}/>}{grid}</>
+                                    : current.caps && !route.asset && !route.create ? <>{parked && <UncertainOutcomePanel busy={busy} parked language={language} onCheck={() => resumeParked(true)} onEdit={() => resumeParked(false)}/>}
+                                        <EnterpriseActions align="start" aria-label={photoDefectCopy[language].title}><Button type="button" variant="outline" aria-expanded={photoOpen} aria-controls="defect-photo-panel" onClick={() => setPhotoOpen(open => !open)}>{photoDefectCopy[language].title}</Button></EnterpriseActions>
+                                        {photoOpen && <div id="defect-photo-panel"><PhotoDefectPanel vessel={route.vessel} language={language} onChanged={() => setPhotoTick(n => n + 1)} onOpenDefect={href => onNavigate(href)} onClose={() => setPhotoOpen(false)}/></div>}
+                                        {grid}</>
                                         : <p role="alert">{localizedText(en, "pairs.m_0f163a15832b452a")}</p>}
     </main>
   </div>;

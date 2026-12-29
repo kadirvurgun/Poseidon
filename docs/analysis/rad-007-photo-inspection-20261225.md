@@ -165,3 +165,13 @@ yüz bulanıklaştırma; otomatik onay; draft survey / su çekimi ölçümü (ra
 4. AI'ya küçültülmüş kopya gönderilmesi kabul mü (kanıt dosyası değişmeden) — kanıt/denetim sorumlusu.
 5. Yüz/kişi içeren fotoğraflar için tespit-ve-red mi, bulanıklaştırma mı — gizlilik sorumlusu.
 6. Okuma onayında iki kişi kuralı (dört göz) gereken kiracılar — müşteri kuralı olarak ayarlanabilir olmalı.
+
+## 9. RAD-007-S2 "Fotoğraftan arıza taslağı" (29.12.2026, uygulandı)
+
+§7'deki sıra değiştirildi. Önce PO metnindeki "fotoğraftan denetim bulgusu taslağı" (L51-54) yapıldı. Etiket okuma S3'e kaldı.
+- **Model:** `technical.PhotoDefectDrafts` (`PhotoDefectDraft`, migration `Rad007PhotoDefectDrafts`). Durumlar: PENDING, SUGGESTED, NOTHING_FOUND, UNREADABLE, FAILED, CONFIRMED ve REJECTED; EXPIRED okuma anında türetilir. YZ cevabı: `OBSERVED` + kapalı tür (CORROSION, LEAK, CRACK, DEFORMATION, WEAR, MISSING_PART, LOOSE_FASTENER, DAMAGED_INSULATION, CONTAMINATION, OTHER) + en çok 600 karakter metin, ya da `NOTHING_VISIBLE` / `UNREADABLE` (bu ikisinde tür ve metin yok). DB CHECK'leri bu kuralları zorlar. Dosya FK'si `AK_StoredFiles_Evidence`'a bağlıdır: kiracı, gemi, dosya, revizyon ve checksum.
+- **API:** `/api/v1/defect-photo-drafts/{vessel}` — liste/tek kayıt, oluştur, `read`, `confirm`, `reject`. Taşıma S1 ile aynıdır: alındı + idempotent anahtar, YZ çağrısı işlem dışında, çağrıdan sonra yetki, şirket anahtarı ve dosya pini yeniden okunur. Yetki: istek için `defect.write` + `file.read` + `ai.copilot.read`; karar için `defect.write`. İkisi de yalnız insan yapabilir, impersonation olmaz.
+- **İnsan onayı:** Kişi metni kendisi yazar (`photo_notes_required`). Onay `DefectWriter.Apply` ile tek bir `Defect` beyanı oluşturur. Bu beyanda yalnız `notes` ve isteğe bağlı `record_datetime` Known olur. Kritiklik, sonuç, emniyet önlemi, kısıt, geçici önlem, aksiyon ve aşama **Missing** kalır. YZ bunları önermez; şema bu alanları taşımaz, şema dışı cevap FAILED olur. NOTHING_VISIBLE "arıza yok" anlamına gelmez; arayüz bunu açıkça yazar.
+- **Kota/ayar:** S1'in `PhotoReading` ayarları ve `vision.person` / `vision.company` sınırları ortak kullanılır.
+- **S1 QA düzeltmeleri (aynı paket):** Görüntü göremeyen servis (TEST_EXTRACT) artık "yapılandırılmamış" sayılır (503); eskiden UNREADABLE cevap gibi kaydediliyordu. Dosya FK'si gemi ve revizyon pinlidir. Persistence guard geçiş sırasını zorlar: PENDING → cevap → karar. Kod adı `photo_draft_pending` oldu.
+- **Açık:** Taslağa ekipman (asset) pini eklenmedi; kişi ekipmanı arıza ekranında bağlar. Eşzamanlı iki `/read` isteği servisi iki kez çağırabilir; yalnız biri yazar (QA #6, S1 ile ortak, kabul edilen yarış). `MeasuredAt` alt sınırı yok (QA #12).
