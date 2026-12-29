@@ -72,6 +72,8 @@ public static class DueNoticeEndpoints
     private static async Task<RiskOutcome> Save(RiskContext<DueNoticeRuleCommand> c)
     {
         var cmd = c.Command; if (cmd.Id == Guid.Empty || cmd.RuleKey == Guid.Empty || !DueNoticePolicy.ValidDraft(cmd.Content)) return RiskOutcome.Fail(400, "invalid_request");
+        // UAT QA-005: a draft rule may stay incomplete, but it has a name, or the list cannot tell it apart ("unnamed rule").
+        if (!RecordIdentity.Text(cmd.Content.Name)) return RiskOutcome.Fail(422, RecordIdentity.Missing);
         var row = await c.Db.DueNoticeRules.SingleOrDefaultAsync(r => r.Id == cmd.Id, c.Ct);
         if (row == null ? cmd.ExpectedVersion != null : row.RuleKey != cmd.RuleKey || row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
         if (row != null && row.State != CompanyRulePolicy.Draft) return RiskOutcome.Fail(409, "invalid_state");

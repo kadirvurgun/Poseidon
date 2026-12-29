@@ -9,6 +9,7 @@ import { EntityBackLink, EntityWorkspace, useCommandKey, useRecord } from './Ent
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { PersonRef } from './person-directory'
 import { currentRules, dueNoticeApi, dueSources, noticeChannels, readThresholds, ruleStates, type DueRule, type DueRuleContent, type DueRules } from './due-notice-api'
+import { businessProblemMessage } from './request-problem'
 import { asApiError, dueNoticeCopy, dueNoticeFailure, fill, roleName, when, word, type DueNoticeCopy } from './due-notice-shared'
 
 // NP-03: "reminder rules". The company says which records are watched, how many days before, who is told and through which channel;
@@ -107,7 +108,7 @@ function RuleForm({ c, rules, row, csrf, onDirty, onCancel, onSaved }: { c: DueN
   const [language] = useAppLanguage(), x = row?.content
   const [draft, setDraft] = useState<Draft>({ name: x?.name ?? '', source: x?.source ?? '', days: x?.thresholdDays.join(', ') ?? '', overdue: toYesNo(x?.notifyOverdue ?? null), recipient: x?.recipientRole ?? '', escalation: x?.escalationRole ?? '',
     after: x?.escalateAfterDays ? String(x.escalateAfterDays) : '', channels: x?.channels ?? [], mandatory: toYesNo(x?.mandatory ?? null), active: toYesNo(x?.active ?? null) })
-  const [errors, setErrors] = useState<{ days?: string; after?: string }>({}), [busy, setBusy] = useState(false), [failure, setFailure] = useState<string | null>(null)
+  const [errors, setErrors] = useState<{ days?: string; after?: string; name?: string }>({}), [busy, setBusy] = useState(false), [failure, setFailure] = useState<string | null>(null)
   // The same identifiers for every retry, so that a lost answer never creates a second draft.
   const [ids] = useState(() => row?.state === 'DRAFT' ? { id: row.id, ruleKey: row.ruleKey, expectedVersion: row.version } : { id: crypto.randomUUID(), ruleKey: row?.ruleKey ?? crypto.randomUUID(), expectedVersion: null })
   const command = useCommandKey()
@@ -116,8 +117,10 @@ function RuleForm({ c, rules, row, csrf, onDirty, onCancel, onSaved }: { c: DueN
   const sourceFixed = !!row && rules.items.some(r => r.ruleKey === row.ruleKey && r.approvedAt !== null)
   const submit = async () => {
     const days = readThresholds(draft.days), after = draft.after.trim(), afterWrong = after !== '' && !(/^\d{1,2}$/.test(after) && Number(after) >= 1 && Number(after) <= 90)
-    setErrors({ ...(days === null ? { days: c.daysInvalid } : {}), ...(afterWrong ? { after: c.afterInvalid } : {}) })
-    if (days === null || afterWrong) return
+    // UAT QA-005: a draft rule may stay incomplete, but it has a name, or the list shows only "unnamed rule" (server: 422 record_identity_missing).
+    const unnamed = draft.name.trim() === ''
+    setErrors({ ...(days === null ? { days: c.daysInvalid } : {}), ...(afterWrong ? { after: c.afterInvalid } : {}), ...(unnamed ? { name: businessProblemMessage('record_identity_missing', language) } : {}) })
+    if (days === null || afterWrong || unnamed) return
     const body = { ...ids, content: { name: draft.name.trim() || null, source: draft.source || null, thresholdDays: days, notifyOverdue: fromYesNo(draft.overdue), recipientRole: draft.recipient || null, escalationRole: draft.escalation || null,
       escalateAfterDays: after === '' ? null : Number(after), channels: draft.channels, mandatory: fromYesNo(draft.mandatory), active: fromYesNo(draft.active) } }
     setBusy(true); setFailure(null)
@@ -135,7 +138,7 @@ function RuleForm({ c, rules, row, csrf, onDirty, onCancel, onSaved }: { c: DueN
   return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
     {row && row.state !== 'DRAFT' && <p role="status">{c.newVersionNote}</p>}
     {failure && <p role="alert">{failure}</p>}
-    {field('name', c.name, <input {...aria('name', false)} value={draft.name} maxLength={200} autoComplete="off" onChange={e => set({ name: e.target.value })}/>)}
+    {field('name', c.name, <input {...aria('name', false, errors.name)} value={draft.name} maxLength={200} autoComplete="off" aria-required="true" onChange={e => set({ name: e.target.value })}/>, undefined, errors.name)}
     {field('source', c.source, <select {...aria('source', sourceFixed)} value={draft.source} disabled={sourceFixed} onChange={e => set({ source: e.target.value })}><option value="">{c.notAnswered}</option>
       {dueSources.map(s => <option key={s} value={s}>{word(c, 'src_' + s)}</option>)}</select>, sourceFixed ? c.sourceFixed : undefined)}
     {field('days', c.days, <input {...aria('days', true, errors.days)} value={draft.days} inputMode="numeric" autoComplete="off" onChange={e => set({ days: e.target.value })}/>, c.daysHint, errors.days)}

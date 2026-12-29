@@ -239,8 +239,9 @@ function PositionSide({ startEditing, t, language, data, position, me, busy, sen
     return () => controller.abort()
   }, [position.id])
   const writable = data.capabilities.positionWrite
-  return <DefinitionPanel title={position.title} code={position.code} onClose={onClose} language={language as Locale} testId="hr-position-side"
-      stage={position.state === 'Active' ? 'published' : 'unknown'}>
+  // UAT QA-060 (29.12.2026): a position definition has no approval step (Active | Retired, saved by one person). The panel showed
+  // "Draft ✓ Approval ✓ Published ✓" though nobody approved it; it now shows no publish steps, only the state.
+  return <DefinitionPanel title={position.title} code={position.code} onClose={onClose} language={language as Locale} testId="hr-position-side">
     <p><Status t={t} prefix="st_" code={position.state}/></p>
     <Facts rows={[[t.department, position.department], [t.rankLevel, position.rankLevel], [t.requiredCertificates, lines(position.requiredCertificates)],
       [t.requiredCompetences, lines(position.requiredCompetences)], [t.revision, String(position.revision)], [t.updatedAt, showInstant(language, position.updatedAt)]]}/>

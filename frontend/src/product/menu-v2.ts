@@ -286,7 +286,8 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['verification-gates', 'applicability-page', 'tab', "Doğrulama adımları"],
   ['applicability-rule-builder', 'regulatory-admin', 'tab', "Uygulanabilirlik kuralları"],
   ['regulatory-schema', 'regulatory-admin', 'tab', "Ortak mevzuat şeması"],
-  ['regulatory-ai-governance', 'regulatory-admin', 'tab', "Mevzuatta yapay zekâ sınırları"],
+  // QA-030 (UAT 29.12.2026): no longer a menu view; reached from Settings › Parameters (SettingsNav) only. 'topbar' views are never listed in the sidebar.
+  ['regulatory-ai-governance', 'regulatory-admin', 'topbar', "Mevzuatta yapay zekâ sınırları"],
   ['operational-control-library', 'requirements-controls', 'tab', "Operasyonel kontroller"],
   ['ism-requirements', 'requirements-controls', 'filter', "ISM gereksinim kütüphanesi"],
   ['ism-atomic', 'requirements-controls', 'filter', "ISM atomik kontrolleri"],
@@ -413,7 +414,9 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
 export const pageNamedViews: ReadonlySet<string> = new Set(['fleet-dashboard', 'voyage-live', 'tug-command', 'ptw-center', 'risk-assessment', 'emergency-readiness', 'crew',
   'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers', 'emissions', 'emission-factors',
   // PO6-C (PO UAT 23.12.2026): "Gemi çalışma alanı" opened a page titled "Gemim"; the vessel workspace view now carries the page name.
-  'my-vessel'])
+  'my-vessel',
+  // QA-034 (UAT 29.12.2026): the Finance page now carries its page title "Faturalar ve ödemeler" / "Invoices and payments", the name of its invoice view.
+  'finance-invoices'])
 
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }
 /** Every view, sheet rows first, then the extra destinations. */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
@@ -8,6 +8,7 @@ import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { FormActionBar, patternText, RecordFacts, RecordForm, RecordFormActions, RecordFormSection, type FieldSize } from '../components/patterns'
 import { releaseLeaveGuards } from './leave-guard'
 import { useLeaveGuard } from './use-leave-guard'
+import { zoneLabel, formatInstant } from '../lib/datetime'
 import { isoToZoned, sendHr, sourceKinds, validZone, zonedToIso, type FieldRevision, type HrCommand, type HrWorkspace, type PersonLabel, type StateChange } from './hr-api'
 import './hr.css'
 import { problemText, businessProblemMessage, isVersionConflict } from './request-problem'
@@ -122,7 +123,8 @@ export function PersonName({ t, person }: { t: HrCopy; person: PersonLabel | nul
   return <span data-name-state={person?.nameState ?? 'Restricted'}>{value(t, 'Name' + (person?.nameState ?? 'Restricted'))}</span>
 }
 export const showTime = (language: string, iso: string | null, zone: string | null, t: HrCopy) => iso === null ? t.notRecorded
-  : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: zone && validZone(zone) ? zone : 'UTC' }).format(new Date(iso)) + ' ' + (zone && validZone(zone) ? zone : 'UTC')
+  // QA-037: the one date format of the interface; the zone label follows it.
+  : formatInstant(new Date(iso), { locale: language, timeZone: zone && validZone(zone) ? zone : 'UTC' })
 
 /** `page` (DESIGN-06): the facts stand in the column grid of the page form, so that view and edit line up. */
 export function Facts({ items, page }: { items: [string, ReactNode, FieldSize?, boolean?][]; page?: boolean }) {
@@ -137,6 +139,9 @@ export type Field = {
   // UXF-08: a definition text with its optional English wording next to it (BilingualTextField with "AI ile çevir"); the English value is sent as `en.name`.
   en?: Readonly<{ name: string; initial?: string; max?: number }> }
 const kindSize = (f: Field): FieldSize => f.size ?? (f.kind === 'area' ? 'full' : f.kind === 'time' || f.kind === 'date' || f.kind === 'number' || f.kind === 'zone' ? 'short' : 'medium')
+/** UAT QA-023 (29.12.2026): the fields the server refused on the last save (ValidationProblem errors), marked on the form that sent
+ *  them; a screen provides its command's errors around its forms. */
+export const HrFieldErrors = createContext<Readonly<Record<string, readonly string[]>>>({})
 export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled, onSubmit, children, after, open, page = false, onCancel, cancellable = false, sections, language = 'tr' }: {
   t: HrCopy; id: string; label: string; submit: string; fields: Field[]; zone?: string; disabled: boolean; children?: ReactNode; after?: ReactNode; open?: boolean
   /** UXF-08: the screen language of a bilingual field (Field.en). */
@@ -151,7 +156,8 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
   onSubmit: (values: Record<string, string | null>) => void }) {
   const initialValues = (): Record<string, string> => Object.fromEntries(fields.flatMap(f => [[f.name, f.initial ?? ''], ...(f.en ? [[f.en.name, f.en.initial ?? '']] : [])]))
   const [values, setValues] = useState<Record<string, string>>(initialValues)
-  const [invalid, setInvalid] = useState<string[]>([]), [attempt, setAttempt] = useState(0)
+  const [invalid, setInvalid] = useState<string[]>([]), [attempt, setAttempt] = useState(0), refused = useContext(HrFieldErrors)
+  const refusedHere = (f: Field) => !invalid.includes(f.name) && (refused[f.name]?.length ?? 0) > 0
   const zoneField = fields.find(f => f.kind === 'zone'), zone = fixedZone ?? (zoneField ? values[zoneField.name] : 'UTC')
   const send = (e: FormEvent) => {
     e.preventDefault()
@@ -173,8 +179,9 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
   useEffect(() => { if (wanted) showForm(box.current) }, [wanted])
   // What was typed and not saved: the page form asks before it is left.
   const leaving = useLeaveGuard(page && fields.some(f => (values[f.name] ?? '') !== (f.initial ?? '') || !!f.en && (values[f.en.name] ?? '') !== (f.en.initial ?? '')))
-  const badText = (f: Field) => f.kind === 'time' ? t.badTime : f.kind === 'zone' ? t.badZone : t.required
-  const control = (f: Field) => { const fid = `${id}-${f.name}`, bad = invalid.includes(f.name), set = (v: string) => setValues(x => ({ ...x, [f.name]: v }))
+  const badText = (f: Field) => refusedHere(f) ? (t as Record<string, string>).fieldRefused ?? (hrCopy[language] as Record<string, string>).fieldRefused
+    : f.kind === 'time' ? t.badTime : f.kind === 'zone' ? t.badZone : t.required
+  const control = (f: Field) => { const fid = `${id}-${f.name}`, bad = invalid.includes(f.name) || refusedHere(f), set = (v: string) => setValues(x => ({ ...x, [f.name]: v }))
         if (f.en) { const en = f.en
           return <BilingualTextField key={f.name} label={f.label ?? word(t, 'f_' + f.name)} language={language} disabled={disabled} multiline={f.kind === 'area'} size={f.size ?? (f.kind === 'area' ? 'full' : 'medium')}
             csrf={async () => (await readSession(new AbortController().signal)).csrfToken ?? ''}
@@ -182,7 +189,7 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
             en={{ id: `${id}-${en.name}`, value: values[en.name] ?? '', onChange: v => setValues(x => ({ ...x, [en.name]: v })), maxLength: en.max ?? f.max ?? 200 }}
             renderError={(eid, message) => <>{eid === fid + '-error' && f.hint && <small id={fid + '-hint'}>{f.hint}</small>}{message && <small id={eid} data-invalid>{message}</small>}</>}/> }
         const aria = { id: fid, 'aria-invalid': bad, 'aria-describedby': f.hint || bad ? fid + '-hint' : undefined, required: f.required }
-        return <EnterpriseField key={f.name} size={kindSize(f)} rowStart={f.rowStart} required={f.required} label={<>{f.label ?? word(t, 'f_' + f.name)}{f.kind === 'time' && <small> ({zone || '?'})</small>}</>} htmlFor={fid}>
+        return <EnterpriseField key={f.name} size={kindSize(f)} rowStart={f.rowStart} required={f.required} label={<>{f.label ?? word(t, 'f_' + f.name)}{f.kind === 'time' && <small> ({zone && validZone(zone) ? zoneLabel(zone) : zone || '?'})</small>}</>} htmlFor={fid}>
           {f.kind === 'select' ? <select {...aria} value={values[f.name] ?? ''} onChange={e => set(e.target.value)}><option value="">{f.required ? t.choose : t.none}</option>
             {f.options?.map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select>
             : f.kind === 'area' ? <textarea {...aria} maxLength={f.max ?? 200} value={values[f.name] ?? ''} onChange={e => set(e.target.value)}/>
@@ -194,7 +201,7 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
         </EnterpriseField> }
   if (page) {
     const named = sections ?? [{ fields: [] }], listed = new Set(named.flatMap(s => s.fields))
-    return <RecordForm columns label={label} errorAttempt={attempt} errors={fields.filter(f => invalid.includes(f.name)).map(f => ({ fieldId: `${id}-${f.name}`, label: f.label ?? word(t, 'f_' + f.name), message: badText(f) }))}>
+    return <RecordForm columns label={label} errorAttempt={attempt} errors={fields.filter(f => invalid.includes(f.name) || refusedHere(f)).map(f => ({ fieldId: `${id}-${f.name}`, label: f.label ?? word(t, 'f_' + f.name), message: badText(f) }))}>
       <form className="form-sheet" aria-label={label} noValidate onSubmit={send}>
         {children}
         {named.map((s, n) => <RecordFormSection key={n} columns title={s.title}>{fields.filter(f => s.fields.includes(f.name) || n === named.length - 1 && !listed.has(f.name)).map(control)}</RecordFormSection>)}

@@ -94,7 +94,7 @@ it('filters by lifecycle state and server window, shows the state badge and life
 })
 
 it('keeps a long job number whole in the link title so a wrapped mobile card never hides the identifier', () => {
-  const jobNumber = 'TUG-SYN-30000000000000000000000000000002'
+  const jobNumber = 'RMK-SYN-FICTIONAL-HARBOUR-TUGL-3a1b2c4d5'
   render(<TugBoardView {...defaults} board={{ items: [{ ...row, request: { ...row.request, jobNumber } }], hasMore: false }} />)
   const link = within(screen.getByRole('article', { name: jobNumber })).getByRole('link', { name: jobNumber })
   expect(link).toHaveAttribute('title', jobNumber)

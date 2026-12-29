@@ -1,4 +1,5 @@
 import { DateTimeText } from '../components/DateTimeText';
+import { formatInstant } from '../lib/datetime'
 import { useEffect, useState, type ReactNode } from 'react';
 import { localizedCopy } from '../i18n/messages';
 import type { Locale } from '../i18n';
@@ -15,7 +16,7 @@ import './offline-enterprise.css';
 
 const copy = localizedCopy('CrewCertificateOfflinePanel_tsx_copy');
 const fill = (template: string, values: Record<string, string>) => template.replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
-const when = (language: Locale, iso: string) => new Date(iso).toLocaleString(language);
+const when = (language: Locale, iso: string) => formatInstant(new Date(iso), { locale: language });
 
 // Labels shared with the online register so both lists read the same.
 export type OfflineCertificateLabels = Readonly<{

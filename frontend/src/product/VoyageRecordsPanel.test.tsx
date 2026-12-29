@@ -6,7 +6,8 @@ import type { CommandRow } from './command-dashboard-api'
 import { VoyageRecordsPanel } from './VoyageRecordsPanel'
 import type { RecordNav } from './operation-record-route'
 import { validHandoverView } from './voyage-records-api'
-import { formatInstant } from '../lib/datetime'
+import { browserTimeZone, formatInstant, zoneLabel } from '../lib/datetime'
+import { zonedToIso } from './hr-api'
 
 // SCREENS-VOYAGE UI. Synthetic values only.
 const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', record = '33333333-3333-4333-8333-333333333333', role = '44444444-4444-4444-8444-444444444444'
@@ -29,13 +30,13 @@ const answer = { key: 'Q-1', answer: 'YES', note: null }
 const arrival = (patch: Record<string, unknown> = {}, assessed: unknown[] = [assessment()], row: Record<string, unknown> = {}) => ({ vesselId: ship, voyages: [{ voyage: voyage(), refusal: null, assessments: assessed, decisions: [], decisionSequence: 0, releaseRefusal: 'arrival_release_closed', releaseConditions: [], ...row }], truncated: false, canAssess: true, canDecide: true,
   authorities: [{ id: role, roleId: actor, duty: 'Master' }], checklist: null, ...patch })
 
-let replies: Record<string, unknown>, sent: { path: string; body: Record<string, unknown>; headers: Record<string, string> }[]
+let replies: Record<string, unknown>, sent: { path: string; body: Record<string, unknown>; headers: Record<string, string> }[], refusal: unknown = null
 beforeEach(async () => {
-  await changeAppLanguage('en', false); sent = []; replies = {}
+  await changeAppLanguage('en', false); sent = []; replies = {}; refusal = null
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
     const path = String(input).replace(/^.*\/api\/v1\//, '')
     if (path === 'auth/session') return json({ authenticated: true, canRead: true, actorId: actor, tenantId: ship, csrfToken: 'synthetic-only' })
-    if (init?.method === 'POST') { sent.push({ path, body: JSON.parse(String(init.body)), headers: init.headers as Record<string, string> }); return json({ id: record, revision: 3, version: 8, replayed: false }) }
+    if (init?.method === 'POST') { sent.push({ path, body: JSON.parse(String(init.body)), headers: init.headers as Record<string, string> }); return refusal ? json(refusal, 400) : json({ id: record, revision: 3, version: 8, replayed: false }) }
     return Object.hasOwn(replies, path) ? json(replies[path]) : json({ code: 'resource_not_found' }, 404)
   }))
 })
@@ -110,10 +111,26 @@ it('records an actual time apart from the plan and refuses a phase without its t
   const form = screen.getByRole('form', { name: 'Record the actual departure', hidden: true })
   fireEvent.change(within(form).getByLabelText(/Actual time/), { target: { value: '2026-12-04T09:30' } }); fireEvent.submit(form)
   await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0]).toMatchObject({ path: `${voyages}/${record}/actuals`, body: { expectedVersion: 9, event: 'DEPARTURE', occurredAt: '2026-12-04T09:30:00.000Z', reason: null } }); unmount()
+  expect(sent[0]).toMatchObject({ path: `${voyages}/${record}/actuals`, body: { expectedVersion: 9, event: 'DEPARTURE', occurredAt: zonedToIso('2026-12-04T09:30', browserTimeZone()), reason: null } }); unmount()
+  // UAT QA-022: the actual time is entered in the reader's own zone, named beside the field, and sent as the UTC instant.
+  expect(form.textContent).toContain('(' + zoneLabel(browserTimeZone()) + ')')
   replies[voyages] = { vesselId: ship, items: [voyage({ phase: 'ARRIVED' })], truncated: false, canWrite: true, livePosition: 'NOT_CONFIGURED', closureRule: null }
   render(<VoyageRecordsPanel screen="voyage-live" vessel={ship} language="en" nav={nav()}/>)
   expect(await screen.findByRole('alert')).toBeInTheDocument()
+})
+
+// UAT QA-023 (29.12.2026): a refused voyage said only "some fields are not valid"; the refused field is now marked on the form.
+it('marks the field the server refused on the voyage form', async () => {
+  const item = voyage({ state: 'DRAFT', phase: 'NOT_OBSERVED', actualDepartureAt: null, missingFields: [] })
+  replies[voyages] = { vesselId: ship, items: [item], truncated: false, canWrite: true, livePosition: 'NOT_CONFIGURED', closureRule: null }
+  replies[`${voyages}/${record}`] = { voyage: item, history: [], historyTruncated: false, canWrite: true, closures: [], canClose: false, portCalls: [], portList: null }
+  refusal = { code: 'validation_failed', errors: { plannedArrivalAt: ['validation_failed'] }, correlationId: 'synthetic' }
+  render(<VoyageRecordsPanel screen="voyage-live" vessel={ship} language="en" nav={nav({ mode: 'edit' })}/>)
+  const form = await waitFor(() => { const x = document.querySelector(`[id="voyage-${record}-plannedArrivalAt"]`)?.closest('form'); expect(x).toBeTruthy(); return x! })
+  fireEvent.submit(form); await waitFor(() => expect(sent).toHaveLength(1))
+  const arrival = await waitFor(() => { const x = form.querySelector('[id$="-plannedArrivalAt"]'); expect(x).toHaveAttribute('aria-invalid', 'true'); return x! })
+  expect(document.getElementById(arrival.id + '-hint')).toHaveTextContent('This field was not accepted. Correct the value.')
+  expect(form.querySelector('[id$="-code"]')).toHaveAttribute('aria-invalid', 'false')
 })
 
 it('keeps the arrival release closed without a company checklist and offers only hold and deny', async () => {

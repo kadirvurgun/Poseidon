@@ -110,7 +110,7 @@ describe('English wording in table rows and lazy session token', () => {
     const user = userEvent.setup()
     render(<Row given={settings()}/>)
     const input = screen.getByLabelText('Etiket 1 – İngilizce karşılığı')
-    await user.click(screen.getByRole('button', { name: 'AI ile çevir' }))
+    await user.click(screen.getByRole('button', { name: 'Çevir' }))
     await waitFor(() => expect(input).toHaveValue('Dent'))
     expect(screen.getByRole('status')).toHaveTextContent('yapay zekâ ile dolduruldu')
   })
@@ -118,7 +118,7 @@ describe('English wording in table rows and lazy session token', () => {
   it('offers no button while the company switch is off and keeps the input editable by hand', async () => {
     const user = userEvent.setup()
     render(<Row given={settings({ translationEnabled: false })}/>)
-    expect(screen.queryByRole('button', { name: 'AI ile çevir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Çevir' })).toBeNull()
     await user.type(screen.getByLabelText('Etiket 1 – İngilizce karşılığı'), 'Dent')
     expect(screen.getByLabelText('Etiket 1 – İngilizce karşılığı')).toHaveValue('Dent')
     expect(fetcher).not.toHaveBeenCalled()
@@ -150,7 +150,7 @@ describe('English wording in table rows and lazy session token', () => {
     }
     const user = userEvent.setup()
     render(<Pair/>)
-    await user.click(screen.getByRole('button', { name: 'AI ile çevir' }))
+    await user.click(screen.getByRole('button', { name: 'Çevir' }))
     await waitFor(() => expect(screen.getByLabelText('Ad – İngilizce karşılığı')).toHaveValue('Annual leave'))
   })
 })

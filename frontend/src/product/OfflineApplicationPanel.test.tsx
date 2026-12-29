@@ -236,7 +236,7 @@ describe('OFF-01 offline authority copy and clock sanity in the crew panel', () 
     expect(strip).toHaveAttribute('data-state', 'unknown')
     await authorize()
     expect(strip).toHaveAttribute('data-state', 'synced')
-    expect(within(strip).getByText(new Date('2026-11-04T12:00:05Z').toLocaleString('en'))).toHaveAttribute('data-known', 'true')
+    expect(within(strip).getByText(formatInstant('2026-11-04T12:00:05Z', { locale: 'en' }))).toHaveAttribute('data-known', 'true')
   })
   it('OFF-02 sync strip: a queued capture is pending, never synced', async () => {
     app.captures.mockResolvedValue([pending])

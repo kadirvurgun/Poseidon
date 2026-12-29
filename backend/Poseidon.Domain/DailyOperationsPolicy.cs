@@ -51,14 +51,18 @@ public static class DailyOperationsPolicy
             F("weather_summary","Narrative",2141), F("cargo_status","Text",2142), F("main_engine_hours","Number",2143),
             F("fuel_summary","Text",2144), F("rob_summary","Text",2145), F("master_review","Code",2146,true,"DRAFT;REVIEWED;SUBMITTED",true), F("evidence_ref","Reference",2147)],
         "Deck" => [
-            F("log_date","Text",2148,true), F("watch_period","Code",2149,true,Watch), F("vessel_id","Reference",2150,true,readOnly:true),
+            // UAT QA-004 (29.12.2026): the log date is a calendar date (yyyy-MM-dd), never free text. SourceVersion is deliberately not
+            // bumped: it is the locator of the source rows (14.02 2128-2185), pinned by every saved record and checked by the fences, not a
+            // schema version. A record saved earlier with free text keeps it; the form shows that text, marks the field invalid and the
+            // save is refused (field error) until a valid date is chosen, so nothing is silently lost or converted.
+            F("log_date","Date",2148,true), F("watch_period","Code",2149,true,Watch), F("vessel_id","Reference",2150,true,readOnly:true),
             F("position","Text",2151), F("heading","Number",2152), F("speed","Number",2153), F("weather","Text",2154), F("visibility","Text",2155),
             F("nav_status","Code",2156,options:"Underway;At Anchor;Moored;Pilotage;Restricted;Other"), F("port_activity","Text",2157),
             F("pilot_tug_activity","Text",2158), F("ballast_activity","Text",2159), F("deck_work","Narrative",2160),
             F("safety_observation","Narrative",2161), F("handover_note","Narrative",2162,true), F("officer_of_watch","Reference",2163,true),
             F("master_review","Code",2164,options:"PENDING;REVIEWED;RETURNED",readOnly:true), F("evidence_ref","Reference",2165)],
         "Engine" => [
-            F("log_date","Text",2166,true), F("watch_period","Code",2167,true,Watch), F("vessel_id","Reference",2168,true,readOnly:true),
+            F("log_date","Date",2166,true), F("watch_period","Code",2167,true,Watch), F("vessel_id","Reference",2168,true,readOnly:true),
             F("main_engine_status","Code",2169,true,"RUNNING;STANDBY;STOPPED;RESTRICTED"), F("main_engine_hours","Number",2170),
             F("aux_engine_hours","Number",2171), F("fuel_consumption","Number",2172), F("lube_oil_consumption","Number",2173),
             F("fresh_water_production","Number",2174), F("critical_measurements","Narrative",2175), F("alarms","Narrative",2176),
@@ -100,6 +104,8 @@ public static class DailyOperationsPolicy
                 if (field.Type == "Code" && !field.Options.Contains(text, StringComparer.Ordinal)) return false;
                 if (field.Type == "Date" && !DateOnly.TryParseExact(text,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out _)) return false;
                 if (field.Type == "Number" && !ExactDecimal(text)) return false;
+                // QA-021: the UTC report time is a wall time of day (HH:mm, optionally :ss), not free text.
+                if (field.Key == "report_time_utc" && !TimeOnly.TryParseExact(text,["HH:mm","HH:mm:ss"],CultureInfo.InvariantCulture,DateTimeStyles.None,out _)) return false;
             } else return false;
             result.Add(field.Key, value);
         }

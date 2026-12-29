@@ -17,17 +17,18 @@ describe('PersonRef', () => {
     render(<p><PersonRef id={named}/> <PersonRef id={hidden}/> <PersonRef id={unlinked}/></p>)
     expect(await screen.findByText('Örnek Kişi')).toBeTruthy()
     expect(screen.getByText('Adı gizli kişi')).toBeTruthy()
-    expect(screen.getByText('Adı tanımsız kişi · 10000000')).toBeTruthy()
+    expect(screen.getAllByText('Adı tanımsız kişi')[0]).toBeTruthy()
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(String((fetcher.mock.calls[0] as unknown[])[0])).toBe(`/api/v1/people/accounts?id=${named}&id=${hidden}&id=${unlinked}`)
     expect(document.body.textContent).not.toContain(named)
+    expect(document.body.textContent).not.toContain('10000000')
   })
 
   it('says "Siz" for the signed-in account and keeps the plain sentence when the read fails or breaks the contract', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ items: [{ accountId: named, displayName: 'Örnek Kişi', nameState: 'Restricted' }] })))
     render(<p><PersonRef id={hidden} self={hidden}/> <PersonRef id={named}/></p>)
     expect(screen.getByText('Siz')).toBeTruthy()
-    await waitFor(() => expect(screen.getByText('Adı tanımsız kişi · 10000000')).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText('Adı tanımsız kişi')[0]).toBeTruthy())
     expect(screen.queryByText('Örnek Kişi')).toBeNull() // a name with a non-visible state is a contract failure, never shown
   })
 

@@ -22,7 +22,7 @@
 .enterprise-shell .page-chips__list a .page-chips__label { white-space: normal; }
 .enterprise-shell .page-chips__list a:hover { background: var(--muted); }
 .enterprise-shell .page-chips :is(a, button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
-.page-chips .enterprise-count-badge { flex: none; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--muted); color: var(--foreground); font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; }
+.page-chips .enterprise-count-badge { flex: none; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--muted); color: var(--foreground); font-size: 12px; font-weight: 600; line-height: 16px; text-align: center; }
 @media (pointer: coarse) { .enterprise-shell .page-chips :is(a, button, #d2) { min-height: 44px; } .enterprise-shell .page-chips__row a { min-width: 44px; justify-content: center; } }
 /* On a phone the list hangs from the line, so it stays inside the width of the screen. */
 @media (max-width: 640px) { .page-chips__more { position: static; } }

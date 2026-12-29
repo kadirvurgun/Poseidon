@@ -1,6 +1,6 @@
 .import-results { min-width: 0; }
 .import-results__counts { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
-.import-results__counts dd { margin: .3rem 0; font-size: 1.4rem; }
+.import-results__counts dd { margin: .3rem 0; font-size: var(--text-counter); }
 .import-results__scroll { overflow-x: auto; max-width: 100%; border: 1px solid currentColor; border-radius: .5rem; }
 .import-results table { width: 100%; border-collapse: collapse; }
 .import-results caption { text-align: start; padding: .7rem; font-weight: 600; }

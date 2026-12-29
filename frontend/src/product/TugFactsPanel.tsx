@@ -30,6 +30,6 @@ export function TugFactsPanel({ vessel, language, parts = ['jobs', 'fuel', 'crew
     items.push([t.equipmentAttention, e ? `${open.length} / ${e.items.length}` : equipment.loading ? h.loading : h.hidden], [r.criticalBlockers, e ? [...new Set(e.checks.filter(c => c.critical && c.result === 'FAIL').map(c => c.reason))].map(x => <code key={x}>{x} </code>) : h.hidden]) }
   items.push([t.lastSync, at(v.lastSyncAt)], [p.assessedAt, at(v.observedAt)])
   return <section className="tug-facts" aria-label={t.facts} data-testid="tug-facts"><h2>{t.facts}</h2><Facts items={items}/>
-    {has('crew') && v.crew.state === 'AVAILABLE' && v.crew.people.length > 0 && <ul aria-label={p.currentCrew}>{v.crew.people.map(m => <li key={m.assignmentId}><bdi>{m.name ?? `${word(h, 'v_Name' + m.nameState)} ${m.assignmentId.slice(0, 8)}`}</bdi> · {crewRoleText(m.position, m.rank, language) || h.notRecorded} · {say(p, 'presence_' + m.presence)}</li>)}</ul>}
+    {has('crew') && v.crew.state === 'AVAILABLE' && v.crew.people.length > 0 && <ul aria-label={p.currentCrew}>{v.crew.people.map(m => <li key={m.assignmentId}><bdi>{m.name ?? word(h, 'v_Name' + m.nameState)}</bdi> · {crewRoleText(m.position, m.rank, language) || h.notRecorded} · {say(p, 'presence_' + m.presence)}</li>)}</ul>}
     {has('crew') && v.crew.truncated && <p role="note">{h.truncated}</p>}</section>
 }

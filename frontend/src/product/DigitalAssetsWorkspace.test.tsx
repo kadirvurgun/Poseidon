@@ -88,7 +88,10 @@ describe('digital asset page', () => {
     const review = within(grid).getAllByText('Review required')[0]; expect(review).toHaveAttribute('data-tone', 'warning')
     const complete = within(grid).getByText('Declared complete'); expect(complete).toHaveAttribute('data-tone', 'neutral')
     expect(grid.querySelectorAll('[data-tone="success"]')).toHaveLength(0)
-    expect(within(grid).getAllByText('Unknown').length).toBeGreaterThan(3)
+    // QA-027: criticality and last verification stay in sight; their UNKNOWN reads as unknown, never as a value or a green tone.
+    const unknowns = within(grid).getAllByText('Unknown')
+    expect(unknowns.length).toBeGreaterThanOrEqual(2)
+    for (const cell of unknowns) expect(cell).toHaveAttribute('data-tone', 'unknown')
   })
 
   it('shows the load failure with a retry and the offline wording for a network failure', async () => {

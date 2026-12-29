@@ -8,21 +8,22 @@
 .entity-card-monogram { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: var(--radius-tile); background: var(--sidebar); color: var(--sidebar-foreground); font-family: var(--font-heading); font-size: 18px; font-weight: 600; letter-spacing: .02em; }
 .entity-card-names { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .entity-card-eyebrow { margin: 0; font-size: 12px; color: var(--muted-foreground); }
-.entity-card .entity-card-title { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+/* QA-050: the page title is the one 22px heading; the person/vessel card names its record at section size. */
+.entity-card .entity-card-title { margin: 0; font-size: var(--text-section); line-height: 1.3; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .entity-card-meta { margin: 0; font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .entity-card-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .entity-card-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .entity-card-fact { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 104px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-tile); background: var(--background); }
 .entity-card-fact dt { font-size: 12px; color: var(--muted-foreground); }
 .entity-card-fact dd { margin: 0; display: flex; flex-direction: column; }
-.entity-card-fact-value { font-family: var(--font-mono); font-size: 22px; font-weight: 500; line-height: 1.2; }
-.entity-card-fact-note { font-size: 11px; color: var(--muted-foreground); }
+.entity-card-fact-value { font-family: inherit; font-variant-numeric: tabular-nums; font-size: var(--text-counter); font-weight: 600; line-height: 1.2; }
+.entity-card-fact-note { font-size: 12px; color: var(--muted-foreground); }
 .entity-card-fact[data-tone="warning"] { border-color: var(--warning-border); background: var(--warning-surface); }
 .entity-card-fact[data-tone="warning"] dt, .entity-card-fact[data-tone="warning"] .entity-card-fact-note { color: var(--warning); }
 .entity-card-fact[data-tone="danger"] { border-color: var(--danger-border); background: var(--danger-surface); }
 .entity-card-fact[data-tone="danger"] dt, .entity-card-fact[data-tone="danger"] .entity-card-fact-note { color: var(--danger-text); }
 .entity-card-fact[data-tone="unknown"] { border-style: dashed; border-color: var(--unknown-border); background: var(--unknown-surface); }
-.entity-card-fact[data-tone="unknown"] .entity-card-fact-value { font-family: inherit; font-size: 15px; font-weight: 600; color: var(--unknown-text); }
+.entity-card-fact[data-tone="unknown"] .entity-card-fact-value { font-family: inherit; font-size: var(--text-section); font-weight: 600; color: var(--unknown-text); }
 .entity-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .entity-card-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: thin; }
 .entity-card-tabs ul { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -30,7 +31,7 @@
 .entity-card-tab:hover { color: var(--foreground); }
 .entity-card-tab[aria-selected="true"], .entity-card-tab[aria-current="page"] { color: var(--foreground); font-weight: 600; border-bottom-color: var(--primary); }
 .entity-card-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-tag); }
-.entity-card-tab-count { padding: 1px 7px; border-radius: var(--radius-pill); background: var(--muted); color: var(--muted-foreground); font-size: 11px; font-weight: 600; }
+.entity-card-tab-count { padding: 1px 7px; border-radius: var(--radius-pill); background: var(--muted); color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
 .entity-card-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px 24px; }
 .entity-card-body-with-aside { grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); }
 .entity-card-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -40,7 +41,7 @@
 .entity-info-list { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 .entity-info-list > div { display: flex; flex-direction: column; gap: 2px; }
 .entity-info-list dt { font-size: 12px; color: var(--muted-foreground); }
-.entity-info-list dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.entity-info-list dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--text-body); font-weight: 500; overflow-wrap: anywhere; }
 .entity-info-list > div[data-state="unknown"] dd { color: var(--unknown-text); }
 [id].entity-card-section:focus { outline: none; }
 .entity-avatar { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--accent-foreground); font-size: 13px; font-weight: 600; vertical-align: middle; margin-inline-end: 10px; }
@@ -54,7 +55,7 @@
 .hero-task-card .hero-task-title { flex: 1 1 320px; margin: 0; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; color: var(--sidebar-foreground); overflow-wrap: anywhere; }
 .hero-task-due { display: flex; flex-direction: column; gap: 2px; }
 .hero-task-due-label { font-size: 12px; color: var(--sidebar-muted-foreground); }
-.hero-task-due-value { font-family: var(--font-mono); font-size: 24px; font-weight: 500; }
+.hero-task-due-value { font-family: var(--font-mono); font-size: var(--text-counter); font-weight: 500; }
 .hero-task-note { font-size: 13px; font-weight: 600; color: var(--sidebar-muted-foreground); }
 .hero-task-steps { display: flex; flex-direction: column; gap: 8px; }
 .hero-task-bars, .hero-task-steps ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -64,7 +65,7 @@
 .hero-task-steps li { font-size: 12px; color: var(--sidebar-muted-foreground); }
 .hero-task-steps li[data-state="current"] { color: var(--sidebar-foreground); font-weight: 600; }
 .hero-task-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.hero-task-actions a, .hero-task-actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--radius-pill); border: 1px solid var(--sidebar-border); background: transparent; color: var(--sidebar-foreground); font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.hero-task-actions a, .hero-task-actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--radius-pill); border: 1px solid var(--sidebar-border); background: transparent; color: var(--sidebar-foreground); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; }
 .hero-task-actions > :first-child { background: var(--sidebar-foreground); color: var(--sidebar); border-color: var(--sidebar-foreground); font-weight: 600; }
 .hero-task-actions a:focus-visible, .hero-task-actions button:focus-visible { outline: 2px solid var(--focus-ring-on-dark); outline-offset: 2px; }
 .hero-task-card [data-slot="badge"] { border-color: var(--sidebar-border); }
@@ -72,12 +73,12 @@
 /* ---- TaskQueue ---- */
 .task-queue, .fleet-list { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 20px 22px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-panel); }
 .task-queue-head, .fleet-list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.task-queue-head h2, .task-queue-head h3, .fleet-list-head h2, .fleet-list-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.task-queue-head h2, .task-queue-head h3, .fleet-list-head h2, .fleet-list-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .task-queue-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
 .task-queue .task-queue-tabs.task-queue-tabs button[role="tab"] { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
 .task-queue .task-queue-tabs.task-queue-tabs button[role="tab"][aria-selected="true"] { background: var(--foreground); border-color: var(--foreground); color: var(--background); font-weight: 600; }
 .task-queue-tabs button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.task-queue-tab-count { font-size: 11px; opacity: .85; }
+.task-queue-tab-count { font-size: 12px; opacity: .85; }
 .task-queue-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .task-queue .task-queue-row.task-queue-row { display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; padding: 12px; border: 0; border-radius: var(--radius-tile); background: var(--background); color: inherit; font: inherit; text-align: start; text-decoration: none; }
 a.task-queue-row, button.task-queue-row { cursor: pointer; }
@@ -109,7 +110,7 @@ a.task-queue-row:hover, button.task-queue-row:hover { background: var(--muted); 
 .timeline-item:last-child { border-bottom: 0; }
 .timeline-marker { width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--primary); }
 .timeline-item[aria-current="true"] .timeline-marker { background: var(--primary); }
-.timeline-time { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--foreground); }
+.timeline-time { font-family: inherit; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 500; color: var(--foreground); }
 .timeline-content { min-width: 0; }
 .timeline-title { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .timeline-meta { font-size: 13px; color: var(--muted-foreground); }
@@ -117,7 +118,7 @@ a.task-queue-row:hover, button.task-queue-row:hover { background: var(--muted); 
 .shift-header { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-panel); }
 .shift-header-main { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .shift-header-names { flex: 1 1 260px; min-width: 0; }
-.shift-header-names h2, .shift-header-names h3 { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.shift-header-names h2, .shift-header-names h3 { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .shift-header-names p { margin: 2px 0 0; font-size: 13px; color: var(--muted-foreground); }
 .shift-header-shift { display: flex; flex-direction: column; padding: 8px 14px; border-radius: var(--radius-tile); background: var(--accent); color: var(--accent-foreground); }
 .shift-header-shift span { font-size: 12px; }

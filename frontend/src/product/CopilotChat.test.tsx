@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
 import { CopilotChatDrawer, CopilotChatPage, CopilotChatToggle } from './CopilotChat'
-import { copilotChat, forgetCopilotChats, setActiveChatOwner } from './copilot-chat-store'
+import { copilotChat, forgetCopilotChats, setActiveChatOwner, useCopilotChat } from './copilot-chat-store'
 import { submitSignOut } from './sign-out'
 import { recentTurns } from './copilot-chat-api'
 
@@ -26,20 +26,21 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); copilotChat.reset
 
 const ask = (text: string) => { fireEvent.change(screen.getByPlaceholderText('Bir şey sorun…'), { target: { value: text } }); fireEvent.keyDown(screen.getByPlaceholderText('Bir şey sorun…'), { key: 'Enter' }) }
 
-it('opens and closes from the top-bar button and remembers the state for the tab', () => {
+it('opens and closes from the top-bar button; a reload never reopens it (QA-028)', () => {
   const go = vi.fn()
   function Harness() {
     return <><CopilotChatToggle owner={owner} language="tr" open={false} onToggle={() => copilotChat.setOpen(owner, true)}/></>
   }
   render(<Harness/>)
   const toggle = screen.getByRole('button', { name: 'Asistanı aç' }); expect(toggle.getAttribute('aria-expanded')).toBe('false')
-  fireEvent.click(toggle); expect(JSON.parse(window.sessionStorage.getItem(`poseidon.copilot.chat.v1:${owner}`)!).open).toBe(true)
+  // QA-029: a plain chat icon, no sparkle or robot.
+  expect(toggle.querySelector('svg.lucide-sparkles, svg.lucide-bot')).toBeNull()
+  fireEvent.click(toggle); expect(JSON.parse(window.sessionStorage.getItem(`poseidon.copilot.chat.v1:${owner}`)!).open).toBeUndefined()
   const close = vi.fn(() => copilotChat.setOpen(owner, false))
   const drawer = render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={go} onClose={close}/>)
   expect(document.documentElement.dataset.copilotOpen).toBe('true'); expect(screen.getByRole('complementary', { name: 'POSEIDON Asistan' })).toBeTruthy()
   fireEvent.keyDown(screen.getByPlaceholderText('Bir şey sorun…'), { key: 'Escape' }); expect(close).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByRole('button', { name: 'Asistanı kapat' })); expect(close).toHaveBeenCalledTimes(2)
-  expect(JSON.parse(window.sessionStorage.getItem(`poseidon.copilot.chat.v1:${owner}`)!).open).toBe(false)
   drawer.unmount(); expect(document.documentElement.dataset.copilotOpen).toBeUndefined()
 })
 
@@ -158,4 +159,21 @@ it('keeps the record wording for the test service without a match', async () => 
   answer = async () => json(reply({ status: 'EMPTY', provider: 'TEST_EXTRACT', model: null, text: '', sources: [] }))
   render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
   ask('Soru'); expect(await screen.findByText('Bu soruyla eşleşen bir kayıt bulunamadı.')).toBeTruthy()
+})
+
+// QA-028 (UAT 29.12.2026): the panel lays over the page it was opened on and closes when the person moves to another page.
+it('closes the panel after a page change and keeps it open on the same page', () => {
+  function Probe() { const state = useCopilotChat(owner); return <output data-testid="open">{String(state.open)}</output> }
+  render(<Probe/>)
+  act(() => copilotChat.setOpen(owner, true, '/app/ptw-center'))
+  expect(screen.getByTestId('open').textContent).toBe('true')
+  act(() => copilotChat.closeAfterNavigation(owner, '/app/ptw-center'))
+  expect(screen.getByTestId('open').textContent).toBe('true')
+  act(() => copilotChat.closeAfterNavigation(owner, '/app/today'))
+  expect(screen.getByTestId('open').textContent).toBe('false')
+})
+
+it('draws the panel title without a robot icon (QA-029)', () => {
+  render(<CopilotChatDrawer owner={owner} language="tr" vessel={null} onNavigate={() => {}} onClose={() => {}}/>)
+  expect(screen.getByRole('heading', { name: 'POSEIDON Asistan' }).querySelector('svg')).toBeNull()
 })

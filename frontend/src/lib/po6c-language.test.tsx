@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { locales } from '../i18n'
 import { localizedText } from '../i18n/messages'
 import { hasPresentationText } from '../i18n/presentation'
-import { codeWord, compositeCodeWord } from './code-label'
+import { codeText, codeWord, compositeCodeWord } from './code-label'
 import { crewRoleText } from './crew-role'
 import { planTopic, scenarioSourceTexts, scenarioText, seedText } from './seed-text'
 import { presentTitle } from './synthetic-text'
@@ -80,8 +80,10 @@ describe('regulatory plan topics and UAT scenarios', () => {
 describe('shared code words', () => {
   it('words a known code, a code without a label and plain text', () => {
     expect(codeWord('MAINTENANCE_REVIEW_REQUIRED', 'tr')).toBe('Bakım incelemesi gerekli')
-    expect(codeWord('SOME_FUTURE_CODE', 'tr')).toContain('SOME_FUTURE_CODE')
+    // QA-017: an unknown code reads as its own words, marked unknown, and the code itself is kept for the tooltip.
+    expect(codeWord('SOME_FUTURE_CODE', 'tr')).toBe('Some future code')
     expect(codeWord('SOME_FUTURE_CODE', 'tr')).not.toBe('SOME_FUTURE_CODE')
+    expect(codeText('SOME_FUTURE_CODE', 'tr')).toEqual({ code: 'SOME_FUTURE_CODE', label: 'Some future code', known: false })
     expect(codeWord('Plain words', 'tr')).toBe('Plain words')
     expect(compositeCodeWord('DATE_EXPLICIT+CLOCK', 'tr')).toBe('Tarih notta belirtilmiş + Saat bilgisi nottan alındı')
   })
@@ -115,7 +117,7 @@ describe('copy of the pages named in the report', () => {
 
 describe('long tug job numbers', () => {
   it('keeps the whole job number as text and title while the cell cuts it on screen', () => {
-    const value = 'TUG-SYN-30000000000000000000000000000002'
+    const value = 'RMK-SYN-FICTIONAL-HARBOUR-TUGL-3a1b2c4d5'
     render(<JobNumber value={value}/>)
     const shown = screen.getByText(value)
     expect(shown).toHaveAttribute('title', value)

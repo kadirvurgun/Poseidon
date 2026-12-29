@@ -246,8 +246,9 @@ function EventGrid({ t, language, rows, vessels, truncated, mine, setMine, group
   const columns: GridColumn<FleetItem>[] = [
     { key: 'eventNo', keep: true, header: t.colNo, value: r => r.eventNo, sortable: true, cell: r => <span className="record-cell"><RecordTypeTile kind={eventKind(r.category)}/><span className="record-cell__text"><span>{r.eventNo}{r.reportingMode === 'CONFIDENTIAL' && <> <Badge tone="neutral">{t.m_CONFIDENTIAL}</Badge></>}
       {r.origin === 'OFFLINE' && <> <Badge tone="neutral">{t.originOffline}</Badge></>}</span></span></span> },
-    { key: 'category', header: t.colCategory, value: r => r.category, sortable: true, cell: r => r.category ? label(t, 'cat_' + r.category) : '—', filter: occurring(shown, r => r.category, x => label(t, 'cat_' + x)) },
-    { key: 'summary', header: t.colSummary, value: r => r.summary, cell: r => r.summary ?? '—' },
+    { key: 'category', defaultHidden: true, header: t.colCategory, value: r => r.category, sortable: true, cell: r => r.category ? label(t, 'cat_' + r.category) : '—', filter: occurring(shown, r => r.category, x => label(t, 'cat_' + x)) },
+    // QA-043: the summary tells the events apart (the list showed only the SE-… number); it stays in sight, the category waits in the column chooser.
+    { key: 'summary', keep: true, header: t.colSummary, value: r => r.summary, cell: r => r.summary ?? '—' },
     { key: 'occurred', header: t.colOccurred, value: r => r.occurredAt ?? r.occurrenceDate, sortable: true,
       cell: r => r.occurredAt ? <DateTimeText value={r.occurredAt}/> : r.occurrenceDate ? <DateTimeText value={r.occurrenceDate}/> : (r.occurrencePrecision ? label(t, 'p_' + r.occurrencePrecision) : '—') },
     { key: 'severity', keep: true, header: t.colSeverity, value: r => r.severity, sortable: true, cell: r => <>{r.severity ? <Tone value={r.severity} t={t} prefix="sev_"/> : t.severityHidden}{r.waiting && <> <WaitingBadge language={language}/></>}</>, filter: occurring(shown, r => r.severity, x => label(t, 'sev_' + x)) },

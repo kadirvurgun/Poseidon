@@ -19,8 +19,10 @@ export type WorkOrderRow = Named & Steps & { number: FleetFact; description: Fle
 const workOrder = open(rec<WorkOrderRow>({ ...named, ...steps, number: fact, description: fact, type: fact, priority: fact, dueDate: fact, state: one(workOrderStates) }))
 
 export const defectStages = ['DETECT', 'ASSESS', 'SAFEGUARD', 'ACTION', 'VERIFY', 'EFFECTIVENESS', 'CLOSED'] as const
-export type DefectRow = Named & Steps & { number: FleetFact; consequence: FleetFact; criticality: FleetFact; recordedAt: FleetFact; assessedCriticality: string | null; stage: typeof defectStages[number] | null; temporaryMeasure: DefectTemporalState }
-const defect = open(rec<DefectRow>({ ...named, ...steps, number: fact, consequence: fact, criticality: fact, recordedAt: fact, assessedCriticality: nul(text), stage: nul(one(defectStages)), temporaryMeasure: one(defectTemporalStates) }))
+// UAT QA-001: linkedSourceWithheld marks a record whose pinned linked source no longer holds for this reader; it is listed, never hidden, and never editable.
+export type DefectRow = Named & Steps & { number: FleetFact; consequence: FleetFact; criticality: FleetFact; recordedAt: FleetFact; assessedCriticality: string | null; stage: typeof defectStages[number] | null; temporaryMeasure: DefectTemporalState; linkedSourceWithheld: boolean }
+const defectRow = open(rec<DefectRow>({ ...named, ...steps, number: fact, consequence: fact, criticality: fact, recordedAt: fact, assessedCriticality: nul(text), stage: nul(one(defectStages)), temporaryMeasure: one(defectTemporalStates), linkedSourceWithheld: bool }))
+const defect: Check<DefectRow> = (v): v is DefectRow => defectRow(v) && (!v.linkedSourceWithheld || !v.canEdit && !v.canCancel)
 
 export const technicalFleetApi = {
   workOrders: (only: string | null, signal: AbortSignal) => fleet(workOrder)('work-orders/fleet', only, signal),

@@ -93,7 +93,7 @@ public sealed partial class DirectoryWorkspaceTests
         using var scanner = new ScanPeer("stream: OK\0");
         await using var host = FileHost(root, scanner.Port); using var client = Client(host); FilePermissions(host.Services); await Token(client);
         var stage = await StagePng(client); var settings = host.Services.GetRequiredService<SecureFileSettings>();
-        if (rejection == "retired-type") settings.AllowedTypes = ["application/pdf"];
+        if (rejection == "retired-type") settings.ConfiguredTypes = ["application/pdf"];
         if (rejection == "lowered-limit") settings.MaxBytes = Png.Length - 1;
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/vessels/{SeedVessel.Id}/files/{stage.Id}/bytes") {
             Content = new ByteArrayContent(rejection == "wrong-length" ? Png[..^1] : Png)
@@ -101,7 +101,7 @@ public sealed partial class DirectoryWorkspaceTests
         request.Content.Headers.ContentType = new(rejection == "wrong-type" ? "application/pdf" : "image/png");
         using var response = await client.SendAsync(request, Ct); Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         await using var db = Db(); await AssertUnchangedRejectedIntent(db, stage); Assert.Empty(Directory.GetFiles(root));
-        settings.AllowedTypes = ["image/png"]; settings.MaxBytes = 1024 * 1024;
+        settings.ConfiguredTypes = ["image/png"]; settings.MaxBytes = 1024 * 1024;
         using var corrected = await PutPng(client, stage.Id); Assert.Equal(HttpStatusCode.OK, corrected.StatusCode);
         Assert.Single(await db.StoredFiles.Where(x => x.Id == stage.Id).ToArrayAsync(Ct));
         Assert.Single(await db.CommandReceipts.Where(x => x.ResourceId == stage.Id && x.Action == "FileFinalize").ToArrayAsync(Ct));
@@ -117,7 +117,7 @@ public sealed partial class DirectoryWorkspaceTests
         var root = Path.Combine(Path.GetTempPath(), "poseidon-files-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
         FederationSettings? federation = null; SecureFileSettings? settings = null;
         using var scanner = new ScanPeer("stream: OK\0", beforeReply: () => {
-            if (withdrawPolicy) settings!.AllowedTypes = ["application/pdf"];
+            if (withdrawPolicy) settings!.ConfiguredTypes = ["application/pdf"];
             else federation!.Memberships[0] = federation.Memberships[0] with { Permissions = ["directory.read", "file.read"] };
             return Task.CompletedTask;
         });

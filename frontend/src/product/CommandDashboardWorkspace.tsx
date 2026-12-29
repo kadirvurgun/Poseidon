@@ -37,7 +37,7 @@ import { subjectName, workflowCopyOf } from './workflow-view'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { CodeLabel, SystemValue } from '../components/CodeLabel'
-import { EntityGrid, useGridQueryState, type GridColumn } from '../components/patterns'
+import { AboutNote, EntityGrid, useGridQueryState, type GridColumn } from '../components/patterns'
 import { codeLabel, codeWord, looksLikeCode } from '../lib/code-label'
 import { ListGrid, occurring } from './ListGrid'
 import { presentText } from '../lib/present-value'
@@ -220,7 +220,7 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
     const nav: RecordNav = { record: record.record, mode: record.mode, go: onNavigate, href: (id, mode) => recordHref(path, window.location.search, vessel, id, mode), back: recordListHref(path, window.location.search) }
     return <>
       <p className="technical-note"><strong>{data.vessels[0]?.code} · {data.vessels[0]?.name}</strong></p>
-      <p className="technical-banner">{voyageCopy[language].notice}</p>
+      <AboutNote language={language}>{voyageCopy[language].notice}</AboutNote>
       {own ? <VoyageRecordsPanel screen={own} vessel={vessel} language={language} nav={nav}/> : cargo ? <CargoRecordsPanel screen={data.screenId} vessel={vessel} language={language} onNavigate={onNavigate} nav={nav}/>
         : <ShipRecordPanel key={kind} kind={kind} vessel={vessel} language={language} nav={nav}/>}
     </>
@@ -228,7 +228,10 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
   const contextFacts = data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value !== null && f.value !== undefined ? presentText(f.value, language) : (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>
   const card = !!data.vesselId && vesselCardScreens.includes(data.screenId) && !own && !cyber.length && !cargo && !shipOwn.length
-  const groups = (only: string) => sectionGroups.filter(group => !only || group === only).map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && !(fleet && s.key === 'cyber_case') && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
+  // QA-032 (UAT 29.12.2026): the own inbox is one work list; a section the server read in full with no entry (or one whose module collects
+  // nothing) adds an empty card, so it is left out there. A section that could not be read stays, so "unknown" is never hidden as "none".
+  const inboxEmpty = (s: CommandDashboard['sections'][number]) => data.screenId === 'mobile-task-center' && (s.state === 'NOT_COLLECTED' || (s.state === 'AVAILABLE' && !s.partial && s.rows.length === 0 && (s.total ?? 0) === 0))
+  const groups = (only: string) => sectionGroups.filter(group => !only || group === only).map(group => { const sections = data.sections.filter(s => !inboxEmpty(s) && s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && !(fleet && s.key === 'cyber_case') && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
       <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
         {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })
   if (card) return <VesselCard data={data} t={t} c={c} language={language} onNavigate={onNavigate} context={contextFacts} groups={groups} path={path}/>
@@ -247,7 +250,7 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
       : scope === 'VESSEL_OPTIONAL' && <EnterpriseField label={t.vessel} htmlFor="command-vessel"><select id="command-vessel" value="" onChange={e => onNavigate(`${path}?vessel=${e.target.value}`)}>
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
     <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
-    <p className="technical-banner">{own || cargo || shipOwn.length > 0 || data.screenId === 'operations-workspace' ? voyageCopy[language].notice : c.notice}</p>
+    <AboutNote language={language}>{own || cargo || shipOwn.length > 0 || data.screenId === 'operations-workspace' ? voyageCopy[language].notice : c.notice}</AboutNote>
     {contextFacts}
     {dashboardScreens.includes(data.screenId) && <KpiStrip data-testid="dashboard-kpis" label={insightsCopy[language].keyFigures} items={dashboardFigures(data, t, c, language)}/>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
@@ -257,7 +260,8 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
     {data.screenId === 'customer-value' && <CustomerValuePanel language={language} onNavigate={onNavigate}/>}
     {/* Sefer merkezi: the voyages of every ship, or of the chosen one, come first; the work list and the sections follow. */}
     {data.screenId === 'operations-workspace' && <VoyageGrid key={data.vesselId} path="/app/voyage-live" vessel={data.vesselId} language={language} go={onNavigate} fallback={null}/>}
-    {queued && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null ? t.unknown
+    {/* QA-032: "at least 0" says nothing; a partial count of zero reads as unknown. */}
+    {queued && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null || (data.openTasks.partial && data.openTasks.value === 0) ? t.unknown
       : data.openTasks.partial ? fill(t.atLeast, { value: data.openTasks.value }) : data.openTasks.value}</strong></p>}
     {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
     {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
@@ -302,7 +306,7 @@ function VesselCard({ data, t, c, language, onNavigate, context, groups, path }:
     tone: s.state === 'AVAILABLE' && s.total ? (s.kind === 'EXCEPTION' ? 'warning' : undefined) : undefined }))
   return <>
     <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
-    <p className="technical-banner">{c.notice}</p>
+    <AboutNote language={language}>{c.notice}</AboutNote>
     <EntityCard data-testid="vessel-card" monogram={monogram(vessel?.name, 3)} title={vessel?.name ?? ''} meta={[vessel?.code, vessel?.kind === 'Tug' ? t.val_TUG : t.val_SHIP].filter(Boolean).join(' · ')}
       actions={<Button variant="outline" size="sm" onClick={() => onNavigate(path)}>{c.changeVessel}</Button>}
       facts={facts} factsLabel={k.keyFigures} tabs={[{ id: '', label: k.all }, ...present.map(g => ({ id: g, label: pick(c, 'group_' + g) ?? g, count: data.sections.filter(s => s.group === g).length }))]}

@@ -106,7 +106,7 @@ function AssignmentList({ ctx, vesselId }: { ctx: Ctx; vesselId: string | null }
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     {/* Names are searched here and this address takes only opaque identifiers, so the grid query stays in memory. */}
     <ListGrid id="crew-assignments" label={t.assignments} columns={columns} rows={data.items} rowKey={a => a.id}
-      rowLabel={a => `${a.person?.displayName ?? a.personId.slice(0, 8)} ${a.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, a.vesselId)}`}
+      rowLabel={a => `${a.person?.displayName ?? value(t, 'Name' + (a.person?.nameState ?? 'Restricted'))} ${a.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, a.vesselId)}`}
       onOpen={a => go(`${base}/${a.id}`)} exportName="crew-assignments" emptyText={t.empty} language={language as Locale}
       create={can.assignmentWrite && can.employmentRead && { label: t.newAssignment, blocked: blockedText(t, disabled), run: () => go(`${base}/new`) }}
       commands={can.assignmentWrite ? [{ key: 'cancel', kind: 'delete', selection: 'one', label: t.cancelRecord, hidden: a => a.plan.state === 'Cancelled', run: ([a]) => go(formHref(`${base}/${a.id}`, 'hr-cancel')) }] : []}/>

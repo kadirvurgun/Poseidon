@@ -3856,6 +3856,15 @@
       "duty_MEASUREMENT_AUTHOR": "mittaukset"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "Kirjoita vähintään 2 merkkiä hakeaksesi.",
+      "searchIncomplete": "Kaikkia nimiä ei voitu hakea. Rajaa hakua, jotta yksikään jäsen ei jää pois.",
+      "clearFilters": "Clear",
+      "nameInvited": "Invited person (not accepted yet)",
+      "statusSince": "Status since",
+      "auditOpen": "Open action history",
+      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
+      "lifetimeOpen": "Open parameters",
+      "supportFacts": "Support details",
       "eyebrow": "Vuokraajan hallinta",
       "boundary": "Määritä käyttäjän, roolin, aluksen ja kohteen laajuus vähimpien oikeuksien periaatteella. Voit myöntää vain oikeuksia, jotka sinulla itselläsi on; oman jäsenyytesi muokkaa toinen pääkäyttäjä. Muutokset tulevat voimaan jäsenen seuraavassa pyynnössä; uusi jäsen saa pääsyn seuraavalla kirjautumisella.",
       "idpNote": "Henkilö avaa kertakäyttöisen linkin ja valitsee siellä salasanansa. POSEIDON tallentaa siitä vain suojatun tiivisteen; kukaan ei voi lukea salasanaa. Salasanan ja toisen vaiheen säännöt ovat identiteettikäytännössä.",
@@ -3872,7 +3881,7 @@
       "newMember": "Lisää jäsen",
       "members": "Jäsenet",
       "search": "Hae",
-      "searchHint": "Jäsenyys- tai tilitunnuksen alku",
+      "searchHint": "Nimi tai kirjautumissähköposti",
       "status": "Tila",
       "bundle": "Roolipaketti",
       "all": "Kaikki",
@@ -4731,6 +4740,7 @@
       "badZone": "Anna aikavyöhyke, esimerkiksi Europe/Istanbul tai UTC.",
       "required": "Tämä kenttä on pakollinen.",
       "checkFields": "Tarkista nämä kentät",
+      "fieldRefused": "Tätä kenttää ei hyväksytty. Korjaa arvo.",
       "chooseVessel": "Valitse alus nähdäksesi sen määräykset.",
       "shoreHint": "Maissa tehtävät määräykset avataan henkilökortista.",
       "vesselKindHint": "Pakollinen alusmääräyksessä; jätä tyhjäksi maissa.",
@@ -8913,6 +8923,9 @@
       "colTime": "Aika"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "From date",
+      "toDay": "To date",
+      "vesselAll": "All vessels",
       "actorColumn": "Henkilö",
       "correlationColumn": "Korrelaatiotunnus",
       "actor_System": "Järjestelmä",
@@ -9746,6 +9759,7 @@
       "refused_linked_resource_unavailable": "Valittu alus ei kuulu tälle yritykselle tai se ei ole avoinna sinulle."
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "The draft was not created: fill in the marked required fields.",
       "displayNameHint": "Näkyy yläpalkissa ja selaimen välilehdessä; muuttuu jokaisella sivulla heti tallennuksen jälkeen.",
       "shortNameInvalid": "Lyhyessä tunnuksessa voi olla vain 1–4 kirjainta tai numeroa (ei välilyöntejä tai symboleja).",
       "logoUpload": "Lataa logo",
@@ -10466,7 +10480,7 @@
       "actions": "Toiminnot",
       "roleViews": "Roolinäkymä",
       "breadcrumb": "Sijainti",
-      "copilot": "Copilot",
+      "copilot": "Avustaja",
       "role": "Rooli",
       "allMenus": "Kaikki valikot",
       "vehicle": "Kulkuneuvo",
@@ -11131,6 +11145,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "Tallennettu teksti ei ole kelvollinen päivämäärä tai aika. Valitse kelvollinen arvo ennen tallennusta. Tallennettu teksti:",
       "unknownToggle": "Tuntematon",
       "stateLabel": "Tietojen tila",
       "stateMissing": "Puuttuu: arvoa ei syötetty",
@@ -12297,6 +12312,7 @@
       "entered": "Luettelo näyttää luonnoksen arvot syötettyinä. Mitään tässä ei ole varmennettu tai tarkastettu.",
       "dueLimited": "Huoltosuunnitelmia on enemmän kuin yksi luettelo voi laskea. Erääntyneitä suunnitelmia voi puuttua; valitse alus.",
       "vesselLimit": "Aluksia on enemmän kuin luettelo voi lukea; vain ensimmäisten alusten kirjaukset näytetään.",
+      "linkedWithheld": "Linkitetty lähde ei ole käytettävissä",
       "withheld": "Joitakin kirjauksia ei näytetä, koska linkitetty lähde ei ole enää käytettävissäsi.",
       "empty": "Näkemilläsi aluksilla ei ole kirjauksia."
     },
@@ -14726,6 +14742,7 @@
       "code_writer_person_link_required": "Henkilöllä, joka kirjoitti tai lähetti tämän, ei vielä ole henkilöstöhallinnossa henkilöön linkitettyä tiliä. Pyydä ensin linkittämään se tili; toisen henkilön tarkastuksen on tiedettävä, kuka sen kirjoitti."
     },
     "Finance_tsx_copy": {
+      "settingBasis": "Asetuksen peruste",
       "OVERDUE": "Erääntynyt",
       "about": "Koskee",
       "accept": "Hyväksy",
@@ -15150,6 +15167,7 @@
       "receiptSaveFirst": "Tallenna vaatimus ensin luonnoksena ja lisää sitten kuitit.",
       "openReceipt": "Avaa kuitti",
       "receiptNote": "PNG, JPEG tai PDF, enintään 10. Kuitti on tämän vaatimuksen yksityinen tiedosto: vain palkanlaskenta voi avata sen, eikä alkuperäistä tiedostonimeä säilytetä. Vaatimus lähetetään hyväksyttäväksi vähintään yhden kuitin kanssa.",
+      "receiptType": "Lataa vain PNG-, JPEG- tai PDF-tiedostoja.",
       "uploading": "Kuittia ladataan…",
       "uploadFailed": "Kuittia ei voitu ladata. Yritä uudelleen.",
       "settledWith": "Korvattu laskelmalla",
@@ -18057,7 +18075,7 @@
     "m_944f893af55e0ce7": "Tuntematon · arviointi ei ole käytettävissä",
     "m_7884f6ae0f04a382": "Sulkeminen",
     "m_3fb1b1bfbc2adcb7": "Tuntematon · ei todennettua sulkemista",
-    "m_4b6f66735448a657": "Kirjattu aikaväli (100 ns:n yksiköt)",
+    "m_4b6f66735448a657": "Kesto",
     "m_3eba0a5fd7fb1500": "Ei käytettävissä, ennen kuin molemmat päätepisteet tunnetaan",
     "m_77510b4e74a04170": "Kirjattu kulunut aika on arvioimaton tekninen havainto. Se ei korvaa ilmoitettuja minuutteja eikä määritä oikeudellista vuokrakeskeytystä, turvallista käyttöä, todistehyväksyntää eikä sulkemista.",
     "m_acaca6ac79bc7f42": "Täsmällinen lähde ja kirjatut ilmoitukset",
@@ -18559,7 +18577,7 @@
     "m_fb707f05567c4e90": "Operatiivisten alusten sivut",
     "m_6de5fe11e964f00e": "Säilytetyt kentät ja komennot kuuluvat toiselle todennetulle identiteetille. Vain alkuperäinen identiteetti voi jatkaa; yksityisiä syötteitä ei siirretä.",
     "m_6a1cebef9586a70a": "Operatiivisen luonnoksen muokkain",
-    "m_9d807cf15c56824d": "Komennon tulos kirjattu versiolle ",
+    "m_9d807cf15c56824d": "Tallennettu.",
     "m_2091bbb2817a96b9": ". Nykyinen lähde ja muokkausvaltuus tarkistetaan erikseen.",
     "m_4a421d82377c8fa8": "Uusi komento ei voi sitoa tätä historiallista tai puuttuvaa päivittäisversiota. Avaa lähde tai aloita erillinen luonnos nimenomaisesti; automaattista uudelleenpohjustusta ei tehdä.",
     "m_7b4bced7fecd20ad": "Aloita erillinen luonnos",
@@ -20327,7 +20345,7 @@
     "m_13b0000000000005": "Tunnustus",
     "m_13b0000000000006": "Turvallisuuskulttuurin mittarit",
     "m_13b0000000000007": "Mitattu hyöty",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "POSEIDON-avustaja",
     "m_5c0a1d3e7b9f2801": "Lastin sovellettavuus",
     "m_5c0a1d3e7b9f2802": "IMDG-lastin tarkastus",
     "m_5c0a1d3e7b9f2803": "Irtolastin valmius",

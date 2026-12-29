@@ -1,6 +1,7 @@
 // U-05 (PO UAT 05.12.2026, B-04): one dictionary from system codes to business words, 17 languages, Turkish first.
 // The code itself is never changed or lost: callers keep it in commands and source pins, and the display keeps it
-// as secondary technical detail. An unknown code is shown as "No explanation is available for this code" plus the code, never as a guess.
+// as secondary technical detail. QA-017 (UAT 29.12.2026: "10 kez 'Bu kod için açıklama yok'"): an unknown code is shown as its own words
+// ("ROLE_NOT_COVERED" → "Role not covered", "DeferredSource" → "Deferred source"), marked unknown, never as a sentence that says nothing.
 import type { Locale } from '../i18n'
 import { currentLocale, hasPresentationText, presentationText } from '../i18n/presentation'
 
@@ -10,6 +11,14 @@ export type CodeText = { code: string; label: string; known: boolean }
 export function normalizeCode(code: string): string {
   return code.trim().replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[\s.-]+/g, '_').toUpperCase()
 }
+const acronyms = new Set(['UAT', 'SOF', 'PSC', 'ISM', 'ISPS', 'MFA', 'API', 'ID', 'AIS', 'VDR', 'PMS', 'SMS', 'MLC', 'STCW', 'IMO', 'ROB', 'PTW', 'HR', 'KPI', 'CSV', 'PDF',
+  'URL', 'UTC', 'GDPR', 'SIRE', 'OCIMF', 'IACS', 'DPA', 'ECDIS', 'CO2', 'P0', 'IT', 'OT', 'QA', 'ERP', 'IDP', 'MOC', 'JSA', 'HSE', 'ETA', 'ETD', 'GPS', 'LNG', 'LPG', 'IMDG'])
+/** The words of a code the dictionary does not know: "ROLE_NOT_COVERED" → "Role not covered", "UatRecords" → "UAT records". */
+export function humanizeCode(code: string): string {
+  const words = normalizeCode(code).split('_').filter(Boolean)
+  return words.map((w, i) => acronyms.has(w) ? w : i === 0 ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase()).join(' ')
+}
+const plain = (code: string) => /^[A-Za-z][A-Za-z0-9_.\s-]*$/.test(code)
 function single(code: string, locale: Locale): string | null {
   const key = 'codes.' + normalizeCode(code)
   return /^codes\.[A-Z][A-Z0-9_]*$/.test(key) && hasPresentationText(key, locale) ? presentationText(key, undefined, locale) : null
@@ -31,13 +40,15 @@ export function codeText(code: string | null | undefined, locale: Locale = curre
   if (raw.includes(':')) {
     const parts = raw.split(':').map(part => single(part, locale))
     if (parts.every(Boolean)) return { code: raw, label: parts.join(': '), known: true }
+    // A known head with an unknown detail ("ROLE_NOT_COVERED:CHIEF_ENGINEER", "SCENARIO_NOT_EXECUTED:S-12"): the known words and the detail as written.
+    if (parts[0]) return { code: raw, label: raw.split(':').map((part, i) => parts[i] ?? (plain(part) ? humanizeCode(part) : part)).join(': '), known: false }
   }
-  return { code: raw, label: presentationText('code.unknown', undefined, locale), known: false }
+  return { code: raw, label: plain(raw) && /[A-Za-z]/.test(raw) ? humanizeCode(raw) : presentationText('code.unknown', undefined, locale), known: false }
 }
-/** The label only; an unknown code reads "No explanation … (CODE)" in plain-text contexts such as option text or titles. */
+/** The label only; an unknown code reads as its own words (QA-017), or "No explanation … (CODE)" when it has none (a hash, a number). */
 export function codeLabel(code: string | null | undefined, locale: Locale = currentLocale()): string {
   const value = codeText(code, locale)
-  return value.known || !value.code ? value.label : `${value.label} (${value.code})`
+  return value.known || !value.code || value.label !== presentationText('code.unknown', undefined, locale) ? value.label : `${value.label} (${value.code})`
 }
 /** True when the text looks like a machine code (UPPER_SNAKE, PascalCase pair or composite) rather than prose. */
 export function looksLikeCode(value: string): boolean {

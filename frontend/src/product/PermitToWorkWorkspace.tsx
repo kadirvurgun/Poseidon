@@ -1,7 +1,9 @@
 import { cloneElement, useCallback, useEffect, useMemo, useState, type ReactElement } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
+import { TriangleAlert } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { EnterpriseActions } from './EnterprisePatterns'
@@ -166,7 +168,7 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
       {offline && <StateMessage kind="offline" title={t.offline}>{capture ? t.offlineDraftText : t.offlineText}</StateMessage>}
       {offlineNotice && <StateMessage kind="info" title={offlineNotice} data-testid="ptw-offline-notice"/>}
       {queued && <StateMessage kind="info" data-testid="ptw-editor-queued"
-        title={permitOfflineCopy[language].editorFromQueue.replace('{{time}}', new Date(queued.capture.capturedAt).toLocaleString(language))}/>}
+        title={permitOfflineCopy[language].editorFromQueue.replace('{{time}}', formatInstant(new Date(queued.capture.capturedAt), { locale: language }))}/>}
       <div ref={notice} tabIndex={-1}>{issue.kind && <IssueMessage t={t} issue={issue} onReload={() => leaveThen(reload)}/>}</div>
       {invalid ? <StateMessage kind="not-found" title={t.invalidRoute} actions={<Button variant="outline" onClick={() => go('/app/ptw-center')}>{t.openRegister}</Button>}/>
         : failed ? <StateMessage kind={failed.status === 403 ? 'denied' : failed.status === 0 ? 'offline' : 'error'} title={failed.status === 403 ? t.forbidden : failed.status === 404 ? t.notFound : t.error}
@@ -219,7 +221,23 @@ function StateBadges({ t, state, stage, authorization, expired }: { t: Copy; sta
     {expired && <Badge tone="danger">{t.expired}</Badge>}
   </span>
 }
-const when = (language: Locale, iso: string | null | undefined, t: Copy) => iso ? new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : t.notSet
+/**
+ * QA-042: a register row shows one status. The state of the permit, and in the same badge what limits it now (suspended, expired, not in force,
+ * review needed); an overlap with other permits is a mark beside it with its words for screen readers and on hover. The record page keeps every badge.
+ */
+const quietAuthorizations = ['VALID', 'NONE', 'CLOSED']
+export function ListStatus({ t, state, authorization, expired, simopsConflicts, simopsState }: { t: Copy; state: string; authorization: string; expired: boolean; simopsConflicts: number; simopsState: string }) {
+  const limit = expired ? t.expired : quietAuthorizations.includes(authorization) ? null : say(t, 'au_' + authorization)
+  const tone: BadgeTone = expired ? 'danger' : limit ? authorizationTone(authorization) : 'neutral'
+  const overlap = simopsConflicts === 0 && simopsState === 'OK' ? null : simopsConflicts > 0 ? t.simopsWarning.replace('{{count}}', String(simopsConflicts)) : say(t, 'c_simops')
+  return <span className="ptw-badges">
+    <Badge tone={tone} data-state={state} data-authorization={authorization}>{say(t, 'st_' + state)}{limit && <> · {limit}</>}</Badge>
+    {overlap && <span className="ptw-overlap" data-simops={simopsState} title={overlap}><TriangleAlert aria-hidden="true" size={14}/><span className="sr-only">{overlap}</span></span>}
+  </span>
+}
+export const listStatusText = (t: Copy, r: { state: string; authorization: string; expired: boolean }) =>
+  [say(t, 'st_' + r.state), r.expired ? t.expired : quietAuthorizations.includes(r.authorization) ? null : say(t, 'au_' + r.authorization)].filter(Boolean).join(' · ')
+const when = (language: Locale, iso: string | null | undefined, t: Copy) => iso ? formatInstant(new Date(iso), { locale: language }) : t.notSet
 
 // ---- ptw-center: register (KayitListe) -------------------------------------------------------------
 // UX-OPS-GRID: the permits of every vessel in scope, or of the chosen one, in the standard grid. A row opens its record page on the register, or
@@ -237,9 +255,9 @@ function Register({ t, language, route, page, go, offline }: { t: Copy; language
       { key: 'workType', header: t.workType, value: r => workTypeName(r.workType), sortable: true, filter: { kind: 'text' } },
       { key: 'plannedFrom', header: t.plannedFrom, value: r => r.plannedFrom ?? '', cell: r => when(language, r.plannedFrom, t), sortable: true },
       { key: 'plannedTo', header: t.plannedTo, value: r => r.plannedTo ?? '', cell: r => when(language, r.plannedTo, t), sortable: true },
-      { key: 'stage', keep: true, header: t.stage, value: r => r.stage, cell: r => <Badge tone="info" data-stage={r.stage}>{say(t, 'sg_' + r.stage)}</Badge>, sortable: true },
-      { key: 'state', keep: true, header: t.colStatus, value: r => r.state, sortable: true, filter: { kind: 'select', options: words('st_', permitStates) },
-        cell: r => <><StateBadges t={t} state={r.state} authorization={r.authorization} expired={r.expired}/><SimopsBadge t={t} count={r.simopsConflicts} state={r.simopsState}/></> }]
+      { key: 'stage', keep: true, header: t.stage, value: r => r.stage, text: r => say(t, 'sg_' + r.stage), cell: r => <span data-stage={r.stage}>{say(t, 'sg_' + r.stage)}</span>, sortable: true },
+      { key: 'state', keep: true, header: t.colStatus, value: r => r.state, text: r => listStatusText(t, r), sortable: true, filter: { kind: 'select', options: words('st_', permitStates) },
+        cell: r => <ListStatus t={t} state={r.state} authorization={r.authorization} expired={r.expired} simopsConflicts={r.simopsConflicts} simopsState={r.simopsState}/> }]
   }, [t, language, page.workTypes])
   const vessels: OperationVessel[] = page.vessels.filter(v => vessel === null || v.id === vessel)
   // A company rule that is not approved makes the gate unknown: it is said in one line above the list, never left out.

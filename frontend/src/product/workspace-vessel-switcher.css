@@ -2,7 +2,7 @@
 .workspace-vessel-switcher::backdrop { background:color-mix(in srgb, var(--shadow-color) 50%, transparent); backdrop-filter:blur(3px); }
 .vessel-switch-heading { display:flex; justify-content:space-between; gap:16px; align-items:start; }
 .vessel-switch-heading h2 { font-size:20px; margin:4px 0 10px; color:var(--foreground); }
-.vessel-switch-eyebrow { color:var(--muted-foreground); font-size:10px; font-weight:650; letter-spacing:1.4px; }
+.vessel-switch-eyebrow { color:var(--muted-foreground); font-size:12px; font-weight:650; letter-spacing:1.4px; }
 .workspace-vessel-switcher > p { color:var(--muted-foreground); font-size:12px; line-height:1.6; }
 .workspace-vessel-switcher form { margin:20px 0; }
 .workspace-vessel-switcher label { display:block; font-size:12px; font-weight:600; margin-bottom:7px; }
@@ -16,7 +16,7 @@
 .vessel-switch-results button > svg { width:19px; height:19px; flex-shrink:0; }
 .vessel-switch-results button > svg:last-child { margin-inline-start:auto; width:15px; }
 .vessel-switch-results strong,.vessel-switch-results small { display:block; overflow-wrap:anywhere; }
-.vessel-switch-results strong { font-size:12px; }.vessel-switch-results small { color:var(--muted-foreground); font-size:11px; margin-top:3px; }
+.vessel-switch-results strong { font-size:12px; }.vessel-switch-results small { color:var(--muted-foreground); font-size:12px; margin-top:3px; }
 .vessel-switch-pagination { display:flex; gap:10px; justify-content:space-between; }
 .vessel-switch-state { display:flex; align-items:center; gap:8px; }
 .workspace-vessel-switcher :focus-visible { outline:3px solid var(--focus-ring); outline-offset:3px; }

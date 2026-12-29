@@ -52,8 +52,9 @@ export function TugJobGrid({ id, language, state, vessel, show, onOpen, onNew, o
     ...(show === 'plan' ? [extra('planState', towage[language].planState)] : show === 'briefing' ? [extra('briefingState', operations[language].briefing)] : []),
     { key: 'priority', header: t.priority, value: r => r.priority ?? '', cell: r => r.priority ? tugLabel(r.priority, language) : t.notSet, sortable: true },
     { key: 'jobType', header: t.jobType, value: r => r.jobType ?? '', cell: r => r.jobType ? tugLabel(r.jobType, language) : t.notSet, sortable: true },
-    { key: 'assisted', header: t.assisted, value: r => r.assistedVessel ?? '', cell: r => r.assistedVessel ?? t.notSet, sortable: true, filter: { kind: 'text' } },
-    { key: 'start', header: t.start, value: r => r.requestedStart ?? '', cell: r => r.requestedStart ? <DateTimeText value={r.requestedStart}/> : t.notSet, sortable: true },
+    // UAT-QA-016: the served vessel and the requested time stay in sight in the all-tugs view, as in the one-tug view.
+    { key: 'assisted', keep: true, header: t.assisted, value: r => r.assistedVessel ?? '', cell: r => r.assistedVessel ?? t.notSet, sortable: true, filter: { kind: 'text' } },
+    { key: 'start', keep: true, header: t.start, value: r => r.requestedStart ?? '', cell: r => r.requestedStart ? <DateTimeText value={r.requestedStart}/> : t.notSet, sortable: true },
     { key: 'missing', header: t.missing, value: r => r.missingCount, sortable: true },
   ] }, [t, language, show, page])
   return <section aria-label={t.jobs} data-tug-fleet="jobs">

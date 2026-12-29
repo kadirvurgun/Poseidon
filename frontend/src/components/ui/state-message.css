@@ -7,7 +7,7 @@
 .state-message-text { margin: 0; overflow-wrap: anywhere; }
 .state-message-text > p { margin: 0; }
 .state-message-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.state-message-support { margin: 0; font-family: var(--font-mono); font-size: 11px; opacity: .9; }
+.state-message-support { margin: 0; font-family: var(--font-mono); font-size: 12px; opacity: .9; }
 .state-message[data-slot="state-message"][data-kind="error"] { background: var(--danger-surface); border-color: var(--danger-border); color: var(--danger-text); }
 .state-message[data-slot="state-message"][data-kind="warning"] { background: var(--warning-surface); border-color: var(--warning-border); color: var(--warning); }
 .state-message[data-slot="state-message"][data-kind="info"] { background: var(--info-surface); border-color: var(--info-border); color: var(--info-text); }
@@ -21,7 +21,7 @@
 .state-message.state-message-centred[data-slot="state-message"] .state-message-body { align-items: center; max-width: 440px; }
 .state-message.state-message-centred[data-slot="state-message"] .state-message-icon { width: 56px; height: 56px; border-radius: var(--radius-panel); background: var(--muted); color: var(--foreground); }
 .state-message.state-message-centred[data-slot="state-message"] .state-message-icon svg { width: 24px; height: 24px; }
-.state-message.state-message-centred[data-slot="state-message"] .state-message-title { font-size: 16px; }
+.state-message.state-message-centred[data-slot="state-message"] .state-message-title { font-size: 14px; }
 .state-message.state-message-centred[data-slot="state-message"] .state-message-text { color: var(--muted-foreground); }
 .state-message.state-message-centred[data-slot="state-message"] .state-message-actions { justify-content: center; }
 .state-message[data-slot="state-message"][data-kind="empty"] .state-message-icon { background: var(--accent); color: var(--accent-foreground); }

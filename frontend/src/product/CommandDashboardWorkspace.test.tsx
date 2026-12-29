@@ -92,7 +92,7 @@ it('keeps unread sources unknown, an empty list without a verdict and a release 
   await screen.findByRole('heading', { name: /Departure decisions of the Master/ })
   expect(of('handover')).toHaveTextContent('not configured. The state is unknown'); expect(of('handover')).not.toHaveTextContent('0')
   expect(of('certificates')).toHaveTextContent('The state is unknown, not zero')
-  expect(of('risk_reviews')).toHaveTextContent('This does not prove that there is no work to do')
+  expect(of('risk_reviews')).toHaveTextContent('There is no open record in this list.')
   expect(of('departure_decisions')).toHaveTextContent('Current validity is not checked here')
   expect(of('departure_decisions').querySelector('[data-state="RELEASE"]')).toHaveAttribute('data-tone', 'neutral')
   expect(screen.queryByTestId('command-queue')).toBeNull()
@@ -190,9 +190,8 @@ it('keeps a company screen without a vessel and a decision without a success col
 it('names states with the words of the owning module and keeps an unknown code visible', () => {
   expect(rowStateText('en', row({ kind: 'SafetyInvestigation', state: 'SUBMITTED' }))).not.toBe('SUBMITTED')
   expect(rowStateText('en', row({ kind: 'MembershipInvitation', state: 'PENDING' }))).toBe('Waiting')
-  // PO6-C: an unknown code is said to have no explanation and stays visible in the words.
-  expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).toContain('FICTIONAL_STATE')
-  expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).not.toBe('FICTIONAL_STATE')
+  // PO6-C / QA-035 (UAT 29.12.2026): an unknown code is read as its words, never shown raw (the code stays in the label's title).
+  expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).toBe('Fictional state')
 })
 
 it('opens the numbered route and shows a certificate by declared values, without a validity word', async () => {
@@ -263,6 +262,18 @@ it.each(['command-center', 'tug-workspace', 'decision-center', 'mobile-task-cent
   await waitFor(() => expect(sort.closest('th')).toHaveAttribute('aria-sort', 'ascending'))
   const names = within(queue).getAllByRole('button', { name: /^FIC-EV-/ }).map(b => b.textContent)
   expect(names).toEqual(['FIC-EV-1 · FICTIONAL action', 'FIC-EV-2 · FICTIONAL second'])
+})
+
+// QA-032 (UAT 29.12.2026): the inbox leaves out empty, fully read sections and never says "at least 0"; an unreadable section stays.
+it('keeps the inbox to its work list without empty cards', async () => {
+  const empty = section({ key: 'safety_actions', total: 0, rows: [] }), notCollected = section({ key: 'crew_documents', state: 'NOT_COLLECTED', total: null, rows: [], reason: 'SOURCE_NOT_COLLECTED' })
+  const unread = section({ key: 'open_defects', state: 'UNAVAILABLE', total: null, rows: [], reason: 'SOURCE_UNAVAILABLE' })
+  open('/app/mobile-task-center', dashboard('mobile-task-center', { vesselId: null, vessels, sections: [empty, notCollected, unread], queue: [], openTasks: { value: 0, partial: true } }))
+  const count = await screen.findByTestId('command-open-tasks')
+  expect(count).not.toHaveTextContent(/at least 0/i)
+  expect(document.querySelector('[data-section="open_defects"]')).not.toBeNull()
+  expect(document.querySelector('[data-section="safety_actions"]')).toBeNull()
+  expect(document.querySelector('[data-section="crew_documents"]')).toBeNull()
 })
 
 it('names the inbox page like its menu entry', async () => {

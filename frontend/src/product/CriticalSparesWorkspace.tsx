@@ -39,12 +39,17 @@ const recordCopy = localizedCopy('Hr_tsx_copy')
 export type SparesCopy = (typeof sparesCopy)['en']
 export type SpareAt = Omit<PathRecord, 'vessel'>
 export type SparesRoute = { vessel: string | null; tab: 'spares' | 'requisitions'; invalid: boolean } & Partial<SpareAt>
+/** The 13.05 list pages over the same spare register that may start a new part here and get it back. */
+export const returnPages: readonly string[] = ['inventory-stock', 'spare-parts-catalog']
+const returnPage = () => { const from = new URLSearchParams(window.location.search).get('from'); return from && returnPages.includes(from) ? '/app/' + from : null }
 // ?id= opens one part, &mode=edit|remove its forms, ?new=1 the empty form; the query of the list stays in the address beside them.
 export function readSparesLocation(pathname: string, search: string): SparesRoute {
   const match = /^\/app\/critical-spares(?:\/([0-9a-f-]{36}))?\/?$/.exec(pathname), params = new URLSearchParams(search), tab = params.get('tab'), id = params.get('id')?.toLowerCase() ?? null, create = params.has('new')
   if (!match) return { vessel: null, tab: 'spares', invalid: true }
   const vessel = match[1] ?? null, { bad, ...record } = readPathRecord(params, id)
-  const invalid = !!vessel && !isGuid(vessel) || tab !== null && tab !== 'requisitions' || [...params.keys()].some(k => !['tab', 'id', 'new'].includes(k) && !pathRecordKey(k)) || ['tab', 'id', 'new'].some(k => params.getAll(k).length > 1) || bad ||
+  // UAT-QA-024: `from` names the list page a new part was started on (Envanter ve stok, Yedek parça kataloğu); the form returns there.
+  const from = params.get('from'), fromOk = from === null || create && returnPages.includes(from) && params.getAll('from').length === 1
+  const invalid = !fromOk || !!vessel && !isGuid(vessel) || tab !== null && tab !== 'requisitions' || [...params.keys()].some(k => !['tab', 'id', 'new', 'from'].includes(k) && !pathRecordKey(k)) || ['tab', 'id', 'new'].some(k => params.getAll(k).length > 1) || bad ||
     id !== null && (!vessel || !isGuid(id) || create || tab !== null) || create && (params.get('new') !== '1' || !vessel || tab !== null)
   return { vessel, tab: tab === 'requisitions' ? 'requisitions' : 'spares', invalid, ...(id && !invalid ? { id } : {}), ...(create && !invalid ? { create } : {}), ...(invalid ? {} : record) }
 }
@@ -158,7 +163,7 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
   const [reload, setReload] = useState(0), [page, setPage] = useState<{ data?: CriticalSparePage; error?: number } | null>(null), [own, setOwn] = useState<SpareAt>({ id: null })
   const [sources, setSources] = useState<SpareSources>(null), [language] = useAppLanguage(), d = detailsCopy[language], x = copyOf(language)
   const here = go ? at ?? { id: null } : own, id = here.id, move = (next: SpareAt) => go ? go(pathRecordHref(sparesPage, { vessel, ...next })) : setOwn(next)
-  const show = (part: string, mode?: SpareAt['mode'], list = here.list) => move({ id: part, ...(mode ? { mode } : {}), list }), leave = () => go ? go(pathListHref(sparesPage, { vessel, ...here })) : setOwn({ id: null })
+  const show = (part: string, mode?: SpareAt['mode'], list = here.list) => move({ id: part, ...(mode ? { mode } : {}), list }), leave = () => { const back = here.create ? returnPage() : null; if (back) navigateTo(back); else if (go) go(pathListHref(sparesPage, { vessel, ...here })); else setOwn({ id: null }) }
   const command = useCommand(t, () => { if (id) show(id); else if (here.create) leave(); setReload(n => n + 1) })
   useEffect(() => { if (!online) return; const c = new AbortController(); void loadSpareSources(vessel, c.signal).then(v => { if (!c.signal.aborted) setSources(v) }); return () => c.abort() }, [vessel, online])
   useEffect(() => {

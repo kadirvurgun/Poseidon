@@ -1,4 +1,5 @@
 import { useEffect, useState, type MouseEvent } from 'react'
+import { formatInstant } from '../lib/datetime'
 import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Badge } from '../components/ui/badge'
@@ -71,7 +72,7 @@ function useSources(actorKey: string) {
   return { params: params?.key === actorKey ? params.value : loading, rules: rules?.key === actorKey ? rules.value : loading }
 }
 
-const timeText = (language: Locale, at: string) => new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))
+const timeText = (language: Locale, at: string) => formatInstant(new Date(at), { locale: language })
 
 function SourceNotes({ c, sources }: { c: Copy; sources: [string, Source<unknown>][] }) {
   return <>{sources.flatMap(([name, s]) => s.state === 'unknown' ? [<p key={name} className="settings-publication__note" data-source-state="UNKNOWN">{fillText(c.sourceUnknown, { source: name })}</p>]

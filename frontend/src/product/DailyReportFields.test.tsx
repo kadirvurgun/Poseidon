@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { changeAppLanguage } from '../i18n'
-import { DailyReportFields, dailyOptionLabel } from './DailyReportFields'
+import { DailyReportFields, dailyOptionLabel, legacyDateText } from './DailyReportFields'
 import type { DailyFields } from './daily-report-fields'
 
 function Harness({ seen }: { seen: DailyFields[] }) {
@@ -11,6 +11,26 @@ function Harness({ seen }: { seen: DailyFields[] }) {
   return <DailyReportFields kind="Deck" vessel="10000000-0000-4000-8000-000000000001" fields={fields} language="en" disabled={false} unavailableKeys={[]} errors={{}}
     onChange={(key, value) => setFields(current => { const next = { ...current, [key]: value }; seen.push(next); return next })}/>
 }
+
+describe('UAT QA-004 review: a log date saved as free text before it became a date', () => {
+  it('shows the saved text, marks the date invalid and keeps a valid date as it is', async () => {
+    await changeAppLanguage('en', false)
+    render(<DailyReportFields kind="Deck" vessel="10000000-0000-4000-8000-000000000001" fields={{ log_date: { state: 'Known', value: 'FICTIONAL 3rd of May' } }} language="en"
+      disabled={false} unavailableKeys={[]} errors={{}} onChange={() => undefined}/>)
+    const legacy = screen.getByTestId('daily-field-legacy')
+    expect(legacy).toHaveTextContent('FICTIONAL 3rd of May')
+    expect(legacy).toHaveTextContent('not a valid date')
+    const input = document.getElementById(legacy.id.replace(/-legacy$/, '')) as HTMLInputElement
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input.getAttribute('aria-describedby')).toContain(legacy.id)
+    expect(input.value).toBe('')
+    expect(legacyDateText('date', { state: 'Known', value: '2026-05-03' })).toBeNull()
+    expect(legacyDateText('date', { state: 'Missing', value: null })).toBeNull()
+    expect(legacyDateText('time', { state: 'Known', value: '0930' })).toBe('0930')
+    expect(legacyDateText('time', { state: 'Known', value: '09:30' })).toBeNull()
+    expect(legacyDateText('text', { state: 'Known', value: 'anything' })).toBeNull()
+  })
+})
 
 describe('T10 daily field value state', () => {
   it('makes a typed value Known, returns an empty value to Missing and keeps Unknown an explicit secondary choice', async () => {

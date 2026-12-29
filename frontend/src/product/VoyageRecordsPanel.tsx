@@ -8,7 +8,7 @@ import { fill } from './AnalyticsShell'
 import { checkAnswers, type RuleRef } from './company-rule-api'
 import { answerBody, openAnswers, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
 import { Confirm, History, memberText, Missing, planningCopy, RecordState, say, showInstant, Steps, type Ctx } from './crew-planning-shared'
-import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
+import { Facts, HrFieldErrors, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { openField, useFormRules } from './form-rules'
 import { useOnline } from './UatWorkspace'
 import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type HandoverView, type PortCall, type Voyage, type VoyageView } from './voyage-records-api'
@@ -20,6 +20,11 @@ import { CancelledBadge, useRecordCancellation } from './RecordCancellation'
 import type { RecordNav } from './operation-record-route'
 import { releaseLeaveGuards } from './leave-guard'
 import { patternText } from '../components/patterns'
+import { browserTimeZone } from '../lib/datetime'
+
+// UAT QA-022 (29.12.2026): the voyage form asked for UTC while its record showed TSİ, and the downtime form took local time. One rule now:
+// a time is entered in the reader's own zone (named next to the field), stored as the UTC instant and shown again with the same zone name.
+const entryZone = () => browserTimeZone()
 
 // SCREENS-VOYAGE (60.01 section 8, 9 and 11): the records behind watch-handover, voyage-live and arrival-readiness. Every value is a
 // declaration of a named account. Nothing here is a live position or a fitness result, and no state has a "safe" colour.
@@ -66,7 +71,7 @@ export function VoyageRecordsPanel({ screen, vessel, language, nav }: { screen: 
   return <section className="technical-panel hr-workspace record-plain" aria-label={title} data-testid="voyage-records">
     <HrNotice focus t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
-    <Body ctx={ctx}/>
+    <HrFieldErrors.Provider value={cmd.errors}><Body ctx={ctx}/></HrFieldErrors.Provider>
   </section>
 }
 
@@ -111,7 +116,7 @@ const officer = (v: Copy, list: HandoverList, id: string | null) => { const m = 
 // The relieving officer signs in person: the standing orders are acknowledged here, never by the outgoing officer.
 function AcceptForm({ ctx, item: w }: { ctx: View; item: Handover }) {
   const { v, vessel } = ctx, [read, setRead] = useState(false), box = 'accept-orders-' + w.id, check = useFormRules([!read && openField(box, v.acknowledge, 'required', ctx.language)], ctx.language)
-  return <HrForm t={v} id={'accept-' + w.id} label={v.a_ACCEPT} submit={v.a_ACCEPT} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'takenOverAt', kind: 'time', hint: v.takenOverHint }]}
+  return <HrForm t={v} id={'accept-' + w.id} label={v.a_ACCEPT} submit={v.a_ACCEPT} zone={entryZone()} disabled={ctx.disabled} fields={[{ name: 'takenOverAt', kind: 'time', hint: v.takenOverHint }]}
     onSubmit={x => { if (check.pass()) void ctx.run(voyageCommand(vessel, `watch-handovers/${w.id}/state`, { expectedVersion: w.version, action: 'ACCEPT', standingOrdersAcknowledged: true, takenOverAt: x.takenOverAt })) }}>{check.summary}
     <label><input id={box} {...check.field(box)} type="checkbox" checked={read} onChange={e => setRead(e.target.checked)}/> {v.acknowledge}</label>{check.error(box)}</HrForm>
 }
@@ -123,11 +128,11 @@ function HandoverForm({ ctx, list, item }: { ctx: View; list: HandoverList; item
   // Officers that are no longer in the list stay selected, so that saving never drops a recorded person.
   const people = (value: string | null | undefined) => value && !crew.some(x => x[0] === value) ? [...crew, [value, value.slice(0, 8)] as const] : crew
   const fields: Field[] = [{ name: 'department', kind: 'select', required: true, options: departments.map(x => [x, v[`dep_${x}`]]), initial: c?.department },
-    { name: 'watchStart', kind: 'time', initial: wall(c?.watchStart ?? null, 'UTC'), iso: c?.watchStart }, { name: 'watchEnd', kind: 'time', initial: wall(c?.watchEnd ?? null, 'UTC'), iso: c?.watchEnd },
+    { name: 'watchStart', kind: 'time', initial: wall(c?.watchStart ?? null, entryZone()), iso: c?.watchStart }, { name: 'watchEnd', kind: 'time', initial: wall(c?.watchEnd ?? null, entryZone()), iso: c?.watchEnd },
     ...(list.crewState === 'AVAILABLE' ? [{ name: 'outgoingAssignmentId', kind: 'select', options: people(c?.outgoingAssignmentId), initial: c?.outgoingAssignmentId ?? '' },
       { name: 'incomingAssignmentId', kind: 'select', options: people(c?.incomingAssignmentId), initial: c?.incomingAssignmentId ?? '' }] satisfies Field[] : []),
     { name: 'navigationState', kind: 'select', options: navigationStates.map(x => [x, say(v, 'nav_' + x)]), initial: c?.navigationState ?? '' }, ...(['traffic', 'visibility', 'machinery', 'openOperations', 'standingOrders', 'notes'] as const).map(area)]
-  return <HrForm page onCancel={() => ctx.go(item ? ctx.nav.href(item.id) : ctx.nav.back)} sections={[{ title: patternText('details'), fields: ['department', 'watchStart', 'watchEnd', 'outgoingAssignmentId', 'incomingAssignmentId', 'navigationState'] }, { fields: ['traffic'] }]} t={v} id={'handover-' + (item?.id ?? 'new')} label={item ? v.edit : v.newHandover} submit={v.save} zone="UTC" fields={fields} disabled={ctx.disabled} onSubmit={x => void ctx.run(voyageCommand(vessel, 'watch-handovers',
+  return <HrForm page onCancel={() => ctx.go(item ? ctx.nav.href(item.id) : ctx.nav.back)} sections={[{ title: patternText('details'), fields: ['department', 'watchStart', 'watchEnd', 'outgoingAssignmentId', 'incomingAssignmentId', 'navigationState'] }, { fields: ['traffic'] }]} t={v} id={'handover-' + (item?.id ?? 'new')} label={item ? v.edit : v.newHandover} submit={v.save} zone={entryZone()} fields={fields} disabled={ctx.disabled} onSubmit={x => void ctx.run(voyageCommand(vessel, 'watch-handovers',
     { id, expectedVersion: item?.version ?? null, content: { outgoingAssignmentId: c?.outgoingAssignmentId ?? null, incomingAssignmentId: c?.incomingAssignmentId ?? null, ...x } }))}>
     {list.crewState === 'WITHHELD' && <p className="technical-note">{v.crewWithheld}</p>}</HrForm>
 }
@@ -151,8 +156,8 @@ function VoyageDetail({ ctx, detail, rule }: { ctx: View; detail: VoyageView; ru
   const { v, vessel, language, nav } = ctx, x = detail.voyage, canWrite = detail.canWrite, started = (x.actualDepartureAt ?? x.actualArrivalAt) !== null
   const canEdit = canWrite && x.state === 'DRAFT', canCancel = canWrite && x.state !== 'CANCELLED' && x.state !== 'CLOSED' && !started, show = (mode: 'edit' | 'remove') => () => nav.go(nav.href(x.id, mode))
   const step = `vessels/${encodeURIComponent(vessel)}/voyages/${x.id}/state`
-  const actual = (event: 'DEPARTURE' | 'ARRIVAL', at: string | null) => <HrForm t={v} id={`${event}-${x.id}`} label={v[`record_${event}`]} submit={v.save} zone="UTC" disabled={ctx.disabled}
-    fields={[{ name: 'occurredAt', kind: 'time', required: at === null, initial: wall(at, 'UTC'), iso: at, hint: at === null ? undefined : v.actualHint }, { ...reasonField(v), required: at !== null || x.state === 'CANCELLED' || x.state === 'CLOSED', max: 1000 }]}
+  const actual = (event: 'DEPARTURE' | 'ARRIVAL', at: string | null) => <HrForm t={v} id={`${event}-${x.id}`} label={v[`record_${event}`]} submit={v.save} zone={entryZone()} disabled={ctx.disabled}
+    fields={[{ name: 'occurredAt', kind: 'time', required: at === null, initial: wall(at, entryZone()), iso: at, hint: at === null ? undefined : v.actualHint }, { ...reasonField(v), required: at !== null || x.state === 'CANCELLED' || x.state === 'CLOSED', max: 1000 }]}
     onSubmit={y => void ctx.run(voyageCommand(vessel, `voyages/${x.id}/actuals`, { expectedVersion: x.version, event, occurredAt: y.occurredAt, reason: y.reason }))}/>
   const head = <RecordHead language={language} nav={nav} title={<><bdi>{x.content.code}</bdi> · <bdi>{x.content.fromPort ?? v.notRecorded} – {x.content.toPort ?? v.notRecorded}</bdi></>}
     badges={<><RecordState t={v} state={x.state}/><Badge tone={x.phase === 'CONFLICT' ? 'danger' : 'neutral'} data-phase={x.phase}>{v[`PHASE_${x.phase}`]}</Badge></>}
@@ -192,9 +197,9 @@ function PortCalls({ ctx, voyage, calls, list, canWrite }: { ctx: View; voyage: 
 function PortCallForm({ ctx, path, call, list, next }: { ctx: View; path: string; call?: PortCall; list: RuleRef | null; next: number }) {
   const { v } = ctx, c = call?.content, [id] = useState(() => call?.id ?? crypto.randomUUID()), ports = (list?.items ?? []).map((i): [string, string] => [i.key, `${i.text} (${i.key})`])
   if (call && !ports.some(([code]) => code === call.content.portCode)) ports.unshift([call.content.portCode, `${call.portName} (${call.content.portCode})`])
-  return <HrForm t={v} id={'port-call-' + (call?.id ?? 'new')} label={call ? v.edit : v.addPortCall} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'sequence', kind: 'number', required: true, min: 1, max: 1000, initial: String(c?.sequence ?? next) },
-    { name: 'portCode', kind: 'select', required: true, options: ports, initial: c?.portCode }, { name: 'terminal', max: 200, initial: c?.terminal ?? '' }, { name: 'plannedArrivalAt', rowStart: true, kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, 'UTC'), iso: c?.plannedArrivalAt },
-    { name: 'plannedDepartureAt', kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, 'UTC'), iso: c?.plannedDepartureAt }, { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]}
+  return <HrForm t={v} id={'port-call-' + (call?.id ?? 'new')} label={call ? v.edit : v.addPortCall} submit={v.save} zone={entryZone()} disabled={ctx.disabled} fields={[{ name: 'sequence', kind: 'number', required: true, min: 1, max: 1000, initial: String(c?.sequence ?? next) },
+    { name: 'portCode', kind: 'select', required: true, options: ports, initial: c?.portCode }, { name: 'terminal', max: 200, initial: c?.terminal ?? '' }, { name: 'plannedArrivalAt', rowStart: true, kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, entryZone()), iso: c?.plannedArrivalAt },
+    { name: 'plannedDepartureAt', kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, entryZone()), iso: c?.plannedDepartureAt }, { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]}
     onSubmit={y => void ctx.run(voyageCommand(ctx.vessel, path, { id, expectedVersion: call?.version ?? null, content: { ...y, sequence: Number(y.sequence) }, withdraw: false, reason: null }))}/>
 }
 // The company rule asks, a person who did not write this voyage answers. A required question that is not settled keeps the voyage open.
@@ -206,9 +211,9 @@ function CloseForm({ ctx, item: x, rule }: { ctx: View; item: Voyage; rule: Rule
 }
 function VoyageForm({ ctx, item }: { ctx: View; item?: Voyage }) {
   const { v, vessel } = ctx, c = item?.content, [id] = useState(() => item?.id ?? crypto.randomUUID())
-  return <HrForm page onCancel={() => ctx.go(item ? ctx.nav.href(item.id) : ctx.nav.back)} sections={[{ title: patternText('details'), fields: ['code', 'fromPort', 'toPort', 'plannedDepartureAt', 'plannedArrivalAt', 'notes'] }]} t={v} id={'voyage-' + (item?.id ?? 'new')} label={item ? v.edit : v.newVoyage} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 64, initial: c?.code},
-    { name: 'fromPort', initial: c?.fromPort ?? '' }, { name: 'toPort', initial: c?.toPort ?? '' }, { name: 'plannedDepartureAt', rowStart: true, kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, 'UTC'), iso: c?.plannedDepartureAt },
-    { name: 'plannedArrivalAt', kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, 'UTC'), iso: c?.plannedArrivalAt }, { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]}
+  return <HrForm page onCancel={() => ctx.go(item ? ctx.nav.href(item.id) : ctx.nav.back)} sections={[{ title: patternText('details'), fields: ['code', 'fromPort', 'toPort', 'plannedDepartureAt', 'plannedArrivalAt', 'notes'] }]} t={v} id={'voyage-' + (item?.id ?? 'new')} label={item ? v.edit : v.newVoyage} submit={v.save} zone={entryZone()} disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 64, initial: c?.code},
+    { name: 'fromPort', initial: c?.fromPort ?? '' }, { name: 'toPort', initial: c?.toPort ?? '' }, { name: 'plannedDepartureAt', rowStart: true, kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, entryZone()), iso: c?.plannedDepartureAt },
+    { name: 'plannedArrivalAt', kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, entryZone()), iso: c?.plannedArrivalAt }, { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]}
     onSubmit={x => void ctx.run(voyageCommand(vessel, 'voyages', { id, expectedVersion: item?.version ?? null, content: x }))}/>
 }
 

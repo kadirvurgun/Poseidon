@@ -80,7 +80,7 @@ export function HighRiskWorkWorkspace() {
     { key: 'type', header: t.colType, value: r => r.workType, cell: r => label(t, 'type_' + r.workType), sortable: true },
     { key: 'start', header: t.colStart, value: r => r.plannedStart ?? '', cell: r => r.plannedStart ? <DateTimeText value={r.plannedStart}/> : t.notPlanned, sortable: true },
     state('risk', t.colRisk, r => r.riskState), state('permit', t.colPermit, r => r.permitState), state('barrier', t.colBarrier, r => r.criticalBarrierState), state('crew', t.colCrew, r => r.crewReadiness), state('equipment', t.colEquipment, r => r.equipmentReadiness),
-    { key: 'next', header: t.colNext, value: r => [label(t, 'next_' + r.nextAction.kind), r.nextAction.reason && codeLabel(r.nextAction.reason, lang)].filter(Boolean).join(' · '), cell: r => <span data-next={r.nextAction.kind}>{label(t, 'next_' + r.nextAction.kind)}{r.nextAction.reason && <> · <SystemValue value={r.nextAction.reason}/></>}</span> },
+    { key: 'next', header: t.colNext, defaultHidden: false, value: r => [label(t, 'next_' + r.nextAction.kind), r.nextAction.reason && codeLabel(r.nextAction.reason, lang)].filter(Boolean).join(' · '), cell: r => <span data-next={r.nextAction.kind}>{label(t, 'next_' + r.nextAction.kind)}{r.nextAction.reason && <> · <SystemValue value={r.nextAction.reason}/></>}</span> },
     { key: 'owner', header: t.colOwner, value: r => r.ownerDue.dueAt ?? '', cell: r => <>{r.ownerDue.ownerRole ? label(t, 'owner_' + r.ownerDue.ownerRole) : '—'} · {r.ownerDue.dueAt ? <DateTimeText value={r.ownerDue.dueAt}/> : t.dueUnresolved}</> },
   ];
   const filters = <div role="group" className="grid-filters" aria-label={t.title}>

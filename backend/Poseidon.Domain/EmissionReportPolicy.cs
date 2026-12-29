@@ -15,6 +15,8 @@ public sealed record EmissionReportContent(DateTimeOffset? StartAt, DateTimeOffs
     EmissionValue? Distance, EmissionValue? Cargo, [property: JsonRequired] EmissionFuelUse[] Fuels, [property: JsonRequired] Guid[] Records, string? Note)
 {
     public static readonly EmissionReportContent Empty = new(null, null, null, null, null, null, null, null, [], [], null);
+    // UAT QA-005: a report names at least its period (start or end) or a port; see RecordIdentity.
+    public bool Identifies() => StartAt != null || EndAt != null || RecordIdentity.Text(FromPort) || RecordIdentity.Text(ToPort);
     public override string ToString() => nameof(EmissionReportContent);
 }
 

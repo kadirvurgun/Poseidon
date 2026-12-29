@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TugAuditRevision } from './TugAuditRevision'
-const revision = { kind: 'TugJob', profile: null, register: null, tug: { jobId: 'synthetic-job', revision: 1, jobNumber: 'TUG-SYNTHETIC',
+const revision = { kind: 'TugJob', profile: null, register: null, tug: { jobId: 'synthetic-job', revision: 1, jobNumber: 'RMK-2026-0002',
   sourceVersion: 'synthetic-source', savedAt: '2026-11-01T00:00:00Z', provenance: 'UserDeclaredUnverified', requestedStart: null, requestedEnd: null,
   requiredBollardPull: '45.01', requiredTugCount: null, jobType: 'Escort', priority: 'Normal', ownerRoleReference: null } }
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })

@@ -155,12 +155,15 @@ public sealed partial class DirectoryWorkspaceTests
         using (var again = await Post(admin, $"memberships/{view.Membership.Id}/grant", Grant(["read-only"], expected: 1)))
             Assert.Equal("version_conflict", await MembershipCode(again));
 
-        // Search by exact subject (the account id for a local account; never returned), by id prefix and by bundle; status filter.
+        // Search by exact subject (the account id for a local account; never returned) and by bundle; status filter.
         var bySubject = (await admin.GetFromJsonAsync<MembershipAccessPageDto>($"/api/v1/memberships/access?q={account:D}", Ct))!;
         Assert.Equal(view.Membership.Id, Assert.Single(bySubject.Items).Id);
         var byBundle = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?bundle=read-only", Ct))!;
         Assert.Contains(byBundle.Items, x => x.Id == view.Membership.Id);
-        Assert.Empty((await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?q=no-such-subject", Ct))!.Items);
+        var none = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?q=no-such-subject", Ct))!;
+        Assert.Empty(none.Items); Assert.False(none.SearchIncomplete);
+        // UAT QA-003 review: a search needs at least 2 characters.
+        foreach (var shortQuery in new[] { "x", "%20x%20" }) Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/v1/memberships/access?q=" + shortQuery, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/v1/memberships/access?bundle=captain", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/v1/memberships/access?limit=abc", Ct)).StatusCode);
 
@@ -300,8 +303,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(created.Order(), first.Items.Concat(second.Items).Select(x => x.Id).Order());
         var bySubject = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?q=synthetic-bulk-02004", Ct))!;
         Assert.Equal(1, bySubject.Total);
+        // UAT QA-003 (29.12.2026): an id prefix is no longer a search term; the name and the sign-in e-mail are.
         var byPrefix = (await admin.GetFromJsonAsync<MembershipAccessPageDto>($"/api/v1/memberships/access?q={created[0].ToString("D")[..13].ToUpperInvariant()}", Ct))!;
-        Assert.Contains(byPrefix.Items, x => x.Id == created[0]);
+        Assert.DoesNotContain(byPrefix.Items, x => x.Id == created[0]);
         Assert.Equal(0, (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?status=Suspended&limit=1", Ct))!.Total);
     }
 

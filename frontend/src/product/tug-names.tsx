@@ -12,10 +12,16 @@ const short = (id: string) => id.slice(0, 8)
 export type TugNames = { directory: TugDirectory | null; language: Locale; tug: (id: string) => string; person: (id: string) => string; role: (id: string) => string }
 const namesOf = (directory: TugDirectory | null, language: Locale): TugNames => {
   const h = hrCopy[language], bundle = (code: string) => (users[language] as Readonly<Record<string, string>>)['bundle_' + code] ?? code
+  // UAT-QA-015: a person reads by name, else by role ("Kaptan"), else by the plain name state; never by an id fragment.
+  // People who would read the same (two masters without a recorded name) are numbered so a handover can tell them apart.
+  const base = (p: TugDirectory['people'][number]) => { const roles = p.roles.map(bundle).join(', ')
+    return p.name ? [p.name, roles].filter(Boolean).join(' · ') : roles || word(h, 'v_Name' + (p.nameState === 'NotLinked' ? 'NotRecorded' : p.nameState)) }
+  const labels = new Map<string, string>(), seen = new Map<string, number>(), counts = new Map<string, number>()
+  for (const p of directory?.people ?? []) counts.set(base(p), (counts.get(base(p)) ?? 0) + 1)
+  for (const p of directory?.people ?? []) { const text = base(p), n = (seen.get(text) ?? 0) + 1; seen.set(text, n); labels.set(p.id, (counts.get(text) ?? 0) > 1 ? `${text} (${n})` : text) }
   return { directory, language,
     tug: id => { const t = directory?.tugs.find(x => x.id === id); return t ? `${t.code} · ${t.name}` : short(id) },
-    person: id => { const p = directory?.people.find(x => x.id === id)
-      return !p ? directory ? `${h.v_NameUnavailable} ${short(id)}` : short(id) : [p.name ?? `${word(h, 'v_Name' + (p.nameState === 'NotLinked' ? 'NotRecorded' : p.nameState))} ${short(id)}`, p.roles.map(bundle).join(', ')].filter(Boolean).join(' · ') },
+    person: id => labels.get(id) ?? (directory ? h.v_NameUnavailable : '…'),
     role: id => { const r = directory?.roles.find(x => x.id === id); return !r ? short(id) : r.bundle ? bundle(r.bundle) : (language === 'tr' ? r.tr : r.en) ?? short(id) } }
 }
 const Names = createContext<TugNames>(namesOf(null, 'en'))

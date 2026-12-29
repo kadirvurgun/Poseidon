@@ -39,10 +39,13 @@ const base = '/app/user-admin'
 const emptyQuery: ListQuery = { status: '', bundle: '', q: '', offset: 0 }
 // UAT5-SCREENS-20261207 (PO 021): a member is shown by the person's name from the server. Without a visible name the text says
 // why (hidden, no linked person, no recorded name); the account id is only a support reference next to it, never the name.
-export function memberName(t: Copy, m: { displayName: string | null; nameState: NameState; loginEmail?: string | null }, language: AppLocale): string {
+export function memberName(t: Copy, m: { displayName: string | null; nameState: NameState; loginEmail?: string | null; status?: string }, language: AppLocale): string {
   if (m.nameState === 'Visible' && m.displayName) return m.displayName
   // IDENTITY-ADOPT (PO 13.12.2026): without a linked person the sign-in e-mail names the account (credential readers only).
   if (m.loginEmail) return m.loginEmail
+  // QA-014 (UAT 29.12.2026): an invitation not accepted yet has no account and no person; it reads as an invited person, not as
+  // "no linked person record". The server keeps no copy of the invitation e-mail address (USER-ADMIN-03), so none can be shown.
+  if (m.nameState === 'NotLinked' && m.status === 'Invited') return t.nameInvited
   if (m.nameState === 'NotLinked') return t.nameNotLinked
   return presentationText(m.nameState === 'NotRecorded' ? 'person.unnamed' : 'person.hidden', undefined, language)
 }
@@ -232,36 +235,44 @@ export function UserAdminWorkspace() {
         <MemberList t={t} language={lang} catalog={catalog} page={page} query={route.view === 'list' ? route.query : lastQuery}
           commands={memberCommands} selected={route.view === 'detail' ? route.id : null} open={id => { setEdit(null); move(`${base}/${id}`) }} filter={q => move(listHref(q))}
           panel={route.view === 'new' ? <DefinitionPanel title={t.create} eyebrow={t.members} onClose={() => move(listHref(lastQuery))} language={lang} testId="user-admin-panel">
-              {catalog.canManage ? <CreateForm t={t} language={lang} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false} onCancel={() => move(listHref(lastQuery))}/>
+              {catalog.canManage ? <CreateForm t={t} language={lang} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false}
+                lifetimeHours={settings?.lifetimeHours ?? null} onCancel={() => move(listHref(lastQuery))}/>
                 : <p role="alert" data-state="forbidden">{t.blocked_not_manager}</p>}</DefinitionPanel>
             : route.view === 'detail' && access ? <DefinitionPanel title={memberName(t, access.membership, lang)} eyebrow={t.summary} onClose={() => move(listHref(lastQuery))}
               language={lang} testId="user-admin-panel">
               <MemberDetail t={t} language={lang} catalog={catalog} access={access} delegations={delegations} active={active} known={page.items} disabled={disabled} run={cmd.run}
                 startEditing={edit === grantKey(access.membership)} open={id => move(`${base}/${id}`)} issued={issued?.membershipId === access.membership.id ? issued : null}
                 deliveryConfigured={settings?.deliveryConfigured ?? false}/></DefinitionPanel> : null}/>}
-      {!loading && !error && catalog && route.view === 'list' && settings &&
-        <InvitationSettingsPanel key={`${settings.version}-${settings.lifetimeHours}`} t={t} settings={settings} disabled={disabled} run={cmd.run}/>}
+      {/* QA-013 (UAT 29.12.2026): the invitation lifetime is a system parameter; it is changed under Settings › System › Parameters
+          (InvitationLifetimeSetting) and only shown, read-only, in the invitation form. */}
       </>
     </main>
   </div>
 }
 
 const bundleLabel = (t: Copy, code: string) => word(t, 'bundle_' + code)
-function StatusBadge({ t, status }: { t: Copy; status: string }) {
-  return <Badge tone={status === 'Active' ? 'info' : status === 'Suspended' || status === 'Invited' ? 'warning' : 'danger'} data-status={status}>{word(t, 'status_' + status)}</Badge>
+function StatusBadge({ t, status, invitation }: { t: Copy; status: string; invitation?: string | null }) {
+  return <Badge tone={status === 'Active' ? 'info' : status === 'Suspended' || status === 'Invited' ? 'warning' : 'danger'} data-status={status} data-invitation={invitation ?? undefined}>{word(t, 'status_' + status)}</Badge>
 }
-// An invitation is never shown as an active grant: Pending/Expired are warnings until the identity holder accepts.
-function InvitationBadge({ t, m }: { t: Copy; m: MemberSummary }) {
-  if (!m.invitationState || m.status !== 'Invited') return null
-  return <> <Badge tone={m.invitationState === 'Pending' ? 'neutral' : 'warning'} data-invitation={m.invitationState}>{word(t, 'invitation_' + m.invitationState)}</Badge>
-    <DeliveryBadge t={t} m={m}/></>
-}
-// USER-ADMIN-03: e-mail delivery of the latest invitation. SENT = accepted by the mail server (not read/accepted by the person);
-// FAILED and NOT_CONFIGURED are warnings: the copy link remains the way to hand the invitation over.
-function DeliveryBadge({ t, m }: { t: Copy; m: MemberSummary }) {
-  if (!m.invitationDeliveryState) return null
-  const tone = m.invitationDeliveryState === 'SENT' ? 'info' : m.invitationDeliveryState === 'QUEUED' ? 'neutral' : 'warning'
-  return <> <Badge tone={tone} data-delivery={m.invitationDeliveryState}>{word(t, 'delivery_' + m.invitationDeliveryState)}</Badge></>
+/**
+ * QA-013 (UAT 29.12.2026): "Davet süresi" on the parameters page (Ayarlar › Sistem › Parametreler). It reads the tenant's invitation
+ * settings itself and renders nothing for a reader without membership authority (the server answers 403); a manager changes it here.
+ */
+export function InvitationLifetimeSetting({ user, offline }: { user: Session | null; offline: boolean }) {
+  const [lang] = useAppLanguage(), t = userAdminCopy[lang]
+  const [settings, setSettings] = useState<InvitationSettings | null>(null), [reload, setReload] = useState(0)
+  const cmd = useAdminCommand(user, offline, useCallback(() => setReload(x => x + 1), []))
+  useEffect(() => {
+    const c = new AbortController()
+    userAdminApi.invitationSettings(c.signal).then(s => { if (!c.signal.aborted) setSettings(s) }).catch(() => { if (!c.signal.aborted) setSettings(null) })
+    return () => c.abort()
+  }, [reload])
+  if (!settings) return null
+  const disabled = cmd.busy || offline || !!cmd.retained && cmd.notice !== 'uncertain'
+  return <div className="parameter-invitation" data-testid="invitation-lifetime-setting">
+    <Notice t={t} cmd={cmd} offline={offline} reload={() => setReload(x => x + 1)}/>
+    <InvitationSettingsPanel key={`${settings.version}-${settings.lifetimeHours}`} t={t} settings={settings} disabled={disabled} run={cmd.run}/>
+  </div>
 }
 
 // USER-ADMIN-03: 54.01 account.invite_hours (1-168, default 24) for this tenant; applies to invitations issued afterwards.
@@ -295,17 +306,29 @@ function DeliveryEmailField({ t, id, value, onChange, configured }: { t: Copy; i
     <small id={id + '-hint'}>{configured ? t.deliveryEmailHint : t.deliveryNotConfiguredNote}</small>
   </div>
 }
+// QA-014 (UAT 29.12.2026: "üç durum rozeti"): one status badge. An invitation that is no longer pending (expired, revoked, superseded)
+// is the status itself; the grant source, administrator and "you" are plain facts of the record, not badges.
 function MemberBadges({ t, m }: { t: Copy; m: MemberSummary }) {
-  return <><StatusBadge t={t} status={m.status}/><InvitationBadge t={t} m={m}/> <Badge tone={m.managedBy === 'Database' ? 'neutral' : m.managedBy === 'Configuration' ? 'info' : 'warning'} data-managed={m.managedBy}>
-    {word(t, 'managed_' + m.managedBy)}</Badge>
-    {m.administrator && <> <Badge tone="info" data-admin="true">{t.admin}</Badge></>}{m.self && <> <Badge tone="neutral" data-self="true">{t.you}</Badge></>}</>
+  const invited = m.status === 'Invited', stopped = invited && !!m.invitationState && m.invitationState !== 'Pending'
+  return <>{stopped ? <Badge tone="warning" data-status={m.status} data-invitation={m.invitationState}>{word(t, 'invitation_' + m.invitationState)}</Badge>
+      : <StatusBadge t={t} status={m.status} invitation={invited ? m.invitationState : null}/>}
+    {/* USER-ADMIN-03: the e-mail state of a pending invitation is a caption under the badge (SENT = accepted by the mail server, never "accepted"). */}
+    {invited && m.invitationDeliveryState && <small className="user-admin-delivery" data-delivery={m.invitationDeliveryState}>{word(t, 'delivery_' + m.invitationDeliveryState)}</small>}</>
 }
 
 const grantKey = (m: MemberSummary) => `${m.id}:${m.grantRevision}`
 function MemberList({ t, language, catalog, page, query, selected, open, filter, panel, commands }: { commands: readonly GridCommand<MemberSummary>[]; t: Copy; language: AppLocale; catalog: Catalog; page: MemberPage
   query: ListQuery; selected: string | null; open: (id: string) => void; filter: (q: ListQuery) => void; panel: ReactNode }) {
   const [q, setQ] = useState(query.q), [status, setStatus] = useState(query.status), [bundle, setBundle] = useState(query.bundle), mc = useManageCopy()
-  // DESIGN-D6-20261206 / UAT5 (PO 021 Kullanıcılar): the member grid with the side panel. Only server facts: the person's name as
+  // UAT QA-003 review: the server searches from 2 characters; a single character is not sent, a short note asks for more.
+  const [tooShort, setTooShort] = useState(false)
+  const apply = (patch: Partial<ListQuery>) => {
+    const next = { q, status, bundle, ...patch }
+    if (next.q.trim().length === 1) { setTooShort(true); return }
+    setTooShort(false)
+    if (next.q.trim() === query.q.trim() && next.status === query.status && next.bundle === query.bundle) return
+    filter({ q: next.q, status: next.status, bundle: next.bundle, offset: 0, limit: query.limit })
+  }  // DESIGN-D6-20261206 / UAT5 (PO 021 Kullanıcılar): the member grid with the side panel. Only server facts: the person's name as
   // the server allows it, never an e-mail, last sign-in or MFA state.
   // UXF-09: the standard grid in server mode. The server pages (offset/limit, page size 10-100) and searches (the filter form);
   // the grid shows the server count, the pager and the page size. No CSV export (QA-UXF-09): there is no export permission and no
@@ -314,9 +337,9 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
   const bundleText = (m: MemberSummary) => m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none
   const columns: GridColumn<MemberSummary>[] = [
     { key: 'person', header: t.person, className: 'definition-grid__name', keep: true, sortable: true, value: m => memberName(t, m, language),
-      cell: m => <><button type="button" className="definition-grid__open" aria-expanded={m.id === selected} onClick={event => { event.stopPropagation(); open(m.id) }}>
-        <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span></button>
-        <span className="definition-grid__meta">{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></span></> },
+      // QA-014: the name only; the account reference is a support fact of the record (Support details), not a second line of every row.
+      cell: m => <button type="button" className="definition-grid__open" aria-expanded={m.id === selected} onClick={event => { event.stopPropagation(); open(m.id) }}>
+        <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span></button> },
     { key: 'bundle', header: t.bundle, value: bundleText, sortable: true },
     { key: 'scope', header: mc.colScope, value: scopeText, sortable: true, cell: m => <>{scopeText(m)}
       {(m.tenantWideRead || m.tenantWideManage) && m.vesselGrantCount > 0 && <><br/><small>{t.vesselCount}: {m.vesselGrantCount}</small></>}</> },
@@ -332,23 +355,28 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
       mode="server" total={page.total} query={gridQuery} onQueryChange={change} searchable={false} selection="none"
       commands={[{ key: 'view', kind: 'view', run: picked => open(picked[0].id) }, ...commands]} onOpen={m => open(m.id)} openOnClick activeKey={selected}
       emptyText={<span data-state="empty">{t.empty}</span>}
-      toolbar={<form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0, limit: query.limit }) }}>
-        <label htmlFor="ua-q">{t.search}</label>
-        <input id="ua-q" type="search" maxLength={255} value={q} aria-describedby="ua-q-hint" onChange={e => setQ(e.target.value)}/>
-        <small id="ua-q-hint">{t.searchHint}</small>
-        <label htmlFor="ua-status">{t.status}</label>
-        <select id="ua-status" value={status} onChange={e => setStatus(e.target.value)}><option value="">{t.all}</option>
-          {statuses.map(s => <option key={s} value={s}>{word(t, 'status_' + s)}</option>)}</select>
-        <label htmlFor="ua-bundle">{t.bundle}</label>
-        <select id="ua-bundle" value={bundle} onChange={e => setBundle(e.target.value)}><option value="">{t.all}</option>
-          {catalog.bundles.map(b => <option key={b.code} value={b.code}>{bundleLabel(t, b.code)}</option>)}</select>
-        <Button type="submit" size="sm">{t.apply}</Button>
+      // QA-010 (UAT 29.12.2026): one toolbar line Search / Status / Role bundle / Clear. A choice applies at once; the search applies
+      // on Enter (the server reads the list again, so it does not run on every key press). The labels stay as small captions above their field (never drawn like an input).
+      toolbar={<form role="search" aria-label={t.search} className="user-admin-filters" data-layout="toolbar" onSubmit={e => { e.preventDefault(); apply({ q }) }}>
+        <span className="user-admin-filter user-admin-filter--search"><label htmlFor="ua-q">{t.search}</label>
+          <input id="ua-q" type="search" maxLength={255} value={q} placeholder={t.searchHint} aria-describedby="ua-q-hint" onChange={e => { setQ(e.target.value); setTooShort(false) }}/>
+          <small id="ua-q-hint" className="sr-only">{t.searchHint}</small></span>
+        <span className="user-admin-filter"><label htmlFor="ua-status">{t.status}</label>
+          <select id="ua-status" value={status} onChange={e => { setStatus(e.target.value); apply({ status: e.target.value }) }}><option value="">{t.all}</option>
+            {statuses.map(s => <option key={s} value={s}>{word(t, 'status_' + s)}</option>)}</select></span>
+        <span className="user-admin-filter"><label htmlFor="ua-bundle">{t.bundle}</label>
+          <select id="ua-bundle" value={bundle} onChange={e => { setBundle(e.target.value); apply({ bundle: e.target.value }) }}><option value="">{t.all}</option>
+            {catalog.bundles.map(b => <option key={b.code} value={b.code}>{bundleLabel(t, b.code)}</option>)}</select></span>
+        <Button type="button" size="sm" variant="outline" disabled={!q && !status && !bundle}
+          onClick={() => { setQ(''); setStatus(''); setBundle(''); apply({ q: '', status: '', bundle: '' }) }}>{t.clearFilters}</Button>
       </form>}/>
   </div>
   return <section aria-label={t.members} className="user-admin-members">
     <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
-    <DrawerLayout list={list} drawer={panel ?? null}/>
+    <DrawerLayout list={list} drawer={panel ?? null} listLabel={t.members}/>
     {order.sort && page.total > page.items.length && <p className="user-admin-sort-note"><small>{t.permSortNote}</small></p>}
+    {tooShort && <p className="user-admin-sort-note" role="status" data-testid="user-admin-search-short"><small>{t.searchTooShort}</small></p>}
+    {page.searchIncomplete && query.q.trim() !== '' && <p className="user-admin-sort-note" role="status" data-testid="user-admin-search-incomplete"><small>{t.searchIncomplete}</small></p>}
   </section>
 }
 
@@ -403,7 +431,7 @@ function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: {
         return <div key={b.code} data-bundle={b.code}>
           <input id={id} type="checkbox" checked={checked} disabled={!b.grantable && !checked}
             onChange={e => onChange({ ...value, bundles: toggle(value.bundles, b.code, e.target.checked) })}/>
-          <label htmlFor={id}>{bundleLabel(t, b.code)} <small>({t.permissionCount}: {b.permissions.length})</small></label>
+          <label htmlFor={id}>{bundleLabel(t, b.code)}</label>
           {!b.grantable && <small data-state="not-grantable"> · {t.notGrantable}</small>}
         </div> })}
     </fieldset>
@@ -457,8 +485,8 @@ function GrantFields({ t, catalog, value, onChange, prefix, missing = false }: {
 const emptyGrant: GrantInput = { bundles: [], permissions: [], tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrants: [] }
 const sortedGrants = (g: VesselGrant[]) => [...g].sort((a, b) => a.vesselId.localeCompare(b.vesselId))
 
-function CreateForm({ t, language, catalog, disabled, run, deliveryConfigured, onCancel }: { t: Copy; language: AppLocale; catalog: Catalog; disabled: boolean; run: (c: AdminCommand) => Promise<void>
-  deliveryConfigured: boolean; onCancel: () => void }) {
+function CreateForm({ t, language, catalog, disabled, run, deliveryConfigured, lifetimeHours, onCancel }: { t: Copy; language: AppLocale; catalog: Catalog; disabled: boolean; run: (c: AdminCommand) => Promise<void>
+  deliveryConfigured: boolean; lifetimeHours: number | null; onCancel: () => void }) {
   const pt = usePatternText(language)
   const [grant, setGrant] = useState<GrantInput>(emptyGrant)
   const [email, setEmail] = useState('')
@@ -471,6 +499,9 @@ function CreateForm({ t, language, catalog, disabled, run, deliveryConfigured, o
     <Summary check={check}/>
     <p role="note">{t.idpNote}</p>
     <p role="note">{t.invitationNote}</p>
+    {/* QA-013: the lifetime is read-only here; it is a system parameter. */}
+    {lifetimeHours !== null && <p role="note" data-lifetime={lifetimeHours}>{fillText(t.lifetimeInfo, { hours: lifetimeHours })}{' '}
+      <a href="/app/tenant-configuration/definitions/account.invite_hours" onClick={e => { e.preventDefault(); navigateTo('/app/tenant-configuration/definitions/account.invite_hours') }}>{t.lifetimeOpen}</a></p>}
     <div className="form-grid"><DeliveryEmailField t={t} id="ua-delivery-email" value={email} onChange={setEmail} configured={deliveryConfigured}/></div>
     <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-new" missing={check.shown.length > 0 && grant.bundles.length === 0}/>
     <RecordFormActions sticky label={t.create} problems={check.shown} language={language} start={<Button type="button" variant="outline" onClick={onCancel}>{pt('entity.cancel')}</Button>}
@@ -549,20 +580,26 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
   const transition = (action: 'suspend' | 'resume' | 'revoke' | 'security-suspend') => void run(userAdminApi.transition(m.id, action, m.version))
   return <>
     <section aria-label={t.summary} data-member={m.id}>
-      <p><MemberBadges t={t} m={m}/></p>
+      {/* QA-014 (UAT 29.12.2026): name, e-mail, role, scope and status; one status badge. The account id, record source, status
+          reason code and the revisions are support facts, folded under "Support details". */}
+      <p><MemberBadges t={t} m={m}/>{m.administrator && <> · {t.admin}</>}{m.self && <> · {t.you}</>}</p>
       <dl className="user-admin-facts">
-        <dt>{t.account}</dt><dd><bdi dir="ltr"><SystemValue value={m.accountId}/></bdi></dd>
+        {m.loginEmail && <><dt>{t.field_deliveryEmail}</dt><dd><bdi dir="ltr">{m.loginEmail}</bdi></dd></>}
+        <dt>{t.statusSince}</dt><dd><DateTimeText value={m.statusChangedAt}/></dd>
         <dt>{t.managedBy}</dt><dd>{word(t, 'managed_' + m.managedBy)}</dd>
-        <dt>{t.source}</dt><dd><SystemValue value={m.source}/></dd>
-        <dt>{t.statusReason}</dt><dd><SystemValue value={m.statusReason}/> · <DateTimeText value={m.statusChangedAt}/></dd>
-        <dt>{t.accessRevision}</dt><dd>{m.accessRevision}</dd>
-        {m.grantRevision !== null && <><dt>{t.grantRevision}</dt><dd>{m.grantRevision}</dd></>}
         <dt>{t.bundles}</dt><dd>{m.bundles.length ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none}</dd>
         <dt>{t.tenantWideRead}</dt><dd>{m.tenantWideRead ? '✓' : '—'}</dd>
         <dt>{t.tenantWideManage}</dt><dd>{m.tenantWideManage ? '✓' : '—'}</dd>
         <dt>{t.company}</dt><dd>{company ? `${company.code} · ${company.name}` : access.activeCompanyId ? <SystemValue value={access.activeCompanyId}/> : t.none}</dd>
       </dl>
-      <p><a href={`/app/audit?resourceId=${m.id}`}>{t.auditLink}</a></p>
+      <TechnicalDetails language={language} summary={t.supportFacts}><dl className="user-admin-facts" data-state="support-facts">
+        <dt>{t.account}</dt><dd><bdi dir="ltr"><SystemValue value={m.accountId}/></bdi></dd>
+        <dt>{t.source}</dt><dd><bdi dir="ltr">{m.source}</bdi></dd>
+        <dt>{t.statusReason}</dt><dd><bdi dir="ltr">{m.statusReason}</bdi></dd>
+        <dt>{t.accessRevision}</dt><dd>{m.accessRevision}</dd>
+        {m.grantRevision !== null && <><dt>{t.grantRevision}</dt><dd>{m.grantRevision}</dd></>}
+      </dl></TechnicalDetails>
+      <p><a href={`/app/audit?resourceId=${m.id}`}>{t.auditOpen}</a></p>
     </section>
     <InvitationPanel t={t} m={m} issued={issued} canManage={catalog.canManage} disabled={disabled} run={run} deliveryConfigured={deliveryConfigured}/>
     {/* IDENTITY-LOCAL-01: the login, profile, access-by-source and login-as side of this member's account (collapsed until opened). */}

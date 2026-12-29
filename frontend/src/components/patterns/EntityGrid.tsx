@@ -22,7 +22,9 @@ import './patterns.css'
  * shown disabled with the reason until rows are selected.
  */
 export type GridValue = string | number | boolean | Date | null | undefined
-export type GridFilter = Readonly<{ kind: 'text' }> | Readonly<{ kind: 'select'; options: readonly Readonly<{ value: string; label: string }>[] }>
+export type GridFilter = Readonly<{ kind: 'text' }> | Readonly<{ kind: 'select'; options: readonly Readonly<{ value: string; label: string }>[]
+  /** QA-008: the page sets this filter with its own control in the toolbar (the vessel picker); the column filter row leaves it out. */
+  scoped?: boolean }>
 export type GridColumn<T> = Readonly<{
   key: string
   header: string
@@ -49,6 +51,13 @@ export type GridColumn<T> = Readonly<{
    * A grid without any such column scrolls sideways inside its frame as before.
    */
   keep?: boolean
+  /**
+   * QA-027: hidden until the reader shows it in the column chooser. Without it a grid of more than six columns shows the first
+   * columns, the status and the kept ones, and leaves the rest in the chooser; false keeps a column in sight.
+   */
+  defaultHidden?: boolean
+  /** The state of the record: it stands last, beside the row commands, and stays in sight while the row scrolls. Default: key 'status' or 'state'. */
+  status?: boolean
 }>
 export type GridQuery = Readonly<{ q: string; sort: string | null; dir: 'asc' | 'desc'; page: number; pageSize: number; filters: Readonly<Record<string, string>> }>
 export const defaultGridQuery: GridQuery = Object.freeze({ q: '', sort: null, dir: 'asc', page: 1, pageSize: 25, filters: Object.freeze({}) })
@@ -172,18 +181,57 @@ export function writeGridQuery(search: string, query: GridQuery, prefix = ''): s
  * Grid query kept in the address with history.replaceState (no new history entry per keystroke), so leaving to a
  * record and coming back restores search, filters, sort and page. `prefix` separates two grids on one page.
  */
-export function useGridQueryState(options: { prefix?: string; initial?: Partial<GridQuery>; url?: boolean } = {}): [GridQuery, (next: GridQuery) => void] {
+export function useGridQueryState(options: { prefix?: string; initial?: Partial<GridQuery>; url?: boolean; storageKey?: string | null } = {}): [GridQuery, (next: GridQuery) => void] {
   const { prefix = '', url = true } = options
   const base = useMemo(() => ({ ...defaultGridQuery, ...options.initial }), []) // eslint-disable-line react-hooks/exhaustive-deps
-  const [query, setQuery] = useState<GridQuery>(() => url ? readGridQuery(window.location.search, prefix, base) : base)
+  // QA-012: "Listeye dön" and the return after an edit link to the bare list address, so the query is also kept for this tab
+  // (sessionStorage, per list) and restored when the address carries none of it.
+  const store = useMemo(() => options.storageKey === null ? null : options.storageKey ?? gridStorageKey(window.location.pathname, prefix), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [query, setQuery] = useState<GridQuery>(() => {
+    if (url && hasGridParams(window.location.search, prefix)) {
+      // A list opened with its query in the address (a link, a reload) keeps that query for the return too.
+      const named = readGridQuery(window.location.search, prefix, base)
+      if (store) storeGridQuery(store, named)
+      return named
+    }
+    let kept = store ? readStoredGridQuery(store, base) : null
+    // A vessel the address names (a link from another page) wins over the vessel kept from the last visit.
+    const named = new URLSearchParams(window.location.search)
+    if (kept?.filters.vessel && (named.has('vessel') || named.has('vesselId'))) { const { vessel: _, ...rest } = kept.filters; kept = { ...kept, filters: rest } } // eslint-disable-line @typescript-eslint/no-unused-vars
+    if (kept && url) {
+      const search = writeGridQuery(window.location.search, kept, prefix)
+      window.history.replaceState(window.history.state, '', window.location.pathname + search + window.location.hash)
+    }
+    return kept ?? (url ? readGridQuery(window.location.search, prefix, base) : base)
+  })
   const change = useCallback((next: GridQuery) => {
     setQuery(next)
+    if (store) storeGridQuery(store, next)
     if (url) {
       const search = writeGridQuery(window.location.search, next, prefix)
       window.history.replaceState(window.history.state, '', window.location.pathname + search + window.location.hash)
     }
-  }, [prefix, url])
+  }, [prefix, url, store])
   return [query, change]
+}
+
+/** The tab-local key of a list's query: its address (without a trailing slash) and the grid's prefix. */
+export const gridStorageKey = (pathname: string, prefix = '') => 'poseidon.grid.' + pathname.replace(/\/+$/, '') + '#' + prefix
+const hasGridParams = (search: string, prefix: string) => [...new URLSearchParams(search).keys()].some(key => key.startsWith(prefix)
+  && (['q', 'sort', 'dir', 'page', 'pageSize'].includes(key.slice(prefix.length)) || key.startsWith(prefix + 'f.')))
+export function readStoredGridQuery(key: string, base: GridQuery = defaultGridQuery): GridQuery | null {
+  try {
+    const raw = window.sessionStorage.getItem(key)
+    if (!raw) return null
+    const search = JSON.parse(raw) as unknown
+    return typeof search === 'string' && search.length <= 4000 ? readGridQuery(search, '', base) : null
+  } catch { return null }
+}
+export function storeGridQuery(key: string, query: GridQuery) {
+  // Rows per page always stand in the kept text: a list whose own default differs from 25 must get 25 back when it was chosen.
+  const params = new URLSearchParams(writeGridQuery('', query))
+  params.set('pageSize', String(query.pageSize))
+  try { window.sessionStorage.setItem(key, JSON.stringify('?' + params.toString())) } catch { /* private mode: the address alone keeps it */ }
 }
 
 /**
@@ -250,6 +298,38 @@ function useFit(active: boolean, most: number, signature: string) {
   return [ref, dropped] as const
 }
 
+/** QA-038: a screen's empty text adds a note only when it says more than "no records" (e.g. "unknown, not zero"). */
+const genericEmpty = /^(henüz |hiç )?(kayıt|kayit) (yok|bulunamadı)\.?$|^yok\.?$|^no (records?|data|entries)( (yet|found))?\.?$|^nothing (recorded )?(yet|to show)\.?$/i
+const emptyNote = (node: ReactNode) => node !== undefined && node !== null && node !== false && node !== '' && !(typeof node === 'string' && genericEmpty.test(node.trim()))
+
+// ---- columns in sight ----------------------------------------------------------------------------------------------
+/** QA-027: the columns a grid shows before the reader chooses (the rest wait in the column chooser). */
+export const defaultVisibleColumns = 6
+export const isStatusColumn = <T,>(c: GridColumn<T>) => c.status ?? (c.key === 'status' || c.key === 'state')
+export function defaultHiddenColumns<T>(columns: readonly GridColumn<T>[], limit = defaultVisibleColumns): Set<string> {
+  const out = new Set(columns.filter(c => c.defaultHidden).map(c => c.key))
+  let visible = columns.length - out.size
+  for (let i = columns.length - 1; i > 0 && visible > limit; i--) {
+    const c = columns[i]
+    if (out.has(c.key) || c.keep || c.defaultHidden === false || isStatusColumn(c)) continue
+    out.add(c.key); visible--
+  }
+  return out
+}
+/** The status column(s) move to the end, beside the row commands; the first column stays first. */
+const statusLast = <T,>(columns: readonly GridColumn<T>[]) => {
+  const last = columns.filter((c, i) => i > 0 && isStatusColumn(c))
+  return last.length ? [...columns.filter(c => !last.includes(c)), ...last] : columns
+}
+type ColumnChoice = Readonly<Record<string, boolean>>
+const columnChoiceKey = (id: string) => 'poseidon.grid.columns.' + id
+function readColumnChoice(id: string): ColumnChoice {
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(columnChoiceKey(id)) ?? 'null') as unknown
+    return value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).filter(([, v]) => typeof v === 'boolean')) as ColumnChoice : {}
+  } catch { return {} }
+}
+
 // ---- component ----------------------------------------------------------------------------------------------------
 export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode = 'client', total, query: controlled, onQueryChange,
   commands = [], onOpen, selection = 'multi', loading = false, error, onRetry, emptyText, exportName, onExport, toolbar, scope, offlineNote, language,
@@ -300,7 +380,8 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
   footer?: ReactNode
 }) {
   const t = usePatternText(language)
-  const [internal, setInternal] = useState<GridQuery>(defaultGridQuery)
+  // QA-012: a grid that owns its query keeps it for this tab, so coming back from a record restores search, filters, sort and page.
+  const [internal, setInternal] = useGridQueryState({ url: false, storageKey: controlled ? null : 'poseidon.grid.entity.' + id })
   const query = controlled ?? internal
   const [selected, setSelected] = useState<readonly string[]>([])
   const setQuery = useCallback((next: GridQuery) => { setSelected([]); if (onQueryChange) onQueryChange(next); if (!controlled) setInternal(next) }, [controlled, onQueryChange])
@@ -364,8 +445,17 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
   }
   // Cancelled: back to the row the question was about (it may be far down the list).
   // DESIGN-01: columns the reader hid on this device's view (presentation only; search, sort and export are unchanged).
-  const [hidden, setHidden] = useState<readonly string[]>([])
-  const chosen = columns.filter(c => !hidden.includes(c.key)), fits = !stacked && chosen.some(c => c.keep), droppable = chosen.filter((c, i) => i > 0 && !c.keep)
+  // QA-027: a wide grid starts with its first columns and the status in sight; the reader's choice is kept for this tab.
+  const [choice, setChoice] = useState<ColumnChoice>(() => readColumnChoice(id))
+  const defaults = useMemo(() => defaultHiddenColumns(columns), [columns])
+  const arranged = useMemo(() => statusLast(columns), [columns])
+  const isHidden = (c: GridColumn<T>) => !query.filters[c.key] && (choice[c.key] === undefined ? defaults.has(c.key) : !choice[c.key])
+  const toggleColumn = (c: GridColumn<T>) => setChoice(current => {
+    const next = { ...current, [c.key]: isHidden(c) }
+    try { window.sessionStorage.setItem(columnChoiceKey(id), JSON.stringify(next)) } catch { /* this view only */ }
+    return next
+  })
+  const chosen = arranged.filter(c => !isHidden(c)), fits = !stacked && chosen.some(c => c.keep), droppable = chosen.filter((c, i) => i > 0 && !c.keep)
   const [root, dropped] = useFit(fits, droppable.length, [language, showFilters, ...chosen.map(c => c.key), ...visible.map(rowKey)].join('|'))
   const moved = dropped ? droppable.slice(-dropped) : [], shown = chosen.filter(c => !moved.includes(c))
   const [expanded, setExpanded] = useState<readonly string[]>([])
@@ -401,7 +491,9 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
     download((exportName ?? id) + '.csv', gridCsv(mode === 'client' ? filtered : visible, columns, language))
   }
   const exportable = !!onExport || !!exportName
-  const filterable = columns.some(c => c.filter && c.value)
+  // A scoped filter has its control in the toolbar; it still filters, but never stands a second time in the column filter row.
+  const inFilterRow = (c: GridColumn<T>) => !!c.filter && !!c.value && !(c.filter.kind === 'select' && c.filter.scoped)
+  const filterable = columns.some(inFilterRow)
   const ordered = orderCommands(commands)
   const createCommands = ordered.filter(c => (c.selection ?? defaultSelection(c.kind)) === 'none')
   const recordCommands = ordered.filter(c => (c.selection ?? defaultSelection(c.kind)) !== 'none')
@@ -417,6 +509,8 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
   const columnCount = shown.length + (moved.length > 0 ? 1 : 0) + (selection !== 'none' ? 1 : 0) + (recordCommands.length > 0 ? 1 : 0)
 
   const contentOf = (c: GridColumn<T>, row: T) => { const content = c.cell ? c.cell(row) : textOf(c.value?.(row)); return content === '' || content === null || content === undefined ? <span className="entity-grid__none">—</span> : content }
+  // QA-027: the status column stays in sight beside the row commands while the row scrolls sideways.
+  const cellClass = (c: GridColumn<T>) => [c.className, !stacked && isStatusColumn(c) && shown[shown.length - 1] === c ? 'entity-grid__status' : null].filter(Boolean).join(' ') || undefined
   const filterOf = (c: GridColumn<T>) => !c.filter || !c.value ? null : c.filter.kind === 'select'
     ? <select aria-label={t('entity.filterColumn', { label: c.header })} value={query.filters[c.key] ?? ''} onChange={e => setFilter(c.key, e.target.value)}>
       <option value="">{t('entity.all')}</option>{c.filter.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
@@ -425,16 +519,21 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
   const searchBox = searchable && <span className="definition-grid__search entity-grid__search"><Search aria-hidden="true"/><label htmlFor={searchId} className="sr-only">{t('entity.search')}</label>
         <input id={searchId} type="search" value={query.q} placeholder={searchPlaceholder ?? t('entity.searchPlaceholder')} onChange={e => update({ q: e.target.value })}/></span>
   const sortable = columns.some(c => c.sortable && c.value)
-  const sortSelect = (stacked || moved.some(c => c.sortable && c.value)) && sortable && <span className="entity-grid__sort-select"><label htmlFor={sortId}>{t('entity.sortBy')}</label>
+  // QA-040: the column headers sort; only the phone layout, which has no header row, offers the separate choice.
+  const sortSelect = stacked && sortable && <span className="entity-grid__sort-select"><label htmlFor={sortId}>{t('entity.sortBy')}</label>
         <select id={sortId} value={query.sort ? query.dir + ':' + query.sort : ''} onChange={e => { const [dir, ...key] = e.target.value.split(':')
           update({ sort: key.join(':') || null, dir: dir === 'desc' ? 'desc' : 'asc' }) }}>
           <option value="">—</option>{columns.filter(c => c.sortable && c.value).flatMap(c => [<option key={c.key + 'a'} value={'asc:' + c.key}>{c.header} ↑</option>, <option key={c.key + 'd'} value={'desc:' + c.key}>{c.header} ↓</option>])}
         </select></span>
   const clearFilters = activeFilters.length > 0 && <Button variant="ghost" size="sm" onClick={() => update({ filters: {} })}>{t('entity.clearFilters')}</Button>
+  // QA-040: the column filters stand together in one row under the toolbar, each with its column name (not spread over the header).
+  const filterRow = showFilters && filterable && !stacked && <div className="entity-grid__filter-row entity-grid__moved-filters" role="group" aria-label={t('entity.columnFilters')}>
+    {arranged.filter(inFilterRow).map(c => <span key={c.key} className="entity-grid__filter-field"><span aria-hidden="true">{c.header}</span>{filterOf(c)}</span>)}
+  </div>
   const columnChoice = columns.length > 1 ? <fieldset className="data-table__options-group entity-grid__columns">
       <legend className="data-table__options-title">{t('entity.columns')}</legend>
-      {columns.map(c => <label key={c.key}><input type="checkbox" checked={!hidden.includes(c.key)} disabled={!hidden.includes(c.key) && chosen.length === 1}
-        onChange={() => setHidden(list => list.includes(c.key) ? list.filter(k => k !== c.key) : [...list, c.key])}/>{c.header}</label>)}
+      {arranged.map(c => <label key={c.key}><input type="checkbox" checked={!isHidden(c)} disabled={!isHidden(c) && chosen.length === 1}
+        onChange={() => toggleColumn(c)}/>{c.header}</label>)}
     </fieldset> : undefined
   const exportButton = exportable && <Button variant="outline" size="sm" data-command="export" disabled={count === 0} onClick={exportCsv}><Download aria-hidden="true"/>{t('entity.command.export')}</Button>
   const createButton = (c: GridCommand<T>) => { const reason = commandState(c)
@@ -457,7 +556,7 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
     <div id={panelId} className="entity-grid__panel" role="group" aria-label={t('entity.columnFilters')} hidden={!showPanel}>
       {toolbar && <div className="entity-grid__screen" ref={screen} onChange={() => setScreenFilters(countSet(screen.current))}>{toolbar}</div>}
       {scope && sortSelect}
-      {filterable && <div className="entity-grid__moved-filters">{columns.filter(c => c.filter && c.value).map(c => <span key={c.key}><span aria-hidden="true">{c.header}</span>{filterOf(c)}</span>)}</div>}
+      {filterable && <div className="entity-grid__moved-filters">{columns.filter(inFilterRow).map(c => <span key={c.key}><span aria-hidden="true">{c.header}</span>{filterOf(c)}</span>)}</div>}
       <div className="entity-grid__panel-end">{clearFilters}{columnChoice && <Popover label={t('viewOptions')} trigger={<SlidersHorizontal aria-hidden="true"/>} className="data-table__options">{columnChoice}</Popover>}{exportButton}{createCommands.slice(1).map(createButton)}</div>
     </div>
   </>
@@ -481,12 +580,12 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
       {clearFilters}
       {scope}
       {toolbar}
-    </>} viewOptions={stacked ? undefined : columnChoice} selection={!stacked && selectionBar || undefined} actions={!stacked && (commands.length > 0 || exportable) ? <div className="entity-grid__commands" role="toolbar" aria-label={t('entity.commands')}>
+    </>} bulk={filterRow || undefined} viewOptions={stacked ? undefined : columnChoice} selection={!stacked && selectionBar || undefined} actions={!stacked && (commands.length > 0 || exportable) ? <div className="entity-grid__commands" role="toolbar" aria-label={t('entity.commands')}>
       {exportButton}
       {createCommands.map(createButton)}
     </div> : undefined}>
       {/* The explicit roles keep the table a table for screen readers when the phone layout changes its display. */}
-      <table className="entity-grid__table" role="table">
+      <table className="entity-grid__table" role="table" data-row-actions={recordCommands.length > 0 || undefined}>
         <thead role="rowgroup">
           <tr role="row" className="entity-grid__head">
             {selection !== 'none' && <th scope="col" role="columnheader" className="entity-grid__check">
@@ -495,27 +594,24 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
             </th>}
             {moved.length > 0 && <th scope="col" role="columnheader" className="entity-grid__more"><span className="sr-only">{t('context.details')}</span></th>}
             {shown.map(c => { const Icon = SortIcon(c)
-              return <th key={c.key} scope="col" role="columnheader" className={c.className} data-align={c.align} aria-sort={c.sortable && c.value ? sortState(c) : undefined}>
+              return <th key={c.key} scope="col" role="columnheader" className={cellClass(c)} data-align={c.align} aria-sort={c.sortable && c.value ? sortState(c) : undefined}>
               {c.sortable && c.value && !stacked ? <button type="button" className="entity-grid__sort" data-sorted={query.sort === c.key || undefined} onClick={() => toggleSort(c)}>
                 {c.header}<Icon aria-hidden="true" className="entity-grid__sort-mark"/>
               </button> : c.header}
             </th> })}
             {recordCommands.length > 0 && <th scope="col" role="columnheader" className="entity-grid__row-actions"><span className="sr-only">{t('entity.rowActionsHeader')}</span></th>}
           </tr>
-          {showFilters && filterable && !stacked && <tr role="row" className="entity-grid__filters">
-            {selection !== 'none' && <td role="cell"/>}
-            {moved.length > 0 && <td role="cell"/>}
-            {shown.map(c => <td key={c.key} role="cell" data-label={c.filter && c.value ? c.header : undefined}>{filterOf(c)}</td>)}
-            {recordCommands.length > 0 && <td role="cell"/>}
-          </tr>}
-          {showFilters && moved.some(c => c.filter && c.value) && <tr role="row" className="entity-grid__filters"><td role="cell" colSpan={columnCount}>
-            <div className="entity-grid__moved-filters">{moved.filter(c => c.filter && c.value).map(c => <span key={c.key}><span aria-hidden="true">{c.header}</span>{filterOf(c)}</span>)}</div></td></tr>}
         </thead>
         <tbody role="rowgroup">
           {visible.length === 0 ? loading ? Array.from({ length: 5 }, (_, index) => <tr key={'skeleton-' + index} className="entity-grid__skeleton" aria-hidden="true">
             {Array.from({ length: columnCount }, (_, cell) => <td key={cell}><span/></td>)}</tr>)
             : <tr role="row"><td role="cell" colSpan={columnCount} className="entity-grid__empty">
-            <span role="status">{query.q || activeFilters.length ? t('entity.noMatch') : emptyText ?? t('entity.empty')}</span>
+            {query.q || activeFilters.length ? <span role="status">{t('entity.noMatch')}</span> : <>
+              {/* QA-038: one empty state on every list: "Henüz kayıt yok" and the screen's own note when it says more. New stays the one
+                  toolbar command (always in sight, also on a phone), so the empty row does not repeat it. */}
+              <span role="status">{t('entity.empty')}</span>
+              {emptyNote(emptyText) && <span className="entity-grid__empty-note">{emptyText}</span>}
+            </>}
           </td></tr>
           : visible.map(row => { const key = rowKey(row), isSelected = selected.includes(key)
             const detail = moved.length > 0 && expanded.includes(key)
@@ -525,7 +621,7 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
                 aria-label={t('entity.selectRow', { label: rowLabel(row) })} checked={isSelected} onChange={() => toggleRow(key)}/></label></td>}
               {moved.length > 0 && <td role="cell" className="entity-grid__more"><button type="button" className="entity-grid__more-toggle" aria-expanded={detail} aria-label={t('entity.moreFields', { label: rowLabel(row) })}
                 onClick={() => setExpanded(list => list.includes(key) ? list.filter(k => k !== key) : [...list, key])}><ChevronDown aria-hidden="true"/></button></td>}
-              {shown.map(c => <td key={c.key} role="cell" className={c.className} data-align={c.align} data-label={c.header}>{contentOf(c, row)}</td>)}
+              {shown.map(c => <td key={c.key} role="cell" className={cellClass(c)} data-align={c.align} data-label={c.header}>{contentOf(c, row)}</td>)}
               {recordCommands.length > 0 && <td role="cell" className="entity-grid__row-actions" data-row-own="">
                 <Popover floating label={t('entity.rowActions', { label: rowLabel(row) })} trigger={<Ellipsis aria-hidden="true"/>} className="entity-grid__row-menu">
                   {close => <ul className="pattern-menu">{recordCommands.filter(c => !c.hidden?.(row)).map(c => { const reason = rowState(c, row)

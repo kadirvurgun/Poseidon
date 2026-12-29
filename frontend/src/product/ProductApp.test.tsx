@@ -56,7 +56,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         render(<ProductApp />);
         const alert = await screen.findByRole('alert');
         expect(alert).toHaveTextContent(status === 401 ? 'oturum açın' : status === 403 ? 'erişim yetkiniz yok' : 'ulaşılamıyor');
-        expect(screen.queryByText('Kayıt bulunamadı.')).not.toBeInTheDocument();
+        expect(screen.queryByText('Henüz kayıt yok.')).not.toBeInTheDocument(); // QA-038 empty text; a failure is never shown as empty
     });
     it('shows real empty results and retries a failed service request', async () => {
         let attempts = 0;
@@ -80,7 +80,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         openCompanies();
         render(<ProductApp />);
         await user.click(await screen.findByRole('button', { name: 'Tekrar dene' }));
-        expect(await screen.findByText('Kayıt bulunamadı.')).toBeVisible();
+        expect(await screen.findByText('Henüz kayıt yok.')).toBeVisible(); // QA-038
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
     it('loads company detail and requests ship/tug filters from the API', async () => {
@@ -108,7 +108,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Filo genel bakış' }));
         await gridRow('Synthetic Tug');
         await user.click(screen.getByRole('button', { name: /^Filtre/ }));
-        await user.selectOptions(document.querySelector('.entity-grid__filters select')!, 'Tug');
+        await user.selectOptions(document.querySelector('.entity-grid__filter-row select')!, 'Tug');
         await gridRow('Synthetic Tug');
         await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/vessels?offset=0&limit=25&kind=Tug', expect.objectContaining({ credentials: 'same-origin' })));
         expect(within(await gridRow('Synthetic Tug')).getByRole('cell', { name: 'Römorkör' })).toBeVisible();

@@ -47,9 +47,9 @@ it('names the missing method and never shows a number that the server does not g
 
 it('shows the three culture values together or not at all and calculates the last period with the pinned method', async () => {
   replies = { 'safety-culture-pulse': pulse({ snapshots: [snapshot(), snapshot({ id: actor, periodStart: '2026-10-01', periodEnd: '2026-11-01', state: 'UNAVAILABLE', submissions: null, published: null, followUpPercent: null })] }), 'learning-cards': { items: [], truncated: false, canWrite: false } }
-  const shown = render(<SafetyCulturePanel language="en" onNavigate={go}/>); await waitFor(() => expect(shown.container.querySelector('tr[data-state=AVAILABLE]')).toHaveTextContent('11/01/2026 – 11/30/2026142'))
+  const shown = render(<SafetyCulturePanel language="en" onNavigate={go}/>); await waitFor(() => expect(shown.container.querySelector('tr[data-state=AVAILABLE]')).toHaveTextContent('01 Nov 2026 – 30 Nov 2026142'))
   const hidden = shown.container.querySelector('tr[data-state=UNAVAILABLE]')!; expect(hidden.querySelectorAll('[data-state=unavailable]')).toHaveLength(3)
-  const run = screen.getByRole('button', { name: 'Calculate 11/01/2026 – 11/30/2026' }); await waitFor(() => expect(run).toBeEnabled()); fireEvent.click(run)
+  const run = screen.getByRole('button', { name: 'Calculate 01 Nov 2026 – 30 Nov 2026' }); await waitFor(() => expect(run).toBeEnabled()); fireEvent.click(run)
   await waitFor(() => expect(sent[0]).toMatchObject({ path: 'safety-culture-pulse/refresh', body: { ruleId } }))
 })
 
@@ -73,7 +73,7 @@ it('offers no step on the saved card while its form is open', async () => {
 it('keeps the planned day of every check in the history of a card', async () => {
   const past = { revision: 5, action: 'PLAN_FOLLOW_UP', state: 'PUBLISHED', reason: 'FICTIONAL check', followUpDue: '2026-11-10', result: null, actorId: actor, actorIsYou: false, savedAt: at }
   replies = { 'safety-culture-pulse': pulse(), 'learning-cards': { items: [card({ state: 'PUBLISHED', steps: [], history: [past] })], truncated: false, canWrite: true } }; render(<SafetyCulturePanel language="en" onNavigate={go}/>)
-  fireEvent.click(await gridRow('FICTIONAL card')); expect(screen.getByText('11/10/2026', { selector: 'time' }).closest('li')).toHaveTextContent('Check on 11/10/2026')
+  fireEvent.click(await gridRow('FICTIONAL card')); expect(screen.getByText('10 Nov 2026', { selector: 'time' }).closest('li')).toHaveTextContent('Check on 10 Nov 2026')
 })
 
 it('shows a missing starting value as missing, without a difference, and records raw numbers', async () => {
@@ -123,7 +123,7 @@ it('says who opens closed answers and where, and never offers to approve a model
 it('labels an AI answer, shows it as text and opens the source by the link of the server', async () => {
   replies = { copilot: status() }; posts['copilot/answers'] = () => json(answer()); const shown = render(<CopilotPanel ask vessel={tenant} language="en" onNavigate={go}/>)
   expect(await screen.findByText(/go to an external AI service/)).toBeInTheDocument(); fireEvent.change(screen.getByLabelText('Question'), { target: { value: ' FICTIONAL question ' } }); const ask = screen.getByRole('button', { name: 'Ask' }); await waitFor(() => expect(ask).toBeEnabled()); fireEvent.click(ask)
-  expect(await screen.findByText('AI answer from claude-opus-5-5')).toBeInTheDocument(); expect(sent).toEqual([{ path: 'copilot/answers', body: { question: 'FICTIONAL question', ruleId, vesselId: tenant } }])
+  expect(await screen.findByText('AI reply · a suggestion, not a decision')).toBeInTheDocument(); expect(sent).toEqual([{ path: 'copilot/answers', body: { question: 'FICTIONAL question', ruleId, vesselId: tenant } }])
   expect(screen.getByText('<b>FICTIONAL</b> answer')).toBeInTheDocument(); expect(shown.container.querySelector('b')).toBeNull(); expect(screen.getByText(/not evidence, a decision or an approval/)).toBeInTheDocument(); expect(screen.queryByText(/^The answer is not shown/)).toBeNull()
   expect(shown.container.querySelector('[data-claim] li')).toHaveTextContent('From the record [1]: FICTIONAL recorded words')
   fireEvent.click(screen.getByRole('button', { name: 'FICTIONAL procedure' })); expect(go).toHaveBeenCalledWith('/app/document-compare/x?document=y')
@@ -144,18 +144,15 @@ it('says that there is no answer, labels the test service and refuses an answer 
   posts['copilot/answers'] = () => json({ code: 'copilot_company_limit' }, 429); fireEvent.click(ask); expect(await screen.findByText(/Your company has reached its limit/)).toBeInTheDocument()
 })
 
-// UAT5-COPILOT-MODEL: the page names the service, the model in effect and why; a model the server no longer offers is named with the server default that answers instead.
-it('shows the model in use and whether the company rule or the server default chose it', async () => {
+// QA-030 (UAT 29.12.2026, supersedes UAT5-COPILOT-MODEL on this page): the assistant page never names the AI provider or the model;
+// administrators choose and see the model on Company rules only.
+it('never shows the AI provider or the model name to the people who use the assistant', async () => {
   replies = { copilot: status({ model: 'claude-sonnet-5-5', modelSource: 'RULE', ruleModel: 'claude-sonnet-5-5' }) }; const first = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
-  const chosen = await screen.findByText('claude-sonnet-5-5'); expect(chosen.closest('[data-model-source]')).toHaveAttribute('data-model-source', 'RULE'); expect(screen.getByText(/chosen by the company rule/)).toBeInTheDocument()
-  expect(screen.getByText('Model in use')).toBeInTheDocument(); expect(screen.getByText('Claude from Anthropic (external AI service)')).toBeInTheDocument(); first.unmount()
-  replies = { copilot: status({ model: 'claude-opus-5-5', modelSource: 'RULE_MODEL_UNAVAILABLE', ruleModel: 'claude-haiku-5-5', models: ['claude-opus-5-5'] }) }; const second = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
-  expect(await screen.findByText('server default: the server no longer offers the model claude-haiku-5-5 of the company rule')).toBeInTheDocument(); expect(screen.getByText('claude-opus-5-5')).toBeInTheDocument(); second.unmount()
-  replies = { copilot: status() }; const third = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
-  expect(await screen.findByText(/server default: the company rule chooses no model/)).toBeInTheDocument(); third.unmount()
-  // The built-in test service has no model: no model line at all.
-  replies = { copilot: status({ provider: 'TEST_EXTRACT', model: null, modelSource: null, models: [] }) }; render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
-  expect(await screen.findByText(/Answer service/)).toBeInTheDocument(); expect(screen.queryByText('Model in use')).toBeNull()
+  expect(await screen.findByText('Records the assistant may use')).toBeInTheDocument()
+  expect(first.container.textContent).not.toMatch(/claude|Anthropic|Model in use|Answer service/i); first.unmount()
+  replies = { copilot: status() }; posts['copilot/answers'] = () => json(answer()); const second = render(<CopilotPanel ask vessel={tenant} language="en" onNavigate={go}/>)
+  fireEvent.change(await screen.findByLabelText('Question'), { target: { value: 'FICTIONAL question' } }); const ask = screen.getByRole('button', { name: 'Ask' }); await waitFor(() => expect(ask).toBeEnabled()); fireEvent.click(ask)
+  expect(await screen.findByText('AI reply · a suggestion, not a decision')).toBeInTheDocument(); expect(second.container.textContent).not.toMatch(/claude|Anthropic/i)
 })
 it('refuses a status that names a model without its reason', async () => {
   replies = { copilot: status({ modelSource: null }) }; render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)

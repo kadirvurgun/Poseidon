@@ -25,7 +25,7 @@ Bu sayfa, bir geminin **beyan edilen operasyon kesintilerini** (duruşlarını) 
 1. Sayfa, görebildiğiniz tüm gemilerin kesinti kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Bir satır kaydı okunur hâlde açar, **Düzenle** yalnız açık taslakta görünür. **Kaydı iptal et** (gerekçeyle) yalnız hiç doğrulanmamış, talep kanıtı olmayan açık taslakta çıkar. Kullanımdaki başka bir kaydın bağlı olduğu kayıt iptal edilemez; önce oradaki bağlantıyı kaldırın.
 2. Listeyi arama alanı ve sütun filtreleriyle daraltın.
 3. Yeni kayıt için **Yeni** düğmesine basın ve sorulursa gemiyi seçin.
-4. Her alan için önce değer durumunu seçin: **Eksik**, **Bilinmiyor** veya **Beyan edilen değer**. Değeri yalnız "Beyan edilen değer" seçiliyken girersiniz.
+4. Bildiğiniz değerleri alanlara yazın. Boş bırakılan alan girilmemiş sayılır. Zorunlu bir alanın değerini bilmiyorsanız alanın yanındaki **Bilinmiyor** kutusunu işaretleyin.
 5. "Kesinti başlangıcı" ve "Kesinti bitişi" alanlarında tarihi ve saati yerel saatinizle seçin; saat dilimi alanın altında yazar. Daha önce saniyeli veya başka bir saat farkıyla kaydedilmiş bir değer, alanın yanında kaydedildiği gibi gösterilir ve siz yeni bir saat seçene kadar öyle kalır.
 6. **Taslağı kaydet** düğmesine basın. Eksik taslak kaydedilebilir.
 7. Taslakta kaydedilmemiş değişiklik varken **Duruş inceleme ve kapanışı** düğmeleri bekler ve "Önce taslağı kaydedin" yazar. **Duruş inceleme ve kapanışı** bölümünde gerekirse **Kanıt seç** ile talep kanıtı bağlayın ve **İncelemeye gönder** düğmesine basın.
@@ -39,7 +39,7 @@ Bu sayfa, bir geminin **beyan edilen operasyon kesintilerini** (duruşlarını) 
 - **Kapatıldı:** duruş kapatıldı. Doğrulanmış kapanış emniyet serbest bırakması değildir.
 - **Bilinmiyor:** değer beyan edilmedi veya belirlenemedi. Bilinmiyor; "Hayır" ya da "Uygulanmaz" anlamına gelmez.
 - **Kira kaybı (Loss of Hire) adayı:** Evet veya Hayır, bir kişinin kayda yazdığı beyandır. Beyan yoksa sistem yalnız inceleme gerektiğini gösterir. Hak veya tutar belirtmez.
-- **Kayıtlı aralık:** değerlendirilmemiş mühendislik gözlemidir; beyan edilen dakikanın yerine geçmez.
+- **Süre:** kayıtlı aralığın saat ve dakika olarak süresidir; değerlendirilmemiş mühendislik gözlemidir; beyan edilen dakikanın yerine geçmez.
 
 ## Yapamazsınız / dikkat
 - Duruşu kaydeden kişi onu doğrulayamaz ve kapatamaz; bunu başka bir atanmış kişi yapmalıdır.

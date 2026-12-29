@@ -1,4 +1,5 @@
 import { localizedCopy } from '../i18n/messages'
+import { formatInstant } from '../lib/datetime'
 import type { Locale } from '../i18n'
 import './offline-enterprise.css'
 
@@ -50,7 +51,7 @@ export function offlineSyncState(view: OfflineSyncView): OfflineSyncState {
 export function OfflineSyncStrip({ view, language }: { view: OfflineSyncView; language: Locale }) {
   const t = copy[language]
   const state = offlineSyncState(view)
-  const at = knownTime(view.lastSyncAt) ? new Date(view.lastSyncAt!).toLocaleString(language) : t.unknownTime
+  const at = knownTime(view.lastSyncAt) ? formatInstant(new Date(view.lastSyncAt!), { locale: language }) : t.unknownTime
   const count = (value: number) => (Number.isSafeInteger(value) && value >= 0 ? String(value) : t.unknownTime)
   // A persistent strip is a polite live status (an alert would re-interrupt on every queue change);
   // attention states are carried by data-state/styling and by the panels' own alerts.

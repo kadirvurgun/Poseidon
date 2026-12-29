@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
@@ -97,10 +97,28 @@ function Screen(view: View) {
   </>
 }
 
+// QA-026: the search filters while typing, as on every other list (no Apply button). The server reads the new address after a short pause;
+// the page that comes back gives the focus to the search again, the caret at the end, so typing can go on.
+export const regulatorySearchDelay = 500
+const searchFocus = { pending: false }
 function Filters({ data, route, t, c, language, onNavigate, vesselScreen }: View & { vesselScreen: boolean }) {
   const [query, setQuery] = useState(route.query), { sections, family } = regulatoryScreens[data.screenId]
   const rows = sections.includes('REQUIREMENTS') || sections.includes('COVERAGE'), searchable = rows || data.sources !== null
-  const submit = (event: FormEvent) => { event.preventDefault(); onNavigate(regulatoryHref(route, { query: query.trim() })) }
+  const input = useRef<HTMLInputElement>(null)
+  const go = (text: string) => { searchFocus.pending = true; onNavigate(regulatoryHref(route, { query: text })) }
+  useEffect(() => {
+    const wanted = (query ?? '').trim()
+    if (wanted === (route.query ?? '').trim()) return
+    const timer = setTimeout(() => go(wanted), regulatorySearchDelay)
+    return () => clearTimeout(timer)
+  }, [query]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const box = input.current
+    if (!searchFocus.pending || !box) return
+    searchFocus.pending = false
+    box.focus(); box.setSelectionRange(box.value.length, box.value.length)
+  }, [])
+  const submit = (event: FormEvent) => { event.preventDefault(); if ((query ?? '').trim() !== (route.query ?? '').trim()) go((query ?? '').trim()) }
   const back = data.changes && route.source && <Button type="button" variant="outline" size="sm" onClick={() => onNavigate(regulatoryHref(route, { source: null }))}>{c.allSources}</Button>
   if (!vesselScreen && !searchable && !route.query && !route.family && !back) return null
   return <form className="list-toolbar" onSubmit={submit}>
@@ -108,8 +126,7 @@ function Filters({ data, route, t, c, language, onNavigate, vesselScreen }: View
       <option value="">{c.noVessel}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select>}
     {rows && !family && <select id="regulatory-family" aria-label={c.family} value={route.family ?? ''} onChange={e => onNavigate(regulatoryHref(route, { family: e.target.value || null }))}>
       <option value="">{c.allFamilies}</option>{familyFilters.map(f => <option key={f} value={f}>{familyText(c, f)}</option>)}</select>}
-    {searchable && <><input id="regulatory-query" type="search" aria-label={say(language, 'search')} placeholder={say(language, 'search')} maxLength={100} value={query} onChange={e => setQuery(e.target.value)}/>
-      <Button type="submit" variant="outline" size="sm">{t.apply}</Button></>}
+    {searchable && <><input ref={input} id="regulatory-query" type="search" aria-label={say(language, 'search')} placeholder={say(language, 'search')} maxLength={100} value={query} onChange={e => setQuery(e.target.value)}/></>}
     {(route.query || route.family) && <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate(regulatoryHref(route, { query: '', family: null }))}>{t.clear}</Button>}{back}
   </form>
 }

@@ -3856,6 +3856,15 @@
       "duty_MEASUREMENT_AUTHOR": "Messungen"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "Geben Sie mindestens 2 Zeichen ein, um zu suchen.",
+      "searchIncomplete": "Nicht alle Namen konnten durchsucht werden. Grenzen Sie die Suche ein, damit kein Mitglied fehlt.",
+      "clearFilters": "Zurücksetzen",
+      "nameInvited": "Invited person (not accepted yet)",
+      "statusSince": "Status since",
+      "auditOpen": "Open action history",
+      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
+      "lifetimeOpen": "Open parameters",
+      "supportFacts": "Support details",
       "eyebrow": "Mandantenverwaltung",
       "boundary": "Weisen Sie Benutzer-, Rollen-, Schiffs- und Objektumfang nach dem Prinzip der minimalen Rechte zu. Sie können nur Berechtigungen vergeben, die Sie selbst besitzen; Ihre eigene Mitgliedschaft wird von einem anderen Administrator bearbeitet. Änderungen wirken ab der nächsten Anfrage des Mitglieds; ein neues Mitglied erhält Zugriff bei der nächsten Anmeldung.",
       "idpNote": "Die Person öffnet den Einmal-Link und wählt dort ihr Passwort. POSEIDON speichert davon nur einen geschützten Hash; niemand kann das Passwort lesen. Regeln für Passwort und zweiten Schritt stehen in der Identitätsrichtlinie.",
@@ -3872,7 +3881,7 @@
       "newMember": "Mitglied hinzufügen",
       "members": "Mitglieder",
       "search": "Suchen",
-      "searchHint": "Anfang der Mitgliedschafts- oder Konto-ID",
+      "searchHint": "Name oder Anmelde-E-Mail",
       "status": "Status",
       "bundle": "Rollenpaket",
       "all": "Alle",
@@ -4731,6 +4740,7 @@
       "badZone": "Geben Sie eine Zeitzone wie Europe/Istanbul oder UTC ein.",
       "required": "Dieses Feld ist erforderlich.",
       "checkFields": "Prüfen Sie diese Felder",
+      "fieldRefused": "Dieses Feld wurde nicht angenommen. Korrigieren Sie den Wert.",
       "chooseVessel": "Wählen Sie ein Schiff, um seine Einsätze zu sehen.",
       "shoreHint": "Landeinsätze werden über die Personenkarte geöffnet.",
       "vesselKindHint": "Für einen Schiffseinsatz erforderlich; für Land leer lassen.",
@@ -8913,6 +8923,9 @@
       "colTime": "Zeitpunkt"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "Von Datum",
+      "toDay": "Bis Datum",
+      "vesselAll": "Alle Schiffe",
       "actorColumn": "Person",
       "correlationColumn": "Korrelations-ID",
       "actor_System": "System",
@@ -9746,6 +9759,7 @@
       "refused_linked_resource_unavailable": "Das gewählte Schiff gehört nicht zu diesem Unternehmen oder steht Ihnen nicht offen."
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "Der Entwurf wurde nicht erstellt: Füllen Sie die markierten Pflichtfelder aus.",
       "displayNameHint": "Wird in der oberen Leiste und im Browser-Tab angezeigt; ändert sich auf jeder Seite, sobald Sie speichern.",
       "shortNameInvalid": "Das Kurzzeichen darf nur 1–4 Buchstaben oder Ziffern enthalten (keine Leerzeichen oder Symbole).",
       "logoUpload": "Logo hochladen",
@@ -10466,7 +10480,7 @@
       "actions": "Aktionen",
       "roleViews": "Rollenansicht",
       "breadcrumb": "Ort",
-      "copilot": "Copilot",
+      "copilot": "Assistent",
       "role": "Rolle",
       "allMenus": "Alle Menüs",
       "vehicle": "Fahrzeug",
@@ -11131,6 +11145,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "Der gespeicherte Text ist kein gültiges Datum und keine gültige Uhrzeit. Wählen Sie vor dem Speichern einen gültigen Wert. Gespeicherter Text:",
       "unknownToggle": "Unbekannt",
       "stateLabel": "Datenstatus",
       "stateMissing": "Fehlt: kein Wert eingegeben",
@@ -12297,6 +12312,7 @@
       "entered": "Die Liste zeigt die Entwurfswerte wie erfasst. Nichts hier ist verifiziert oder geprüft.",
       "dueLimited": "Es gibt mehr Wartungspläne, als eine Liste berechnen kann. Fällige Pläne können hier fehlen; wählen Sie ein Schiff.",
       "vesselLimit": "Mehr Schiffe, als die Liste lesen kann; nur die Einträge der ersten Schiffe werden angezeigt.",
+      "linkedWithheld": "Verknüpfte Quelle nicht verfügbar",
       "withheld": "Einige Einträge werden nicht angezeigt, weil eine verknüpfte Quelle für Sie nicht mehr verfügbar ist.",
       "empty": "Auf den Schiffen, die Sie sehen können, gibt es keine Einträge."
     },
@@ -14726,6 +14742,7 @@
       "code_writer_person_link_required": "Eine Person, die dies geschrieben oder eingereicht hat, hat noch kein Konto, das in der Personalabteilung mit einer Person verknüpft ist. Lassen Sie dieses Konto zuerst verknüpfen; die Zweitprüfung muss wissen, wer es geschrieben hat."
     },
     "Finance_tsx_copy": {
+      "settingBasis": "Grundlage der Einstellung",
       "OVERDUE": "Überfällig",
       "about": "Betrifft",
       "accept": "Annehmen",
@@ -15150,6 +15167,7 @@
       "receiptSaveFirst": "Speichern Sie den Antrag zuerst als Entwurf und fügen Sie dann die Belege hinzu.",
       "openReceipt": "Beleg öffnen",
       "receiptNote": "PNG, JPEG oder PDF, höchstens 10. Ein Beleg ist eine private Datei dieses Antrags: Nur die Lohnbuchhaltung kann ihn öffnen, der ursprüngliche Dateiname wird nicht gespeichert. Ein Antrag wird mit mindestens einem Beleg zur Freigabe gesendet.",
+      "receiptType": "Nur PNG, JPEG oder PDF hochladen.",
       "uploading": "Beleg wird hochgeladen…",
       "uploadFailed": "Der Beleg konnte nicht hochgeladen werden. Bitte erneut versuchen.",
       "settledWith": "Erstattet mit",
@@ -20327,7 +20345,7 @@
     "m_13b0000000000005": "Anerkennung",
     "m_13b0000000000006": "Messgrößen der Sicherheitskultur",
     "m_13b0000000000007": "Gemessener Nutzen",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "POSEIDON Assistent",
     "m_5c0a1d3e7b9f2801": "Anwendbarkeit auf die Ladung",
     "m_5c0a1d3e7b9f2802": "IMDG-Ladungskontrolle",
     "m_5c0a1d3e7b9f2803": "Bereitschaft für Schüttladung",

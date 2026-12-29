@@ -21,6 +21,7 @@ import { PersonRef } from './person-directory'
 import { Choice, DateInput, StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
 import { CheckedForm } from './checked-form'
+import { businessProblemMessage } from './request-problem'
 
 // NP-05: energy and emissions of a vessel. The fuel reports of every vessel come first; with a vessel chosen, the year figures (CII, EEOI, EU ETS,
 // FuelEU) and the waste balance from the record books. Every figure shows its state: UNKNOWN has no number, a ship that is not rated has no rating.
@@ -201,9 +202,13 @@ function Known({ w, label, unit, value, onChange, disabled }: { w: Words; label:
 function ReportForm({ w, report, disabled, onCancel, onSave }: { w: Words; report: Report | null; disabled: boolean; onCancel: () => void; onSave: (content: ReportContent) => void }) {
   const [v, setV] = useState<ReportContent>(report?.content ?? emptyReport), set = (next: Partial<ReportContent>) => setV(old => ({ ...old, ...next }))
   const fuel = (i: number, next: Partial<ReportContent['fuels'][number]>) => set({ fuels: v.fuels.map((f, k) => k === i ? { ...f, ...next } : f) })
+  // UAT QA-005: a draft may stay incomplete, but it names its period or a port (server: 422 record_identity_missing).
+  const [empty, setEmpty] = useState(false), [language] = useAppLanguage()
+  const names = !!v.startAt || !!v.endAt || !!v.fromPort?.trim() || !!v.toPort?.trim()
   // UXF-10: a draft may stay incomplete (POL-DEFAULT-01); Save names only what is not valid (a number out of range, a half-typed time) and sends nothing then.
-  return <CheckedForm className="entry-form" aria-label={w('report')} onSubmit={e => { e.preventDefault(); onSave(v) }}>
+  return <CheckedForm className="entry-form" aria-label={w('report')} onSubmit={e => { e.preventDefault(); setEmpty(!names); if (names) onSave(v) }}>
     <p role="note">{w('formHint')}</p>
+    {empty && <p role="alert" data-testid="record-identity-missing">{businessProblemMessage('record_identity_missing', language)}</p>}
     <div className="entry-form__columns">
       <EnterpriseField label={`${w('startAt')} (UTC)`} htmlFor="emission-start"><input id="emission-start" type="datetime-local" value={utcInput(v.startAt)} disabled={disabled} onChange={e => set({ startAt: fromUtcInput(e.target.value) })}/></EnterpriseField>
       <EnterpriseField label={`${w('endAt')} (UTC)`} htmlFor="emission-end"><input id="emission-end" type="datetime-local" value={utcInput(v.endAt)} disabled={disabled} onChange={e => set({ endAt: fromUtcInput(e.target.value) })}/></EnterpriseField></div>

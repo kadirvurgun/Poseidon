@@ -2,11 +2,11 @@
 .tug-request-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
 .tug-request-heading > div > div { display: flex; gap: 7px; margin-bottom: 10px; }
 .enterprise-shell .tug-request-heading h2 { font-size: 22px; letter-spacing: -.5px; margin-bottom: 4px; }
-.tug-request-heading p { font-size: 11px; color: var(--muted-foreground); }
+.tug-request-heading p { font-size: 12px; color: var(--muted-foreground); }
 .enterprise-shell .tug-request-heading [data-slot="button"] { margin: 0; }
-.tug-request-completeness { display: flex; align-items: flex-start; gap: 11px; padding: 15px 17px; margin: 18px 0; background: var(--info-surface); border: 1px solid var(--info-border); border-radius: max(0px, calc(9px + var(--radius-delta))); color: var(--info-text); font-size: 11px; }
+.tug-request-completeness { display: flex; align-items: flex-start; gap: 11px; padding: 15px 17px; margin: 18px 0; background: var(--info-surface); border: 1px solid var(--info-border); border-radius: max(0px, calc(9px + var(--radius-delta))); color: var(--info-text); font-size: 12px; }
 .tug-request-completeness > svg { width: 17px; height: 17px; margin-top: 3px; }
 .tug-request-completeness strong { color: var(--foreground); font-weight: 600; }
 .tug-request-completeness p { margin: 3px 0 0; }
-.enterprise-shell .tug-request-lineage { margin: 18px 0 26px; font-size: 11px; }
+.enterprise-shell .tug-request-lineage { margin: 18px 0 26px; font-size: 12px; }
 .tug-request-lineage dl { padding: 14px 18px; border: 1px solid var(--border); border-radius: max(0px, calc(8px + var(--radius-delta))); background: var(--card); }

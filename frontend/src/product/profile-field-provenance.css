@@ -4,7 +4,7 @@
 .field-provenance-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin: 0 0 12px; }
 .field-provenance-meta dt { font-weight: 600; color: var(--muted-foreground); }
 .field-provenance-meta dd { margin: 4px 0 0; overflow-wrap: anywhere; }
-.field-provenance-note { display: block; color: var(--muted-foreground); font-size: 0.875rem; }
+.field-provenance-note { display: block; color: var(--muted-foreground); font-size: 13px; }
 .field-provenance-table { overflow-x: auto; }
 .field-provenance-table table { width: 100%; border-collapse: collapse; }
 .field-provenance-table th, .field-provenance-table td { text-align: start; vertical-align: top; padding: 8px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }

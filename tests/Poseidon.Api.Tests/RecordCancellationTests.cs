@@ -64,7 +64,7 @@ public sealed partial class DirectoryWorkspaceTests
         switch (module) {
             case "work-orders": { var c = WorkOrderDraft() with { Fields = new() { ["description"] = new("Known", "FICTIONAL mistake") } }; var (id, v) = await row(await WorkOrderSend(client, c)); return (id, v, n => code(WorkOrderSend(client, c with { ExpectedVersion = n }, update: true))); }
             case "defects": { var c = DefectDraft() with { Fields = new() { ["criticality"] = new("Known", "Low") } }; var (id, v) = await row(await DefectSend(client, c)); return (id, v, n => code(DefectSend(client, c with { ExpectedVersion = n }, update: true))); }
-            case "port-activity-sof" or "fuel-bunker-logs": { var kind = module == "port-activity-sof" ? "Port" : "Fuel"; var c = new ShipOpsDraftCommand(Guid.NewGuid(), 0, [], "INITIAL_AUTHORING"); var (id, v) = await row(await ShipOpsSend(client, kind, c));
+            case "port-activity-sof" or "fuel-bunker-logs": { var kind = module == "port-activity-sof" ? "Port" : "Fuel"; var c = new ShipOpsDraftCommand(Guid.NewGuid(), 0, new() { [kind == "Port" ? "remarks" : "bdn_no"] = new("Known", "FICTIONAL cancel target") }, "INITIAL_AUTHORING"); var (id, v) = await row(await ShipOpsSend(client, kind, c));
                 return (id, v, n => code(ShipOpsSend(client, kind, c with { ExpectedVersion = n, ReasonCode = "AUTHORING_CORRECTION" }, update: true))); }
             case "operational-downtime": { var c = DowntimeDraft(); var (id, v) = await row(await DowntimeSend(client, c)); return (id, v, n => code(DowntimeSend(client, c with { ExpectedVersion = n }, update: true))); }
             case "watch-handovers": { var c = new WatchHandoverCommand(Guid.NewGuid(), null, Handover(new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(-1))); var path = VesselPath(SeedVessel.Id) + "/watch-handovers"; var saved = await Accepted(client, path, c);
@@ -171,6 +171,38 @@ public sealed partial class DirectoryWorkspaceTests
         row = Assert.Single((await Read<OperationFleetPage<WorkOrderFleetRow>>(client, "work-orders/fleet")).Items, r => r.Id == order); Assert.False(row.CanEdit || row.CanCancel);
         CancelActor(host.Services, "Human", "workorder.read", "defect.read"); await Token(client);
         foreach (var path in new[] { "work-orders/fleet", "defects/fleet" }) Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/" + path, Ct)).StatusCode);
+    }
+
+    // UAT QA-001 (29.12.2026): a saved defect never reached the list, because one record of the same vessel whose pin no longer held
+    // withheld every record of that vessel. Review fix: the record that holds is listed as it is; one whose linked source alone no longer
+    // holds is listed marked, without steps; one whose own revision/hash does not hold is withheld. Both name DefectsWithheld.
+    [Fact]
+    [Trait("Requirement", "QA-001")]
+    public async Task Defect_fleet_lists_the_saved_record_marks_a_lost_linked_source_and_withholds_a_record_that_does_not_hold()
+    {
+        await using var host = Host(); using var client = Client(host); CancelActor(host.Services); await Token(client);
+        var (mine, _, _) = await OpenRecord(client, "defects"); var (linked, _, _) = await OpenRecord(client, "defects"); var (stale, _, _) = await OpenRecord(client, "defects"); await Token(client);
+        Assert.Single((await Read<OperationFleetPage<DefectFleetRow>>(client, "defects/fleet")).Items, r => r.Id == linked);
+        // Test-only fault injection (guard triggers set aside for this transaction only): one defect pins an equipment revision the
+        // reader cannot read, the other's head no longer matches its recorded revision.
+        await using (var raw = Db()) {
+            await using var tx = await raw.Database.BeginTransactionAsync(Ct);
+            await raw.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica", Ct);
+            var missingAsset = Guid.NewGuid(); var hash = new string('A', 64);
+            await raw.Database.ExecuteSqlAsync($"""UPDATE technical."Defects" SET "AssetId"={missingAsset}, "AssetRevision"=1, "AssetVersion"=1, "AssetHash"={hash} WHERE "Id"={linked}""", Ct);
+            await raw.Database.ExecuteSqlAsync($"""UPDATE technical."Defects" SET "Hash"=repeat('0',64) WHERE "Id"={stale}""", Ct);
+            await tx.CommitAsync(Ct);
+        }
+        foreach (var path in new[] { "defects/fleet", $"defects/fleet?vesselId={SeedVessel.Id}" }) {
+            var page = await Read<OperationFleetPage<DefectFleetRow>>(client, path);
+            var shown = Assert.Single(page.Items, r => r.Id == mine); Assert.Equal((false, true), (shown.LinkedSourceWithheld, shown.CanEdit));
+            var marked = Assert.Single(page.Items, r => r.Id == linked); Assert.Equal((true, false, false), (marked.LinkedSourceWithheld, marked.CanEdit, marked.CanCancel));
+            Assert.DoesNotContain(page.Items, r => r.Id == stale);
+            Assert.Contains("DefectsWithheld", page.Coverage);
+        }
+        // A reader whose defect read right is gone gets no rows at all (the vessel check comes first).
+        CancelActor(host.Services, "Human", "defect.read"); await Token(client);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/defects/fleet", Ct)).StatusCode);
     }
 
     // The state of the record row does not change, so departure readiness has to ask for the cancellation itself. What holds the ship stays; what is cancelled proves nothing.

@@ -148,11 +148,14 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await Send(c, ReportPath(vessel), new EmissionReportCreateCommand(Guid.NewGuid(), EmissionReportContent.Empty)), HttpStatusCode.Forbidden, "permission_denied");
 
         await EmissionActor(host.Services, c, writer, EmissionReportPolicy.ReadPermission, EmissionReportPolicy.WritePermission, EmissionReportPolicy.VerifyPermission);
-        var draft = await RiskOk<EmissionReportDto>(await Send(c, ReportPath(vessel), new EmissionReportCreateCommand(Guid.NewGuid(), EmissionReportContent.Empty)));
+        // UAT QA-005: a report that names nothing is refused; a draft that names its start may stay incomplete.
+        await AssertCode(await Send(c, ReportPath(vessel), new EmissionReportCreateCommand(Guid.NewGuid(), EmissionReportContent.Empty)), (HttpStatusCode)422, RecordIdentity.Missing);
+        var named = EmissionReportContent.Empty with { StartAt = jan };
+        var draft = await RiskOk<EmissionReportDto>(await Send(c, ReportPath(vessel), new EmissionReportCreateCommand(Guid.NewGuid(), named)));
         await AssertCode(await ReportStep(c, draft, EmissionReportPolicy.Submit), (HttpStatusCode)422, "emission_report_incomplete");
-        await AssertCode(await Send(c, ReportPath(vessel, $"/{draft.Id}"), new EmissionReportSaveCommand(draft.Version, EmissionReportContent.Empty with { Records = [Guid.NewGuid()] }), update: true),
+        await AssertCode(await Send(c, ReportPath(vessel, $"/{draft.Id}"), new EmissionReportSaveCommand(draft.Version, named with { Records = [Guid.NewGuid()] }), update: true),
             (HttpStatusCode)422, "linked_resource_unavailable");
-        await AssertCode(await Send(c, ReportPath(vessel, $"/{draft.Id}"), new EmissionReportSaveCommand(draft.Version, EmissionReportContent.Empty with { Distance = new("Known", -5m, null) }), update: true),
+        await AssertCode(await Send(c, ReportPath(vessel, $"/{draft.Id}"), new EmissionReportSaveCommand(draft.Version, named with { Distance = new("Known", -5m, null) }), update: true),
             HttpStatusCode.BadRequest, "validation_failed");
         var content = new EmissionReportContent(jan, now.AddMinutes(-10), EmissionReportPolicy.IntraEu, null, "FICTIONAL A", "FICTIONAL B", new("Known", 1200m, null),
             new("Unknown", null, "FICTIONAL cargo papers not received"), [new("HFO", "Known", 100m, null)], [], null);

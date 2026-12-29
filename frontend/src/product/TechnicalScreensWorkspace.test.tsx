@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
+import { gridRow, rowAction, rowActions, showAllColumns } from './list-grid.test-helper'
 import { rowCommands } from './grid-test-helpers'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -123,13 +123,14 @@ describe('screens', () => {
   })
   it('labels a defect source without permission as access required, never as none', async () => {
     open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({ defectState: 'ACCESS_REQUIRED' }, { openDefects: null }), [`equipment-hierarchy/${techVessel}`]: equipment })
-    const table = await screen.findByRole('table')
+    const table = await screen.findByRole('table'); await showAllColumns()
     expect(table).toHaveTextContent('Access required: not shown'); expect(table).not.toHaveTextContent('None')
   })
   it('shows condition, redundancy, verifier and return to service from their own records', async () => {
     const details = { ...emptyAssetDetails, redundancy: 'FULL' }, decided = { defectId: order, recordedAt: at, decidedBy: ['superintendent'] }
     open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({}, { details, condition: 'ALARM', verifiedBy: ['superintendent'], returnToService: decided, requirements: ['SYNTHETIC-RULE'] }), [`equipment-hierarchy/${techVessel}`]: equipment })
-    const row = (await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).closest('tr')!
+    await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' }); await showAllColumns()
+    const row = screen.getByRole('button', { name: 'FICTIONAL-P1 · Pump' }).closest('tr')!
     for (const shown of ['Alarm', 'Full', 'SYNTHETIC-RULE']) expect(row).toHaveTextContent(shown)
   })
   // NP-01: a lower criticality that one person wrote never looks in force; the list shows the criticality that counts and that it waits.
@@ -156,7 +157,9 @@ describe('screens', () => {
   it('lists jobs with their plans and records a new job once per client id', async () => {
     const fetch = open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool(), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment })
     const row = (await screen.findByText('FICTIONAL-J1')).closest('tr')!
-    expect(row).toHaveTextContent('Calendar · 30 Day'); expect(row).toHaveTextContent('Review required'); expect(row).toHaveTextContent('IncompletePlanContext')
+    expect(row).toHaveTextContent('Calendar · 30 Day'); expect(row).toHaveTextContent('Review required')
+    // QA-017: the reason code reads as words; the raw code is not printed in the row.
+    expect(row).toHaveTextContent('Incomplete plan context'); expect(row).not.toHaveTextContent('IncompletePlanContext')
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'New' })); expect(location.search).toBe('?new=1')
     await user.type(await screen.findByLabelText('Code (required)'), 'FICTIONAL-J2'); await user.type(screen.getByLabelText('Title (required)'), 'Inspect'); await user.click(screen.getByRole('button', { name: 'Save draft' }))
@@ -189,7 +192,8 @@ describe('screens', () => {
 
   it('filters maintenance history by the recorded finish and never claims that a defect is not repeated', async () => {
     open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history() })
-    const row = (await screen.findByText('FICTIONAL-WO-1')).closest('tr')!
+    await screen.findByText('FICTIONAL-WO-1'); await showAllColumns()
+    const row = screen.getByText('FICTIONAL-WO-1').closest('tr')!
     expect(row).toHaveTextContent('FICTIONAL gasket'); expect(row).toHaveTextContent('Unknown')
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-11' } })
     expect(screen.queryByText('FICTIONAL-WO-1')).toBeNull()
@@ -207,7 +211,9 @@ describe('screens', () => {
   })
   it('shows an over-limit history as unknown instead of an empty list', async () => {
     open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history({ state: 'UNKNOWN', reason: 'HISTORY_PROJECTION_UNAVAILABLE', items: [] }) })
-    expect(await screen.findByText('HISTORY_PROJECTION_UNAVAILABLE')).toBeInTheDocument(); expect(screen.queryByText('No records.')).toBeNull()
+    // QA-017: the reason reads as words; the code stays on the label (title/data-code) for support.
+    const status = await waitFor(() => { const s = document.querySelector<HTMLElement>('[role="status"][data-state="UNKNOWN"] [data-code="HISTORY_PROJECTION_UNAVAILABLE"]'); if (!s) throw new Error('no unknown status'); return s })
+    expect(status).toHaveTextContent(/history projection unavailable/i); expect(screen.queryByText('No records.')).toBeNull()
   })
   it('opens the equipment card for one equipment and shows its recorded facts', async () => {
     open(`/app/equipment-component-profile/${techVessel}?id=${asset}`, { [`equipment-hierarchy/${techVessel}`]: equipment, [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}/measurement-points`]: points })
@@ -255,19 +261,21 @@ describe('screens', () => {
   })
   it.each([['running-hours-meter', 'FICTIONAL-RH', 'FICTIONAL-TEMP'], ['condition-monitoring', 'FICTIONAL-TEMP', 'FICTIONAL-RH']])('%s shows only its own measurement kinds', async (key, shown, hidden) => {
     open(`/app/${key}/${techVessel}`, { [`equipment-hierarchy/${techVessel}/measurement-points`]: points, [`equipment-hierarchy/${techVessel}`]: equipment })
-    const table = await screen.findByRole('table')
+    const table = await screen.findByRole('table'); await showAllColumns()
     expect(table).toHaveTextContent(shown); expect(table).not.toHaveTextContent(hidden); expect(table).toHaveTextContent('Unconfigured')
     if (key === 'condition-monitoring') { expect(table).toHaveTextContent('Not enough validated readings'); expect(table).not.toHaveTextContent('Normal') }
   })
   it('shows an uncounted spare as unknown stock in both views of the one register', async () => {
     open(`/app/inventory-stock/${techVessel}`, { 'critical-spares': spares })
-    const row = (await screen.findByText('FICTIONAL-SP')).closest('tr')!
+    await gridRow('FICTIONAL-SP'); await showAllColumns()
+    const row = await gridRow('FICTIONAL-SP')
     expect(row).toHaveTextContent('Stock unknown'); expect(row).toHaveTextContent('not configured / not configured'); expect(row).toHaveTextContent('Not recorded')
     expect(screen.getByText(/Reserved/)).toHaveTextContent('Unknown')
   })
   it('never derives an ERP order status from an approved requisition', async () => {
     open(`/app/supplier-order-tracking/${techVessel}`, { 'technical-requisitions': requisitions })
-    const row = (await screen.findByText('FICTIONAL-SP')).closest('tr')!
+    await gridRow('FICTIONAL-SP'); await showAllColumns()
+    const row = await gridRow('FICTIONAL-SP')
     expect(row).toHaveTextContent('Approved for ERP export'); expect(row.querySelector('[data-state="UNKNOWN"]')).toHaveTextContent('Unknown')
     expect(screen.getByText(/Order number:/)).toHaveTextContent('Unknown')
   })
@@ -276,7 +284,7 @@ describe('screens', () => {
     const calculate = await screen.findByRole('button', { name: 'Calculate' })
     expect(fetch.mock.calls.some(([url]) => String(url).includes('pms/reliability'))).toBe(false)
     await userEvent.setup().click(calculate)
-    const table = await screen.findByRole('table')
+    const table = await screen.findByRole('table'); await showAllColumns()
     expect(within(table).getAllByText('Unknown').length).toBeGreaterThanOrEqual(8); expect(table).toHaveTextContent('Running-hours readings are not validated')
     expect(screen.getByText(/without a linked defect, not counted: 2/)).toBeInTheDocument()
   })
@@ -292,7 +300,7 @@ describe('all vessels (OP-02)', () => {
   })
   it('shows the all-vessel maintenance history and never claims a repeated defect is ruled out', async () => {
     open('/app/maintenance-history', { 'pms/maintenance-history': history({ vesselId: null }) })
-    const grid = await screen.findByRole('table')
+    const grid = await screen.findByRole('table'); await gridRow('FICTIONAL-WO-1'); await showAllColumns()
     expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
     expect(within(grid).getAllByText('Unknown').length).toBeGreaterThan(0)
   })
@@ -302,7 +310,7 @@ describe('all vessels (OP-02)', () => {
   const pointRow = (kind: string, code: string) => ({ id: point, ...scope, assetCode: 'FICTIONAL-P1', assetName: 'Pump', parentCode: null, point: measurement(point, code, kind, kind === 'RUNNING_HOURS' ? 'HOUR' : 'CEL') })
   it('lists the equipment of every vessel; a row opens that equipment and its form, never only the vessel', async () => {
     open('/app/equipment-hierarchy', { 'pms/equipment/fleet': many([equipmentRow, { ...equipmentRow, id: order, code: 'FICTIONAL-P2', canEdit: false, criticality: 'CRITICAL', waiting: true }]) })
-    expect(await rowActions(await gridRow('FICTIONAL-P2'))).toEqual(['View'])
+    expect(await rowActions(await gridRow('FICTIONAL-P2'))).toEqual(['View']); await showAllColumns()
     // NP-01 QA4: a criticality that waits for a second person is shown with the badge, the one in force first.
     expect(await gridRow('FICTIONAL-P2')).toHaveTextContent(/Waits for a second person/); expect(await gridRow('FICTIONAL-P1')).not.toHaveTextContent(/Waits for a second person/)
     const row = await gridRow('FICTIONAL-P1'); expect(row).toHaveTextContent('FICTIONAL-V1 · Synthetic Tug'); expect(await rowActions(row)).toEqual(['View', 'Edit'])

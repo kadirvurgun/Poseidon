@@ -82,7 +82,9 @@ describe('role editor', () => {
     expect(within(grid).getAllByRole('columnheader')).toHaveLength(13)
     expect(screen.queryByTestId('role-detail')).toBeNull()
     expect(within(grid).getByRole('columnheader', { name: 'Safety – Permit to work' })).toBeInTheDocument()
-    expect(within(grid).getByText('Draft r2')).toBeInTheDocument()
+    // QA-042: the flags of a role are plain words beside its code, not badges.
+    expect(within(grid).getByText(/Draft r2/)).toBeInTheDocument()
+    expect(grid.querySelector('tbody [data-slot="badge"]')).toBeNull()
     await userEvent.click(within(grid).getByRole('button', { name: 'Master' }))
     expect(screen.getByText(/System roles are fixed by the product and read-only/)).toBeInTheDocument()
     expect(within(screen.getByTestId('role-menu-preview')).getByText('Safety – Permit to work')).toBeInTheDocument()
@@ -146,6 +148,23 @@ describe('role editor', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Create draft' }))
     await screen.findByTestId('role-detail')
     expect(sent).toEqual({ code: 'BRIDGE_WATCH', name: 'FICTIONAL bridge watch', automated: true, grants: { 'safety-permit': 'Create' }, reason: 'FICTIONAL test role' })
+  })
+
+  // QA-059 (UAT 29.12.2026): "Create draft" can be pressed with missing fields; it sends nothing, marks them and focuses the first one.
+  it('explains missing fields of a new role instead of a disabled create button', async () => {
+    replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog({ roles: [] })) }
+    render(<AccessMatrixWorkspace/>)
+    await userEvent.click(await screen.findByRole('button', { name: 'New' }))
+    const form = screen.getByTestId('role-new')
+    const create = within(form).getByRole('button', { name: 'Create draft' })
+    expect(create).toBeEnabled()
+    await userEvent.type(within(form).getByRole('textbox', { name: /Role name/ }), 'FICTIONAL bridge watch')
+    const calls = fetcher.mock.calls.length
+    await userEvent.click(create)
+    expect(within(form).getByRole('alert')).toHaveTextContent('fill in the marked required fields')
+    expect(within(form).getByRole('textbox', { name: /Role code/ })).toHaveFocus()
+    expect(within(form).getByRole('textbox', { name: /Role code/ })).toHaveAttribute('aria-invalid', 'true')
+    expect(fetcher.mock.calls.length).toBe(calls)
   })
 
   // SYSADMIN-01 (PO UAT 13.12.2026 "senden fazla yetki"): levels the author cannot grant in full are disabled with the reason, before saving.

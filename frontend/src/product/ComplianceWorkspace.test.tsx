@@ -71,9 +71,10 @@ describe('S5-EXPERIENCE-01 honest source review (authored; execution deferred)',
     const blockers = await screen.findByRole('region', { name: 'Unresolved passport blockers' })
     expect(within(blockers).getByText('Current certificate read access is unavailable')).toBeVisible()
     expect(within(blockers).getByText('A source condition requires review')).toBeVisible()
-    expect(within(blockers).getByText('FUTURE_SOURCE_CONDITION')).not.toBeVisible()
+    // QA-017: the unfamiliar reason reads as words; its exact code stays inspectable in the tooltip.
+    expect(within(blockers).getByTitle(/FUTURE_SOURCE_CONDITION/)).not.toBeVisible()
     await userEvent.setup().click(within(blockers).getByText('Source reason references', { selector: 'summary' }))
-    expect(within(blockers).getByText('FUTURE_SOURCE_CONDITION')).toBeVisible()
+    expect(within(blockers).getByTitle(/FUTURE_SOURCE_CONDITION/)).toBeVisible()
     view.rerender(<CompliancePassport vessel={complianceVessel} language="tr" onNavigate={vi.fn()} />)
     expect(screen.getAllByText('Güncel sertifika okuma erişimi kullanılamıyor').length).toBeGreaterThan(0)
     expect(screen.getByText('Bir kaynak koşulu inceleme gerektiriyor')).toBeVisible()

@@ -127,7 +127,7 @@ function OverviewGrid({ c, language, data, go, onRetry }: { c: Copy; language: L
     { key: 'unknown', header: c.colUnknown, value: r => r.unknown + r.unclassified, cell: r => count(r.unknown + r.unclassified, 'unknown'), sortable: true },
     { key: 'newestTestAt', header: c.colNewest, value: r => r.newestTestAt, cell: r => <DateTimeText value={r.newestTestAt} language={language} day empty={c.never}/>, sortable: true },
     { key: 'nextDueAt', header: c.colNextDue, value: r => r.nextDueAt, cell: r => <DateTimeText value={r.nextDueAt} language={language} day empty="—"/>, sortable: true },
-    { key: 'openIncidents', header: c.colIncidents, value: r => r.openIncidents, cell: r => r.openIncidents === null ? <span data-state="WITHHELD">{c.withheld}</span> : count(r.openIncidents, 'warning') },
+    { key: 'openIncidents', header: c.colIncidents, defaultHidden: false, value: r => r.openIncidents, cell: r => r.openIncidents === null ? <span data-state="WITHHELD">{c.withheld}</span> : count(r.openIncidents, 'warning') },
   ], [c, language])
   const rows = useMemo<OverviewRow[]>(() => (data?.items ?? []).map(r => ({ ...r, id: r.vesselId })), [data])
   return <>

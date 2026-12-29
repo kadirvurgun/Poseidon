@@ -3856,6 +3856,15 @@
       "duty_MEASUREMENT_AUTHOR": "merania"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "Na vyhľadávanie zadajte aspoň 2 znaky.",
+      "searchIncomplete": "Nebolo možné prehľadať všetky mená. Zúžte hľadanie, aby žiadny člen nechýbal.",
+      "clearFilters": "Clear",
+      "nameInvited": "Invited person (not accepted yet)",
+      "statusSince": "Status since",
+      "auditOpen": "Open action history",
+      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
+      "lifetimeOpen": "Open parameters",
+      "supportFacts": "Support details",
       "eyebrow": "Správa tenanta",
       "boundary": "Prideľujte používateľov, roly, plavidlá a rozsah objektov podľa princípu najmenších oprávnení. Môžete udeliť iba oprávnenia, ktoré sami máte; vaše vlastné členstvo upravuje iný administrátor. Zmeny sa prejavia pri ďalšej požiadavke člena; nový člen získa prístup pri ďalšom prihlásení.",
       "idpNote": "Osoba otvorí jednorazový odkaz a zvolí si tam heslo. POSEIDON z neho ukladá iba chránený odtlačok; heslo si nikto nemôže prečítať. Pravidlá pre heslo a druhý krok sú v zásadách identity.",
@@ -3872,7 +3881,7 @@
       "newMember": "Pridať člena",
       "members": "Členovia",
       "search": "Hľadať",
-      "searchHint": "Začiatok ID členstva alebo účtu",
+      "searchHint": "Meno alebo prihlasovací e-mail",
       "status": "Stav",
       "bundle": "Balík rolí",
       "all": "Všetko",
@@ -4731,6 +4740,7 @@
       "badZone": "Zadajte časové pásmo, napríklad Europe/Istanbul alebo UTC.",
       "required": "Toto pole je povinné.",
       "checkFields": "Skontrolujte tieto polia",
+      "fieldRefused": "Toto pole nebolo prijaté. Opravte hodnotu.",
       "chooseVessel": "Vyberte loď, aby ste videli jej pridelenia.",
       "shoreHint": "Pridelenia na pevnine sa otvárajú z karty osoby.",
       "vesselKindHint": "Povinné pre pridelenie na loď; pre pevninu nechajte prázdne.",
@@ -8913,6 +8923,9 @@
       "colTime": "Čas"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "From date",
+      "toDay": "To date",
+      "vesselAll": "All vessels",
       "actorColumn": "Osoba",
       "correlationColumn": "ID korelácie",
       "actor_System": "Systém",
@@ -9746,6 +9759,7 @@
       "refused_linked_resource_unavailable": "Vybrané plavidlo nepatrí tejto spoločnosti alebo vám nie je prístupné."
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "The draft was not created: fill in the marked required fields.",
       "displayNameHint": "Zobrazuje sa v hornej lište a na karte prehliadača; po uložení sa zmení na každej stránke.",
       "shortNameInvalid": "Skratka môže obsahovať iba 1–4 písmená alebo číslice (bez medzier a symbolov).",
       "logoUpload": "Nahrať logo",
@@ -10466,7 +10480,7 @@
       "actions": "Akcie",
       "roleViews": "Zobrazenie podľa roly",
       "breadcrumb": "Umiestnenie",
-      "copilot": "Copilot",
+      "copilot": "Asistent",
       "role": "Rola",
       "allMenus": "Všetky menu",
       "vehicle": "Vozidlo",
@@ -11131,6 +11145,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "Uložený text nie je platný dátum ani čas. Pred uložením zvoľte platnú hodnotu. Uložený text:",
       "unknownToggle": "Neznáme",
       "stateLabel": "Stav údajov",
       "stateMissing": "Chýba: nezadaná žiadna hodnota",
@@ -12297,6 +12312,7 @@
       "entered": "Zoznam ukazuje hodnoty konceptu tak, ako boli zadané. Nič tu nie je overené ani preskúmané.",
       "dueLimited": "Plánov údržby je viac, než dokáže jeden zoznam vypočítať. Splatné plány tu môžu chýbať; vyberte plavidlo.",
       "vesselLimit": "Lodí je viac, než zoznam dokáže načítať; zobrazujú sa len záznamy prvých lodí.",
+      "linkedWithheld": "Prepojený zdroj nie je dostupný",
       "withheld": "Niektoré záznamy sa nezobrazujú, pretože prepojený zdroj vám už nie je dostupný.",
       "empty": "Na lodiach, ktoré vidíte, nie sú žiadne záznamy."
     },
@@ -14726,6 +14742,7 @@
       "code_writer_person_link_required": "Osoba, ktorá toto napísala alebo odoslala, zatiaľ nemá účet prepojený s osobou v personálnom oddelení. Dajte najprv ten účet prepojiť; kontrola druhou osobou musí vedieť, kto to napísal."
     },
     "Finance_tsx_copy": {
+      "settingBasis": "Podklad nastavenia",
       "OVERDUE": "Po splatnosti",
       "about": "Týka sa",
       "accept": "Prijať",
@@ -15150,6 +15167,7 @@
       "receiptSaveFirst": "Najprv uložte žiadosť ako koncept a potom pridajte doklady.",
       "openReceipt": "Otvoriť doklad",
       "receiptNote": "PNG, JPEG alebo PDF, najviac 10. Doklad je súkromný súbor tejto žiadosti: otvoriť ho môžu len mzdoví pracovníci a pôvodný názov súboru sa neuchováva. Žiadosť sa odosiela na schválenie s aspoň jedným dokladom.",
+      "receiptType": "Nahrajte iba PNG, JPEG alebo PDF.",
       "uploading": "Doklad sa nahráva…",
       "uploadFailed": "Doklad sa nepodarilo nahrať. Skúste to znova.",
       "settledWith": "Preplatené s",
@@ -18057,7 +18075,7 @@
     "m_944f893af55e0ce7": "Neznáme · posúdenie nie je dostupné",
     "m_7884f6ae0f04a382": "Uzavretie",
     "m_3fb1b1bfbc2adcb7": "Neznáme · bez overeného uzavretia",
-    "m_4b6f66735448a657": "Zaznamenaný interval (jednotky 100 ns)",
+    "m_4b6f66735448a657": "Trvanie",
     "m_3eba0a5fd7fb1500": "Nedostupné, kým nie sú známe oba koncové body",
     "m_77510b4e74a04170": "Zaznamenaný uplynutý čas je neposúdené technické pozorovanie. Nenahrádza deklarované minúty ani neurčuje právne prerušenie nájmu, bezpečnú prevádzku, schválenie dôkazu či uzavretie.",
     "m_acaca6ac79bc7f42": "Presný zdroj a zaznamenané vyhlásenia",
@@ -18559,7 +18577,7 @@
     "m_fb707f05567c4e90": "Strany prevádzkových plavidiel",
     "m_6de5fe11e964f00e": "Zachované polia a príkazy patria inej overenej identite. Pokračovať môže iba pôvodná identita; súkromné vstupy sa neprenášajú.",
     "m_6a1cebef9586a70a": "Editor prevádzkového konceptu",
-    "m_9d807cf15c56824d": "Výsledok príkazu zaznamenaný pre revíziu ",
+    "m_9d807cf15c56824d": "Uložené.",
     "m_2091bbb2817a96b9": ". Aktuálny zdroj a oprávnenie na úpravy sa kontrolujú samostatne.",
     "m_4a421d82377c8fa8": "Nový príkaz nemôže naviazať túto historickú alebo nedostupnú dennú revíziu. Otvorte zdroj alebo výslovne začnite nezávislý koncept; automatické prenesenie na nový základ sa nevykoná.",
     "m_7b4bced7fecd20ad": "Začať nezávislý koncept",
@@ -20327,7 +20345,7 @@
     "m_13b0000000000005": "Uznanie",
     "m_13b0000000000006": "Ukazovatele kultúry bezpečnosti",
     "m_13b0000000000007": "Zmeraný prínos",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "Asistent POSEIDON",
     "m_5c0a1d3e7b9f2801": "Použiteľnosť pre náklad",
     "m_5c0a1d3e7b9f2802": "Kontrola nákladu IMDG",
     "m_5c0a1d3e7b9f2803": "Pripravenosť hromadného nákladu",

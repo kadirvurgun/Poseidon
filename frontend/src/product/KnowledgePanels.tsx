@@ -27,7 +27,7 @@ import './hr.css'
 // version of the company method. A value that is not there says so; nothing here is a score, a saving or a decision.
 const knowledge = localizedCopy('Knowledge_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), pilot = localizedCopy('PilotProgram_tsx_copy'),
   regulatory = localizedCopy('RegulatoryReview_tsx_copy'), cyber = localizedCopy('CyberRecords_tsx_copy'), ledger = localizedCopy('ShipOperationsLedgerPanel_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), uat = localizedCopy('UatPilotGate_tsx_copy'),
-  follow = localizedCopy('FollowUp_tsx_copy'), contract = localizedCopy('HrContract_tsx_copy')
+  follow = localizedCopy('FollowUp_tsx_copy'), contract = localizedCopy('HrContract_tsx_copy'), chatCopy = localizedCopy('CopilotChat_tsx_copy')
 const copyOf = (language: Locale) => {
   const p = planningCopy(language), k = knowledge[language], c = ruleCopyOf(language), s = safety[language], u = uat[language]
   return { ...p, ...k, rules: c, reasonMin: cyber[language].reasonMin, writtenByYou: cyber[language].writtenByYou, difference: ledger[language].difference, value: towage[language].value, measure: c.measure, f_measure: c.measure, f_reference: p.reference, f_note: u.note, f_value: towage[language].value,
@@ -110,7 +110,7 @@ function Value({ p }: { p: Panel }) {
     {old && <><br/><small data-replaced={old.id}>{v.st_REPLACED}: {number(old.value, unit)} · {fill(v.cases, { n: old.sample })} · {span(language, old.periodStart, old.periodEnd)} · {showInstant(language, old.replacedAt, v)}<br/><bdi>{old.reason}</bdi></small></>}</>
   return <><p className="technical-note">{v.valueNote}</p><Method p={p} kind="CUSTOMER_VALUE_METHOD" rule={x.method?.rule ?? null}/>
     {x.results.length > 0 && <div className="technical-table"><table className="pms-table"><thead><tr>{[v.measure, v.f_mode, v.ph_BASELINE, v.ph_CURRENT, v.difference, v.status].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{x.results.map(r => <tr key={r.measure + r.mode} data-measure={r.measure} data-state={r.state}>
-      <th scope="row">{ruleWord(v.rules, 'ar_' + r.measure)}<br/><small><bdi>{r.definition}</bdi></small></th><td>{say(v, 'md_' + r.mode)}</td><td>{side(r.baseline, r.baselineSample, r.unit, r.baselineReplaced)}</td><td>{side(r.current, r.currentSample, r.unit, r.currentReplaced)}</td>
+      <th scope="row">{ruleWord(v.rules, 'ar_' + r.measure)}<br/><small><bdi>{seedText(r.definition)}</bdi></small></th><td>{say(v, 'md_' + r.mode)}</td><td>{side(r.baseline, r.baselineSample, r.unit, r.baselineReplaced)}</td><td>{side(r.current, r.currentSample, r.unit, r.currentReplaced)}</td>
       <td>{r.delta === null ? '–' : `${r.delta > 0 ? '+' : ''}${r.delta.toLocaleString(language)}`}</td><td>{fill(say(v, 'cmp_' + r.state), { n: x.method?.minimumSample ?? '' })}</td></tr>)}</tbody></table></div>}
     <h3>{v.measurements}</h3>{x.truncated && <p className="technical-note">{v.truncated}</p>}
     {x.measurements.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <ul className="hr-list">{x.measurements.map(m => <li key={m.id} data-record={m.id}><OneMeasurement p={p} m={m} show={number(m.value, m.unit)}/>
@@ -161,11 +161,6 @@ export function CopilotClosed({ p, blocker }: { p: Panel; blocker: string | null
   return <div className="technical-banner risk-banner" role="status" data-state="NOT_CONFIGURED" data-blocker={blocker}><p>{text}</p>
     {/* A missing rule already has the button of its rule line. */}{blocker === 'provider_not_allowed' && <Button type="button" variant="outline" size="sm" onClick={() => p.go(rulesHref)}>{ruleCopyOf(p.language).openRules}</Button>}</div>
 }
-// UAT5-COPILOT-MODEL: which model answers and why: the choice of the approved company rule, or the server default (the rule chose none, or the server no longer offers its model).
-// The service itself never changes because of the model.
-function ModelInEffect({ v, model, source, ruleModel }: { v: Copy; model: string; source: string | null; ruleModel: string | null }) {
-  return <span data-model={model} data-model-source={source ?? undefined}><bdi dir="ltr">{model}</bdi> · {source === 'RULE_MODEL_UNAVAILABLE' ? <Badge tone="warning">{fill(v.ms_RULE_MODEL_UNAVAILABLE, { model: ruleModel ?? '' })}</Badge> : say(v, 'ms_' + (source ?? ''), '')}</span>
-}
 function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boolean }) {
   const { v, language } = p, data = useHrData(`copilot:${p.reload}`, knowledgeApi.copilot), x = data.data, [question, setQuestion] = useState(''), [reply, setReply] = useState<CopilotAnswer | null>(null), [failed, setFailed] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const running = useRef<AbortController | null>(null); useEffect(() => () => running.current?.abort(), [])
@@ -180,8 +175,9 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
     finally { if (running.current === c) setBusy(false) }
   }
   return <><p className="technical-note">{v.copilotNote}</p><Method p={p} kind="COPILOT_USE_RULE" rule={x.rule}/>
-    <Facts items={[[v.service, x.provider ? ruleWord(v.rules, 'sv_' + x.provider) : v.notRecorded], ...(x.model ? [[v.modelInEffect, <ModelInEffect v={v} model={x.model} source={x.modelSource} ruleModel={x.ruleModel}/>] as [string, ReactNode]] : []),
-      ...(x.rule ? [[v.rules.coveredRecords, x.groups.map(g => ruleWord(v.rules, 'ar_' + g)).join(', ')] as [string, ReactNode]] : [])]}/>
+    {/* QA-030 (UAT 29.12.2026): the people who use the assistant never see the AI provider or the model name; the model is chosen and shown
+        only on Company rules (administrators). Only the record areas the assistant may read are listed here. */}
+    {x.rule && <Facts items={[[v.rules.coveredRecords, x.groups.map(g => ruleWord(v.rules, 'ar_' + g)).join(', ')]]}/>}
     <CopilotClosed p={p} blocker={x.blocker}/>
     {missing && <details data-state="NOT_CONFIGURED" data-setting={missing}><summary>{v.technicalDetail}</summary><p>{fill(missing.endsWith(':VALUE') ? v.emptySecret : v.missingSetting, { name: setting! })}</p></details>}
     {(ask && x.blocker === null || reply) && <AssistantPanel data-testid="assistant-panel">
@@ -189,7 +185,7 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
       <div className="form-grid"><EnterpriseField size="full" label={v.question} htmlFor="copilot-question"><textarea id="copilot-question" {...check.field('copilot-question')} rows={3} maxLength={x.maxQuestion} value={question} onChange={e => setQuestion(e.target.value)}/>{check.error('copilot-question')}</EnterpriseField></div>
       <p><Button type="submit" disabled={busy || p.disabled}>{v.ask}</Button>{busy && <> <span role="status">{v.waiting}</span> <Button type="button" variant="outline" onClick={() => { running.current?.abort(); setBusy(false) }}>{v.stop}</Button></>}</p></form>}
     {failed && <p role="alert" data-code={failed}>{failed === 'request_limit' ? fill(v.code_request_limit, { n: x.questionsPerHour }) : failed === 'permission_denied' ? v.forbidden : say(v, 'code_' + failed, v.code_copilot_unavailable)}</p>}
-    {reply && <section aria-live="polite" data-answer={reply.status} data-provider={reply.provider}><p><Badge tone="warning">{reply.provider === 'ANTHROPIC' ? fill(v.aiLabel, { model: reply.model ?? '' }) : v.testLabel}</Badge></p><p className="technical-banner">{v.notADecision}</p>
+    {reply && <section aria-live="polite" data-answer={reply.status} data-provider={reply.provider}><p><Badge tone="warning">{reply.provider === 'ANTHROPIC' ? chatCopy[language].aiLabel : v.testLabel}</Badge></p><p className="technical-banner">{v.notADecision}</p>
       {reply.status !== 'ANSWER' && <p role="status">{reply.omitted ? v.omitted : say(v, 'an_' + reply.status)}</p>}
       {reply.claims.map((c, i) => <div key={i} data-claim><p className="voyage-text"><bdi>{c.text}</bdi></p>
         <ul className="hr-list" aria-label={v.quoted}>{c.quotes.map((q, n) => <li key={n}><small>{v.quoted} [{q.source + 1}]: <q className="voyage-text"><bdi>{q.text}</bdi></q></small></li>)}</ul></div>)}

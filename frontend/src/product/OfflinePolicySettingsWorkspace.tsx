@@ -83,7 +83,7 @@ function PolicyList({ c, csrf, go }: { c: Copy; csrf: string | null; go: (href: 
       cell: r => <Badge tone={r.effectiveEnabled ? 'info' : 'neutral'} data-effective={r.effectiveEnabled ? 'open' : 'closed'}>{r.effectiveEnabled ? c.effectiveOpen : c.effectiveClosed}</Badge> },
     { key: 'lease', header: c.colLease, value: r => r.effectiveLeaseSeconds, cell: r => duration(c, r.effectiveLeaseSeconds), align: 'end', sortable: true },
     { key: 'quota', header: c.colQuota, value: r => r.effectiveQuota, cell: r => r.effectiveQuota === null ? '—' : String(r.effectiveQuota), align: 'end' },
-    { key: 'completion', header: c.colCompletion, value: r => completionText(c, r) },
+    { key: 'completion', header: c.colCompletion, defaultHidden: false /* what may be completed offline stays in sight */, value: r => completionText(c, r) },
     { key: 'reference', header: c.colReference, value: r => r.approved?.classificationReference ?? '' },
     { key: 'source', header: c.colSource, value: r => r.source === 'TENANT_SETTING' ? c.sourceTenant : c.sourceOperator },
   ], [c])

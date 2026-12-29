@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { Bot, Expand, MessageSquarePlus, Send, Sparkles, Square, X } from 'lucide-react'
+import { Expand, MessageCircleQuestion, MessageSquarePlus, Send, Square, X } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
@@ -29,7 +29,7 @@ export function CopilotChatPanel({ owner, language, vessel, variant, onNavigate,
   return <section className={`copilot-chat copilot-chat--${variant}`} aria-labelledby={titleId} data-testid={`copilot-chat-${variant}`}
     onKeyDown={event => { if (event.key === 'Escape' && onClose) { event.preventDefault(); onClose() } }}>
     <header className="copilot-chat__header">
-      <h2 id={titleId}><Bot aria-hidden="true"/>{t.title}</h2>
+      <h2 id={titleId}>{t.title}</h2>
       <div className="copilot-chat__tools">
         <Button type="button" variant="ghost" size="icon-sm" title={t.newChat} aria-label={t.newChat} disabled={state.messages.length === 0 && !state.pending} onClick={() => copilotChat.clear(owner)}><MessageSquarePlus aria-hidden="true"/></Button>
         {onExpand && <Button type="button" variant="ghost" size="icon-sm" title={t.fullScreen} aria-label={t.fullScreen} onClick={onExpand}><Expand aria-hidden="true"/></Button>}
@@ -42,7 +42,6 @@ export function CopilotChatPanel({ owner, language, vessel, variant, onNavigate,
       {state.messages.map(m => <Message key={m.id} message={m} t={t} onNavigate={onNavigate}
         retry={m === last && (m.role === 'error' || m.role === 'assistant' && unanswered(m)) && lastQuestion && !state.pending ? () => { setDraft(''); void copilotChat.send(owner, lastQuestion.text, vessel) } : undefined}/>)}
       {state.pending && <div className="copilot-chat__waiting" role="status" data-testid="copilot-waiting">
-        <span className="copilot-chat__thinking-icon" aria-hidden="true"><Sparkles/></span>
         <span className="copilot-chat__dots" aria-hidden="true"><i/><i/><i/></span>
         <span className="sr-only">{t.thinking}</span><span className="copilot-chat__thinking-text" aria-hidden="true">{t.thinking}</span>
       </div>}
@@ -88,7 +87,8 @@ function Message({ message: m, t, onNavigate, retry }: { message: ChatMessage; t
 // A reply without text (declined, cut before any text, or nothing said) can be asked again with one click.
 const unanswered = (m: Extract<ChatMessage, { role: 'assistant' }>) => !m.text.trim() && m.reply.status !== 'ANSWER'
 
-// The side panel of every page. It does not cover the page: the content moves aside on a wide screen and the panel stays until it is closed.
+// The side panel of every page. QA-028 (UAT 29.12.2026): it lays over the content (the page keeps its full width; pushing it aside squeezed
+// toolbars and badges to ~610 px) and closes when the person moves to another page (EnterpriseChrome calls closeAfterNavigation).
 export function CopilotChatDrawer({ owner, language, vessel, onNavigate, onClose, onExpand }: Omit<PanelProps, 'variant'>) {
   useEffect(() => {
     const root = document.documentElement; root.dataset.copilotOpen = 'true'
@@ -99,11 +99,12 @@ export function CopilotChatDrawer({ owner, language, vessel, onNavigate, onClose
   </aside>
 }
 
-// The top-bar button. The moving icon also tells that a reply is awaited while the panel is closed.
+// The top-bar button. QA-029 (UAT 29.12.2026): a plain help-style chat icon, no sparkle/robot "AI" styling. While the panel is closed
+// the icon pulses to tell that a reply is awaited.
 export function CopilotChatToggle({ owner, language, onToggle, open }: { owner: string; language: Locale; open: boolean; onToggle: () => void }) {
   const t = copy[language], state = useCopilotChat(owner)
   return <Button type="button" variant="ghost" size="icon-sm" className="menu-v2-copilot copilot-chat__toggle" data-pending={state.pending || undefined} title={open ? t.close : t.open}
-    aria-label={open ? t.close : t.open} aria-expanded={open} aria-controls="copilot-drawer" onClick={onToggle}><Sparkles aria-hidden="true"/></Button>
+    aria-label={open ? t.close : t.open} aria-expanded={open} aria-controls="copilot-drawer" onClick={onToggle}><MessageCircleQuestion aria-hidden="true"/></Button>
 }
 
 // /app/poseidon-copilot: the same conversation over the full width.

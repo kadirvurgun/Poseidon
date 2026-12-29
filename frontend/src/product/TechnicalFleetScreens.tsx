@@ -63,7 +63,7 @@ export function FleetSpares({ x, go, id, target }: Props & { id: string; target:
   const Frame = id === 'inventory-stock' ? Panel : ListSection
   return <Read load={load} x={x}>{list => <Frame title={x.s.list}>{id === 'inventory-stock' && <PurchasingLink to="stock-ledger" go={go}/>}
     <OperationGrid id={id} label={x.s.list} language={x.language} rows={list.items} vessels={list.vessels} columns={columns} rowLabel={s => `${s.definition.partNumber} ${s.vesselCode}`}
-      truncated={list.truncated} onOpen={s => go(target(s.vesselId, s.id))} onNew={vessel => go(`/app/critical-spares/${vessel}?new=1&list=all`)} onVessel={vessel => go(target(vessel))} extraCommands={spareSteps(x.language, (s, mode) => go(spareHref(s.vesselId, s.id, mode, true, listStateNow(null))))}/></Frame>}</Read>
+      truncated={list.truncated} onOpen={s => go(target(s.vesselId, s.id))} onNew={vessel => go(`/app/critical-spares/${vessel}?new=1&list=all${id === 'inventory-stock' || id === 'spare-parts-catalog' ? '&from=' + id : ''}`)} onVessel={vessel => go(target(vessel))} extraCommands={spareSteps(x.language, (s, mode) => go(spareHref(s.vesselId, s.id, mode, true, listStateNow(null))))}/></Frame>}</Read>
 }
 
 export function FleetOrders({ x, go, target }: Props & { target: (vessel: string) => string }) {

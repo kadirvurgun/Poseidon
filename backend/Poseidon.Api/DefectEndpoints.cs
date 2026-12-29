@@ -63,7 +63,7 @@ public static partial class DefectEndpoints
     }
     private static Expression<Func<T,bool>> Or<T>(Expression<Func<T,bool>> left,Expression<Func<T,bool>> right)=>Expression.Lambda<Func<T,bool>>(
         Expression.OrElse(left.Body,new ReplaceParameter(right.Parameters[0],left.Parameters[0]).Visit(right.Body)!),left.Parameters);
-    private static async Task<bool> Current(HttpContext h,Guid vessel,string rights,DefectRecordDto[] records,bool write=false,DefectAssetPin? proposed=null,bool proposedCurrent=true) {
+    private static async Task<bool> Current(HttpContext h,Guid vessel,string rights,DefectRecordDto[] records,bool write=false,DefectAssetPin? proposed=null,bool proposedCurrent=true,bool linked=true) {
         await using var scope=h.RequestServices.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();var resolver=scope.ServiceProvider.GetRequiredService<ActorResolver>();var actor=resolver.Resolve(h.User);
         if(!CanRead(actor) || Rights(actor!)!=rights || write && !CanWrite(actor,vessel))return false;
         var db=scope.ServiceProvider.GetRequiredService<PoseidonDbContext>();if(db.TenantId!=actor!.TenantId)return false;
@@ -75,7 +75,9 @@ public static partial class DefectEndpoints
         Expression<Func<Defect,bool>> headPairs=r=>false;
         foreach(var head in heads)headPairs=Or(headPairs,r=>r.Id==head.Id && r.VesselId==vessel && r.Revision==head.Revision && r.Version==head.Version &&
             r.AssetId==head.AssetId && r.AssetRevision==head.AssetRevision && r.AssetVersion==head.AssetVersion && r.AssetHash==head.AssetHash);
-        var pins=records.Where(r=>r.Asset!=null).Select(r=>r.Asset!).Concat(heads.Where(r=>r.AssetId!=null).Select(r=>Asset(r.AssetId,r.AssetRevision,r.AssetVersion,r.AssetHash)!)).Distinct().ToArray();
+        // linked:false (fleet list only, UAT QA-001 review) checks reader, right, vessel scope and the records' own revision/hash/head
+        // but not their pinned linked asset; it tells a record whose linked source alone no longer holds from one that does not hold itself.
+        DefectAssetPin[] pins=!linked?[]:records.Where(r=>r.Asset!=null).Select(r=>r.Asset!).Concat(heads.Where(r=>r.AssetId!=null).Select(r=>Asset(r.AssetId,r.AssetRevision,r.AssetVersion,r.AssetHash)!)).Distinct().ToArray();
         var assetFence=await DefectAssetContextReader.CaptureFence(db,actor,vessel,pins,false,h.RequestAborted);if(assetFence==null)return false;
         var proposedFence=await DefectAssetContextReader.CaptureFence(db,actor,vessel,proposed==null?[]:[proposed],proposedCurrent,h.RequestAborted);if(proposedFence==null)return false;
         var returned=db.DefectRevisions.AsNoTracking().Where(pairs);var currentHeads=db.Defects.AsNoTracking().Where(headPairs);

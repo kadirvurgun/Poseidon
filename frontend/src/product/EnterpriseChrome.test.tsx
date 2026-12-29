@@ -174,7 +174,7 @@ it.each([[true, true], [true, false], [false, true]])('keeps one language, page 
   const inMenu = phone && signedIn, guide = { name: 'Open page guide' }
   if (signedIn) await screen.findByRole('button', { name: 'Fleet area' })
   if (inMenu) {
-    expect(screen.queryByRole('combobox', { name: 'Choose language' })).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: /Copilot|Open assistant/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Choose language' })).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: /^Assistant$|Open assistant/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', guide)).not.toBeInTheDocument()
     await user.click(document.querySelector('.user-menu__trigger')!)
   }
@@ -182,7 +182,7 @@ it.each([[true, true], [true, false], [false, true]])('keeps one language, page 
   expect(!!language.closest('.user-menu__panel')).toBe(inMenu)
   await user.selectOptions(language, 'tr'); expect(onLanguageChange).toHaveBeenCalledWith('tr')
   // UXF-01: the control opens the assistant side panel instead of leaving the page.
-  if (signedIn) { const chat = screen.getByRole('button', { name: inMenu ? 'Copilot' : 'Open assistant' }); expect(!!chat.closest('.user-menu__panel')).toBe(inMenu); expect(chat.getAttribute('aria-controls')).toBe('copilot-drawer') }
+  if (signedIn) { const chat = screen.getByRole('button', { name: inMenu ? 'Assistant' : 'Open assistant' }); expect(!!chat.closest('.user-menu__panel')).toBe(inMenu); expect(chat.getAttribute('aria-controls')).toBe('copilot-drawer') }
   const help = screen.getByRole('button', guide)
   expect(!!help.closest('.user-menu__panel')).toBe(inMenu)
   if (inMenu) {

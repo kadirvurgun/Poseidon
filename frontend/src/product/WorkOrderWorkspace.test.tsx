@@ -65,7 +65,7 @@ const writes = (fetch: ReturnType<typeof transport>['fetch']) => fetch.mock.call
 beforeEach(() => { history.replaceState(null, '', '/app/work-order-center/' + workOrderVessel); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 async function open() { render(<WorkOrderWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()); return user; }
-async function editNew(user: ReturnType<typeof userEvent.setup>) { await user.click(screen.getByRole('button', { name: 'New' })); await user.selectOptions(await screen.findByLabelText('Work order number value state'), 'Known'); await user.type(screen.getByLabelText('Work order number'), 'PRIVATE retained work order'); }
+async function editNew(user: ReturnType<typeof userEvent.setup>) { await user.click(screen.getByRole('button', { name: 'New' })); await user.type(screen.getByLabelText('Work order number'), 'PRIVATE retained work order'); }
 describe('T-S8-003 workOrder workspace — authored, not executed', () => {
     it('saves an incomplete unassessed declaration then establishes current edit rights from owning GET', async () => {
         const { fetch } = transport(), user = await open();
@@ -170,9 +170,9 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         const user = userEvent.setup();
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await screen.findByText(/Linked maintenance plan changed/);
-        expect(screen.getByLabelText('Criticality value state')).toHaveValue('Missing');
+        expect(screen.getByLabelText('Criticality')).toHaveValue('');
         expect(screen.queryByText('Synthetic plan equipment')).not.toBeInTheDocument();
-        await user.selectOptions(screen.getByLabelText('Work description value state'), 'Known');
+        
         await user.type(screen.getByLabelText('Work description'), 'Retain exact equipment provenance');
         await user.click(screen.getByRole('button', { name: 'Save draft' }));
         await screen.findByText(/Draft outcome recorded for revision/);

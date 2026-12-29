@@ -111,7 +111,7 @@ it('keeps a linked but unverified control apart from a human verification and ef
 
 it('an empty register is an honest empty state that opens the owning register', async () => {
   open('/app/regulatory-library', body('regulatory-library', { summary: summary({ total: 0, lifecycle: [], gaps: [] }), requirements: page([]) }))
-  expect(await screen.findByText(/does not prove that nothing applies/)).toBeTruthy()
+  expect(await screen.findByText('There is no record in this view.')).toBeTruthy()
   expect(screen.getByRole('button', { name: lensLabels.requirements[1] })).toBeTruthy()
 })
 
@@ -174,7 +174,7 @@ it('shows an unknown criterion as unknown with its recorded reason code', async 
   open(`/app/why-engine?vessel=${ship}`, body('why-engine', { ...current, reasons: page([reason()]) }))
   await openRecord(0); const row = await screen.findByTestId('regulatory-reason')
   expect(row.getAttribute('data-result')).toBe('REVIEW_REQUIRED')
-  expect(row.querySelector('[data-truth="UNKNOWN"]')).toHaveTextContent('Unknown'); expect(row).toHaveTextContent('FACT_UNKNOWN'); expect(row).toHaveTextContent('$.when.all[0] · vessel.flag'); expect(row).not.toHaveTextContent('Not met')
+  expect(row.querySelector('[data-truth="UNKNOWN"]')).toHaveTextContent('Unknown'); expect(row).toHaveTextContent('Fact unknown'); expect(row.querySelector('[title*="FACT_UNKNOWN"]')).not.toBeNull(); expect(row).toHaveTextContent('$.when.all[0] · vessel.flag'); expect(row).not.toHaveTextContent('Not met')
 })
 
 it('says that rule rows are withheld and refuses a response that still carries them', async () => {
@@ -234,4 +234,13 @@ it('PO6-D the common schema lists its fields on the standard grid; a field the p
   expect(stored).toBeTruthy()
   expect(stored!.textContent).not.toMatch(/\b0\b/)
   expect(document.querySelector('[data-testid="regulatory-schema"] input[type="search"]')).not.toBeNull()
+})
+
+it('QA-026: the search filters while typing, with no Apply button: the address asks the server after a short pause', async () => {
+  open('/app/ism-requirements', ism())
+  const box = await screen.findByRole('searchbox', { name: 'Search' }).catch(() => document.getElementById('regulatory-query') as HTMLElement)
+  expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull()
+  fireEvent.change(box, { target: { value: 'ism 7' } })
+  await waitFor(() => expect(new URLSearchParams(window.location.search).get('q') ?? new URLSearchParams(window.location.search).get('query')).toBe('ism 7'), { timeout: 2000 })
+  await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).includes('/regulatory-screens/') && /ism(\+|%20)7/.test(String(url)))).toBe(true))
 })

@@ -81,7 +81,7 @@ function Matrix({ catalog, view }: { catalog: Catalog; view: ConfigView }) {
       <tbody>{modules.map(m => <tr key={m}><th scope="row">{word(t, 'mod_', m)}</th>{catalog.bundles.map(b => { const level = moduleLevel(catalog, b.code, m)
         return <td key={b.code} data-level={level}>{level === 'none' ? <span className="config-secondary" aria-label={word(t, 'level_', level)}>—</span>
           : <Button variant="link" aria-label={`${bundleName(language, b.code)} · ${word(t, 'mod_', m)}: ${word(t, 'level_', level)}`} onClick={() => setOpen({ bundle: b.code, module: m })}>
-              <Badge tone={levelTone[level]}>{word(t, 'level_', level)}</Badge></Button>}</td> })}</tr>)}</tbody>
+              {/* QA-042: plain words in the matrix (a badge in every cell made up to 12 badges a row). */}{word(t, 'level_', level)}</Button>}</td> })}</tr>)}</tbody>
     </table></div>
     {open && <Detail catalog={catalog} bundle={open.bundle} module={open.module} view={view} onClose={() => setOpen(null)}/>}
   </section>

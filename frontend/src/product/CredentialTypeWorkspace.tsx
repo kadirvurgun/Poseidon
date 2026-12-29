@@ -10,7 +10,6 @@ import { hrCommand } from './hr-api'
 import { HrForm, HrNotice, HrState, hrCopy, showTime, useHrCommand, useHrData, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
 import { ListGrid } from './ListGrid'
-import { showForm } from './form-target'
 import { DefinitionPanel, type GridColumn } from '../components/patterns'
 
 // STCW-02 (53.01 §9; PO-20261219-02 paragraph 79-99, 144-145): personnel document type catalog under Settings. HR/crewing drafts a type;
@@ -46,8 +45,11 @@ export function CredentialTypeWorkspace() {
   const t = { ...hrCopy[lang], ...Object.fromEntries(Object.entries(c).filter(([k]) => k.startsWith('code_') || k.startsWith('f_'))) }
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [open, setOpen] = useState<string | null>(wanted)
   const [state, setState] = useState<'' | typeof typeStates[number]>('')
+  // QA-045 / QA-011 (UAT 29.12.2026): "New" opens the creation form as its own page (breadcrumb, Back to list) instead of a second,
+  // folded creation area under the list; the STCW candidate loader sits on that page as well.
+  const [creating, setCreating] = useState(false)
   const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
-  const onDone = useCallback((id: string) => { history.replaceState(null, '', `${base}?type=${id}`); setOpen(id); refresh() }, [refresh])
+  const onDone = useCallback((id: string) => { history.replaceState(null, '', `${base}?type=${id}`); setCreating(false); setOpen(id); refresh() }, [refresh])
   const cmd = useHrCommand(user, offline, onDone), disabled = cmd.busy || offline || cmd.notice === 'uncertain'
   const list = useHrData(`credential-types:${reload}:${state}`, async signal => { setUser(await readSession(signal)); return credentialTypeApi.list(signal, state || undefined) })
   const data = list.data, current = data?.items.find(x => x.id === open) ?? null
@@ -76,17 +78,18 @@ export function CredentialTypeWorkspace() {
             server; search, sort and the other filters act on the listed types. View opens the type beside the list with its own steps (edit,
             publish by another person, retire, cancel), which the server allows per type. */}
         <ListGrid id="credential-types-grid" label={title} language={lang} rows={data.items} columns={columns} rowKey={x => x.id} rowLabel={x => `${x.code} · ${x.name}`}
-          onOpen={x => setOpen(x.id)} openOnClick activeKey={open} exportName="credential-types" emptyText={<span data-state="empty">{c.empty}</span>}
-          create={data.canCreate ? { label: c.add, run: () => showForm(document.querySelector<HTMLElement>('#credential-type-new-box details')) } : null}
+          onOpen={x => { setCreating(false); setOpen(x.id) }} openOnClick activeKey={open} exportName="credential-types" emptyText={<span data-state="empty">{c.empty}</span>}
+          create={data.canCreate ? { label: c.add, run: () => { setOpen(null); setCreating(true) } } : null}
           toolbar={<label>{c.filterState}{' '}<select value={state} onChange={e => setState(e.target.value as typeof state)}>
             <option value="">{c.all}</option>{typeStates.map(s => <option key={s} value={s}>{say(c, 'state_' + s)}</option>)}</select></label>}
-          panel={current ? <DefinitionPanel key={`${current.id}:${current.version}`} title={`${current.code} · ${current.name}`} eyebrow={title} language={lang} onClose={() => setOpen(null)} testId="credential-type-record">
+          panel={creating && data.canCreate ? <DefinitionPanel title={c.add} eyebrow={title} language={lang} onClose={() => setCreating(false)} testId="credential-type-new">
+            <div id="credential-type-new-box"><HrForm t={t} id="credential-type-new" label={c.add} submit={c.saveDraft} disabled={disabled} fields={fields(c)} page onCancel={() => setCreating(false)}
+              onSubmit={v => void cmd.run(hrCommand('POST', 'credential-types', { expectedVersion: null, ...body(v) }))}><p>{c.draftHint}</p></HrForm></div>
+            {data.canLoadCandidates && <HrForm t={t} id="credential-type-candidates" label={c.loadCandidates} submit={c.loadCandidates} disabled={disabled} fields={[]}
+              onSubmit={() => void cmd.run(hrCommand('POST', 'credential-types/candidates', { confirm: true }))}><p>{fill(c.candidatesHint, { count: data.candidateCount })}</p></HrForm>}
+          </DefinitionPanel> : current ? <DefinitionPanel key={`${current.id}:${current.version}`} title={`${current.code} · ${current.name}`} eyebrow={title} language={lang} onClose={() => setOpen(null)} testId="credential-type-record">
             <TypeCard c={c} t={t} x={current} disabled={disabled} lang={lang}
               save={v => void cmd.run(hrCommand('PUT', `credential-types/${current.id}`, { expectedVersion: current.version, ...body(v) }))} status={status}/></DefinitionPanel> : null}/>
-        {data.canCreate && <div id="credential-type-new-box"><HrForm t={t} id="credential-type-new" label={c.add} submit={c.saveDraft} disabled={disabled} fields={fields(c)}
-          onSubmit={v => void cmd.run(hrCommand('POST', 'credential-types', { expectedVersion: null, ...body(v) }))}><p>{c.draftHint}</p></HrForm></div>}
-        {data.canLoadCandidates && <HrForm t={t} id="credential-type-candidates" label={c.loadCandidates} submit={c.loadCandidates} disabled={disabled} fields={[]}
-          onSubmit={() => void cmd.run(hrCommand('POST', 'credential-types/candidates', { confirm: true }))}><p>{fill(c.candidatesHint, { count: data.candidateCount })}</p></HrForm>}
         <p className="form-section__description">{fill(c.defaultTiers, { days: data.defaultNoticeDays.join(' / ') })} {c.boundary}</p>
       </>}
     </main>

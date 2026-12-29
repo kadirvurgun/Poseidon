@@ -67,10 +67,12 @@ export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: C
     {retired && <p className="config-note" role="status" data-testid="role-retired-notice">{retired}</p>}
     <ul className="config-legend" aria-label={t.legend}>{accessLevels.map(l => <li key={l}><Badge tone={levelTone[l]}>{levelName(t, l)}</Badge> {word(t, 'arLevelHint_', l)}</li>)}</ul>
     <div data-testid="role-access-grid"><DefinitionGrid id="access-roles" label={t.arTitle} language={language} rows={rows} rowKey={r => r.key} rowTitle={r => r.name} titleHeader={t.arRole} exportName="yetki-matrisi"
-      rowMeta={r => r.role ? <>{r.role.code}{r.role.synthetic && <> <Badge tone="unknown">{t.arSynthetic}</Badge></>}{r.role.draftRevision !== null && <> <Badge tone="info">{fill(t.arDraftBadge, { revision: r.role.draftRevision })}</Badge></>}
-        {r.role.publishedRevision === null && <> <Badge tone="unknown">{t.arNotPublished}</Badge></>}{r.role.retiredAt && <> <RetiredBadge language={language}/></>}</> : <Badge tone="neutral">{t.arSystemRole}</Badge>}
+      // QA-042: the matrix is plain words (no badge per cell or flag); the role panel keeps its badges.
+      rowMeta={r => r.role ? <>{[r.role.code, r.role.synthetic && t.arSynthetic, r.role.draftRevision !== null && fill(t.arDraftBadge, { revision: r.role.draftRevision }),
+        r.role.publishedRevision === null && t.arNotPublished].filter(Boolean).join(' · ')}{r.role.retiredAt && <> <RetiredBadge language={language}/></>}</> : t.arSystemRole}
       selected={selected?.kind === 'role' || selected?.kind === 'retire' ? selected.id : selected?.kind === 'system' ? 'system:' + selected.code : null} onSelect={open} commands={commands}
-      columns={roleModules.map(m => ({ key: m, header: moduleName(t, m), value: (r: Row) => levelName(t, r.levels[m]), cell: (r: Row) => <LevelCell t={t} level={r.levels[m]}/> }))}
+      // A matrix is read across all its modules: none waits in the column chooser (the frame scrolls sideways instead).
+      columns={roleModules.map(m => ({ key: m, defaultHidden: false, header: moduleName(t, m), value: (r: Row) => levelName(t, r.levels[m]), cell: (r: Row) => <LevelCell t={t} level={r.levels[m]}/> }))}
       panel={selected?.kind === 'new' ? <NewRole catalog={roles} view={view} onDone={id => { setSelected({ kind: 'role', id }); refresh() }} onCancel={close}/>
         : retiring ? <RetireRolePanel key={retiring.id} role={retiring} view={view} fallbackProblem={error => roleProblem(t, error)} onCancel={close}
             onDone={(_, notice) => { setSelected({ kind: 'role', id: retiring.id }); setRetired(notice); refresh() }}/>
@@ -82,7 +84,7 @@ export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: C
 }
 
 function LevelCell({ t, level }: { t: ConfigCopy; level: AccessLevel }) {
-  return <span data-level={level}>{level === 'None' ? <span className="config-secondary" aria-label={levelName(t, level)}>—</span> : <Badge tone={levelTone[level]}>{levelName(t, level)}</Badge>}</span>
+  return <span data-level={level}>{level === 'None' ? <span className="config-secondary" aria-label={levelName(t, level)}>—</span> : levelName(t, level)}</span>
 }
 
 /** One radio group per module; the exact server permissions of the chosen level are support detail. A level above what the author holds in full
@@ -148,7 +150,15 @@ function NewRole({ catalog, view, onDone, onCancel }: { catalog: RoleCatalog; vi
   const [levels, setLevels] = useState<Levels>(emptyLevels), [errors, setErrors] = useState<Record<string, string[]>>({})
   const [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false), [key] = useState(() => crypto.randomUUID())
   const codeOk = /^[A-Z][A-Z0-9_]{2,63}$/.test(code), nameOk = name.trim().length > 0 && name.length <= 120
+  // QA-059 (UAT 29.12.2026): "Create draft" is always pressable (except while busy or offline). Pressing it with a missing or invalid field
+  // marks every such field, says so and moves the focus to the first one, instead of a disabled button that never explains itself.
   const submit = async () => {
+    const local: Record<string, string[]> = {}
+    if (!codeOk) local.code = [code.trim() ? 'invalid' : 'required']
+    if (!nameOk) local.name = [name.trim() ? 'invalid' : 'required']
+    if (!reasonOk(reason)) local.reason = [reason.trim() ? 'invalid' : 'required']
+    const first = (['code', 'name', 'reason'] as const).find(f => local[f])
+    if (first) { setErrors(local); setProblem(t.arMissing); document.getElementById(`role-${first}`)?.focus(); return }
     if (!user.csrfToken) return
     setBusy(true); setProblem(null); setErrors({})
     try { onDone((await accessRolesApi.create({ code, name: name.trim(), automated, levels, reason }, user.csrfToken, key)).role.id) }
@@ -177,7 +187,7 @@ function NewRole({ catalog, view, onDone, onCancel }: { catalog: RoleCatalog; vi
       <MenuPreview t={t} levels={levels}/>
       {problem && <p className="config-error" role="alert">{problem}</p>}
       <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button>
-        <Button type="submit" disabled={busy || view.offline || !codeOk || !nameOk || !reasonOk(reason)}>{t.arCreate}</Button></EnterpriseActions>
+        <Button type="submit" disabled={busy || view.offline}>{t.arCreate}</Button></EnterpriseActions>
     </form>
   </DefinitionPanel>
 }

@@ -56,6 +56,10 @@ const scope = (v: unknown): v is Scope => oneOf(v, scopes)
 // A synthetic fixture proposal has no author: the server reports the empty identity.
 const noIdentity = '00000000-0000-0000-0000-000000000000'
 const author = (v: unknown): v is string => v === noIdentity || isGuid(v)
+/** QA-013 (UAT 29.12.2026): the invitation lifetime is edited on its own parameter page (InvitationLifetimeSetting), not on the user list. */
+export const invitationLifetimeKey = 'account.invite_hours'
+export const ownerScreenHref = (item: { key: string; managedAt: string | null }) =>
+  item.key === invitationLifetimeKey && item.managedAt ? `/app/tenant-configuration/definitions/${invitationLifetimeKey}` : item.managedAt
 export const parameterKey = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9_.]{1,127}$/.test(v)
 const list = <T,>(v: unknown, item: (x: unknown) => T, max: number): T[] => { if (!Array.isArray(v) || v.length > max) fail(); return v.map(item) }
 const strings = (v: unknown, max = 32): string[] => list(v, x => { if (!text(x, 200)) fail(); return x }, max)

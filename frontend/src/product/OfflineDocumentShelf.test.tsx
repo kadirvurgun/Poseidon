@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OfflineDocumentShelf, type ShelfAccess } from './OfflineDocumentShelf'
+import { formatInstant } from '../lib/datetime'
 import { decodeOfflineDocumentSnapshot, rememberOfflineIdentity, type ControlledDocumentShelf, type OfflineDocumentShelfState } from './controlled-document-offline'
 
 vi.mock('./api', async original => ({ ...(await original<typeof import('./api')>()), session: vi.fn(async () => ({ authenticated: true, tenantId: tenant, actorId: actor, csrfToken: 'csrf' })) }))
@@ -39,7 +40,7 @@ describe('OFF-04 offline controlled document shelf', () => {
     const { access, shelf } = fakeShelf({ snapshot: snapshot(), stored: [stored], notStored: [] })
     render(<OfflineDocumentShelf vessel={vessel} language="en" offline shelfAccess={access} now={at('2026-12-13T12:00:00Z')}/>)
     const row = await screen.findByTestId('offline-document-' + doc)
-    const synced = new Date('2026-12-13T08:00:00Z').toLocaleString('en')
+    const synced = formatInstant('2026-12-13T08:00:00Z', { locale: 'en' })
     expect(within(row).getByTestId('offline-document-band')).toHaveTextContent(`Revision 3 · synced: ${synced}`)
     expect(row).toHaveAttribute('data-window', 'valid')
     expect(row).toHaveAttribute('data-freshness', 'unknown')

@@ -84,6 +84,7 @@ public static partial class ShipRecordEndpoints
         var cmd = c.Command; var vessel = c.Vessel!.Value;
         if (cmd.Id == Guid.Empty) return RiskOutcome.Fail(400, "invalid_request");
         if (ShipRecordPolicy.Invalid(kind, cmd.Content, c.Now) is { Length: > 0 } bad) return RiskOutcome.Fail(400, "validation_failed", bad);
+        if (!ShipRecordPolicy.Identifies(cmd.Content)) return RiskOutcome.Fail(422, RecordIdentity.Missing);
         var json = ShipRecordPolicy.Write(cmd.Content); if (json.Length > ShipRecordPolicy.MaxJson) return RiskOutcome.Fail(400, "validation_failed", ["content"]);
         // A record of another vessel or another book is not found here, whoever asks.
         var row = await c.Db.ShipRecords.SingleOrDefaultAsync(r => r.Id == cmd.Id, c.Ct);

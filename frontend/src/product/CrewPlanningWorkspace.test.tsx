@@ -183,7 +183,8 @@ it('names the missing handover rule and offers no approval without it', async ()
   expect(screen.getAllByText('Reject').length).toBeGreaterThan(0)
   fireEvent.click(screen.getByRole('button', { name: 'Decision and history' })); expect(await screen.findByText(/The company has no approved handover rule/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Approve', hidden: true })).toBeNull()
-  expect(screen.getByText('Name hidden')).toBeTruthy()
+  // The hidden name stays hidden in the plan and on its time lane.
+  expect(screen.getAllByText('Name hidden').length).toBeGreaterThan(0)
 })
 
 it('shows withheld and unknown experience as such, never as zero', async () => {
@@ -218,7 +219,7 @@ it('shows each competence source on its own, and a source without permission as 
   const eligibility = within(await screen.findByRole('region', { name: 'Reasons' }))
   await vi.waitFor(() => expect(eligibility.getByRole('alert').getAttribute('data-state')).toBe('forbidden'))
   expect(within(screen.getByRole('region', { name: 'Open requirements' })).getByText('Gap')).toBeTruthy()
-  expect((await screen.findByText('DEMO COC')).closest('li')!.textContent).toContain('Issue date: 01/05/2024')
+  expect((await screen.findByText('DEMO COC')).closest('li')!.textContent).toContain('Issue date: 05 Jan 2024')
   expect((await screen.findAllByText('Record incomplete')).length).toBeGreaterThan(0)
   expect(screen.getByText(/Fitness for duty decision/).textContent).toContain('Unknown')
   expect(screen.getByText('Name hidden')).toBeTruthy()

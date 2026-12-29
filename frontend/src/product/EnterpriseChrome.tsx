@@ -6,11 +6,14 @@ import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PoseidonMark } from './PoseidonMark';
-import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, Bell, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { MessageCircleQuestion, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, Bell, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
 import { WorkspaceContextBar } from './WorkspaceContextBar';
+import { forgetVessel, setVesselOwner, useRememberedVessel } from './vessel-context-store';
+import { vesselContextHref } from './WorkspaceVesselSwitcher';
+import { replaceTo } from './app-navigation';
 import { WorkspaceRoleNavigation } from './WorkspaceRoleNavigation';
 import type { RoleLensProjection } from './WorkspaceRoleNavigation';
 import { WorkspaceSearch } from './WorkspaceSearch';
@@ -397,6 +400,12 @@ type Props = {
 let rememberedNavScroll = 0;
 /** When a page was last opened from the drawer (0: the last one was not); see the focus effect of EnterpriseChrome. */
 let leftDrawerAt = 0;
+// QA-009 (UAT 29.12.2026): the overview and readiness pages of one vessel that open on the working vessel of the top bar.
+const opensOnWorkingVessel = new Set(['today', 'my-vessel', 'vessel-dashboard', 'tug-command', 'tug-equipment-readiness', 'tug-operations-offline', 'tug-demo-journey',
+    'safety-workspace', 'safety-digital-twin', 'emergency-readiness', 'dangerous-goods-response', 'emergency-role-readiness', 'technical-workspace', 'pms-command-center',
+    'qr-asset-scan', 'reliability-analytics', 'crew-rotation-planner', 'competency-management', 'crew-competence', 'ocimf-crew-matrix', 'crew-eligibility', 'watchkeeping',
+    'seafarer-welfare', 'psc-readiness-2026', 'evidence-quality', 'auditor-mode', 'cyber-readiness', 'document-compare', 'why-engine', 'verification-gates',
+    'operational-control-library', 'audit-ready', 'data-trust-center', 'notification-escalation']);
 export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut, record = null, localViews }: Props) {
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
@@ -408,9 +417,24 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const settled = !navigation.loading && !navigation.failed && navigation.destinations.length > 0;
     useEffect(() => { if (settled && takeRootEntry() && home) onNavigate(home); }, [settled, home, onNavigate]);
     // UAT2 menu v2: kind of the verified selected vehicle (reported by the context bar) and the user's favorite pages.
+    // QA-006: without a vessel in the address the top bar keeps the working vessel of this tab (vessel-context-store.ts); the bar
+    // checks it with the server like any other and forgets it when it is refused.
+    const signedIn = session?.authenticated === true;
+    const remembered = useRememberedVessel(signedIn ? session?.tenantId : null, signedIn ? session?.actorId : null);
+    const contextVessel = vessel ?? remembered?.vessel ?? null;
+    useEffect(() => { if (session?.authenticated === false) forgetVessel(); else if (signedIn) setVesselOwner(session?.tenantId, session?.actorId); }, [session, signedIn]);
     const [vehicle, setVehicle] = useState<{ vessel: string | null; kind: VesselKind }>({ vessel: null, kind: null });
-    const vesselKind: VesselKind = vessel && vehicle.vessel === vessel ? vehicle.kind : null;
-    const reportKind = useCallback((kind: VesselKind) => setVehicle({ vessel, kind }), [vessel]);
+    const vesselKind: VesselKind = contextVessel && vehicle.vessel === contextVessel ? vehicle.kind : null;
+    const reportKind = useCallback((kind: VesselKind) => setVehicle({ vessel: contextVessel, kind }), [contextVessel]);
+    // QA-009: an overview or readiness page opened without a vessel opens on the verified working vessel instead of a vessel list.
+    useEffect(() => {
+        if (vessel || !remembered || !vesselKind || vehicle.vessel !== remembered.vessel) return;
+        const path = window.location.pathname, screen = /^\/app\/([a-z0-9-]+)\/?$/.exec(path)?.[1];
+        if (!screen || !opensOnWorkingVessel.has(screen)) return;
+        let href: string;
+        try { href = vesselContextHref(path, remembered.vessel, vesselKind); } catch { return; }
+        if (href.startsWith(`/app/${screen}`) && href !== path + window.location.search) replaceTo(href);
+    }, [vessel, remembered, vesselKind, vehicle.vessel]);
     const [favoriteState, setFavoriteState] = useState<{ owner: string | null; pages: string[] } | null>(null);
     const favorites = favoriteState && favoriteState.owner === owner ? favoriteState.pages : readFavorites(owner);
     // PO-UAT U-10: every page under the chrome has its own localized tab title (index.html only says "POSEIDON").
@@ -435,7 +459,13 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const currentLens = roleLens?.owner === session && roleLens.vessel === vessel && roleLens.epoch === navigation.epoch ? roleLens : null;
     // A service-observation utility remains separately granted by the server;
     // selecting a role lens never grants it or hides it from an assigned operator.
-    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'offline-policy-settings', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    // QA-045 / QA-046 (UAT 29.12.2026): with a role lens the Settings area is still the whole Settings tree the server granted (every
+    // destination placed under Settings, e.g. "İlk kurulum" and "Belge türü kataloğu"), and the page that is open always has its own row, so
+    // opening a settings page neither reorders nor drops rows and the open page is highlighted with its full breadcrumb.
+    const openPath = window.location.pathname;
+    const keepBeside = (item: { key: string; href: string }) => ['system-health', 'notification-escalation', 'offline-conflict-center', 'offline-policy-settings', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key)
+        || menuPlace(item.key)?.section.key === 'settings' || openPath === item.href.split('?')[0] || openPath.startsWith(item.href.split('?')[0] + '/');
+    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => keepBeside(item) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
     const menuButton = useRef<HTMLButtonElement>(null);
     // A phone has one 48-56 px bar: language, page guide and Copilot are then entries of the signed-in person's menu. Each exists
     // once per width; without a signed-in person they stay in the bar.
@@ -582,6 +612,8 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const [chatOff, setChatOff] = useState(false);
     useEffect(() => { if (!chatPossible) return; let live = true; void loadAiSettingsOnce().then(s => { if (live) setChatOff(s?.chatEnabled === false); }); return () => { live = false; }; }, [chatPossible]);
     const chatShown = chatOwner && !chatOff ? chatOwner : null;
+    // QA-028 (UAT 29.12.2026): the panel belongs to the page it was opened on; every page mounts its own shell, so a new page closes it.
+    useEffect(() => { if (chatShown) copilotChat.closeAfterNavigation(chatShown, path); }, [chatShown, path]);
     const allowAll = navigation.destinations.some(item => allMenuKeys.includes(item.key));
     const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
     const v2 = v2Copy[language];
@@ -600,8 +632,8 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         setSearchOwner({ owner: session }); }}><Search /><span>{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</span><kbd aria-hidden="true" data-shortcut="Ctrl K" /></Button>}
       <span className="app-topbar__spacer" aria-hidden="true"/>
       <div className="enterprise-topbar-actions">
-        {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
-        <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
+        {contextVessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${contextVessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${contextVessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
+        <WorkspaceContextBar session={session} vessel={contextVessel} remembered={!vessel && !!contextVessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
         {chatShown && !onCopilotPage && !inUserMenu && <CopilotChatToggle owner={chatShown} language={language} open={chat.open} onToggle={() => copilotChat.setOpen(chatShown, !chat.open)}/>}
         <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
         {!inUserMenu && helpTrigger}
@@ -609,7 +641,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined} guardSignOut={guardSignOut}
           tools={inUserMenu ? close => <>
             <button ref={helpButton} type="button" className="user-menu__item" aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => { close(); setHelpOpen(true); }}><CircleHelp aria-hidden="true"/>{helpCopy[language].open}</button>
-            {chatShown && !onCopilotPage && <button type="button" className="user-menu__item" aria-expanded={chat.open} aria-controls="copilot-drawer" onClick={() => { close(); copilotChat.setOpen(chatShown, !chat.open); }}><Sparkles aria-hidden="true"/>{v2.copilot}</button>}
+            {chatShown && !onCopilotPage && <button type="button" className="user-menu__item" aria-expanded={chat.open} aria-controls="copilot-drawer" onClick={() => { close(); copilotChat.setOpen(chatShown, !chat.open); }}><MessageCircleQuestion aria-hidden="true"/>{v2.copilot}</button>}
             <div className="user-menu__section user-menu__language"><LanguageSelector locale={language} onChange={onLanguageChange}/></div>
           </> : undefined}
           // DESIGN-04: the role view (menu lens) selector; it chooses which menu the sidebar shows and is absent for a single choice.

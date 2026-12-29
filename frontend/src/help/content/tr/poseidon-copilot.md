@@ -1,6 +1,6 @@
 ---
 key: poseidon-copilot
-title: POSEIDON Copilot
+title: POSEIDON Asistan
 roles: [Master, Chief Engineer, DPA / HSEQ]
 permissions: [ai.copilot.read, file.read]
 related: [document-compare, controlled-knowledge, recommendation-inbox, regulatory-ai-governance]

@@ -74,7 +74,7 @@ it('opens the record from the row menu: Edit with its form open, no delete and n
   expect(await rowActions(await gridRow('FICTIONAL Person'))).toEqual(['View', 'Edit'])
   expect(screen.getByRole('button', { name: 'Add person' })).toBeEnabled()
   await rowAction(await gridRow('FICTIONAL Person'), 'Edit')
-  expect(await screen.findByRole('form', { name: 'Correct person type' })).toBeVisible(); await waitFor(() => expect(window.location.hash).toBe(''))
+  expect(await screen.findByRole('form', { name: 'Edit person details' })).toBeVisible(); await waitFor(() => expect(window.location.hash).toBe(''))
   expect(screen.getByRole('form', { name: 'Verify person record', hidden: true })).not.toBeVisible()
   unmount(); can = { ...none, personRead: true }; history.replaceState(null, '', '/app/people-workspace'); render(<PeopleWorkspace/>)
   expect(await rowActions(await gridRow('FICTIONAL Person'))).toEqual(['View']); expect(screen.queryByRole('button', { name: 'Add person' })).toBeNull()

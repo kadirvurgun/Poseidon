@@ -43,3 +43,12 @@
 .user-admin-perm-codes { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .user-admin-perm-picker .technical-details, .user-admin-permission-groups .technical-details { margin: 0 12px 8px; }
 .user-admin-sort-note { margin: 4px 0 0; color: var(--muted-foreground); }
+
+/* QA-010 (UAT 29.12.2026): the member filters are one toolbar line (Search / Status / Role bundle / Clear) inside the grid toolbar;
+   each label is a small caption above its field, never a boxed control. Wraps only on a narrow screen. */
+.user-admin-filters[data-layout="toolbar"] { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 12px; max-width: none; margin: 0; }
+.user-admin-filter { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 0 1 12rem; }
+.user-admin-filter--search { flex: 1 1 16rem; }
+.user-admin-filters[data-layout="toolbar"] label { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: 12px; font-weight: 500; color: var(--muted-foreground); line-height: 1.2; }
+.user-admin-filters[data-layout="toolbar"] :is(input, select) { height: 36px; width: 100%; }
+.user-admin-delivery { display: block; margin-top: 2px; font-size: 12px; color: var(--muted-foreground); }

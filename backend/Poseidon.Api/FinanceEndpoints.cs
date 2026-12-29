@@ -192,7 +192,9 @@ public static class BudgetEndpoints
         int? year = int.TryParse(h.Request.Query["year"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var y) ? y : null;
         if (h.Request.Query.ContainsKey("year") && year == null) return await RiskCommands.Fail(h, Finance.Read, 400, "invalid_query");
         var found = Finance.Seen(h, db.Budgets.AsNoTracking(), a!, reach!).Where(b => (page!.State == null || b.State == page.State) && (year == null || b.Year == year) &&
-            (page.Q == "" || b.CostCentre.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || b.Title.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)));
+            (page.Q == "" || b.CostCentre.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || b.Title.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) ||
+                // QA-025: the search also finds the vessel code and name the list shows.
+                db.Vessels.Any(v => v.Id == b.VesselId && (v.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || v.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)))));
         var rows = await page!.Slice(page.Order(found, new() { ["year"] = b => b.Year, ["costCentre"] = b => b.CostCentre, ["title"] = b => b.Title, ["savedAt"] = b => b.SavedAt, ["total"] = b => b.Total }, "year", true).ThenBy(b => b.CostCentre).ThenBy(b => b.Id)).ToArrayAsync(ct);
         return await SupplyAccess.Ok(h, Finance.Read, new BudgetsDto("finance-budgets.v1", await Describe(h, db, a!, rows, false, ct), await found.CountAsync(ct), page.Page, page.Size, IsoCurrency.Codes,
             OperationVesselList.Describe(reach!.Scoped, v => Writes(h, a!, v)), Writes(h, a!, null), SupplyAccess.Shore(a!), reach.Coverage));
@@ -344,7 +346,8 @@ public static class InvoiceEndpoints
         var found = Finance.Seen(h, db.Invoices.AsNoTracking(), a!, reach!).Where(i => i.Kind == kind && (page.State == null || i.State == page.State) &&
             (!overdue || i.State == FinancePolicy.Approved && i.DueOn != null && i.DueOn < today && db.Payments.Where(p => p.InvoiceId == i.Id).Sum(p => (decimal?)p.Amount) != i.Total) &&
             (page.Q == "" || i.Number == number || i.ExternalNumber != null && i.ExternalNumber.ToUpper().Contains(page.Q) || i.Counterparty != null && i.Counterparty.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) ||
-                db.Suppliers.Any(s => s.Id == i.SupplierId && s.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q))));
+                db.Suppliers.Any(s => s.Id == i.SupplierId && s.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)) ||
+                db.Vessels.Any(v => v.Id == i.VesselId && (v.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || v.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)))));
         var rows = await page.Slice(page.Order(found, new() { ["number"] = i => i.Number, ["issuedOn"] = i => i.IssuedOn, ["dueOn"] = i => i.DueOn, ["total"] = i => i.Total, ["savedAt"] = i => i.SavedAt }, "number", true).ThenBy(i => i.Id)).ToArrayAsync(ct);
         var settings = Finance.Content(await Finance.Settings(db, ct));
         return await SupplyAccess.Ok(h, Finance.Read, new InvoicesDto("finance-invoices.v1", await Describe(h, db, a!, rows, false, ct), await found.CountAsync(ct), page.Page, page.Size, kind, FinancePolicy.PaymentMethods, IsoCurrency.Codes,

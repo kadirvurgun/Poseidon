@@ -15,6 +15,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear(); window.
 it('shows the closed values and the day of a work order in Turkish and a typed text as it was written', async () => {
   vi.spyOn(technicalFleetApi, 'workOrders').mockResolvedValue({ items: [row(1, {}), row(2, { type: known('INSPECTION'), dueDate: { state: 'Missing', value: null } })], truncated: false, canWrite: true, coverage: [],
     fleet: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', status: 'Active', canWrite: true }] } as Awaited<ReturnType<typeof technicalFleetApi.workOrders>>)
+  // QA-027: the type waits in the column chooser by default; the reader has shown it (kept for the tab).
+  sessionStorage.setItem('poseidon.grid.columns.work-orders', JSON.stringify({ type: true }))
   render(<WorkOrderGrid vessel={null} label="İş emirleri" language="tr" canNew={false} open={vi.fn()}/>)
   const grid = (await screen.findByText('FIC-WO-1')).closest('table')!
   expect(within(grid).getByText('Planlı')).toBeTruthy(); expect(within(grid).getByText('Muayene')).toBeTruthy(); expect(within(grid).getAllByText('High')).toHaveLength(2)

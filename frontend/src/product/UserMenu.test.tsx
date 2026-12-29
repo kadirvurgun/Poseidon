@@ -48,6 +48,14 @@ describe('UserMenu signed-in person', () => {
     expect(who().querySelector('.user-menu__tenant')!.textContent).toBe('FICTIONAL Shipping')
   })
 
+  // UAT QA-047 (29.12.2026): /account/avatar was asked for on every page and answered 404 for a person without a picture.
+  it('asks for the picture only when the session says one is saved', () => {
+    const { unmount } = render(<UserMenu session={{ ...session, avatar: undefined } as unknown as Session} language="en" onNavigate={() => {}} />)
+    expect(document.querySelector('img.enterprise-account-avatar')).toBeNull(); unmount()
+    render(<UserMenu session={{ ...session, avatar: true } as unknown as Session} language="en" onNavigate={() => {}} />)
+    expect(document.querySelectorAll('img.enterprise-account-avatar')[0]).toHaveAttribute('src', '/api/v1/account/avatar')
+  })
+
   it('falls back to the own sign-in name, never to the tenant name', async () => {
     const plain = { ...session, displayName: null, accountName: 'fictional.master@example.invalid', avatar: false } as unknown as Session
     expect(signedInName(plain)).toBe('fictional.master')

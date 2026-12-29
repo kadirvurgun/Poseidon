@@ -215,7 +215,12 @@ public static partial class TugEndpoints
             // 60.02 §5: only DRAFT accepts PUT draftFields; a submitted body changes only through a later revise command.
             if (job != null && !TugJobLifecycle.Editable(job.Status)) return await Fail(h, 409, "invalid_state");
             if (job == null) {
-                job = new() { TenantId = a.TenantId, VesselId = vessel, Id = command.ClientId, JobNumber = "TUG-" + Guid.NewGuid().ToString("N") };
+                // UAT-QA-016: a short sequential number per tenant and year (tenant query filter, unique (TenantId, JobNumber) index), given inside
+                // this serializable save. A concurrent creation of the same number ends in the catch below as 409 version_conflict; the
+                // client's retry with the same key takes the next free number.
+                var year = h.UtcNow().UtcDateTime.Year; var prefix = TugJobNumbers.YearPrefix(year);
+                var taken = await db.TugJobs.Where(j => j.JobNumber.StartsWith(prefix)).Select(j => j.JobNumber).ToArrayAsync(ct);
+                job = new() { TenantId = a.TenantId, VesselId = vessel, Id = command.ClientId, JobNumber = TugJobNumbers.Next(taken, year) };
                 db.TugJobs.Add(job);
             } else job.Revision = checked(job.Revision + 1);
             if (command.Inputs.RequestOwner is Guid role && !await db.TugOwners.AnyAsync(o => o.VesselId == vessel && o.Id == role, ct)) db.TugOwners.Add(new() { TenantId = a.TenantId, VesselId = vessel, Id = role });

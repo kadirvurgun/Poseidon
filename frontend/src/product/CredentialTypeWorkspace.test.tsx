@@ -62,3 +62,19 @@ it('PO6-D lists the catalog on the standard grid and opens a type beside the lis
   // Without the right to add a type there is no New command.
   expect(screen.queryByRole('button', { name: 'Yeni belge türü' })).toBeNull()
 })
+
+// QA-045 (UAT 29.12.2026): no folded creation areas under the list; "New" opens the creation form and the candidate loader as one page.
+it('opens the new type form as its own page instead of folded areas under the list', async () => {
+  const list = { items: [type], canCreate: true, canLoadCandidates: true, groups: ['Coc', 'Cop'], defaultNoticeDays: [90, 60, 30, 7, 0], candidateCount: 30 }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('/session') ? { authenticated: false } : list),
+    { status: 200, headers: { 'Content-Type': 'application/json' } })))
+  render(<CredentialTypeWorkspace/>)
+  await waitFor(() => expect(gridRows()).toHaveLength(1))
+  expect(document.getElementById('credential-type-new-box')).toBeNull()
+  expect(document.querySelectorAll('[data-testid="credential-types"] form')).toHaveLength(0)
+  fireEvent.click(screen.getAllByRole('button', { name: /Yeni belge türü/ })[0])
+  const page = await screen.findByTestId('credential-type-new')
+  expect(page.querySelector('#credential-type-new-box form')).not.toBeNull()
+  // The draft form and the candidate loader, both on the creation page.
+  expect(page.querySelectorAll('form')).toHaveLength(2)
+})

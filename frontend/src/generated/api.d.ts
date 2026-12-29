@@ -27033,6 +27033,7 @@ export interface components {
             canCancel: boolean;
             /** Format: date-time */
             savedAt: string;
+            linkedSourceWithheld?: boolean;
         };
         DefectHistoryDto: {
             items: components["schemas"]["DefectRecordDto"][];
@@ -33826,6 +33827,8 @@ export interface components {
             hasMore: boolean;
             /** Format: int32 */
             total: number;
+            /** @default false */
+            searchIncomplete: boolean;
         };
         MembershipAccessSummaryDto: {
             /** Format: uuid */

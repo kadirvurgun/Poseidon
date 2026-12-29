@@ -140,6 +140,15 @@ public static partial class CrewComplianceEndpoints
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, code);
         return Results.Json(new { code, correlationId = h.TraceIdentifier }, statusCode: status);
     }
+    // UAT QA-023 (29.12.2026): a refused value names its fields (closed names of the command, never the typed value), so the form marks
+    // them instead of only "some fields are not valid".
+    internal static async Task<IResult> Refused(HttpContext h, string action, string[] fields)
+    {
+        if (fields.Length == 0) return await Fail(h, action, 400, "validation_failed");
+        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, "validation_failed");
+        return Results.Json(new { code = "validation_failed", errors = fields.Distinct(StringComparer.Ordinal).ToDictionary(f => f, _ => new[] { "validation_failed" }, StringComparer.Ordinal),
+            correlationId = h.TraceIdentifier }, statusCode: 400);
+    }
     // The refused field, in the shape the crew forms already show.
     internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code, string field)
     {
@@ -187,7 +196,8 @@ public static partial class CrewComplianceEndpoints
     // committed resource; the receipt binds the key to the exact request fingerprint.
     // A null vessel is a tenant-level resource: the permitted predicate carries the tenant-wide check.
     internal static async Task<IResult> Command<T>(HttpContext h, PoseidonDbContext db, string auditAction, string receiptAction, Guid? vessel,
-        Func<TrustedActor?, bool> permitted, object scope, Func<T, bool> valid, Func<TrustedActor, T, Task<Applied>> apply, Func<TrustedActor, T, Task>? prepare = null, int maxBytes = 16384, int maxDepth = 4) where T : class
+        Func<TrustedActor?, bool> permitted, object scope, Func<T, bool> valid, Func<TrustedActor, T, Task<Applied>> apply, Func<TrustedActor, T, Task>? prepare = null, int maxBytes = 16384, int maxDepth = 4,
+        Func<T, string[]>? refusedFields = null) where T : class
     {
         h.Response.Headers.CacheControl = "no-store";
         var ct = h.RequestAborted; var actor = Actor(h);
@@ -202,7 +212,7 @@ public static partial class CrewComplianceEndpoints
         try { command = await Body<T>(h, maxBytes, maxDepth); }
         catch (Exception e) when (e is JsonException or InvalidDataException) { command = null; }
         if (command == null) return await Fail(h, auditAction, 400, "invalid_request");
-        if (!valid(command)) return await Fail(h, auditAction, 400, "validation_failed");
+        if (!valid(command)) return await Refused(h, auditAction, refusedFields?.Invoke(command) ?? []);
         var fingerprint = RegisterStorage.Hash(JsonSerializer.Serialize(new { receiptAction, vessel, scope, command }, Json));
         async Task<IResult?> Replay() {
             var receipt = await db.CommandReceipts.AsNoTracking().SingleOrDefaultAsync(x => x.ActorId == actor!.Id && x.Key == key, ct);

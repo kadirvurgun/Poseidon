@@ -3856,6 +3856,15 @@
       "duty_MEASUREMENT_AUTHOR": "mesures"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "Saisissez au moins 2 caractères pour rechercher.",
+      "searchIncomplete": "Tous les noms n’ont pas pu être recherchés. Affinez la recherche pour ne manquer aucun membre.",
+      "clearFilters": "Effacer",
+      "nameInvited": "Invited person (not accepted yet)",
+      "statusSince": "Status since",
+      "auditOpen": "Open action history",
+      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
+      "lifetimeOpen": "Open parameters",
+      "supportFacts": "Support details",
       "eyebrow": "Administration du locataire",
       "boundary": "Attribuez le périmètre utilisateur, rôle, navire et objet selon le principe du moindre privilège. Vous ne pouvez accorder que les autorisations que vous détenez vous-même ; votre propre adhésion est modifiée par un autre administrateur. Les modifications prennent effet à la prochaine requête du membre ; un nouveau membre obtient l’accès à sa prochaine connexion.",
       "idpNote": "La personne ouvre le lien à usage unique et y choisit son mot de passe. POSEIDON n’en conserve qu’une empreinte protégée ; personne ne peut lire le mot de passe. Les règles de mot de passe et de deuxième étape se trouvent dans la politique d’identité.",
@@ -3872,7 +3881,7 @@
       "newMember": "Ajouter un membre",
       "members": "Membres",
       "search": "Rechercher",
-      "searchHint": "Début de l’identifiant d’adhésion ou de compte",
+      "searchHint": "Nom ou e-mail de connexion",
       "status": "Statut",
       "bundle": "Ensemble de rôles",
       "all": "Tous",
@@ -4731,6 +4740,7 @@
       "badZone": "Saisissez un fuseau tel que Europe/Istanbul ou UTC.",
       "required": "Ce champ est obligatoire.",
       "checkFields": "Vérifiez ces champs",
+      "fieldRefused": "Ce champ n'a pas été accepté. Corrigez la valeur.",
       "chooseVessel": "Choisissez un navire pour voir ses affectations.",
       "shoreHint": "Les affectations à terre s'ouvrent depuis la fiche de la personne.",
       "vesselKindHint": "Obligatoire pour une affectation à bord ; laissez vide à terre.",
@@ -8913,6 +8923,9 @@
       "colTime": "Heure"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "Date de début",
+      "toDay": "Date de fin",
+      "vesselAll": "Tous les navires",
       "actorColumn": "Personne",
       "correlationColumn": "ID de corrélation",
       "actor_System": "Système",
@@ -9746,6 +9759,7 @@
       "refused_linked_resource_unavailable": "Le navire choisi n’appartient pas à cette société ou ne vous est pas accessible."
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "Le brouillon n'a pas été créé : remplissez les champs obligatoires signalés.",
       "displayNameHint": "Affiché dans la barre supérieure et l'onglet du navigateur ; il change sur chaque page dès l'enregistrement.",
       "shortNameInvalid": "Le sigle ne peut comporter que 1 à 4 lettres ou chiffres (sans espaces ni symboles).",
       "logoUpload": "Téléverser le logo",
@@ -10466,7 +10480,7 @@
       "actions": "Actions",
       "roleViews": "Vue par rôle",
       "breadcrumb": "Emplacement",
-      "copilot": "Copilot",
+      "copilot": "Assistant",
       "role": "Rôle",
       "allMenus": "Tous les menus",
       "vehicle": "Véhicule",
@@ -11131,6 +11145,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "Le texte enregistré n’est pas une date ou une heure valide. Choisissez une valeur valide avant d’enregistrer. Texte enregistré :",
       "unknownToggle": "Inconnu",
       "stateLabel": "État des données",
       "stateMissing": "Manquant : aucune valeur saisie",
@@ -12297,6 +12312,7 @@
       "entered": "La liste affiche les valeurs du brouillon telles que saisies. Rien ici n'est vérifié ni revu.",
       "dueLimited": "Il y a plus de plans de maintenance qu’une liste ne peut en calculer. Des plans échus peuvent manquer ici ; choisissez un navire.",
       "vesselLimit": "Plus de navires que la liste ne peut lire ; seuls les enregistrements des premiers navires sont affichés.",
+      "linkedWithheld": "Source liée indisponible",
       "withheld": "Certains enregistrements ne sont pas affichés car une source liée ne vous est plus accessible.",
       "empty": "Il n'y a aucun enregistrement sur les navires que vous pouvez voir."
     },
@@ -14726,6 +14742,7 @@
       "code_writer_person_link_required": "Une personne qui a rédigé ou soumis ceci n'a pas encore de compte lié à une personne aux RH. Faites d'abord lier ce compte ; le contrôle par une seconde personne doit savoir qui l'a rédigé."
     },
     "Finance_tsx_copy": {
+      "settingBasis": "Fondement du paramètre",
       "OVERDUE": "En retard",
       "about": "Concerne",
       "accept": "Accepter",
@@ -15150,6 +15167,7 @@
       "receiptSaveFirst": "Enregistrez d'abord la demande comme brouillon, puis ajoutez ses justificatifs.",
       "openReceipt": "Ouvrir le justificatif",
       "receiptNote": "PNG, JPEG ou PDF, 10 au plus. Un justificatif est un fichier privé de cette demande : seul le service de paie peut l'ouvrir et son nom de fichier d'origine n'est pas conservé. Une demande est envoyée pour approbation avec au moins un justificatif.",
+      "receiptType": "Téléversez uniquement des fichiers PNG, JPEG ou PDF.",
       "uploading": "Téléversement du justificatif…",
       "uploadFailed": "Le justificatif n'a pas pu être téléversé. Réessayez.",
       "settledWith": "Remboursé avec",
@@ -18057,7 +18075,7 @@
     "m_944f893af55e0ce7": "Inconnu · évaluation indisponible",
     "m_7884f6ae0f04a382": "Clôture",
     "m_3fb1b1bfbc2adcb7": "Inconnue · aucune clôture vérifiée",
-    "m_4b6f66735448a657": "Intervalle enregistré (unités de 100 ns)",
+    "m_4b6f66735448a657": "Durée",
     "m_3eba0a5fd7fb1500": "Indisponible tant que les deux bornes ne sont pas connues",
     "m_77510b4e74a04170": "Le temps écoulé enregistré est une observation technique non évaluée. Il ne remplace pas les minutes déclarées et ne détermine ni la suspension juridique du loyer, ni l’aptitude au service, ni l’approbation des preuves, ni la clôture.",
     "m_acaca6ac79bc7f42": "Source exacte et déclarations enregistrées",
@@ -18559,7 +18577,7 @@
     "m_fb707f05567c4e90": "Pages des navires opérationnels",
     "m_6de5fe11e964f00e": "Les champs et commandes conservés appartiennent à une autre identité vérifiée. Seule l’identité d’origine peut reprendre ; aucune donnée privée n’est transférée.",
     "m_6a1cebef9586a70a": "Éditeur de brouillon opérationnel",
-    "m_9d807cf15c56824d": "Résultat de commande enregistré pour la révision ",
+    "m_9d807cf15c56824d": "Enregistré.",
     "m_2091bbb2817a96b9": ". La source actuelle et l’habilitation de modification sont contrôlées séparément.",
     "m_4a421d82377c8fa8": "Une nouvelle commande ne peut pas lier cette révision quotidienne historique ou indisponible. Ouvrez la source ou commencez explicitement un brouillon indépendant ; aucun recalage automatique n’est effectué.",
     "m_7b4bced7fecd20ad": "Créer un brouillon indépendant",
@@ -20327,7 +20345,7 @@
     "m_13b0000000000005": "Reconnaissance",
     "m_13b0000000000006": "Mesures de la culture de sécurité",
     "m_13b0000000000007": "Valeur mesurée",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "Assistant POSEIDON",
     "m_5c0a1d3e7b9f2801": "Applicabilité de la cargaison",
     "m_5c0a1d3e7b9f2802": "Contrôle de cargaison IMDG",
     "m_5c0a1d3e7b9f2803": "Préparation du vrac",

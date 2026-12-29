@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { formatDay } from '../lib/datetime'
 import { FieldError, RecordFacts, RecordForm, RecordFormActions, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type FieldSize } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
@@ -108,7 +109,7 @@ function EquipmentTypeList({ session, go }: { session: api.Session | null; go: (
     ] : []),
   ]
   return <>
-    {notice && <p role={notice.tone}>{notice.text}</p>}
+    {notice && <p role={notice.tone} data-notice={notice.tone === 'status' ? 'success' : undefined}>{notice.text}</p>}
     <EntityGrid id="equipment-types" label={c.title} mode="server" columns={columns} rows={list.data?.items ?? []} total={list.data?.total ?? 0}
       rowKey={r => r.id} rowLabel={r => `${r.code} ${r.name}`} query={query} onQueryChange={setQuery} commands={commands} selection="single"
       onOpen={r => go(`${base}/${r.id}`)} loading={list.loading} exportName="equipment-types"
@@ -229,7 +230,7 @@ function EquipmentTypeRecord({ id, edit, action, session, go, onDirty }: {
   </>
   return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={`${r.code} · ${r.name}`}
-      description={<span>{statusBadge(c, r)}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', new Date(r.statusChangedAt).toLocaleDateString(language)) : ''}</span>}
+      description={<span>{statusBadge(c, r)}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', formatDay(r.statusChangedAt, { locale: language })) : ''}</span>}
       actions={r.canManage ? <>
         <Button variant="outline" onClick={() => go(`${base}/${r.id}/edit`)}>{pt('entity.command.edit')}</Button>
         {r.status === 'Active' && <Button variant="outline" onClick={() => go(`${base}/${r.id}?action=retire`)}>{c.deactivate}</Button>}

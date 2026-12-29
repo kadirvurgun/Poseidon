@@ -14,7 +14,6 @@ export function AssistantPanel({ title, scope, children, note = true, ...props }
   const c = useManageCopy(), id = useId()
   return <section className="assistant-panel" aria-labelledby={id} data-testid={props['data-testid']}>
     <header className="assistant-panel__head">
-      <span className="assistant-panel__mark" aria-hidden="true">✦</span>
       <div><h2 id={id} className="assistant-panel__title">{title ?? c.assistantAsk}</h2>
         <p className="assistant-panel__scope">{scope ?? c.assistantScope}</p></div>
     </header>
@@ -35,7 +34,8 @@ export function SuggestionCard({ area, reference, title, why, state, confidence,
 }) {
   const c = useManageCopy()
   return <article className="suggestion-card" aria-current={current ? 'true' : undefined} data-testid={props['data-testid']} data-suggestion={props['data-suggestion']}>
-    <p className="suggestion-card__meta"><span className="suggestion-card__mark" aria-hidden="true">✦</span>
+    <p className="suggestion-card__meta">
+      {/* QA-029 (UAT 29.12.2026): no sparkle mark; the assistant looks like the rest of the product. */}
       {area && <span>{area}</span>}{reference && <span className="suggestion-card__ref">{reference}</span>}
       {confidence !== undefined && (confidence === null
         ? <Badge tone="unknown" data-confidence="unknown">{c.confidenceUnknown}</Badge>

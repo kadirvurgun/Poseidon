@@ -2,7 +2,9 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
-import { RiskTemplateLibraryWorkspace, methodForm, parseMethod } from './RiskTemplateLibraryWorkspace'
+import { RiskTemplateLibraryWorkspace, TemplateEditor, methodForm, parseMethod } from './RiskTemplateLibraryWorkspace'
+import { emptyTemplate } from './risk-api'
+import { riskCopy } from './RiskWorkspaceParts'
 
 // UAT2-DEFS-20261207 (PO E2E T02): a risk method draft opens in the side panel; its preparer edits it, another person publishes it.
 const me = '11111111-1111-4111-8111-111111111111', other = '22222222-2222-4222-8222-222222222222', methodId = '33333333-3333-4333-8333-333333333333'
@@ -66,5 +68,28 @@ describe('risk methods (T02)', () => {
   it('turns a saved method back into the editor text without loss', () => {
     const form = methodForm(content)
     expect(parseMethod(form.code, form.title, form.likelihoods, form.severities, form.cells, form.sources, form.reason)).toEqual(content)
+  })
+})
+
+// UAT-QA-061: hazards are added as rows, never typed as "hazard | consequence | control" lines.
+describe('risk template hazards (QA-061)', () => {
+  it('adds, fills and removes hazard rows and saves them as structured hazards', async () => {
+    const onSave = vi.fn(), user = userEvent.setup()
+    render(<TemplateEditor draft={{ id: methodId, code: 'FICTIONAL-T1', revision: null, version: null, content: emptyTemplate() }} t={riskCopy.en} busy={false} onCancel={() => {}} onSave={onSave}/>)
+    expect(screen.queryByText(/hazard \| consequence/)).toBeNull()
+    expect(screen.getByText('No hazard added yet.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add hazard' }))
+    await user.click(screen.getByRole('button', { name: 'Add hazard' }))
+    const first = screen.getByRole('group', { name: 'Hazard 1' })
+    await user.type(within(first).getByRole('textbox', { name: /^Hazard 1/ }), 'FICTIONAL fall from height')
+    await user.type(within(first).getByRole('textbox', { name: /Possible consequences/ }), 'FICTIONAL injury')
+    await user.type(within(first).getByRole('textbox', { name: /Default controls/ }), 'FICTIONAL harness{Enter}FICTIONAL guard rail')
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: 'Remove: Hazard 2' }))
+    expect(screen.queryByRole('group', { name: 'Hazard 2' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    const saved = onSave.mock.calls[0][0].content.hazards
+    expect(saved).toHaveLength(1)
+    expect(saved[0]).toMatchObject({ description: 'FICTIONAL fall from height', consequences: ['FICTIONAL injury'], defaultControls: [{ description: 'FICTIONAL harness', kind: 'EXISTING' }, { description: 'FICTIONAL guard rail' }] })
   })
 })

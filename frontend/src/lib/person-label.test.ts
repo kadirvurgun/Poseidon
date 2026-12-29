@@ -17,9 +17,10 @@ describe('personLabel', () => {
   it('keeps a hidden name hidden', () => {
     expect(personLabel({ id, displayName: null, nameState: 'Restricted' })).toBe('Adı gizli kişi')
   })
-  it('falls back to a plain sentence plus a short reference only when no name exists', () => {
-    expect(personLabel(id)).toBe('Adı tanımsız kişi · 95bc8b5b')
-    expect(personLabel(id, { fallbackLabel: 'Kaptan' })).toBe('Kaptan · 95bc8b5b')
+  it('falls back to the role or a plain sentence when no name exists, never to an identifier fragment (UAT-QA-015)', () => {
+    expect(personLabel(id)).toBe('Adı tanımsız kişi')
+    expect(personLabel(id, { fallbackLabel: 'Kaptan' })).toBe('Kaptan')
+    expect(personLabel(id, { fallbackLabel: 'Kaptan' })).not.toContain('95bc8b5b')
     expect(personLabel(null)).toBe('Adı tanımsız kişi')
   })
 })

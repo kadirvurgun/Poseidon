@@ -86,11 +86,24 @@ it('returns a record with the reason of the person who decides and names a refus
 
   refusal = { status: 422, body: { code: 'linked_resource_unavailable', missing: ['tank_id'], correlationId: 'synthetic' } }
   const draft = await screen.findByRole('form', { name: 'New record', hidden: true })
+  // UAT QA-005: a new record states one fact before it is sent at all.
+  fireEvent.change(within(draft).getByLabelText('Answer for Operation *'), { target: { value: 'Known' } })
+  fireEvent.change(within(draft).getByLabelText('Operation *'), { target: { value: 'OTHER_REPORTED' } })
   fireEvent.click(within(draft).getByRole('button', { name: 'Save' }))
   const alert = await screen.findByRole('alert')
   expect(alert.getAttribute('data-code')).toBe('linked_resource_unavailable')
   expect(alert.querySelector('[data-field=tank_id]')?.textContent).toBe('Tank')
   expect(shown.container.querySelector('[data-testid=ship-records]')).toBeTruthy()
+})
+
+// UAT QA-005 (29.12.2026): an environmental or load line record with nothing in it was saved and listed as "not recorded".
+it('refuses to send a new record that states no fact and no amount', async () => {
+  serve(item(), { items: [] }); replies[listPath()] = list([]); show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Garbage record book' }))
+  const draft = await screen.findByRole('form', { name: 'New record', hidden: true })
+  fireEvent.click(within(draft).getByRole('button', { name: 'Save' }))
+  expect(await within(draft).findByTestId('record-identity-missing')).toHaveTextContent('An empty record cannot be saved')
+  expect(sent).toHaveLength(0)
 })
 
 it('offers only the conditional fields that apply and writes times in UTC', async () => {

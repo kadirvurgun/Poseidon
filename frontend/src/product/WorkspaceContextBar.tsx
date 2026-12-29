@@ -11,6 +11,7 @@ import type { WorkspaceContext } from './workspace-context-api';
 import './workspace-context-bar.css';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { WorkspaceVesselSwitcher } from './WorkspaceVesselSwitcher';
+import { forgetVessel, rememberVessel } from './vessel-context-store';
 // Same breakpoint as workspace-context-bar.css (47.9375rem): only there is the context collapsed.
 const narrowQuery = '(max-width: 47.9375rem)';
 function useNarrowContext(): boolean {
@@ -32,6 +33,8 @@ type Props = {
     onNavigate?: (href: string, committed?: () => void) => void;
     /** UAT2 menu v2: kind of the verified selected vehicle (null: none selected), for the menu's vehicle-type filter. */
     onVesselKind?: (kind: 'Ship' | 'Tug' | null) => void;
+    /** QA-006: the vessel is the working vessel kept by this tab (vessel-context-store.ts), not one named by the address. */
+    remembered?: boolean;
 };
 export function WorkspaceContextBar(props: Props) {
     const identity = props.session;
@@ -40,7 +43,7 @@ export function WorkspaceContextBar(props: Props) {
     // Logout destroys the old cache, even if a later login uses the same IDs.
     return <ScopedWorkspaceContextBar key={`${identity.tenantId}:${identity.actorId}:${props.vessel ?? ''}`} {...props}/>;
 }
-function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigate, onVesselKind }: Props) {
+function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigate, onVesselKind, remembered = false }: Props) {
     const reportKind = useRef(onVesselKind);
     useEffect(() => { reportKind.current = onVesselKind; });
     const epoch = useWorkspaceRevalidation();
@@ -80,9 +83,17 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
         loadWorkspaceContext(tenant, actor, vessel, c.signal).then(data => { if (active) {
             setResult({ scope, owner: session, data });
             reportKind.current?.(data.vessel?.kind ?? null);
+            // QA-006: only a vessel the server has just granted becomes the working vessel of this tab.
+            if (vessel && data.vessel)
+                rememberVessel(tenant, actor, data.vessel.id, data.vessel.kind);
         } })
-            .catch(error => { if (active)
-            setResult({ scope, owner: session, error: error instanceof ApiError ? error.status : 0 }); });
+            .catch(error => { if (active) {
+            const status = error instanceof ApiError ? error.status : 0;
+            // A kept vessel the reader may no longer see is forgotten; it is never shown or used again.
+            if (vessel && (status === 403 || status === 404))
+                forgetVessel(vessel);
+            setResult({ scope, owner: session, error: status });
+        } });
         return () => { active = false; clearTimeout(timer); c.abort(); };
     }, [allowed, tenant, actor, scope, vessel, attempt, session]);
     if (!allowed)
@@ -90,7 +101,8 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
     const current = result?.scope === scope && result.owner === session ? result : null;
     // 65.03 paragraph 65 step 6: a vessel the server no longer grants shows a reason and a
     // safe chooser; it never falls back to another vessel or shows the old record's name.
-    const deniedScope = !!vessel && !current?.data && (current?.error === 403 || current?.error === 404);
+    // A kept (not addressed) vessel that is refused is dropped silently: the bar reloads without it.
+    const deniedScope = !!vessel && !remembered && !current?.data && (current?.error === 403 || current?.error === 404);
     const roleText = current?.data ? (current.data.roleContext.state === 'Configured'
         ? current.data.roleContext.roles.map(role => localizedLabel(role, en)).join(' · ')
         : current.data.roleContext.state === 'Missing' ? localizedText(en, "pairs.m_2fd8f713bc6d358f") : localizedText(en, "pairs.m_49138f2831bf4262")) : '';
@@ -128,7 +140,8 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
       {online ? <TriangleAlert aria-hidden="true"/> : <WifiOff aria-hidden="true"/>}<span className="context-problem-text" aria-hidden="true">{problem}</span></button>}
     <div id={detailsId} className="context-details">
     <span className="context-workspace" aria-hidden={showData && narrow && !expanded ? true : undefined}>{current?.data && session?.tenantName || (localizedText(en, "pairs.m_e9d69ba1c5c8afd8"))}</span>
-    {!online ? <span role="status">{localizedText(en, "pairs.m_cdfc48e331f96299")}</span> : document.visibilityState === 'hidden' ? <span role="status">{localizedText(en, "pairs.m_0713fa35fcf43a0b")}</span> : !current ? <span role="status">{localizedText(en, "pairs.m_93cbd8401551ea19")}</span> : !current.data ? <>
+    {/* QA-063: a hidden window and a context still loading show nothing; the context refreshes silently when it arrives. */}
+    {!online ? <span role="status">{localizedText(en, "pairs.m_cdfc48e331f96299")}</span> : document.visibilityState === 'hidden' || !current ? null : !current.data ? <>
       <span role="alert">{failure}</span>
       {!closed && <Button variant="outline" size="sm" disabled={!online} onClick={() => { setExpanded(false); setResult(null); retry(n => n + 1); }}>{localizedText(en, "pairs.m_d6420ab086c48ebe")}</Button>}
     </> : null}

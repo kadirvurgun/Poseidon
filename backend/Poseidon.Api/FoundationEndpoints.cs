@@ -14,6 +14,8 @@ public sealed record SessionDto(bool Authenticated, bool SetupRequired, string? 
     // DESIGN-03 (PO 15.12.2026, "kim oturum açmış belli değil"): the signed-in caller's OWN sign-in name, so the top bar names
     // the person when no display name is saved yet. Only the authenticated owner receives it; never logged or audited as data.
     public string? AccountName { get; init; }
+    // UAT QA-047 (29.12.2026): whether the caller has a saved picture, so the top bar asks for /account/avatar only then (no 404 on every page).
+    public bool Avatar { get; init; }
     public string? Language { get; init; }
     // Password | Oidc | Ldap | Impersonation (server session method).
     public string? SignInMethod { get; init; }
@@ -53,13 +55,13 @@ public static class FoundationEndpoints
             var mode = await tenancy.ReadAsync(http.TraceIdentifier, http.RequestAborted);
             var organizationRequired = mode.Mode == LocalIdentityStorage.MultiTenant && mode.DefaultTenantId == null &&
                 string.IsNullOrWhiteSpace(configuration["Identity:DefaultTenantCode"]) && string.IsNullOrWhiteSpace(configuration["Platform:DefaultTenantCode"]);
-            string? displayName = null, language = null, accountName = null; var mustChange = false; ImpersonationSessionDto? impersonation = null;
+            string? displayName = null, language = null, accountName = null; bool mustChange = false, avatar = false; ImpersonationSessionDto? impersonation = null;
             if (actor != null)
             {
                 await using var db = databases.ForTenant(actor.TenantId, http.TraceIdentifier);
-                var profile = await db.AccountProfiles.AsNoTracking().Where(p => p.AccountId == actor.Id).Select(p => new { p.DisplayName, p.Language })
+                var profile = await db.AccountProfiles.AsNoTracking().Where(p => p.AccountId == actor.Id).Select(p => new { p.DisplayName, p.Language, Avatar = p.AvatarUpdatedAt != null && p.AvatarContentType != null })
                     .SingleOrDefaultAsync(http.RequestAborted);
-                displayName = profile?.DisplayName; language = profile?.Language;
+                displayName = profile?.DisplayName; language = profile?.Language; avatar = profile?.Avatar == true;
                 var credentials = await db.LocalCredentials.AsNoTracking().Where(c => c.AccountId == actor.Id)
                     .Select(c => new { c.LoginName, c.MustChangePassword }).Take(2).ToArrayAsync(http.RequestAborted);
                 mustChange = credentials.Any(c => c.MustChangePassword);
@@ -76,7 +78,7 @@ public static class FoundationEndpoints
                 actor?.Id.ToString(), actor?.TenantId, actor?.CanRead == true, token, tenantName, actor?.CanRead == true && (actor.TenantWideRead || actor.TenantWideManage),
                 actor?.CanManage == true, actor?.CanSearch == true, false)
             {
-                DisplayName = displayName, AccountName = accountName, Language = language, MustChangePassword = mustChange, Impersonation = impersonation,
+                DisplayName = displayName, AccountName = accountName, Language = language, MustChangePassword = mustChange, Impersonation = impersonation, Avatar = avatar,
                 SignInMethod = actor == null ? null : http.User.FindFirst(LocalIdentityClaims.Method)?.Value,
                 TenancyMode = mode.Mode, OrganizationRequired = organizationRequired
             });

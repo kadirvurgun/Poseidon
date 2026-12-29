@@ -376,6 +376,7 @@ public sealed class PoseidonDbContext(
     public DbSet<TugDraftPlanTug> TugDraftPlanTugs => Set<TugDraftPlanTug>();
     public DbSet<TugJob> TugJobs => Set<TugJob>();
     public DbSet<TugJobRevision> TugJobRevisions => Set<TugJobRevision>();
+    public DbSet<TugJobNumberReassignment> TugJobNumberReassignments => Set<TugJobNumberReassignment>();
     public DbSet<TugJobClosure> TugJobClosures => Set<TugJobClosure>();
     public DbSet<TugOwner> TugOwners => Set<TugOwner>();
     public DbSet<TugAssignment> TugAssignments => Set<TugAssignment>();
@@ -844,6 +845,7 @@ public sealed class PoseidonDbContext(
         model.Entity<TugCapabilityBinding>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugJob>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugJobRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<TugJobNumberReassignment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugJobClosure>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugOwner>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugAssignment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1908,6 +1910,8 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is TugJob && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             (e.Property("VesselId").IsModified || e.Property("JobNumber").IsModified || Equals(e.Property("Status").OriginalValue, Poseidon.Domain.TugJobLifecycle.Closed)))))
             throw new InvalidOperationException("Tug request identity is immutable and a closed job stays as it was closed.");
+        if (changes.Any(e => e.Entity is TugJobNumberReassignment))
+            throw new InvalidOperationException("Tug job renumbering is written only by its migration.");
         if (changes.Any(e => e.Entity is MaintenanceObservation or MaintenanceObservationRevocation && e.State != EntityState.Added))
             throw new InvalidOperationException("Observation lineage is immutable.");
         if (changes.Any(e => e.Entity is AssetRevision or MaintenancePlanRevision or TechnicalOwner or MaintenanceJob or MaintenanceJobRevision && e.State != EntityState.Added))

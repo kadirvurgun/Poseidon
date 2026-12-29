@@ -13,7 +13,7 @@
 .theme-builder-backdrop { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, var(--shadow-color) 18%, transparent); display: flex; justify-content: flex-end; }
 .theme-builder { box-sizing: border-box; width: min(440px, 100vw); height: 100%; overflow-y: auto; display: grid; align-content: start; gap: 10px; padding: 18px 18px 24px; background: var(--popover); color: var(--popover-foreground); border-inline-start: 1px solid var(--border); box-shadow: -12px 0 40px color-mix(in srgb, var(--shadow-color) 27%, transparent); font-size: 13px; }
 .theme-builder-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.theme-builder h2 { margin: 0; font-size: 18px; }
+.theme-builder h2 { margin: 0; font-size: 14px; }
 .theme-builder h3 { margin: 0 0 6px; font-size: 13px; }
 .theme-builder h2:focus-visible, .theme-builder :is(button, select, textarea, input):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .theme-builder button, .theme-builder select, .theme-builder textarea { font: inherit; min-height: 44px; border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px); background: var(--card); color: var(--card-foreground); padding: 8px 10px; }

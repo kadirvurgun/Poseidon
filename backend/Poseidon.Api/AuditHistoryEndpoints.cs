@@ -206,7 +206,7 @@ public static class AuditHistoryEndpoints
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db, SecurityAudit audit)
     {
         var q = h.Request.Query;
-        var keys = new[] { "vesselId", "resourceId", "entityType", "action", "limit", "cursor" };
+        var keys = new[] { "vesselId", "resourceId", "entityType", "action", "from", "to", "limit", "cursor" };
         async Task<IResult> Invalid() { await audit.WriteAsync(h, "AuditQuery", "Invalid"); return Results.BadRequest(new { code = "invalid_audit_query" }); }
         if (q.Any(x => !keys.Contains(x.Key) || x.Value.Count != 1 || x.Value[0]?.Length > 256)) return await Invalid();
         var take = 25;
@@ -226,6 +226,18 @@ public static class AuditHistoryEndpoints
             var action = q["action"].ToString(); if (action is not ("Added" or "Modified" or "Deleted")) return await Invalid();
             rows = rows.Where(x => x.Action == action);
         }
+        // QA-062 (UAT 29.12.2026): a date range, inclusive UTC calendar days (yyyy-MM-dd), applied by the server before counting and paging.
+        DateTimeOffset? fromDay = null, toDay = null;
+        foreach (var key in new[] { "from", "to" })
+        {
+            if (!q.ContainsKey(key)) continue;
+            if (!DateOnly.TryParseExact(q[key].ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)) return await Invalid();
+            var start = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            if (key == "from") fromDay = start; else toDay = start.AddDays(1);
+        }
+        if (fromDay != null && toDay != null && fromDay >= toDay) return await Invalid();
+        if (fromDay != null) { var lower = fromDay.Value; rows = rows.Where(x => x.OccurredAt >= lower); }
+        if (toDay != null) { var upper = toDay.Value; rows = rows.Where(x => x.OccurredAt < upper); }
         // OccurredAt is stamped by the audit clock, so the page cutoff and cursor bound must use the same clock.
         var cutoff = PoseidonDbContext.AuditRecordingClock.GetUtcNow(); DateTimeOffset? lastTime = null; Guid lastId = default;
         if (q.ContainsKey("cursor")) {

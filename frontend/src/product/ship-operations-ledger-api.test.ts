@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { shipOpsVessel } from './ship-operation-test-fixtures'
 import { fuelLedgerFixture, portTimelineFixture } from './ship-operations-ledger-test-fixtures'
-import { decodeFuelLedger, decodePortTimeline, ticksToMinutes } from './ship-operations-ledger-api'
+import { decodeFuelLedger, decodePortTimeline, ticksToDurationText, ticksToMinutes } from './ship-operations-ledger-api'
 
 describe('T-OPS2-004 ROB continuity review aid contract', () => {
   it('accepts a review-required gap and keeps the declared record a draft', () => {
@@ -46,5 +46,16 @@ describe('T-OPS2-005 SOF timeline contract', () => {
     expect(ticksToMinutes('54000000001')).toBe('90.000000001…')
     expect(ticksToMinutes('300000000')).toBe('0.5')
     expect(ticksToMinutes('6000000000000000000000')).toBe('10000000000000')
+  })
+})
+
+// UAT-QA-018: a downtime duration reads as hours and minutes, never as a raw tick count or a time span string.
+describe('ticksToDurationText', () => {
+  const minute = (n: number) => String(n * 600_000_000)
+  it('shows hours, hours and minutes, or minutes', () => {
+    expect(ticksToDurationText(minute(240), false)).toBe('4 saat')
+    expect(ticksToDurationText(minute(270), false)).toBe('4 saat 30 dk')
+    expect(ticksToDurationText(minute(45), true)).toBe('45 min')
+    expect(ticksToDurationText(minute(270), true)).toBe('4 h 30 min')
   })
 })

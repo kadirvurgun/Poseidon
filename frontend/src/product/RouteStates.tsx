@@ -9,7 +9,7 @@ import { decodeTodayVessels } from './today-api'
 import { isGuid } from './identifiers'
 import './product.css'
 import { presentTitle } from '../lib/synthetic-text'
-import { navigateTo } from './app-navigation';
+import { navigateTo, replaceTo } from './app-navigation';
 
 const copy = localizedCopy('RouteStates_copy')
 type Copy = (typeof copy)[keyof typeof copy]
@@ -57,6 +57,10 @@ export function RouteVesselPicker({ screen, target }: { screen: string; target: 
     return () => { active = false; c.abort() }
   }, [allowed, offset, key])
   const current = page?.key === key ? page : null
+  // QA-009: a reader with one vessel never stops at a list of one; the page opens on it (the top bar's working vessel is opened by the chrome).
+  const only = current?.data && offset === 0 && !current.data.hasMore ? current.data.items.filter(row => isGuid(row.id)) : null
+  const single = only?.length === 1 ? only[0].id.toLowerCase() : null
+  useEffect(() => { if (single) replaceTo(target.replace('{vessel}', single)) }, [single, target])
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user ?? null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); go(href) }} title={title} mainId="route-vessel-picker-main"/>
     <main id="route-vessel-picker-main" tabIndex={-1} data-testid="route-vessel-picker" data-screen={screen}>

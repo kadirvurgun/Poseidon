@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { PayrollAllotmentsWorkspace, PayrollExpensesWorkspace, PayrollWorkspace } from './PayrollWorkspace'
@@ -92,6 +92,21 @@ describe('NP-14 crew expense receipts', () => {
     expect(calls[0].path).toBe(`vessels/${ship}/payroll-expenses/${claimId}/receipts`)
     // The original (possibly medical) file name never leaves the browser.
     expect(calls[0].body).toMatchObject({ name: 'receipt.png', mime: 'image/png' })
+  })
+  // UAT QA-056 (29.12.2026): a .txt receipt was sent, refused with 400 and shown as "could not be uploaded, try again".
+  it('names the accepted receipt types for another file and sends nothing', async () => {
+    open(`payroll-expenses/${claimId}/edit`); render(<PayrollExpensesWorkspace/>)
+    await screen.findByText('Add a receipt', { exact: false })
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(input).toHaveAttribute('accept', 'image/png,image/jpeg,application/pdf')
+    fireEvent.change(input, { target: { files: [new File(['x'], 'note.txt', { type: 'text/plain' })] } })
+    expect(await screen.findByTestId('receipt-upload-error')).toHaveTextContent('Upload only PNG, JPEG or PDF.')
+    expect(calls).toHaveLength(0)
+  })
+  it('offers "Add a receipt" on the claim itself and opens its form', async () => {
+    open(`payroll-expenses/${claimId}`); render(<PayrollExpensesWorkspace/>)
+    await userEvent.setup().click(await screen.findByTestId('receipt-add'))
+    expect(location.pathname).toBe(`/app/payroll-expenses/${claimId}/edit`)
   })
 })
 

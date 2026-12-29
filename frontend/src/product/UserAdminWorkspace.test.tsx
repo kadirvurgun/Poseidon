@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { UserAdminWorkspace, readUserAdminRoute } from './UserAdminWorkspace'
-import { decodeAccess, decodeCatalog, decodeInvitationIssue, decodeInvitationSettings, decodeSummary, listPath, plausibleEmail } from './user-admin-api'
+import { InvitationLifetimeSetting, UserAdminWorkspace, readUserAdminRoute } from './UserAdminWorkspace'
+import { decodeAccess, decodeCatalog, decodeInvitationIssue, decodeInvitationSettings, decodePage, decodeSummary, listPath, plausibleEmail } from './user-admin-api'
 import { changeAppLanguage } from '../i18n'
 
 // USER-ADMIN-01 UI. Synthetic identities only; no IdP account, credential or verified grant is fabricated.
@@ -124,15 +124,37 @@ it('lists members and sends the selected filters as the server query', async () 
   const user = userEvent.setup()
   render(<UserAdminWorkspace/>)
   const list = await screen.findByRole('region', { name: 'Members' })
-  expect(within(list).getByText('22222222')).toBeTruthy()
-  expect(within(list).getByText('Managed here')).toBeTruthy()
-  const filters = screen.getByRole('search', { name: 'Search' })
-  await user.selectOptions(within(filters).getByLabelText('Status'), 'Suspended')
-  await user.selectOptions(within(filters).getByLabelText('Role bundle'), 'master')
-  await user.type(within(filters).getByRole('searchbox'), 'abc')
-  await user.click(within(filters).getByRole('button', { name: 'Apply' }))
+  // QA-014: no account reference, grant-source badge or permission count on the row; one status badge.
+  expect(within(list).queryByText('22222222')).toBeNull()
+  expect(within(list).queryByText('Managed here')).toBeNull()
+  expect(list.querySelectorAll('tr[data-row-key] [data-status]')).toHaveLength(1)
+  // QA-010: one toolbar line; a choice applies at once (no Apply button), the search applies on Enter, Clear resets all three.
+  const filters = async () => { await waitFor(() => expect(screen.getByTestId('user-admin').getAttribute('aria-busy')).toBe('false')); return screen.getByRole('search', { name: 'Search' }) }
+  expect(within(await filters()).queryByRole('button', { name: 'Apply' })).toBeNull()
+  await user.selectOptions(within(await filters()).getByLabelText('Status'), 'Suspended')
+  await waitFor(() => expect(window.location.search).toBe('?status=Suspended'))
+  await user.selectOptions(within(await filters()).getByLabelText('Role bundle'), 'master')
+  await waitFor(() => expect(window.location.search).toBe('?status=Suspended&bundle=master'))
+  await user.type(within(await filters()).getByRole('searchbox'), 'abc{Enter}')
   await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('memberships/access?status=Suspended&bundle=master&q=abc&offset=0&limit=25'))).toBe(true))
   expect(window.location.search).toBe('?status=Suspended&bundle=master&q=abc')
+  await user.click(within(await filters()).getByRole('button', { name: 'Clear' }))
+  await waitFor(() => expect(window.location.search).toBe(''))
+})
+
+// UAT QA-003 review: the server searches from 2 characters and tells when the name search read only part of the person links.
+it('decodes searchIncomplete strictly and keeps a one-character search off the server with a short note', async () => {
+  const base = { items: [summary()], offset: 0, limit: 25, hasMore: false, total: 1 }
+  expect(decodePage(base).searchIncomplete).toBe(false)
+  expect(decodePage({ ...base, searchIncomplete: true }).searchIncomplete).toBe(true)
+  expect(() => decodePage({ ...base, searchIncomplete: 'yes' })).toThrow()
+  const user = userEvent.setup()
+  render(<UserAdminWorkspace/>)
+  await screen.findByRole('region', { name: 'Members' })
+  await waitFor(() => expect(screen.getByTestId('user-admin').getAttribute('aria-busy')).toBe('false'))
+  await user.type(within(screen.getByRole('search', { name: 'Search' })).getByRole('searchbox'), 'a{Enter}')
+  expect(await screen.findByTestId('user-admin-search-short')).toHaveTextContent('at least 2 characters')
+  expect(fetcher.mock.calls.some(([url]) => String(url).includes('q=a&'))).toBe(false)
 })
 
 it('creates a membership with only grantable bundles, CSRF and an idempotency key, then shows field errors', async () => {
@@ -247,7 +269,7 @@ it('invites without a subject, then shows the one-time link with copy and never 
   const link = await screen.findByRole('textbox', { name: 'Invitation link' }) as HTMLInputElement
   expect(link.value).toBe(`${window.location.origin}/app/accept-invitation#token=${encodeURIComponent(token)}`)
   expect(new URL(link.value).search).toBe('') // QA N1: the token is never in the query string
-  expect(screen.getByText('Invitation pending')).toBeTruthy()
+  expect(document.querySelector('[data-invitation-state=Pending]')?.textContent).toContain('Invitation pending')
   expect(document.querySelector('[data-status=Invited]')).not.toBeNull()
   await user.click(screen.getByRole('button', { name: 'Copy invitation link' }))
   expect(writeText).toHaveBeenCalledWith(link.value)
@@ -384,7 +406,8 @@ it('changes the tenant invitation lifetime within 1-168 hours with the settings 
   const user = userEvent.setup()
   settingsReply = invitationSettings({ lifetimeHours: 48, tenantValue: true, version: 9 })
   postReply = () => json(invitationSettings({ lifetimeHours: 72, tenantValue: true, version: 10 }))
-  render(<UserAdminWorkspace/>)
+  // QA-013: the lifetime is a system parameter (Settings › System › Parameters), changed there and not on the member list.
+  render(<InvitationLifetimeSetting user={{ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' } as never} offline={false}/>)
   const input = await screen.findByLabelText('Lifetime (hours)') as HTMLInputElement
   expect(input.value).toBe('48')
   const save = screen.getByRole('button', { name: 'Save lifetime' }) as HTMLButtonElement
@@ -401,9 +424,41 @@ it('changes the tenant invitation lifetime within 1-168 hours with the settings 
 
 it('shows the lifetime read-only to a reader without manage authority', async () => {
   settingsReply = invitationSettings({ canManage: false })
-  render(<UserAdminWorkspace/>)
+  render(<InvitationLifetimeSetting user={null} offline={false}/>)
   expect(await screen.findByText(/source default \(24 h\)/)).toBeTruthy()
   expect(screen.queryByLabelText('Lifetime (hours)')).toBeNull()
+})
+
+it('keeps the lifetime off the member list and shows it read-only in the invitation form (QA-013)', async () => {
+  settingsReply = invitationSettings({ lifetimeHours: 48, tenantValue: true, version: 9 })
+  const first = render(<UserAdminWorkspace/>)
+  await screen.findByRole('region', { name: 'Members' })
+  expect(screen.queryByLabelText('Lifetime (hours)')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Save lifetime' })).toBeNull()
+  first.unmount()
+  history.replaceState(null, '', '/app/user-admin/new')
+  const { unmount } = render(<UserAdminWorkspace/>)
+  const form = await screen.findByRole('form', { name: 'Create membership' })
+  expect(form.querySelector('[data-lifetime="48"]')?.textContent).toContain('valid for 48 hours')
+  expect(within(form).queryByLabelText('Lifetime (hours)')).toBeNull()
+  unmount()
+})
+
+it('names a pending invitation as an invited person and folds the technical facts of a member (QA-014)', async () => {
+  detail = access({}, invited({ nameState: 'NotLinked' }))
+  history.replaceState(null, '', `/app/user-admin/${memberId}`)
+  render(<UserAdminWorkspace/>)
+  const panel = await screen.findByTestId('user-admin-panel')
+  expect(within(panel).getByRole('heading', { name: 'Invited person (not accepted yet)' })).toBeTruthy()
+  const summaryRegion = within(panel).getByRole('region', { name: 'Membership' })
+  expect(summaryRegion.querySelectorAll('[data-slot="badge"], [data-status]').length).toBeLessThanOrEqual(1)
+  const support = summaryRegion.querySelector('[data-state="support-facts"]')!
+  expect(support.closest('details')).not.toBeNull()
+  expect(support.textContent).toContain(accountId)
+  expect(support.textContent).toContain('AdminInvitation')
+  expect(summaryRegion.textContent).not.toContain('audit.read')
+  expect(summaryRegion.textContent).not.toContain('No description for this code')
+  expect(within(panel).getByRole('button', { name: /Back to list/ })).toBeTruthy()
 })
 
 // UAT5-SCREENS-20261207 (PO 021): members by person name in a grid with a side panel; an unnamed account is never shown by its id.
@@ -469,8 +524,8 @@ it('lists configuration-managed members with the operator badge and names accoun
   expect(within(list).getByRole('button', { name: 'adopted.admin@uat.invalid' })).toBeTruthy()
   expect(within(list).getByRole('button', { name: 'approver.onay@uat.invalid' })).toBeTruthy()
   expect(within(list).queryByRole('button', { name: 'No linked person record' })).toBeNull()
-  expect(within(list).getByText('Operator configuration').getAttribute('data-managed')).toBe('Configuration')
-  expect(within(list).getByText('Managed here').getAttribute('data-managed')).toBe('Database')
+  // QA-014: the grant source is a fact of the record, not a badge on the row.
+  expect(list.querySelector('[data-managed]')).toBeNull()
   // QA-UXF-09: the member list offers no CSV export, so no sign-in e-mail can leave through one.
   expect(within(list).queryByRole('button', { name: /export/i })).toBeNull()
   await user.click(within(list).getByRole('button', { name: 'adopted.admin@uat.invalid' }))

@@ -26,7 +26,8 @@ function load(owner: string): ChatState {
     const value = JSON.parse(raw) as Partial<ChatState>
     const messages = Array.isArray(value.messages) ? value.messages.filter((m): m is ChatMessage => !!m && typeof m === 'object' && typeof (m as ChatMessage).id === 'string'
       && ['user', 'assistant', 'error', 'note'].includes((m as ChatMessage).role)) : []
-    return { open: value.open === true, messages: messages.slice(-maxKept), pending: false }
+    // QA-028 (UAT 29.12.2026): a reload never reopens the panel; only the conversation is kept for the tab.
+    return { open: false, messages: messages.slice(-maxKept), pending: false }
   } catch { return empty }
 }
 function store(owner: string): Store {
@@ -36,7 +37,7 @@ function store(owner: string): Store {
 }
 function set(owner: string, change: (state: ChatState) => ChatState) {
   const s = store(owner); s.state = change(s.state)
-  try { window.sessionStorage.setItem(storageKey(owner), JSON.stringify({ open: s.state.open, messages: s.state.messages.slice(-maxKept) })) } catch { /* Storage full or blocked: the conversation stays in memory. */ }
+  try { window.sessionStorage.setItem(storageKey(owner), JSON.stringify({ messages: s.state.messages.slice(-maxKept) })) } catch { /* Storage full or blocked: the conversation stays in memory. */ }
   s.listeners.forEach(listener => listener())
 }
 const append = (message: ChatMessage) => (state: ChatState): ChatState => ({ ...state, messages: [...state.messages, message].slice(-maxKept) })
@@ -50,8 +51,20 @@ export function errorCode(error: unknown): string {
   return 'failed'
 }
 
+// QA-028: the page (pathname) on which the panel was opened; the panel lays over that page only and closes when the person moves to another one.
+const openedOn = new Map<string, string>()
+const currentPath = () => typeof window === 'undefined' ? '' : window.location.pathname
+
 export const copilotChat = {
-  setOpen: (owner: string, open: boolean) => set(owner, state => state.open === open ? state : { ...state, open }),
+  setOpen: (owner: string, open: boolean, path: string = currentPath()) => {
+    if (open) openedOn.set(owner, path); else openedOn.delete(owner)
+    set(owner, state => state.open === open ? state : { ...state, open })
+  },
+  // Called by the shell with the page it shows: an open panel that belongs to another page closes (the conversation stays).
+  closeAfterNavigation(owner: string, path: string) {
+    const s = store(owner); if (!s.state.open || openedOn.get(owner) === path) return
+    openedOn.delete(owner); set(owner, state => ({ ...state, open: false }))
+  },
   async send(owner: string, text: string, vesselId: string | null) {
     const s = store(owner), question = text.trim(); if (!question || s.state.pending) return
     const controller = new AbortController(); s.running = controller
@@ -87,7 +100,7 @@ export function forgetCopilotChats(keep: string | null = null) {
   const notify: (() => void)[] = []
   stores.forEach((s, owner) => {
     if (owner === keep) return
-    s.running?.abort(); s.running = null; notify.push(...s.listeners); stores.delete(owner)
+    s.running?.abort(); s.running = null; notify.push(...s.listeners); stores.delete(owner); openedOn.delete(owner)
   })
   notify.forEach(listener => listener())
   if (active !== null && active !== keep) setActiveChatOwner(null)

@@ -48,7 +48,8 @@ it('drills down requirement to decision with keyboard, source locator, timestamp
   const decision = within(trace).getByRole('button', { name: /^Decision/ })
   await user.click(decision)
   const decided = screen.getByRole('region', { name: 'Decision · Details' })
-  expect(within(decided).getByText('HUMAN_DECIDED')).toBeVisible(); expect(within(decided).getByText('DPA')).toBeVisible()
+  // QA-017: the recorded state code reads as words and stays inspectable in its tooltip.
+  expect(within(decided).getByTitle(/HUMAN_DECIDED/)).toBeVisible(); expect(within(decided).getByText('DPA')).toBeVisible()
   expect(within(decided).getByText('2'.repeat(64))).toBeVisible()
   expect(within(decided).getByText(formatInstant('2026-11-18T11:00:00+00:00')).tagName).toBe('TIME')
   // No element anywhere uses a success/green tone or a ready/approved label.

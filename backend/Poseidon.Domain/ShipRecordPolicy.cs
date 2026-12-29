@@ -156,6 +156,8 @@ public static class ShipRecordPolicy
         Instant => Time(v, out _), Date => Day(v, out _), Reference => DailyReferencePin.TryParse(v, out _), _ => false
     };
     // A draft may have gaps, but what it says has to be readable and must not contradict itself. Returns the fields to check; none: the draft can be kept.
+    // UAT QA-005: an environmental, load line or other ship record states at least one Known fact or one amount; see RecordIdentity.
+    public static bool Identifies(ShipRecordContent c) => c.Fields.Values.Any(f => f?.State == "Known") || c.Amounts.Length > 0;
     public static string[] Invalid(string kind, ShipRecordContent? c, DateTimeOffset now)
     {
         if (c is not { Fields: not null, Amounts: not null } || !Kinds.Contains(kind)) return ["content"];

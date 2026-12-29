@@ -73,7 +73,10 @@ public static partial class HrEndpoints
     internal static HrPersonLabelDto Label(IServiceProvider services, TrustedActor a, Person p)
     {
         if (!services.GetRequiredService<CrewIdentityPolicy>().Allows(a, false)) return new(p.Id, null, "Restricted");
-        if (p.IdentityStorageState != "ProtectedV1") return new(p.Id, null, "Unavailable");
+        // UAT-QA-015 (29.12.2026): a legacy row that never held a name (the synthetic seed people, a person created before protected
+        // storage) has nothing unreadable: no name was recorded. Only legacy plaintext awaiting conversion stays Unavailable.
+        if (p.IdentityStorageState != "ProtectedV1")
+            return new(p.Id, null, p.FullName == null && p.ProtectedFullName == null ? "NotRecorded" : "Unavailable");
         try
         {
             var name = CrewIdentityStorage.Open(p, services.GetRequiredService<CrewProfileProtection>()).Name;

@@ -324,7 +324,8 @@ it('PO6-B opens the details of a setting and returns to the same group and searc
   // One state for the reader: no "Implemented" badge beside the value.
   expect(drawer.querySelector('[data-status]')).toBeNull()
   expect(drawer.querySelector('[data-setting-state="NOT_SET"]')).not.toBeNull()
-  await user.click(within(drawer).getByRole('button', { name: /Close/ }))
+  // QA-011: the record is its own page; "Back to list" returns to the same group and search.
+  await user.click(within(drawer).getByRole('button', { name: /Back to list/ }))
   await waitFor(() => expect(window.location.search).toBe('?q=cache&owner=60.03'))
   expect(await screen.findByTestId('parameter-settings')).toBeInTheDocument()
   expect(screen.getByRole('searchbox')).toHaveValue('cache')

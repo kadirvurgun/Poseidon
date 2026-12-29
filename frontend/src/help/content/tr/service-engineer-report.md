@@ -23,7 +23,7 @@ Bu sayfa, seçili gemide yapılan servis ve mühendis ziyaretlerinin **raporlar�
 1. Listeden bir raporu okunur hâlde açın ya da **Yeni** ile yeni taslak başlatın. **Düzenle** yalnız taslakta veya geri gönderilen raporda görünür.
 2. **Rapor no.**, **Servis sağlayıcı**, **Mühendis**, **Servis tarihi**, **Neden ve kapsam** ve **Yapılan iş** alanlarını doldurun.
 3. Gerekirse **Parça ekle** ve **Ölçüm ekle** ile kullanılan parçaları ve ölçümleri girin. Ölçüm sonucunu bilmiyorsanız **Bilinmiyor** olarak bırakın.
-4. **Bağlantılar** bölümünde **Ekipman kimliği**, **İş emri kimliği**, bağlı arıza ve kanıt dosyası kimliklerini (satır başına bir) yazın.
+4. **Bağlantılar** bölümünde ekipmanı ve **İş emri**ni listeden seçin, **Bağlı arızalar** listesinde ilgili arızaları işaretleyin. **Kanıt dosyaları** listesinden geminin kontrol edilmiş dosyalarını seçin; yeni dosyayı **Dosya yükle** ile aynı yerde yükleyebilirsiniz.
 5. **Taslağı kaydet** ile kaydedin. Raporda **Göndermeden önce eksik olanlar** listesi varsa önce bunları tamamlayın.
 6. **Doğrulamaya gönder** ile raporu gönderin.
 7. Yazarı olmadığınız gönderilmiş bir raporda en az 10 karakterlik **Gerekçe** yazıp **Doğrulamayı kaydet** ya da **Yazara iade et** düğmesini kullanın.

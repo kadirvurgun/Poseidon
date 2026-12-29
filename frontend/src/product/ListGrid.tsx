@@ -34,7 +34,7 @@ export function ListGrid<T>({ id, label, language, rows, columns, rowKey, rowLab
     footer={footer} searchable={searchable} searchPlaceholder={searchPlaceholder} toolbar={toolbar} scope={scope}
     commands={[...(create ? [{ key: 'new', kind: 'new' as const, label: create.label, disabledReason: () => create.blocked ?? null, run: create.run }] : []),
       { key: 'view', kind: 'view', run: picked => onOpen(picked[0]) }, ...commands]}/>
-  return panel === undefined ? grid : <DrawerLayout list={grid} drawer={panel}/>
+  return panel === undefined ? grid : <DrawerLayout list={grid} drawer={panel} listLabel={label}/>
 }
 
 /** Values that occur in the rows as filter options, in their shown words. */

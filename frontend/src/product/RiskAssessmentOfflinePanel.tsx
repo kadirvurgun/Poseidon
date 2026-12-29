@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { Badge, type BadgeTone } from '../components/ui/badge'
@@ -64,7 +65,7 @@ export function RiskAssessmentOfflinePanel({ vessel, language, online, app, rows
   const prepare = () => guard(async () => {
     const value = await RiskAssessmentOfflineApplication.prepare(vessel, new AbortController().signal)
     app?.close(); onApp(value); await refresh(value)
-    setStatus(t.prepared.replace('{{until}}', new Date(value.context.expiresAt).toLocaleString(language)))
+    setStatus(t.prepared.replace('{{until}}', formatInstant(new Date(value.context.expiresAt), { locale: language })))
   })
   const sync = () => app && guard(async () => {
     const ledger = await app.sync(new AbortController().signal); await refresh(app)
@@ -97,7 +98,7 @@ export function RiskAssessmentOfflinePanel({ vessel, language, online, app, rows
         <table className="risk-offline-table" data-testid="risk-offline-queue"><thead><tr><th scope="col">{t.colAction}</th><th scope="col">{t.colAssessment}</th><th scope="col">{t.colCaptured}</th><th scope="col">{t.colStatus}</th></tr></thead>
           <tbody>{rows.map(row => { const s = riskRowStatus(row); return <tr key={row.commandId} data-command={row.commandId} data-status={s.key}>
             <td>{row.capture.parentCommandId ? t.resolution : t[opKey[row.capture.operation]]}</td><td>{label(row)}</td>
-            <td>{new Date(row.capture.capturedAt).toLocaleString(language)}</td>
+            <td>{formatInstant(new Date(row.capture.capturedAt), { locale: language })}</td>
             <td><Badge tone={s.tone}>{t[s.key]}</Badge></td></tr> })}</tbody></table>}
       <EnterpriseActions align="start">
         <Button disabled={busy || !online || queue.pending === 0} onClick={() => void sync()}>{t.sync}</Button>
@@ -169,7 +170,7 @@ function OutboxEntry({ entry, t, language, busy, online, onSend, onDiscard }: { 
   const id = useId(), [confirm, setConfirm] = useState(false), [decision, setDecision] = useState(false)
   const assessment = entry.assessment ?? t.outboxNoNumber
   return <li data-outbox={entry.key} data-decision={entry.decision || undefined}>
-    <p><strong>{entry.text}</strong> · {assessment} · {t.outboxFrozenAt.replace('{{time}}', new Date(entry.storedAt).toLocaleString(language))}</p>
+    <p><strong>{entry.text}</strong> · {assessment} · {t.outboxFrozenAt.replace('{{time}}', formatInstant(new Date(entry.storedAt), { locale: language }))}</p>
     {entry.decision && <label htmlFor={`${id}-decision`}><input id={`${id}-decision`} type="checkbox" checked={decision} disabled={busy} onChange={e => setDecision(e.target.checked)}/>
       {t.outboxConfirmDecision.replace('{{action}}', entry.text).replace('{{assessment}}', assessment)}</label>}
     <EnterpriseActions align="start">

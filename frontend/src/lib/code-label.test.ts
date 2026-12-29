@@ -18,9 +18,14 @@ describe('code dictionary', () => {
   it('has every code in all 17 languages', () => {
     for (const locale of locales) for (const code of reported.filter(c => !c.includes(':') && !c.includes(' '))) expect(hasPresentationText('codes.' + normalizeCode(code), locale), `${locale}/${code}`).toBe(true)
   })
-  it('marks an unknown code instead of guessing', () => {
-    expect(codeText('SOME_NEW_CODE', 'tr')).toEqual({ code: 'SOME_NEW_CODE', label: 'Bu kod için açıklama yok', known: false })
-    expect(codeLabel('SOME_NEW_CODE', 'tr')).toBe('Bu kod için açıklama yok (SOME_NEW_CODE)')
+  // QA-017 (UAT 29.12.2026): an unknown code reads as its own words, still marked unknown; a value without words keeps the sentence.
+  it('marks an unknown code and shows it as its own words instead of a sentence that says nothing', () => {
+    expect(codeText('SOME_NEW_CODE', 'tr')).toEqual({ code: 'SOME_NEW_CODE', label: 'Some new code', known: false })
+    expect(codeLabel('SOME_NEW_CODE', 'tr')).toBe('Some new code')
+    expect(codeText('UatRecords', 'en').label).toBe('UAT records')
+    expect(codeText('ROLE_NOT_COVERED:CHIEF_ENGINEER', 'tr').label).toBe('Bu rol için UAT koşusu yok: Başmühendis')
+    expect(codeText('DeferredSource', 'tr')).toEqual({ code: 'DeferredSource', label: 'Kaynak henüz bağlanmadı (ertelendi)', known: true })
+    expect(codeLabel('#42', 'tr')).toBe('Bu kod için açıklama yok (#42)')
     expect(knownCodeOr('Free text', 'tr')).toBe('Free text')
   })
   it('recognises code-shaped text only', () => {

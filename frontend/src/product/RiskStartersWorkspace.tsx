@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { seedText } from '../lib/seed-text'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
@@ -60,7 +61,7 @@ function Starters({ c, language, csrf, go }: { c: Copy; language: Locale; csrf: 
   const copiesOf = (s: RiskStarter) => list.copies.filter(x => x.starterCode === s.code)
   const open = panel ? list.items.find(s => s.code === panel.code) ?? null : null
   const columns: GridColumn<RiskStarter>[] = [
-    { key: 'title', header: c.starter, value: s => s.title, sortable: true, filter: { kind: 'text' }, keep: true },
+    { key: 'title', header: c.starter, value: s => seedText(s.title, language), sortable: true, filter: { kind: 'text' }, keep: true },
     { key: 'kind', header: c.kind, value: s => s.kind, text: s => `${c.proposal}, ${kindText(c, s)}`, sortable: true,
       filter: { kind: 'select', options: [...new Set(list.items.map(s => s.kind))].map(k => ({ value: k, label: k === 'METHOD' ? c.kindMethod : c.kindTemplate })) },
       cell: s => <><Badge tone="unknown">{c.proposal}</Badge> <Badge tone="neutral">{kindText(c, s)}</Badge></> },
@@ -76,9 +77,9 @@ function Starters({ c, language, csrf, go }: { c: Copy; language: Locale; csrf: 
   return <div className="risk-starters" data-testid="risk-starters-body">
     <p role="note" className="technical-note">{c.proposalNote}</p>
     {done && <p role="status">{fill(c.copied, { code: done.targetCode ?? '' })}</p>}
-    <ListGrid id="risk-starters-grid" label={c.title} language={language} rows={list.items} columns={columns} rowKey={s => s.code} rowLabel={s => s.title}
+    <ListGrid id="risk-starters-grid" label={c.title} language={language} rows={list.items} columns={columns} rowKey={s => s.code} rowLabel={s => seedText(s.title, language)}
       activeKey={open?.code ?? null} onOpen={s => setPanel({ code: s.code, copying: false })} commands={commands}
-      panel={open ? <DefinitionPanel title={open.title} code={`${open.code} · ${open.version}`} onClose={close} language={language} testId="risk-starter-panel">
+      panel={open ? <DefinitionPanel title={seedText(open.title, language)} code={`${open.code} · ${open.version}`} onClose={close} language={language} testId="risk-starter-panel">
         <p data-starter={open.code}><Badge tone="unknown">{c.proposal}</Badge> <Badge tone="neutral">{kindText(c, open)}</Badge></p>
         <DefinitionFacts items={[{ key: 'scope', label: c.scope, value: scopeText(c, open) }]}/>
         <h3>{c.sources}</h3>

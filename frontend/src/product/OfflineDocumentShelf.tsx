@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { Button } from '../components/ui/button'
@@ -78,7 +79,7 @@ export function OfflineDocumentShelf({ vessel, language, offline, shelfAccess = 
       setViewer({ document, url: url.current, failed: false })
     } catch { setViewer({ document, url: null, failed: true }) }
   }
-  const when = (value: string) => new Date(value).toLocaleString(language)
+  const when = (value: string) => formatInstant(new Date(value), { locale: language })
 
   if (phase === 'loading') return <section className="offline-document-shelf" aria-label={t.title}><p role="status">{t.loading}</p></section>
   const snapshot = state?.snapshot ?? null

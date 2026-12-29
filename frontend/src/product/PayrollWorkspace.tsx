@@ -109,6 +109,8 @@ function StatementRecord({ row, withdraw, session, go, reload }: { row: PayrollS
 
 // ---- Expense claims ----------------------------------------------------------------------------------------------------
 const expenseBase = '/app/payroll-expenses'
+// The receipt types the server's file store accepts (FileStore:AllowedTypes); anything else is named before an upload starts.
+const receiptTypes: readonly string[] = ['image/png', 'image/jpeg', 'application/pdf']
 export function PayrollExpensesWorkspace() {
   const { c } = usePayrollLanguage()
   return <EntityWorkspace base={expenseBase} title={c.t_expenses} testId="payroll-expenses" notFound={c.notFound}>{({ route, session, go, setDirty }) => route.view === 'list' ? <ExpenseList go={go}/>
@@ -145,17 +147,19 @@ function ExpenseForm({ currencies, row, vessel, session, go, reload, setDirty }:
   const persons = useSupplyList(useCallback((signal: AbortSignal) => payrollApi.persons(vessel, signal), [vessel]))
   const [person, setPerson] = useState(row?.personId ?? ''), [spentOn, setSpentOn] = useState(row?.spentOn ?? ''), [category, setCategory] = useState(row?.category ?? ''), [description, setDescription] = useState(row?.description ?? '')
   const [amount, setAmount] = useState(row?.amount ?? ''), [currency, setCurrency] = useState(row?.currency ?? ''), [receipts, setReceipts] = useState<string[]>(() => [...(row?.receiptFileIds ?? [])])
-  const [uploading, setUploading] = useState(false), [uploadError, setUploadError] = useState(false), back = row ? `${expenseBase}/${row.id}` : expenseBase
+  const [uploading, setUploading] = useState(false), [uploadError, setUploadError] = useState<'' | 'type' | 'failed'>(''), back = row ? `${expenseBase}/${row.id}` : expenseBase
   const change = (set: (v: string) => void) => (v: string) => { set(v); setDirty(true) }
   // A receipt is a private file of this claim (QA NP-14): it is uploaded through the claim's own receipt route once the draft exists.
   const upload = async (file: File) => {
     if (!session?.csrfToken || !row) return
-    setUploading(true); setUploadError(false)
+    // UAT QA-056 (29.12.2026): a .txt was sent, refused with 400 and named as "try again". The type is named before anything is sent.
+    if (!receiptTypes.includes(file.type)) { setUploadError('type'); return }
+    setUploading(true); setUploadError('')
     try {
       const owner: ExpenseReceiptOwner = { type: 'ExpenseClaim', claim: row.id }, signal = new AbortController().signal
       const staged = await stageFile(vessel, { key: crypto.randomUUID(), file, checksum: await sha256Hex(file) }, session.csrfToken, signal, owner)
       await uploadFile(vessel, staged.id, file, session.csrfToken, signal, () => undefined, owner); setReceipts(all => [...all, staged.id]); setDirty(true)
-    } catch { setUploadError(true) } finally { setUploading(false) }
+    } catch { setUploadError('failed') } finally { setUploading(false) }
   }
   return <><PageTop title={row ? row.description : c.t_expenses} back={back} c={c} go={go}/>
     <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => {
@@ -173,9 +177,9 @@ function ExpenseForm({ currencies, row, vessel, session, go, reload, setDirty }:
         <SelectField id="ec-currency" label={c.currency} value={currency} empty={c.choose} required options={currencyOptions(currencies, language)} onChange={change(setCurrency)}/></div>
       <fieldset><legend>{c.receiptFiles}</legend><p className="vessel-registry__hint">{c.receiptNote}</p>
         {receipts.length > 0 && <ul>{receipts.map((r, i) => <li key={r}>{c.receipt} {i + 1} <Button type="button" size="sm" variant="outline" aria-label={`${c.remove}: ${c.receipt} ${i + 1}`} onClick={() => { setReceipts(all => all.filter(x => x !== r)); setDirty(true) }}>{c.remove}</Button></li>)}</ul>}
-        {row ? <label className="purchasing-check">{c.addReceipt} <input type="file" accept="image/png,image/jpeg,application/pdf" disabled={uploading || receipts.length >= 10} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file) }}/></label>
+        {row ? <label className="purchasing-check">{c.addReceipt} <input id="ec-receipt" type="file" accept={receiptTypes.join(',')} disabled={uploading || receipts.length >= 10} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file) }}/></label>
           : <p className="vessel-registry__hint" data-testid="receipt-save-first">{c.receiptSaveFirst}</p>}
-        {uploading && <p role="status">{c.uploading}</p>}{uploadError && <p role="alert">{c.uploadFailed}</p>}</fieldset>
+        {uploading && <p role="status">{c.uploading}</p>}{uploadError && <p role="alert" data-testid="receipt-upload-error">{uploadError === 'type' ? c.receiptType : c.uploadFailed}</p>}</fieldset>
       <FormActions c={c} language={language} busy={command.busy || uploading} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
 // The receipts of a claim, each opened with a one-time capability by a reader of payroll data.
@@ -199,7 +203,7 @@ function ExpenseRecord({ row, withdraw, session, go, reload }: { row: ExpenseCla
     actions={row.canEdit ? <Button variant="outline" onClick={() => go(`${expenseBase}/${row.id}/edit`)}>{editText(language)}</Button> : undefined}/>
     <CommandNote command={command} c={c} language={language}/>
     <Section id="ec-details" title={c.details}><Facts rows={[[c.seafarer, personName(c, row.person)], [c.category, word(c, row.category, 'c_')], [c.amount, <Amount key="a" value={row.amount} currency={row.currency} language={language}/>],
-      [c.receiptFiles, <ReceiptLinks key="r" row={row} session={session}/>], [c.preparedBy, <PersonRef key="p" id={row.createdBy}/>], [c.APPROVED, row.approvedBy && <span key="a"><PersonRef id={row.approvedBy}/> · <DateTimeText value={row.approvedAt}/></span>],
+      [c.receiptFiles, <span key="r"><ReceiptLinks row={row} session={session}/>{row.canEdit && <> <Button type="button" size="sm" variant="outline" data-testid="receipt-add" onClick={() => go(`${expenseBase}/${row.id}/edit`)}>{c.addReceipt}</Button></>}</span>], [c.preparedBy, <PersonRef key="p" id={row.createdBy}/>], [c.APPROVED, row.approvedBy && <span key="a"><PersonRef id={row.approvedBy}/> · <DateTimeText value={row.approvedAt}/></span>],
       [c.settledWith, row.settledStatementId && <a key="s" href={`${statementBase}/${row.settledStatementId}`} onClick={e => { e.preventDefault(); go(`${statementBase}/${row.settledStatementId}`) }}>{c.t_statements}</a>]]}/></Section>
     <StepPanel c={c} language={language} steps={row.steps} busy={command.busy} focus={withdraw} onStep={(action, reason) => void command.send('POST', at(`payroll/expenses/${row.id}/steps`, row.vesselId), { expectedVersion: row.version, action, reason }, reload)}/>
     <HistoryPanel c={c} history={row.history}/></>

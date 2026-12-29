@@ -24,7 +24,6 @@ import { readShiftRoute, shiftHome, ShiftScreens, type ShiftRoute } from './HrSh
 import { blockedText, Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
   useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
 import { leaveThen } from './leave-guard'
-import { SystemValue } from '../components/CodeLabel'
 import { EntityCard } from '../components/cards/entity-card'
 import { cardsCopy, monogram } from '../components/cards/cards-copy'
 import { navigateTo } from './app-navigation';
@@ -39,14 +38,19 @@ export type PeopleRoute = { view: 'people' | 'new' | 'organization' | 'positions
 export function readPeopleRoute(href: string): PeopleRoute {
   const url = new URL(href, 'http://local'), path = url.pathname.replace(/\/$/, '')
   // Filters never travel in the address: a name or employee number must not reach the browser history or server logs.
-  if (url.search !== '') return { view: 'invalid' }
-  if (path === base) return { view: 'people' }
+  // UAT QA-057 (29.12.2026): a saved document opens on its person page through ?credential=<id> (a record id, not a filter); the
+  // address used to be refused as invalid, so "Saved" came with "not found" and the page went blank. Only that one key is accepted.
+  const keys = [...url.searchParams.keys()], credential = url.searchParams.get('credential')
+  const credentialOnly = keys.length === 1 && keys[0] === 'credential' && credential !== null && isGuid(credential)
+  if (url.search !== '' && !credentialOnly) return { view: 'invalid' }
+  if (path === base) return credentialOnly ? { view: 'invalid' } : { view: 'people' }
   const tail = path.startsWith(base + '/') ? path.slice(base.length + 1).split('/') : []
   if (tail[0] === 'leave') { const leave = readLeaveRoute(tail.slice(1)); return leave ? { view: 'leave', leave } : { view: 'invalid' } }
   if (tail[0] === 'contracts') { const contracts = readContractRoute(tail.slice(1)); return contracts ? { view: 'contracts', contracts } : { view: 'invalid' } }
   if (tail[0] === 'shifts') { const shifts = readShiftRoute(tail.slice(1)); return shifts ? { view: 'shifts', shifts } : { view: 'invalid' } }
   if (tail.length === 1 && (tail[0] === 'new' || tail[0] === 'organization' || tail[0] === 'positions' || tail[0] === 'settings')) return { view: tail[0] }
   if (tail.length === 1 && isGuid(tail[0])) return { view: 'person', id: tail[0].toLowerCase() }
+  if (credentialOnly) return { view: 'invalid' }
   if (tail.length === 2 && isGuid(tail[1]) && (tail[0] === 'employment' || tail[0] === 'organization'))
     return { view: tail[0] === 'employment' ? 'employment' : 'company', id: tail[1].toLowerCase() }
   return { view: 'invalid' }
@@ -132,7 +136,7 @@ function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; se
     return () => clearTimeout(timer)
   }, [text, query, setQuery])
   const columns = useMemo<GridColumn<Person>[]>(() => [
-    { key: 'name', header: t.person, value: p => p.displayName, sortable: true, cell: p => <><PersonName t={t} person={p}/> <bdi dir="ltr"><SystemValue value={p.id.slice(0, 8)}/></bdi></> },
+    { key: 'name', header: t.person, value: p => p.displayName, sortable: true, cell: p => <><PersonName t={t} person={p}/>{!p.displayName && p.employments?.[0]?.employeeNo && <> · <bdi dir="ltr">{p.employments[0].employeeNo}</bdi></>}</> },
     { key: 'type', header: t.f_personType, value: p => p.personType, text: p => value(t, p.personType), sortable: true, cell: p => value(t, p.personType), filter: { kind: 'select', options: personTypes.map(v => ({ value: v, label: value(t, v) })) } },
     { key: 'state', header: t.f_masterState, value: p => p.masterState, text: p => value(t, p.masterState), sortable: true, cell: p => <StateBadge t={t} state={p.masterState}/>, filter: { kind: 'select', options: masterStates.map(v => ({ value: v, label: value(t, v) })) } },
     { key: 'company', header: t.employments, value: p => p.employments?.[0]?.legalEntityId ?? null, sortable: true, text: p => { const first = p.employments?.[0]; return first ? String(companyName(ws, first.legalEntityId)) : '' },
@@ -156,7 +160,7 @@ function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; se
     {error ? <HrState t={t} loading={false} error={error} retry={refresh}/> : <section aria-label={t.people}><h2>{t.people}</h2>
       {page?.windowTruncated && <p role="status" data-state="truncated">{t.truncated}</p>}
       {page && !page.searchAvailable && <p role="note" data-state="search-unavailable">{t.searchUnavailable}</p>}
-      <ListGrid id="people" label={t.people} language={language} mode="server" rows={order.rows} columns={columns} rowKey={p => p.id} rowLabel={p => p.displayName ?? p.id.slice(0, 8)} loading={loading} emptyText={t.empty}
+      <ListGrid id="people" label={t.people} language={language} mode="server" rows={order.rows} columns={columns} rowKey={p => p.id} rowLabel={p => p.displayName ?? p.employments?.[0]?.employeeNo ?? value(t, 'Name' + p.nameState)} loading={loading} emptyText={t.empty}
         query={grid} onQueryChange={change} searchable={page?.searchAvailable !== false} searchPlaceholder={t.searchHint} onOpen={p => go(`${base}/${p.id}`)}
         create={can.personWrite && { label: t.newPerson, blocked: blockedText(t, disabled), run: () => go(`${base}/new`) }}
         commands={can.personWrite ? [{ key: 'edit', kind: 'edit', run: ([p]) => go(formHref(`${base}/${p.id}`, 'hr-type')) }] : []}
@@ -208,9 +212,12 @@ function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
       { id: 'person-credentials', label: credentialCopy[language].title }, { id: 'person-crew', label: t.crewRecords }, { id: 'person-history', label: t.fieldHistory }]}>
     <div id="person-general" className="entity-card-section">
     <Facts items={[[t.f_personType, value(t, person.personType)], [t.f_masterState, <StateBadge key="s" t={t} state={person.masterState}/>]]}/>
+    {/* UAT-QA-058: one edit form for the name and the basic details; the name only for holders of the crew identity write right. */}
     {person.canEdit && <HrForm t={t} id="hr-type" cancellable label={t.editType} submit={t.save} disabled={disabled} fields={[
+      ...can.identityWrite ? [{ name: 'displayName', max: 200, initial: person.displayName ?? undefined }] : [],
       { name: 'personType', kind: 'select', required: true, options: options(t, personTypes), initial: person.personType }, ...sourceFields(t), { ...reasonField(t), required: false }]}
-      onSubmit={v => void run(hrCommand('PUT', `people/${id}`, { expectedVersion: person.version, personType: v.personType, sourceKind: v.sourceKind, sourceRef: v.sourceRef, reason: v.reason }))}/>}
+      onSubmit={v => void run(hrCommand('PUT', `people/${id}`, { expectedVersion: person.version, personType: v.personType, sourceKind: v.sourceKind, sourceRef: v.sourceRef, reason: v.reason,
+        ...can.identityWrite && v.displayName && v.displayName !== person.displayName ? { displayName: v.displayName } : {} }))}/>}
     {person.canVerify && person.masterState === 'Draft' && <HrForm t={t} id="hr-verify" label={t.verify} submit={t.verify} disabled={disabled} fields={[reasonField(t)]}
       onSubmit={v => void run(hrCommand('POST', `people/${id}/verify`, { expectedVersion: person.version, targetState: 'Verified', reason: v.reason }))}><p>{t.independent}</p></HrForm>}
     </div>
