@@ -29,7 +29,7 @@ Kaynak: `docs/requirements/po-rad-20261210.md:15` (RAD-007), tasarım `docs/anal
 | `tsc -b` | 0 |
 | eslint (değişen 4 dosya) | temiz |
 | `test_i18n_untranslated` | OK |
-| PG `PhotoNameplateApiTests` (2 vaka) | DEFERRED (Docker yok) → CI |
+| PG `PhotoNameplateApiTests` (2 vaka) | yerelde DEFERRED; CI 52604761058 (f9ca44f9) 9/9 yeşil |
 
 ## Varsayımlar / açık
 - Pasif ekipmana bağlama engellenmedi; ekipman kaydı pasifken de düzenlenebiliyor. Aday listesinde ekipmanın durumu görünür.

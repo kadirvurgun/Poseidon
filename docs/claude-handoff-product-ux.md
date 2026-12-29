@@ -22,9 +22,9 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
    - 12:42/17:41 oturumları S3 backend'ini yazmış, ama commit etmemiş ve handoff'u güncellememişti. Bu oturum işi tamamladı: migration `20261229194446_Rad007PhotoNameplateDrafts`, sözleşmeler (OpenAPI, endpoint profilleri, S1 kapsamı 802/755/790, audit sözlüğü), Domain/guard/PG testleri ve web paneli (`PhotoNameplatePanel`, ekipman ekranı, 17 dil).
    - Yerel sonuçlar: build 0/0, pending yok, Domain 3640/3640, Persistence 414/414, API unit 1020/1020, script'ler 38/38, vitest 43/43 (+S2 15/15, i18n 65/65), tsc 0, eslint temiz, i18n OK.
    - PG `PhotoNameplateApiTests` (2 vaka) DEFERRED, CI'da koşacak.
-   - Son CI 52494856438 (c59b81af) YEŞİLDİ. Bu oturumun push'u yeni bir koşu başlattı. **Sıradaki oturum önce bu koşunun sonucuna baksın.** Kırmızıysa AGENTS.md CI protokolünü uygula.
+   - **CI 52604761058 (f9ca44f9): 9/9 YEŞİL**; S3 PG testleri de geçti. Bağımsız QA yapıldı: blocker/major yok, minor #1-#4 d2c2d440 ile düzeltildi (yerelde API unit 1020/1020, vitest 8/8), nit #5 açık. d2c2d440 + bu not push edildi. **Sıradaki oturum önce bu koşuya baksın;** kırmızıysa CI protokolünü uygula.
    - Sıradaki iş:
-     - (a) RAD-007-S3 bağımsız QA.
+     - (a) RAD-007-S3 QA nit #5 (istemci karakter kuralı BMP) ve SQL ön filtre (QA #3 kalanı) — düşük öncelik.
      - (b) RAD-008: uzaktan yönetilen/yarı otonom gemi operasyon kaydı, alarm entegrasyonu ve insan müdahalesi kuyruğu. Önce bir tasarım notu yazılmalı.
      - (c) S1/S2 kalan QA maddeleri: S1 #4/#6/#12; S2 #3/#4/#7.
    - Varsayımlar: pasif ekipmana bağlama serbest (durum görünür); alan silme bu akışta yok; okunan değerler alanlara yalnız kişi düğmeye basınca kopyalanır.
