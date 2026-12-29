@@ -190,6 +190,9 @@ public sealed partial class DirectoryWorkspaceTests
             await raw.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica", Ct);
             var missingAsset = Guid.NewGuid(); var hash = new string('A', 64);
             await raw.Database.ExecuteSqlAsync($"""UPDATE technical."Defects" SET "AssetId"={missingAsset}, "AssetRevision"=1, "AssetVersion"=1, "AssetHash"={hash} WHERE "Id"={linked}""", Ct);
+            // The UPDATE gives the head a new xmin (Defect.Version is the row version). Its current revision row is moved with it, so the
+            // record itself still holds (head = revision) and only the pinned linked source is lost.
+            await raw.Database.ExecuteSqlAsync($"""UPDATE technical."DefectRevisions" r SET "RecordVersion"=d.xmin::text::bigint, "AssetId"=d."AssetId", "AssetRevision"=d."AssetRevision", "AssetVersion"=d."AssetVersion", "AssetHash"=d."AssetHash" FROM technical."Defects" d WHERE d."Id"={linked} AND r."DefectId"=d."Id" AND r."Revision"=d."Revision" """, Ct);
             await raw.Database.ExecuteSqlAsync($"""UPDATE technical."Defects" SET "Hash"=repeat('0',64) WHERE "Id"={stale}""", Ct);
             await tx.CommitAsync(Ct);
         }

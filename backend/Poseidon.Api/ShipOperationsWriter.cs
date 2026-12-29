@@ -16,7 +16,6 @@ internal static class ShipOperationsWriter
             throw new InvalidOperationException("Ship operation apply requires an attributed scoped transaction.");
         if(db.TenantId!=actor.TenantId || !ShipOperationsEndpoints.CanWrite(actor,kind,vessel))return new(null,403,"permission_denied");
         if(!ShipOperationsPolicy.TryNormalize(kind,command.Fields,out var fields,out _))return new(null,400,"invalid_request");
-        if(command.Origin==null && !ShipOperationsPolicy.Identifies(fields))return new(null,422,RecordIdentity.Missing);
         if(create && command.ExpectedVersion!=0)return new(null,409,"version_conflict");
         var row=await db.ShipOperations.SingleOrDefaultAsync(r=>r.Id==command.Id,ct);
         if(create ? row!=null : row==null)return new(null,create?409:404,create?"version_conflict":"resource_not_found");
@@ -27,6 +26,8 @@ internal static class ShipOperationsWriter
         // new explicit amendment revision returned to DRAFT for a new review.
         if(row!=null && row.SofState==ShipOperationsLifecycle.SofFinal && command.ReasonCode!=ShipOperationsLifecycle.PostFinalAmendment)return new(null,409,"sof_finalized");
         if(command.ReasonCode==ShipOperationsLifecycle.PostFinalAmendment && row?.SofState!=ShipOperationsLifecycle.SofFinal)return new(null,400,"invalid_request");
+        // UAT QA-005: identity is checked only after the scope, version and state checks (403/404/409 keep precedence).
+        if(command.Origin==null && !ShipOperationsPolicy.Identifies(fields))return new(null,422,RecordIdentity.Missing);
         // Changed references are resolved in this transaction with the caller's own read rights.
         if(await references.RefusedLink(new(db,actor,vessel,kind,now,RecordReferences.Values(fields)),RecordReferences.Values(fields),
             row==null?RecordReferences.None:RecordReferences.Values(ShipOperationsPolicy.ReadFields(kind,vessel,row.FieldsJson,row.SofState)),ct) is {} refused)return new(null,400,"linked_resource_unavailable",refused);

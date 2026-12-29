@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "Tutti i tipi di documento candidati sono già nel catalogo.",
       "defect_identity_missing": "Non è possibile salvare un difetto vuoto: inserire almeno un dato (ad esempio il numero del difetto o la conseguenza del guasto).",
       "record_identity_missing": "Un record vuoto non può essere salvato: inserisci almeno un dato identificativo (ad esempio una data, un oggetto o un numero).",
+      "legacy_identity_conversion_required": "Il nome di questa persona è ancora salvato nel vecchio formato; converti prima l’identità salvata, poi modifica il nome.",
       "defect_no_duplicate": "Questo numero di difetto è già usato su questa nave; inserire un altro numero.",
       "invalid_reason": "Il motivo manca o non è valido; inserire un motivo.",
       "company_unavailable": "La società scelta non è stata trovata o non è accessibile.",

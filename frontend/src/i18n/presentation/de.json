@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "Alle Kandidatendokumenttypen sind bereits im Katalog.",
       "defect_identity_missing": "Ein leerer Mangel kann nicht gespeichert werden: Geben Sie mindestens eine Angabe ein (zum Beispiel die Mangelnummer oder die Ausfallfolge).",
       "record_identity_missing": "Ein leerer Datensatz kann nicht gespeichert werden: Geben Sie mindestens eine kennzeichnende Angabe ein (zum Beispiel ein Datum, einen Betreff oder eine Nummer).",
+      "legacy_identity_conversion_required": "Der Name dieser Person ist noch im alten Format gespeichert; wandeln Sie zuerst die gespeicherte Identität um und ändern Sie dann den Namen.",
       "defect_no_duplicate": "Diese Mangelnummer wird auf diesem Schiff bereits verwendet; geben Sie eine andere Nummer ein.",
       "invalid_reason": "Die Begründung fehlt oder ist ungültig; geben Sie eine Begründung ein.",
       "company_unavailable": "Das gewählte Unternehmen wurde nicht gefunden oder ist für Sie nicht verfügbar.",

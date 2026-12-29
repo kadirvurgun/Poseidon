@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "Všetky kandidátske typy dokumentov už sú v katalógu.",
       "defect_identity_missing": "Prázdnu poruchu nemožno uložiť: zadajte aspoň jeden údaj (napríklad číslo poruchy alebo dôsledok poruchy).",
       "record_identity_missing": "Prázdny záznam nemožno uložiť: zadajte aspoň jeden identifikačný údaj (napríklad dátum, predmet alebo číslo).",
+      "legacy_identity_conversion_required": "Meno tejto osoby je stále uložené v starom formáte; najprv preveďte uloženú identitu a potom zmeňte meno.",
       "defect_no_duplicate": "Toto číslo poruchy sa na tejto lodi už používa; zadajte iné číslo.",
       "invalid_reason": "Dôvod chýba alebo je neplatný; zadajte dôvod.",
       "company_unavailable": "Vybraná spoločnosť sa nenašla alebo vám nie je dostupná.",

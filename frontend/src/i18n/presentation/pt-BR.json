@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "Todos os tipos de documento candidatos já estão no catálogo.",
       "defect_identity_missing": "Não é possível salvar um defeito vazio: informe pelo menos um dado (por exemplo, o número do defeito ou a consequência da falha).",
       "record_identity_missing": "Um registro vazio não pode ser salvo: informe pelo menos um dado de identificação (por exemplo, uma data, um assunto ou um número).",
+      "legacy_identity_conversion_required": "O nome desta pessoa ainda está armazenado no formato antigo; converta primeiro a identidade armazenada e depois altere o nome.",
       "defect_no_duplicate": "Este número de defeito já é usado neste navio; informe outro número.",
       "invalid_reason": "O motivo está ausente ou é inválido; informe um motivo.",
       "company_unavailable": "A empresa escolhida não foi encontrada ou não está disponível para você.",

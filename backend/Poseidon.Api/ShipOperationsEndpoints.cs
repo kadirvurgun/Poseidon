@@ -220,8 +220,6 @@ public static partial class ShipOperationsEndpoints
                 command.ReasonCode==ShipOperationsLifecycle.PostFinalAmendment && (kind!="Port" || routeId==null))throw new JsonException();
             if(command.Origin!=null && (!DailyOperationOriginReader.Valid(command.Origin) || kind=="Port" && command.Origin.Kind!="Noon"))return await Fail(h,400,"linked_resource_unavailable");
             if(!ShipOperationsPolicy.TryNormalize(kind,command.Fields,out fields,out var error))return await Fail(h,400,error=="lookup_source_unavailable"?"linked_resource_unavailable":"invalid_request");
-            // UAT QA-005: an empty port activity or fuel record is refused; a record opened from a noon report carries that origin.
-            if(command.Origin==null && !ShipOperationsPolicy.Identifies(fields))return await Fail(h,422,RecordIdentity.Missing);
         }catch(Exception ex)when(ex is JsonException or InvalidDataException){return await Fail(h,400,"invalid_request");}
         var fingerprint=RegisterStorage.Hash(JsonSerializer.Serialize(new{kind,vessel,routeId,command.Id,command.ExpectedVersion,fields,command.ReasonCode,command.Origin},Json));
         async Task<IResult> Outcome(string json) {
@@ -250,6 +248,8 @@ public static partial class ShipOperationsEndpoints
             return head==null || head.Version==existing!.Version || !await Current(h,kind,vessel,rights,[Dto(head,true,true)],true,command.Origin,!unchangedOrigin)?null:await Fail(h,409,"version_conflict");
         }
         if(!await Current(h,kind,vessel,rights,previous,true,command.Origin,!unchangedOrigin))return await Replay()??await Superseded()??await Fail(h,403,"linked_resource_unavailable");
+        // UAT QA-005: an empty record (no origin, no Known fact) is refused with 422 record_identity_missing by
+        // ShipOperationsWriter, after authorization, idempotency replay and the version/origin fences (403/409 keep precedence).
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();

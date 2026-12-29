@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "Todos los tipos de documento candidatos ya están en el catálogo.",
       "defect_identity_missing": "No se puede guardar un defecto vacío: introduzca al menos un dato (por ejemplo, el número de defecto o la consecuencia del fallo).",
       "record_identity_missing": "No se puede guardar un registro vacío: introduzca al menos un dato identificativo (por ejemplo, una fecha, un asunto o un número).",
+      "legacy_identity_conversion_required": "El nombre de esta persona aún está guardado en el formato anterior; convierta primero la identidad guardada y luego cambie el nombre.",
       "defect_no_duplicate": "Este número de defecto ya se usa en este buque; introduzca otro número.",
       "invalid_reason": "Falta el motivo o no es válido; indique un motivo.",
       "company_unavailable": "La empresa elegida no se encontró o no está disponible para usted.",

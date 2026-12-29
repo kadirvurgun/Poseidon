@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "Minden jelölt dokumentumtípus már szerepel a katalógusban.",
       "defect_identity_missing": "Üres hiba nem menthető: adjon meg legalább egy adatot (például a hiba számát vagy a meghibásodás következményét).",
       "record_identity_missing": "Üres rekord nem menthető: adjon meg legalább egy azonosító adatot (például dátumot, tárgyat vagy számot).",
+      "legacy_identity_conversion_required": "A személy neve még a régi formátumban van tárolva; először alakítsa át a tárolt azonosító adatokat, majd módosítsa a nevet.",
       "defect_no_duplicate": "Ez a hibaszám ezen a hajón már használatban van; adjon meg másik számot.",
       "invalid_reason": "Az indoklás hiányzik vagy érvénytelen; adjon meg indoklást.",
       "company_unavailable": "A kiválasztott vállalat nem található, vagy nem érhető el Önnek.",

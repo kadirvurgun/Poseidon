@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "Aday belge türlerinin hepsi zaten katalogda.",
       "defect_identity_missing": "Boş arıza kaydedilemez: en az bir bilgi girin (örneğin arıza numarası veya arızanın sonucu).",
       "record_identity_missing": "Boş kayıt kaydedilemez: en az bir tanımlayıcı bilgi girin (örneğin tarih, konu veya numara).",
+      "legacy_identity_conversion_required": "Bu kişinin adı hâlâ eski biçimde saklanıyor; önce saklanan kimliği dönüştürün, sonra adı değiştirin.",
       "defect_no_duplicate": "Bu arıza numarası bu gemide zaten kullanılıyor; başka bir numara girin.",
       "invalid_reason": "Gerekçe eksik veya geçersiz; bir gerekçe yazın.",
       "company_unavailable": "Seçilen şirket bulunamadı veya erişiminize açık değil.",

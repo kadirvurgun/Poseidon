@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "All candidate document types are already in the catalog.",
       "defect_identity_missing": "An empty defect cannot be saved: enter at least one fact (for example the defect number or the failure consequence).",
       "record_identity_missing": "An empty record cannot be saved: enter at least one identifying fact (for example a date, a subject or a number).",
+      "legacy_identity_conversion_required": "This person's name is still stored in the old format; convert the stored identity first, then change the name.",
       "defect_no_duplicate": "This defect number is already used on this vessel; enter another number.",
       "invalid_reason": "The reason is missing or not valid; enter a reason.",
       "company_unavailable": "The selected company was not found or is not available to you.",

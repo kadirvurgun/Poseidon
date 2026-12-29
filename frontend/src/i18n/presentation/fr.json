@@ -364,6 +364,7 @@
       "credential_type_candidates_loaded": "Tous les types de documents candidats figurent déjà au catalogue.",
       "defect_identity_missing": "Une avarie vide ne peut pas être enregistrée : saisissez au moins une information (par exemple le numéro d'avarie ou la conséquence de la défaillance).",
       "record_identity_missing": "Un enregistrement vide ne peut pas être enregistré : saisissez au moins une information d’identification (par exemple une date, un objet ou un numéro).",
+      "legacy_identity_conversion_required": "Le nom de cette personne est encore stocké dans l’ancien format ; convertissez d’abord l’identité stockée, puis modifiez le nom.",
       "defect_no_duplicate": "Ce numéro d'avarie est déjà utilisé sur ce navire ; saisissez un autre numéro.",
       "invalid_reason": "Le motif est manquant ou non valide ; saisissez un motif.",
       "company_unavailable": "La société choisie est introuvable ou ne vous est pas accessible.",

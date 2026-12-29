@@ -93518,6 +93518,10 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "linkedSourceWithheld": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -108786,6 +108790,12 @@
               "null",
               "string"
             ]
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -121062,6 +121072,10 @@
           "total": {
             "type": "integer",
             "format": "int32"
+          },
+          "searchIncomplete": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -156186,6 +156200,9 @@
               "null",
               "string"
             ]
+          },
+          "avatar": {
+            "type": "boolean"
           },
           "language": {
             "type": [
