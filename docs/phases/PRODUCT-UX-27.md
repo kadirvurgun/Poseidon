@@ -36,3 +36,13 @@ Kaynak: `docs/requirements/po-rad-20261210.md:15` (RAD-007), tasarım `docs/anal
 - Alanı boşaltma (değer silme) bu akışta yok; ekipman ekranından yapılır.
 - Eşzamanlı iki `/read` isteği servisi iki kez çağırabilir; yalnız biri yazar (S1/S2 ile ortak, kabul edilen yarış).
 - `TechnicalWorkspace.test.tsx` içinde panel düğmesi için ayrı test yok.
+
+## Bağımsız QA (29.12.2026, alt-ajan, f9ca44f9)
+Blocker ve major bulgu yok. 4 minor + 1 nit çıktı:
+1. Commit öncesinde yetki yeniden okunmuyordu (S1/S2 ile ortak açık). **Düzeltildi:** Confirm, commit'ten hemen önce `MembershipSessionGate.RecheckAsync` + `CanDecide` + kapsam kontrolü yapıyor. Yetki geri alındıysa 403 döner ve ekipman revizyonu geri alınır.
+2. 409 sonrası "Yeniden yükle" ekranın ekipman listesini tazelemiyordu. **Düzeltildi:** `onChanged` de çağrılıyor; vitest vakası eklendi (8/8).
+3. Liste isteği süresi dolmuş taslaklar için de ekipman yüklüyordu. **Düzeltildi:** Ekipman yalnız süresi dolmamış, karara bağlanmamış READ taslak için okunuyor. SQL ön filtresi açık kaldı.
+4. Ekipman provenance'ı değişmiyordu. **Düzeltildi:** Değer yazılan ekipman `UserDeclaredUnverified` olur.
+5. Nit, açık: BMP dışı harflerde istemci ve sunucu karakter kuralı ayrışıyor. Sunucu reddeder, yani güvenli taraf; plakada pratikte görülmez.
+
+Düzeltme sonrası: build 0/0, API unit 1020/1020, vitest 8/8, eslint temiz. PG testleri DEFERRED → CI.

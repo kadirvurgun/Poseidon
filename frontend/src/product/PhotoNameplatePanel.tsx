@@ -146,7 +146,7 @@ export function PhotoNameplatePanel({ vessel, language, equipment, onChanged, on
     {flow && <p role="status">{flow === 'upload' ? r.uploading : t.readingPlate}</p>}
     {flowText && <p role="alert">{flowText}</p>}
     {commandText && <div role="alert" className="pms-banner"><p>{commandText}</p>
-      {command.issue === 'unknown' ? <span>{t.retryHint}</span> : <Button type="button" variant="outline" size="sm" onClick={() => { command.clear(); loader.reload() }}>{t.reload}</Button>}</div>}
+      {command.issue === 'unknown' ? <span>{t.retryHint}</span> : <Button type="button" variant="outline" size="sm" onClick={() => { command.clear(); loader.reload(); onChanged?.() }}>{t.reload}</Button>}</div>}
     {decided && <p role="status">{decided.kind === 'confirmed' ? t.confirmed : t.rejected}
       {decided.kind === 'confirmed' && <> {t.applied}: {appliedText(decided.applied)} · <a href={equipmentHref(vessel, decided.asset)} data-testid="photo-nameplate-link" onClick={open(decided.asset)}>{t.openEquipment}</a></>}</p>}
     {shown && <DraftCard key={`${shown.id}:${shown.version}`} draft={shown} page={page} equipment={equipment ?? null} t={t} r={r} language={language} busy={!!flow || command.busy} online={online}

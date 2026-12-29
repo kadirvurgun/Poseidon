@@ -153,11 +153,14 @@ it('asks to reload on a conflict and shows the linked equipment of a decided dra
     if (path === `equipment-photo-drafts/${vessel}`) return page
     throw new ApiError(404, 'not_found')
   })
-  render(<PhotoNameplatePanel vessel={vessel} language="en" equipment={equipment}/>)
+  const changed = vi.fn()
+  render(<PhotoNameplatePanel vessel={vessel} language="en" equipment={equipment} onChanged={changed}/>)
   const card = await open()
   fireEvent.click(card.getAllByRole('radio')[0]); fireEvent.click(card.getByRole('button', { name: 'Link to equipment' }))
   expect(await screen.findByText(/changed meanwhile\. Reload and check again/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument(); cleanup()
+  // QA S3 #2: reloading also refreshes the screen's equipment list, so a stale equipment version is not sent again.
+  fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+  expect(changed).toHaveBeenCalled(); cleanup()
   page = pageOf({ items: [draft({ state: 'CONFIRMED', decidedBy: actor, assetId: pump, assetRevision: 5, appliedFields: 'MAKER,SERIAL', candidates: [] })] })
   render(<PhotoNameplatePanel vessel={vessel} language="en" equipment={equipment}/>)
   const linked = await screen.findByTestId('photo-nameplate-linked')

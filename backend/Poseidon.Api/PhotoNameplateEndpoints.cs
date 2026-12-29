@@ -75,6 +75,9 @@ public static class PhotoNameplateEndpoints
             d.RequestedAt.AddDays(s.DraftDays), d.Revision, d.Version, d.Provenance);
     }
 
+    // QA S3 #3: the vessel's equipment is read only for an undecided, unexpired READ draft (the only kind that shows candidates).
+    private static bool NeedsCandidates(PhotoNameplateDraft d, PhotoReadingSettings s, DateTimeOffset now) => d.ReadStatus == PhotoNameplatePolicy.Read &&
+        PhotoNameplatePolicy.Undecided.Contains(d.State, StringComparer.Ordinal) && PhotoNameplatePolicy.Effective(d.State, d.RequestedAt, now, s.DraftDays) != PhotoNameplatePolicy.Expired;
     private static Task<NameplateAsset[]> Assets(PoseidonDbContext db, Guid vessel, CancellationToken ct) => db.Assets.AsNoTracking().Where(a => a.VesselId == vessel)
         .Select(a => new NameplateAsset(a.Id, a.Code, a.Name, a.Maker, a.Model, a.SerialNumber, a.Status, a.Version)).ToArrayAsync(ct);
 
@@ -97,7 +100,7 @@ public static class PhotoNameplateEndpoints
         var ct = h.RequestAborted; var now = PmsCommands.Now(h);
         var items = await db.PhotoNameplateDrafts.AsNoTracking().Where(d => d.VesselId == vessel)
             .OrderByDescending(d => d.RequestedAt).ThenByDescending(d => d.Id).Take(50).ToArrayAsync(ct);
-        var assets = items.Any(d => d.ReadStatus == PhotoNameplatePolicy.Read && PhotoNameplatePolicy.Undecided.Contains(d.State)) ? await Assets(db, vessel, ct) : [];
+        var assets = items.Any(d => NeedsCandidates(d, settings, now)) ? await Assets(db, vessel, ct) : [];
         var a = PmsCommands.Actor(h); var human = a != null && CertificateRenewalEndpoints.Human(h, a);
         await PmsCommands.Audit(h, ReadAction, "Success", vessel);
         return Results.Json(new PhotoNameplatePage([.. items.Select(d => Dto(d, settings, now, assets))], await VisionOn(db, copilot, h.RequestServices, ct),
@@ -118,8 +121,9 @@ public static class PhotoNameplateEndpoints
     {
         var d = await db.PhotoNameplateDrafts.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == id, ct);
         if (d == null) return null;
-        var assets = d.ReadStatus == PhotoNameplatePolicy.Read && PhotoNameplatePolicy.Undecided.Contains(d.State) ? await Assets(db, vessel, ct) : [];
-        return new PhotoNameplateOutcome(Dto(d, h.RequestServices.GetRequiredService<PhotoReadingSettings>(), PmsCommands.Now(h), assets));
+        var settings = h.RequestServices.GetRequiredService<PhotoReadingSettings>(); var now = PmsCommands.Now(h);
+        var assets = NeedsCandidates(d, settings, now) ? await Assets(db, vessel, ct) : [];
+        return new PhotoNameplateOutcome(Dto(d, settings, now, assets));
     }
 
     private static async Task<PmsOutcome> Create(PmsContext<PhotoNameplateCreateCommand> c)
@@ -174,9 +178,20 @@ public static class PhotoNameplateEndpoints
             if (maker != null) asset.Maker = maker;
             if (model != null) asset.Model = model;
             if (serial != null) asset.SerialNumber = serial;
+            // QA S3 #4: the values are now the person's declaration (an imported record no longer looks imported for these fields).
+            asset.Provenance = "UserDeclaredUnverified";
             asset.Revision = checked(asset.Revision + 1);
             db.AssetRevisions.Add(asset.Snapshot(c.Now));
         }
+        // QA S3 #1: the right to change this vessel's equipment is read again from the current membership just before commit, as the equipment
+        // status command does; a right revoked during the request rolls back the equipment revision and the decision.
+        try
+        {
+            if (await MembershipSessionGate.RecheckAsync(c.Http, c.Ct) is not { } live || !CanDecide(live, c.Vessel) || !await PmsCommands.InScope(db, live, c.Vessel, c.Ct))
+                return PmsOutcome.Fail(403, "permission_denied");
+        }
+        catch (Exception ex) when (ex is not AuditUnavailableException && !c.Ct.IsCancellationRequested && MembershipSessionGate.StateUnavailable(ex))
+        { return PmsOutcome.Fail(503, "service_unavailable"); }
         db.Entry(draft).Property(d => d.Version).OriginalValue = cmd.ExpectedVersion;
         draft.State = PhotoNameplatePolicy.Confirmed; draft.DecidedBy = c.Actor.Id; draft.DecidedAt = c.Now;
         draft.DecisionReason = string.IsNullOrWhiteSpace(cmd.Reason) ? null : cmd.Reason.Trim();
