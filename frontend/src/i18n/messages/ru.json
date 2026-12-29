@@ -3861,13 +3861,13 @@
     "UserAdmin_tsx_copy": {
       "searchTooShort": "Введите не менее 2 символов для поиска.",
       "searchIncomplete": "Поиск выполнен не по всем именам. Уточните запрос, чтобы не пропустить участников.",
-      "clearFilters": "Clear",
-      "nameInvited": "Invited person (not accepted yet)",
-      "statusSince": "Status since",
-      "auditOpen": "Open action history",
-      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
-      "lifetimeOpen": "Open parameters",
-      "supportFacts": "Support details",
+      "clearFilters": "Сбросить",
+      "nameInvited": "Приглашённый (ещё не принял)",
+      "statusSince": "Статус с",
+      "auditOpen": "Открыть историю действий",
+      "lifetimeInfo": "Ссылка приглашения действует {{hours}} ч. Срок изменяется в разделе Настройки › Система › Параметры.",
+      "lifetimeOpen": "Открыть параметры",
+      "supportFacts": "Сведения для поддержки",
       "eyebrow": "Администрирование рабочего пространства",
       "boundary": "Назначайте пользователя, роль, суда и область объектов по принципу минимальных привилегий. Вы можете предоставлять только те разрешения, которыми обладаете сами; ваше собственное членство изменяет другой администратор. Изменения вступают в силу при следующем запросе участника; новый участник получает доступ при следующем входе.",
       "idpNote": "Человек открывает одноразовую ссылку и там задаёт свой пароль. POSEIDON хранит только его защищённый хеш; прочитать пароль не может никто. Правила пароля и второго шага заданы в политике идентификации.",
@@ -8926,9 +8926,9 @@
       "colTime": "Время"
     },
     "AuditWorkspace_tsx_copy": {
-      "fromDay": "From date",
-      "toDay": "To date",
-      "vesselAll": "All vessels",
+      "fromDay": "С даты",
+      "toDay": "По дату",
+      "vesselAll": "Все суда",
       "actorColumn": "Пользователь",
       "correlationColumn": "ID корреляции",
       "actor_System": "Система",
@@ -9762,7 +9762,7 @@
       "refused_linked_resource_unavailable": "Выбранное судно не принадлежит этой компании или недоступно вам."
     },
     "ConfigReports_tsx_copy": {
-      "arMissing": "The draft was not created: fill in the marked required fields.",
+      "arMissing": "Черновик не создан: заполните отмеченные обязательные поля.",
       "displayNameHint": "Отображается в верхней панели и на вкладке браузера; меняется на всех страницах сразу после сохранения.",
       "shortNameInvalid": "Краткое обозначение может содержать только 1–4 буквы или цифры (без пробелов и символов).",
       "logoUpload": "Загрузить логотип",

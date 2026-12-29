@@ -3861,13 +3861,13 @@
     "UserAdmin_tsx_copy": {
       "searchTooShort": "Pro vyhledávání zadejte alespoň 2 znaky.",
       "searchIncomplete": "Nebylo možné prohledat všechna jména. Zužte hledání, aby žádný člen nechyběl.",
-      "clearFilters": "Clear",
-      "nameInvited": "Invited person (not accepted yet)",
-      "statusSince": "Status since",
-      "auditOpen": "Open action history",
-      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
-      "lifetimeOpen": "Open parameters",
-      "supportFacts": "Support details",
+      "clearFilters": "Vymazat",
+      "nameInvited": "Pozvaná osoba (zatím nepřijala)",
+      "statusSince": "Stav od",
+      "auditOpen": "Otevřít historii akcí",
+      "lifetimeInfo": "Odkaz pozvánky platí {{hours}} hodin. Platnost se mění v Nastavení › Systém › Parametry.",
+      "lifetimeOpen": "Otevřít parametry",
+      "supportFacts": "Údaje pro podporu",
       "eyebrow": "Správa tenanta",
       "boundary": "Přidělujte uživatele, role, plavidla a rozsah objektů podle principu nejmenších oprávnění. Můžete udělit pouze oprávnění, která sami máte; vaše vlastní členství upravuje jiný administrátor. Změny se projeví při dalším požadavku člena; nový člen získá přístup při příštím přihlášení.",
       "idpNote": "Osoba otevře jednorázový odkaz a zvolí si tam heslo. POSEIDON z něj ukládá pouze chráněný otisk; heslo si nikdo nemůže přečíst. Pravidla pro heslo a druhý krok jsou v zásadách identity.",
@@ -8926,9 +8926,9 @@
       "colTime": "Čas"
     },
     "AuditWorkspace_tsx_copy": {
-      "fromDay": "From date",
-      "toDay": "To date",
-      "vesselAll": "All vessels",
+      "fromDay": "Od data",
+      "toDay": "Do data",
+      "vesselAll": "Všechna plavidla",
       "actorColumn": "Osoba",
       "correlationColumn": "ID korelace",
       "actor_System": "Systém",
@@ -9762,7 +9762,7 @@
       "refused_linked_resource_unavailable": "Vybrané plavidlo nepatří této společnosti nebo vám není přístupné."
     },
     "ConfigReports_tsx_copy": {
-      "arMissing": "The draft was not created: fill in the marked required fields.",
+      "arMissing": "Koncept nebyl vytvořen: vyplňte označená povinná pole.",
       "displayNameHint": "Zobrazuje se v horní liště a na kartě prohlížeče; po uložení se změní na každé stránce.",
       "shortNameInvalid": "Krátká značka může obsahovat pouze 1–4 písmena nebo číslice (bez mezer a symbolů).",
       "logoUpload": "Nahrát logo",

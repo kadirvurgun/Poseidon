@@ -31,7 +31,7 @@
 .enterprise-shell .app-topbar .app-topbar__brand .enterprise-brand-mark { flex: 0 0 26px; width: 26px; height: 26px; border-radius: var(--radius-tag); border: 0; background: var(--sidebar-primary); color: var(--sidebar-primary-foreground); }
 .enterprise-shell .app-topbar .app-topbar__brand .enterprise-brand-mark svg { width: 18px; height: 18px; }
 .app-topbar__brand-text { display: grid; line-height: 1.1; min-width: 0; white-space: nowrap; }
-.enterprise-shell .app-topbar .app-topbar__brand small { margin: 0; font-size: 12px; font-weight: 500; letter-spacing: .12em; color: var(--nav-muted-foreground); }
+.enterprise-shell .app-topbar .app-topbar__brand small { margin: 0; font-size: 12px; font-weight: 500; letter-spacing: .02em; max-inline-size: 172px; overflow: hidden; text-overflow: ellipsis; color: var(--nav-muted-foreground); }
 .enterprise-shell .app-topbar .app-topbar__brand .enterprise-tenant-mark { margin-inline-start: auto; }
 /* UXF-04: the company name replaces the product subtitle and the uploaded logo replaces the short mark (drawn 32 px high, at most 120 px wide). */
 .enterprise-shell .app-topbar .app-topbar__brand small[data-tenant-name] { max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600; letter-spacing: normal; }

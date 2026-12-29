@@ -3861,13 +3861,13 @@
     "UserAdmin_tsx_copy": {
       "searchTooShort": "Digite pelo menos 2 caracteres para pesquisar.",
       "searchIncomplete": "Nem todos os nomes puderam ser pesquisados. Refine a pesquisa para não perder nenhum membro.",
-      "clearFilters": "Clear",
-      "nameInvited": "Invited person (not accepted yet)",
-      "statusSince": "Status since",
-      "auditOpen": "Open action history",
-      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
-      "lifetimeOpen": "Open parameters",
-      "supportFacts": "Support details",
+      "clearFilters": "Limpar",
+      "nameInvited": "Pessoa convidada (ainda não aceitou)",
+      "statusSince": "Status desde",
+      "auditOpen": "Abrir histórico de ações",
+      "lifetimeInfo": "O link do convite é válido por {{hours}} horas. A validade é alterada em Configurações › Sistema › Parâmetros.",
+      "lifetimeOpen": "Abrir parâmetros",
+      "supportFacts": "Dados para suporte",
       "eyebrow": "Administração do tenant",
       "boundary": "Atribua o escopo de usuário, função, embarcação e objeto com o menor privilégio. Você só pode conceder permissões que você mesmo possui; sua própria associação é editada por outro administrador. As alterações entram em vigor na próxima solicitação do membro; um novo membro obtém acesso no próximo login.",
       "idpNote": "A pessoa abre o link de uso único e escolhe a senha ali. O POSEIDON guarda apenas um hash protegido; ninguém consegue ler a senha. As regras de senha e da segunda etapa ficam na política de identidade.",
@@ -8926,9 +8926,9 @@
       "colTime": "Horário"
     },
     "AuditWorkspace_tsx_copy": {
-      "fromDay": "From date",
-      "toDay": "To date",
-      "vesselAll": "All vessels",
+      "fromDay": "Data inicial",
+      "toDay": "Data final",
+      "vesselAll": "Todos os navios",
       "actorColumn": "Pessoa",
       "correlationColumn": "ID de correlação",
       "actor_System": "Sistema",
@@ -9762,7 +9762,7 @@
       "refused_linked_resource_unavailable": "A embarcação escolhida não pertence a esta empresa ou não está aberta para você."
     },
     "ConfigReports_tsx_copy": {
-      "arMissing": "The draft was not created: fill in the marked required fields.",
+      "arMissing": "O rascunho não foi criado: preencha os campos obrigatórios marcados.",
       "displayNameHint": "Exibido na barra superior e na aba do navegador; muda em todas as páginas assim que você salvar.",
       "shortNameInvalid": "A sigla curta só pode ter de 1 a 4 letras ou dígitos (sem espaços ou símbolos).",
       "logoUpload": "Enviar logotipo",

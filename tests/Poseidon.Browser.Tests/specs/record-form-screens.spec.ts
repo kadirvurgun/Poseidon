@@ -80,8 +80,8 @@ for (const screen of screens) for (const width of [390, 768, 1024, 1440]) {
         const counts = await form.locator('.form-grid').evaluateAll(grids => grids.filter(g => g.getClientRects().length > 0).map(g =>
             new Set([...g.children].flatMap(x => getComputedStyle(x).display === 'contents' ? [...x.children] : [x]).filter(x => x.matches('.enterprise-form-field, .form-field, .fact-field')).map(x => Math.round(x.getBoundingClientRect().left))).size));
         expect(counts.length).toBeGreaterThan(0);
-        // A form in the side panel follows the width of the panel: one column beside the list, two where the panel stands under it.
-        if (width === 390 || screen.panel && width > 900) expect(Math.max(...counts)).toBe(1); else expect(Math.max(...counts)).toBeGreaterThanOrEqual(2);
+        // QA-011 (UAT 29.12.2026): an open record of a definition list takes the whole page (no 440 px side panel), so its form has the columns of a page.
+        if (width === 390) expect(Math.max(...counts)).toBe(1); else expect(Math.max(...counts)).toBeGreaterThanOrEqual(2);
         const bar = form.locator('.record-form-actions--sticky');
         // The panel opens in view; its bar stands at the end of the panel.
         if (screen.panel) { await expect(page.locator('.detail-drawer__title')).toBeInViewport(); await bar.scrollIntoViewIfNeeded(); }
@@ -116,7 +116,7 @@ test('a refused save of a new record leads to the fields, and the typed values s
 
 test('a source draft is left only after the question when it has unsaved values', async ({ page }) => {
     await openScreen(page, screens.find(x => x.name === 'source draft')!);
-    await page.getByLabel('Title · State', { exact: true }).selectOption('Known');
+    // UAT-QA-020: typing a value makes the fact Known; there is no state box per field.
     await page.getByLabel('Title', { exact: true }).fill('FICTIONAL source');
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     const ask = page.locator('dialog[open]');

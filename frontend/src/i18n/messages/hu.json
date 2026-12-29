@@ -3861,13 +3861,13 @@
     "UserAdmin_tsx_copy": {
       "searchTooShort": "A kereséshez írjon be legalább 2 karaktert.",
       "searchIncomplete": "Nem minden név volt kereshető. Szűkítse a keresést, hogy egy tag se maradjon ki.",
-      "clearFilters": "Clear",
-      "nameInvited": "Invited person (not accepted yet)",
-      "statusSince": "Status since",
-      "auditOpen": "Open action history",
-      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
-      "lifetimeOpen": "Open parameters",
-      "supportFacts": "Support details",
+      "clearFilters": "Törlés",
+      "nameInvited": "Meghívott személy (még nem fogadta el)",
+      "statusSince": "Állapot ekkortól",
+      "auditOpen": "Műveleti előzmények megnyitása",
+      "lifetimeInfo": "A meghívó hivatkozás {{hours}} óráig érvényes. Az érvényesség a Beállítások › Rendszer › Paraméterek alatt módosítható.",
+      "lifetimeOpen": "Paraméterek megnyitása",
+      "supportFacts": "Támogatási adatok",
       "eyebrow": "Bérlőadminisztráció",
       "boundary": "A felhasználókat, szerepeket, hajókat és objektum-hatóköröket a legkisebb jogosultság elve szerint rendelje hozzá. Csak olyan jogosultságot adhat, amellyel Ön is rendelkezik; saját tagságát egy másik adminisztrátor szerkeszti. A változások a tag következő kérésénél lépnek életbe; az új tag a következő bejelentkezéskor kap hozzáférést.",
       "idpNote": "A személy megnyitja az egyszer használható hivatkozást, és ott választ jelszót. A POSEIDON csak a jelszó védett kivonatát tárolja; a jelszót senki sem tudja elolvasni. A jelszó és a második lépés szabályai az identitásszabályzatban vannak.",
@@ -8926,9 +8926,9 @@
       "colTime": "Időpont"
     },
     "AuditWorkspace_tsx_copy": {
-      "fromDay": "From date",
-      "toDay": "To date",
-      "vesselAll": "All vessels",
+      "fromDay": "Dátumtól",
+      "toDay": "Dátumig",
+      "vesselAll": "Minden hajó",
       "actorColumn": "Személy",
       "correlationColumn": "Korrelációs azonosító",
       "actor_System": "Rendszer",
@@ -9762,7 +9762,7 @@
       "refused_linked_resource_unavailable": "A kiválasztott hajó nem ehhez a vállalathoz tartozik, vagy az Ön számára nem elérhető."
     },
     "ConfigReports_tsx_copy": {
-      "arMissing": "The draft was not created: fill in the marked required fields.",
+      "arMissing": "A piszkozat nem jött létre: töltse ki a megjelölt kötelező mezőket.",
       "displayNameHint": "A felső sávban és a böngészőfülön jelenik meg; mentés után azonnal minden oldalon megváltozik.",
       "shortNameInvalid": "A rövid jel csak 1–4 betű vagy számjegy lehet (szóköz és szimbólum nélkül).",
       "logoUpload": "Logó feltöltése",

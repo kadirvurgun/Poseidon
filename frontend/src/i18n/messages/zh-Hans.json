@@ -3861,13 +3861,13 @@
     "UserAdmin_tsx_copy": {
       "searchTooShort": "请至少输入 2 个字符进行搜索。",
       "searchIncomplete": "未能搜索全部姓名。请缩小搜索范围，以免遗漏成员。",
-      "clearFilters": "Clear",
-      "nameInvited": "Invited person (not accepted yet)",
-      "statusSince": "Status since",
-      "auditOpen": "Open action history",
-      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
-      "lifetimeOpen": "Open parameters",
-      "supportFacts": "Support details",
+      "clearFilters": "清除",
+      "nameInvited": "受邀人员（尚未接受）",
+      "statusSince": "状态起始",
+      "auditOpen": "打开操作历史",
+      "lifetimeInfo": "邀请链接有效期为 {{hours}} 小时。有效期可在 设置 › 系统 › 参数 中更改。",
+      "lifetimeOpen": "打开参数",
+      "supportFacts": "支持信息",
       "eyebrow": "租户管理",
       "boundary": "按最小权限原则分配用户、角色、船舶和对象范围。您只能授予您本人持有的权限；您自己的成员资格须由另一位管理员编辑。更改在该成员的下一次请求时生效；新成员在下次登录时获得访问权限。",
       "idpNote": "受邀人打开一次性链接并在其中设置密码。POSEIDON 仅保存密码的受保护哈希值，任何人都无法读取密码。密码和第二步验证规则在身份策略中设置。",
@@ -8926,9 +8926,9 @@
       "colTime": "时间"
     },
     "AuditWorkspace_tsx_copy": {
-      "fromDay": "From date",
-      "toDay": "To date",
-      "vesselAll": "All vessels",
+      "fromDay": "开始日期",
+      "toDay": "结束日期",
+      "vesselAll": "所有船舶",
       "actorColumn": "人员",
       "correlationColumn": "关联 ID",
       "actor_System": "系统",
@@ -9762,7 +9762,7 @@
       "refused_linked_resource_unavailable": "所选船舶不属于此公司,或您无权使用。"
     },
     "ConfigReports_tsx_copy": {
-      "arMissing": "The draft was not created: fill in the marked required fields.",
+      "arMissing": "未创建草稿：请填写标记的必填字段。",
       "displayNameHint": "显示在顶部栏和浏览器标签页中；保存后会立即在每个页面上更新。",
       "shortNameInvalid": "简称只能为 1–4 个字母或数字（不含空格或符号）。",
       "logoUpload": "上传徽标",

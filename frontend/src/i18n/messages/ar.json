@@ -3861,13 +3861,13 @@
     "UserAdmin_tsx_copy": {
       "searchTooShort": "أدخل حرفين على الأقل للبحث.",
       "searchIncomplete": "تعذّر البحث في جميع الأسماء. ضيّق البحث حتى لا يفوتك أي عضو.",
-      "clearFilters": "Clear",
-      "nameInvited": "Invited person (not accepted yet)",
-      "statusSince": "Status since",
-      "auditOpen": "Open action history",
-      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
-      "lifetimeOpen": "Open parameters",
-      "supportFacts": "Support details",
+      "clearFilters": "مسح",
+      "nameInvited": "شخص مدعو (لم يقبل بعد)",
+      "statusSince": "الحالة منذ",
+      "auditOpen": "فتح سجل الإجراءات",
+      "lifetimeInfo": "رابط الدعوة صالح لمدة {{hours}} ساعة. تُغيَّر المدة من الإعدادات › النظام › المعلمات.",
+      "lifetimeOpen": "فتح المعلمات",
+      "supportFacts": "تفاصيل الدعم",
       "eyebrow": "إدارة مساحة العمل",
       "boundary": "عيّن نطاق المستخدم والدور والسفن والكائنات وفق مبدأ الحد الأدنى من الصلاحيات. لا يمكنك منح إلا الأذونات التي تملكها بنفسك؛ ويعدّل عضويتك مسؤول آخر. تسري التغييرات عند الطلب التالي للعضو؛ ويحصل العضو الجديد على الوصول عند تسجيل الدخول التالي.",
       "idpNote": "يفتح الشخص الرابط المستخدم لمرة واحدة ويختار كلمة المرور هناك. لا يحفظ POSEIDON سوى بصمة محمية لها، ولا يمكن لأحد قراءة كلمة المرور. تُحدَّد قواعد كلمة المرور والخطوة الثانية في سياسة الهوية.",
@@ -8926,9 +8926,9 @@
       "colTime": "الوقت"
     },
     "AuditWorkspace_tsx_copy": {
-      "fromDay": "From date",
-      "toDay": "To date",
-      "vesselAll": "All vessels",
+      "fromDay": "من تاريخ",
+      "toDay": "إلى تاريخ",
+      "vesselAll": "كل السفن",
       "actorColumn": "الشخص",
       "correlationColumn": "معرّف الارتباط",
       "actor_System": "النظام",
@@ -9762,7 +9762,7 @@
       "refused_linked_resource_unavailable": "السفينة المختارة ليست تابعة لهذه الشركة أو غير متاحة لك."
     },
     "ConfigReports_tsx_copy": {
-      "arMissing": "The draft was not created: fill in the marked required fields.",
+      "arMissing": "لم تُنشأ المسودة: املأ الحقول المطلوبة المعلَّمة.",
       "displayNameHint": "يُعرض في الشريط العلوي وتبويب المتصفح؛ ويتغير في كل صفحة فور الحفظ.",
       "shortNameInvalid": "لا يمكن أن تتكون العلامة المختصرة إلا من 1–4 أحرف أو أرقام (بلا مسافات أو رموز).",
       "logoUpload": "رفع الشعار",

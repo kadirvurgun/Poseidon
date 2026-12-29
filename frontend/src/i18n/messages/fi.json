@@ -3861,13 +3861,13 @@
     "UserAdmin_tsx_copy": {
       "searchTooShort": "Kirjoita vähintään 2 merkkiä hakeaksesi.",
       "searchIncomplete": "Kaikkia nimiä ei voitu hakea. Rajaa hakua, jotta yksikään jäsen ei jää pois.",
-      "clearFilters": "Clear",
-      "nameInvited": "Invited person (not accepted yet)",
-      "statusSince": "Status since",
-      "auditOpen": "Open action history",
-      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
-      "lifetimeOpen": "Open parameters",
-      "supportFacts": "Support details",
+      "clearFilters": "Tyhjennä",
+      "nameInvited": "Kutsuttu henkilö (ei vielä hyväksynyt)",
+      "statusSince": "Tila alkaen",
+      "auditOpen": "Avaa toimintahistoria",
+      "lifetimeInfo": "Kutsulinkki on voimassa {{hours}} tuntia. Voimassaoloa muutetaan kohdassa Asetukset › Järjestelmä › Parametrit.",
+      "lifetimeOpen": "Avaa parametrit",
+      "supportFacts": "Tukitiedot",
       "eyebrow": "Vuokraajan hallinta",
       "boundary": "Määritä käyttäjän, roolin, aluksen ja kohteen laajuus vähimpien oikeuksien periaatteella. Voit myöntää vain oikeuksia, jotka sinulla itselläsi on; oman jäsenyytesi muokkaa toinen pääkäyttäjä. Muutokset tulevat voimaan jäsenen seuraavassa pyynnössä; uusi jäsen saa pääsyn seuraavalla kirjautumisella.",
       "idpNote": "Henkilö avaa kertakäyttöisen linkin ja valitsee siellä salasanansa. POSEIDON tallentaa siitä vain suojatun tiivisteen; kukaan ei voi lukea salasanaa. Salasanan ja toisen vaiheen säännöt ovat identiteettikäytännössä.",
@@ -8926,9 +8926,9 @@
       "colTime": "Aika"
     },
     "AuditWorkspace_tsx_copy": {
-      "fromDay": "From date",
-      "toDay": "To date",
-      "vesselAll": "All vessels",
+      "fromDay": "Alkaen",
+      "toDay": "Asti",
+      "vesselAll": "Kaikki alukset",
       "actorColumn": "Henkilö",
       "correlationColumn": "Korrelaatiotunnus",
       "actor_System": "Järjestelmä",
@@ -9762,7 +9762,7 @@
       "refused_linked_resource_unavailable": "Valittu alus ei kuulu tälle yritykselle tai se ei ole avoinna sinulle."
     },
     "ConfigReports_tsx_copy": {
-      "arMissing": "The draft was not created: fill in the marked required fields.",
+      "arMissing": "Luonnosta ei luotu: täytä merkityt pakolliset kentät.",
       "displayNameHint": "Näkyy yläpalkissa ja selaimen välilehdessä; muuttuu jokaisella sivulla heti tallennuksen jälkeen.",
       "shortNameInvalid": "Lyhyessä tunnuksessa voi olla vain 1–4 kirjainta tai numeroa (ei välilyöntejä tai symboleja).",
       "logoUpload": "Lataa logo",
