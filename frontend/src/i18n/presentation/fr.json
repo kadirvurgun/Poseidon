@@ -48,6 +48,7 @@
     },
     "business": "Cette action n'est pas possible dans l'état actuel de l'enregistrement.",
     "codes": {
+      "pdf_encrypted": "Ce PDF est protégé par mot de passe (chiffré) : son contenu ne peut pas être vérifié. Téléversez une copie sans protection, par exemple en l'imprimant dans un nouveau PDF.",
       "duplicate_name": "Un enregistrement portant ce nom existe déjà ; saisissez un autre nom.",
       "profile_enabled": "Le profil est activé ; désactivez-le avant de le modifier ou de le supprimer.",
       "test_not_supported": "Le test de connexion n'est pas encore disponible pour ce type d'intégration.",

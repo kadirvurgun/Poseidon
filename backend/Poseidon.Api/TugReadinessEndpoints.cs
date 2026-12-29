@@ -108,6 +108,9 @@ public static class TugReadinessEndpoints
             var p = await db.TugAssignmentProposals.AsNoTracking().SingleAsync(x => x.Id == current.Id && x.VesselId == vessel, ct);
             if (p.Version != current.Version || p.State != TugAssignmentWorkflow.Proposed) return await TugReadinessHttp.Fail(h, Decide, 409, "version_conflict", p.Id);
             if (assessment.Outcome.Hash != command.ExpectedAssessmentHash) return await TugReadinessHttp.Fail(h, Decide, 409, "assessment_stale", p.Id);
+            // SEC-HARDENING 25.12.2026 (G4-I02): GO is the Master's independent release check of the proposal; the proposer (any account of that person) never records it.
+            // NO_GO stays recordable by anyone with the authority: it can only hold the operation.
+            if (command.Decision == "GO" && await PersonAccounts.Same(db, a.Id, [p.ProposedBy], ct)) return await TugReadinessHttp.Fail(h, Decide, 403, "separation_of_duties", p.Id);
             var refusal = TugReadinessDecisionPolicy.Refusal(command.Decision, assessment.Outcome.State, command.Reason);
             if (refusal != null) return await TugReadinessHttp.Fail(h, Decide, refusal == "tug_go_not_permitted" ? 422 : 400, refusal, p.Id);
             if (command.Decision == "GO" && await TugWeatherReader.TookAdverseAway(db, p, a.Id, ct) is { } removed) return await TugReadinessHttp.Fail(h, Decide, removed == TugWeatherReader.RemovedByDecider ? 403 : 409, removed, p.Id);

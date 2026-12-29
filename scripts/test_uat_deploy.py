@@ -157,6 +157,38 @@ class CapabilityTests(unittest.TestCase):
             for name in ('po', *manage.APPROVAL_PROFILES):
                 self.assertIn(permission, profiles[name], (name, permission))
 
+    def test_every_profile_that_decides_can_edit_every_synthetic_vessel(self):
+        # SEC-HARDENING-20261225 QA M4: PTW/MoC/risk/safety-event decisions need CanEditVessel (directory.write plus
+        # TenantWideManage or a vessel grant with CanEdit). No UAT profile may hold a decision it can never take.
+        caps = capabilities()
+        profiles, known = manage.default_profiles(caps), set(caps['permissions'])
+        vessels = (*manage.SHIPS, *manage.TUGS)
+
+        def member(name, lists=profiles):
+            return manage.membership({'username': f'u-{name}', 'profile': name, 'subject': f's-{name}',
+                                      'actorId': '00000000-0000-0000-0000-0000000000b1'}, lists, known, ['r1'])
+
+        def can_edit(m, vessel):
+            return 'directory.write' in m['Permissions'] and (
+                m['TenantWideManage'] or any(g['VesselId'] == vessel and g['CanEdit'] for g in m['VesselGrants']))
+
+        for name in ('admin', 'po', 'viewer', 'proje', *manage.APPROVAL_PROFILES):
+            m = member(name)
+            if any(manage.AUTHORITY.search(p) for p in m['Permissions']):
+                self.assertTrue(all(can_edit(m, v) for v in vessels), name)
+        for name in manage.APPROVAL_PROFILES:
+            self.assertIn('hse.risk.approve', member(name)['Permissions'])
+        # Read-only and project profiles keep read only: no vessel grant appears for them.
+        self.assertEqual(member('viewer')['VesselGrants'], [])
+        self.assertEqual(member('proje')['VesselGrants'], [])
+        # An operator's recorded addition of a decision permission to a non-manage profile brings edit grants on the FICTIONAL fleet.
+        custom = {**profiles, 'proje': [*profiles['proje'], 'hse.risk.approve']}
+        with mock.patch('builtins.print'):
+            m = member('proje', custom)
+        self.assertFalse(m['TenantWideManage'])
+        self.assertEqual({g['VesselId'] for g in m['VesselGrants'] if g['CanEdit']}, set(vessels))
+        self.assertTrue(all(can_edit(m, v) for v in vessels))
+
     def test_appointments_are_fictional_stable_and_bound_to_the_assigned_role(self):
         first, again = manage.appointments('a1', 'r1'), manage.appointments('a1', 'r1')
         self.assertEqual(first, again)
@@ -913,6 +945,117 @@ class AccountTests(HomeTest):
         # Same vectors as ConfiguredMembershipAdoptionTests.Bundle_role_ids_match_the_uat_navigation_catalog (C#).
         self.assertEqual(manage.bundle_role_id('tenant-admin'), 'e108751f-c59e-1f4c-c168-1c26309b6c6b')
         self.assertEqual(manage.bundle_role_id('read-only'), '2cd5297a-7eef-5cea-c322-3d197ddbde94')
+
+
+class AppDatabaseRoleTests(HomeTest):
+    """INF-01: the API's least-privilege database login poseidon_app (app-role.sql, manage.py app-db-secrets / db-roles)."""
+
+    def setUp(self):
+        super().setUp()
+        (self.home / 'app-role.sql').write_text((UAT / 'app-role.sql').read_text(encoding='utf-8'), encoding='utf-8')
+        (self.home / 'deployed-tag').write_text('uat-20261225-aaaaaaa\n')
+
+    def secrets(self):
+        import contextlib, io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            manage.app_db_secrets()
+        return out.getvalue()
+
+    def test_scram_verifier_is_the_rfc_5802_computation(self):
+        import base64, hashlib, hmac
+        salt = bytes(range(16))
+        verifier = manage.scram_verifier('pencil', salt)
+        self.assertRegex(verifier, manage.SCRAM_VERIFIER)
+        method, rest = verifier.split('$', 1)
+        params, keys = rest.split('$')
+        iterations, salt_b64 = params.split(':')
+        stored_b64, server_b64 = keys.split(':')
+        self.assertEqual((method, iterations, base64.b64decode(salt_b64)), ('SCRAM-SHA-256', '4096', salt))
+        salted = hashlib.pbkdf2_hmac('sha256', b'pencil', salt, 4096)
+        client_key = hmac.new(salted, b'Client Key', 'sha256').digest()
+        self.assertEqual(base64.b64decode(stored_b64), hashlib.sha256(client_key).digest())
+        self.assertEqual(base64.b64decode(server_b64), hmac.new(salted, b'Server Key', 'sha256').digest())
+        self.assertNotEqual(manage.scram_verifier('pencil'), manage.scram_verifier('pencil'), 'a fresh salt every time')
+
+    def test_the_login_is_created_once_private_and_never_printed(self):
+        first = self.secrets()
+        text = (self.home / 'secrets/app-db.env').read_text(encoding='utf-8')
+        self.assertRegex(text, r'^POSEIDON_DATABASE=Host=postgres;Port=5432;Database=poseidon;Username=poseidon_app;Password=' r'[A-Za-z0-9_-]{43};')
+        login = manage.app_db_password()
+        self.assertNotIn(login, first)
+        self.assertEqual(self.secrets().strip(), 'app database login present')
+        self.assertEqual((self.home / 'secrets/app-db.env').read_text(encoding='utf-8'), text, 'never rotated')
+        self.assertNotIn('Username=poseidon;', text)
+        if os.name != 'nt':
+            self.assertEqual(stat.S_IMODE((self.home / 'secrets/app-db.env').stat().st_mode), 0o600)
+        (self.home / 'secrets/app-db.env').write_text('POSEIDON_DATABASE=Password=short\n')
+        with self.assertRaises(SystemExit):
+            self.secrets()
+
+    def run_roles(self, returncode=0, stderr=''):
+        calls = []
+
+        def run(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            return subprocess.CompletedProcess(cmd, returncode, None, stderr)
+        with mock.patch.object(manage.subprocess, 'run', side_effect=run):
+            manage.db_roles()
+        return calls
+
+    def test_db_roles_sends_the_verifier_on_stdin_and_never_the_password(self):
+        self.secrets()
+        login = manage.app_db_password()
+        [(cmd, kwargs)] = self.run_roles()
+        self.assertEqual(cmd[-11:], ['exec', '-T', 'postgres', 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'poseidon', '-d', 'poseidon'][-11:])
+        self.assertNotIn(login, ' '.join(cmd))
+        sql = kwargs['input']
+        self.assertNotIn(login, sql)
+        self.assertNotIn(manage.APP_ROLE_PLACEHOLDER, sql)
+        verifier = re.search(r"PASSWORD '([^']+)'", sql).group(1)
+        self.assertRegex(verifier, manage.SCRAM_VERIFIER)
+        self.assertEqual(kwargs['env']['POSEIDON_TAG'], 'uat-20261225-aaaaaaa')
+        self.assertEqual(kwargs['stdout'], subprocess.DEVNULL)
+
+    def test_a_failed_db_roles_passes_on_only_the_error_line(self):
+        self.secrets()
+        import contextlib, io
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+            self.run_roles(1, "ERROR:  permission denied\nLINE 1: ALTER ROLE poseidon_app ... PASSWORD 'SCRAM-SHA-256$4096:abc'\n")
+        self.assertIn('ERROR:  permission denied', err.getvalue())
+        self.assertNotIn('SCRAM', err.getvalue())
+        self.assertIn('db_roles_failed', err.getvalue())
+
+    def test_db_roles_refuses_without_a_login_file_or_a_valid_template(self):
+        with self.assertRaises((SystemExit, FileNotFoundError)):
+            self.run_roles()
+        self.secrets()
+        (self.home / 'app-role.sql').write_text('SELECT 1;\n', encoding='utf-8')
+        with self.assertRaises(SystemExit):
+            self.run_roles()
+
+    def test_the_role_script_grants_dml_only_append_only_audit_and_no_default_privileges(self):
+        sql = (UAT / 'app-role.sql').read_text(encoding='utf-8')
+        code = re.sub(r'(?m)^\s*--.*\n', '', sql)
+        self.assertEqual(code.count(manage.APP_ROLE_PLACEHOLDER), 1)
+        self.assertIn('NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS', code)
+        self.assertIn("IF s.nspname = 'audit' THEN\n      EXECUTE format('GRANT SELECT, INSERT ON ALL TABLES", code)
+        self.assertIn("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA", code)
+        self.assertNotRegex(code, r'(?i)GRANT[^;]*(TRUNCATE|REFERENCES|TRIGGER|CREATE ON SCHEMA|ALL PRIVILEGES)')
+        self.assertNotIn('DEFAULT PRIVILEGES', code.upper())
+        self.assertIn("REVOKE INSERT, UPDATE, DELETE ON TABLE %I.%I FROM poseidon_app", code)
+        self.assertIn("REVOKE CONNECT, TEMPORARY ON DATABASE %I FROM PUBLIC", code)
+        self.assertTrue(code.lstrip().startswith('BEGIN;') and code.rstrip().endswith('COMMIT;'))
+        self.assertIn("SET LOCAL log_statement = 'none';", code)
+
+    def test_deploy_ships_and_applies_the_role_script(self):
+        deploy = (UAT / 'deploy.sh').read_text(encoding='utf-8')
+        self.assertIn('app-role.sql', re.search(r'SET_FILES=\((.*?)\)', deploy).group(1))
+        self.assertLess(deploy.index('manage.py app-db-secrets'), deploy.index(' pull web api'))
+        roles = deploy.index('quiet python3 manage.py db-roles')
+        self.assertLess(deploy.index('run --rm -T migrator || failed "migrate"'), roles)
+        self.assertLess(roles, deploy.index('up "$TAG" --remove-orphans web api'))
 
 
 if __name__ == '__main__':

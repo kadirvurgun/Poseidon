@@ -66,13 +66,13 @@ public static partial class HrEndpoints
             Run<PersonCredentialVerifyCommand>(h, "PersonCredentialVerify", CredentialVerify, id, null, VerifyCredential, CredentialRepresentation)), "HrVerifyPersonCredential");
 
         Command<HrContractFileStageCommand, PersonCredentialFileDto>(g.MapPost("/person-credentials/{id:guid}/files", (Guid id, HttpContext h) =>
-            Run<HrContractFileStageCommand>(h, "PersonCredentialFileStage", CredentialWrite, id, null, StageCredentialFile, CredentialFileRepresentation)), "HrStagePersonCredentialFile");
-        g.MapPut("/person-credentials/{id:guid}/files/{file:guid}/bytes", (Guid id, Guid file, HttpContext h) => UploadCredentialFile(id, file, h)).WithName("HrUploadPersonCredentialFile")
+            Run<HrContractFileStageCommand>(h, "PersonCredentialFileStage", CredentialWrite, id, null, StageCredentialFile, CredentialFileRepresentation)).WithFileRateLimit(FileTransferKind.Upload), "HrStagePersonCredentialFile");
+        g.MapPut("/person-credentials/{id:guid}/files/{file:guid}/bytes", (Guid id, Guid file, HttpContext h) => UploadCredentialFile(id, file, h)).WithFileRateLimit(FileTransferKind.Upload).WithName("HrUploadPersonCredentialFile")
             .WithSummary("Upload the declared bytes of the scanned document; they are validated and scanned before they are accepted").Accepts<byte[]>("image/png", "image/jpeg", "application/pdf")
             .Produces<PersonCredentialFileDto>().ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).Produces(503);
-        g.MapPost("/person-credentials/{id:guid}/files/{file:guid}/access", (Guid id, Guid file, HttpContext h) => CredentialFileAccess(id, file, h)).WithName("HrIssuePersonCredentialFileAccess")
+        g.MapPost("/person-credentials/{id:guid}/files/{file:guid}/access", (Guid id, Guid file, HttpContext h) => CredentialFileAccess(id, file, h)).WithFileRateLimit(FileTransferKind.Download).WithName("HrIssuePersonCredentialFileAccess")
             .Produces<HrContractFileAccessDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
-        g.MapGet("/person-credentials/{id:guid}/files/{file:guid}/bytes", (Guid id, Guid file, HttpContext h) => DownloadCredentialFile(id, file, h)).WithName("HrDownloadPersonCredentialFile")
+        g.MapGet("/person-credentials/{id:guid}/files/{file:guid}/bytes", (Guid id, Guid file, HttpContext h) => DownloadCredentialFile(id, file, h)).WithFileRateLimit(FileTransferKind.Download).WithName("HrDownloadPersonCredentialFile")
             .Produces<byte[]>(contentType: "application/octet-stream").Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
     }
 
@@ -90,6 +90,13 @@ public static partial class HrEndpoints
         actors.Add(x.CreatedBy); if (x.SubmittedBy != null) actors.Add(x.SubmittedBy);
         return actors.ToHashSet(StringComparer.Ordinal);
     }
+
+    // SEC-HARDEN-20261225 (06-HR-FIN-05): the verifier is another PERSON. Refused: a declarer account; any account ever linked (approved link, ended ones too)
+    // to the document's own person (IsOwn rule of leave/placement/contracts); and any account that shares a linked person with a declarer account
+    // (PersonAccounts), so a colleague's entry or a second sign-in account does not let anybody verify their own certificate.
+    private static async Task<bool> CredentialConflicted(PoseidonDbContext db, Guid account, PersonCredential x, HashSet<string> declarers, CancellationToken ct) =>
+        declarers.Contains(account.ToString()) || (await OwnPersons(db, account, ct)).Contains(x.PersonId) ||
+        await PersonAccounts.Same(db, account, declarers.Select(d => Guid.TryParse(d, out var g) ? g : (Guid?)null), ct);
 
     internal static PersonCredentialDto CredentialDto(HttpContext h, TrustedActor? a, PersonCredential x, IReadOnlyCollection<PersonCredential> siblings, DateOnly today, bool declarer = false)
     {
@@ -116,7 +123,9 @@ public static partial class HrEndpoints
         if (person == null) return await Fail(h, ReadAction, 404, "resource_not_found", id);
         var rows = await db.PersonCredentials.AsNoTracking().Where(x => x.PersonId == id).OrderBy(x => x.TypeCode).ThenByDescending(x => x.IssueDate).ThenBy(x => x.Id).Take(500).ToArrayAsync(ct);
         var today = Today(h);
-        var items = rows.Select(x => CredentialDto(h, actor, x, rows, today)).ToArray();
+        // SEC-HARDEN-20261225 (06-HR-FIN-05): the documents of the reader's own person are never offered for verification to that reader.
+        var own = (await OwnPersons(db, actor!.Id, ct)).Contains(id);
+        var items = rows.Select(x => CredentialDto(h, actor, x, rows, today, own)).ToArray();
         var current = items.Where(x => x.State is not (PersonCredentialStates.Cancelled or PersonCredentialStates.Superseded)).ToArray();
         var summary = new PersonCredentialSummaryDto(current.Length, current.Count(x => x.Badge == "CRITICAL"), current.Count(x => x.Badge == "RENEWAL_DUE"),
             current.Count(x => x.AlertState == PersonCredentialAlertStates.Expired), current.Count(x => x.AlertState is PersonCredentialAlertStates.ReviewRequired or PersonCredentialAlertStates.Blocking),
@@ -135,7 +144,7 @@ public static partial class HrEndpoints
         if (x == null) return null;
         var siblings = await db.PersonCredentials.AsNoTracking().Where(r => r.PersonId == x.PersonId).Take(500).ToArrayAsync(ct);
         var declarers = await Declarers(db, x, ct);
-        var declarer = declarers.Contains(a.Id.ToString());
+        var declarer = await CredentialConflicted(db, a.Id, x, declarers, ct);
         var history = await db.PersonCredentialRevisions.AsNoTracking().Where(r => r.CredentialId == id).OrderByDescending(r => r.Revision).Take(50)
             .Select(r => new PersonCredentialHistoryDto(r.Revision, r.Action, r.State, r.ActorId, r.RecordedAt)).ToArrayAsync(ct);
         var decisions = await db.PersonCredentialVerifications.AsNoTracking().Where(r => r.CredentialId == id).OrderByDescending(r => r.Sequence).Take(25)
@@ -257,7 +266,7 @@ public static partial class HrEndpoints
         if (row.State != PersonCredentialStates.Submitted) return Outcome.Fail(409, "invalid_transition");
         if (row.EvidenceFileId != cmd.EvidenceFileId || !await c.Db.PersonCredentialFiles.AnyAsync(f => f.Id == cmd.EvidenceFileId && f.CredentialId == row.Id && f.State == "CleanTransport", c.Ct))
             return Outcome.Fail(403, "credential_document_required");
-        if ((await Declarers(c.Db, row, c.Ct)).Contains(c.ActorId)) return Outcome.Fail(403, "separation_of_duties");
+        if (await CredentialConflicted(c.Db, c.Actor.Id, row, await Declarers(c.Db, row, c.Ct), c.Ct)) return Outcome.Fail(403, "separation_of_duties");
         // NP-02 rule on person documents: a Verified decision records the verifier's current CredentialVerification appointment; readiness counts it only
         // while that appointment lasts (PersonCredentialFacts.AuthorizedAsync). A named appointment that the verifier does not hold now is refused.
         CrewAuthority? authority = null;
@@ -304,6 +313,7 @@ public static partial class HrEndpoints
         var state = await c.Db.PersonCredentials.Where(x => x.Id == id).Select(x => x.State).SingleOrDefaultAsync(c.Ct);
         if (state == null) return Outcome.Fail(404, "resource_not_found");
         if (!FileAcceptingStates.Contains(state)) return Outcome.Fail(409, "invalid_transition");
+        if (await FileTransferGuards.OpenUploadsExceededAsync(c.Http, c.Db, c.Actor.Id, c.Ct)) return Outcome.Fail(429, "file_limit_reached");
         var row = new PersonCredentialFile { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), CredentialId = id!.Value, ActorId = c.Actor.Id, Mime = cmd.Mime, Length = cmd.Length.Value,
             Checksum = cmd.Checksum!.ToUpperInvariant(), StorageReference = settings.Adapter == "S3" ? settings.S3.ContextHash() : null, CreatedAt = c.Now };
         c.Db.PersonCredentialFiles.Add(row);
@@ -364,7 +374,8 @@ public static partial class HrEndpoints
         catch (Exception e) when (e is IOException or InvalidDataException or System.Net.Sockets.SocketException or OperationCanceledException or DbUpdateException)
         {
             db.ChangeTracker.Clear();
-            return await Fail(h, CommandAction, 503, finalizing ? "file_quarantined_or_unknown" : "file_upload_not_accepted", file);
+            var (status, code) = SecureFileEndpoints.TransferRefusal(e, finalizing);
+            return await Fail(h, CommandAction, status, code, file);
         }
     }
 

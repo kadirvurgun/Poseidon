@@ -146,7 +146,8 @@ public static class ExternalIdentityEndpoints
 
     // Post-authentication checks shared by OIDC and LDAP sign-in: credential state, MFA requirement, session issue.
     // Outcome "Success" (session issued), "Pending" (second factor hand-off result returned) or a closed refusal code.
-    private static async Task<(string Outcome, IResult? Pending)> Complete(HttpContext h, Guid tenant, Guid linkId, string method, Guid providerId, bool mfaAsserted)
+    private static async Task<(string Outcome, IResult? Pending)> Complete(HttpContext h, Guid tenant, Guid linkId, string method, Guid providerId, bool mfaAsserted,
+        string? idTokenHint = null)
     {
         var now = h.UtcNow();
         await using var db = h.RequestServices.GetRequiredService<IdentityDatabase>().ForTenant(tenant, h.TraceIdentifier);
@@ -159,7 +160,7 @@ public static class ExternalIdentityEndpoints
         var administrator = LocalIdentityPolicy.IsAdministrator(await AccountPermissionsAsync(h, link.AccountId));
         if (LocalIdentityPolicy.RequiresMfa(policy, enrolled, administrator) && !mfaAsserted)
             return ("Pending", await h.RequestServices.GetRequiredService<IPendingSecondFactor>().BeginAsync(h, tenant, link.AccountId, method, providerId));
-        var outcome = await h.RequestServices.GetRequiredService<SessionIssuer>().IssueAsync(h, new SignInGrant(tenant, link.AccountId, method, ProviderId: providerId));
+        var outcome = await h.RequestServices.GetRequiredService<SessionIssuer>().IssueAsync(h, new SignInGrant(tenant, link.AccountId, method, ProviderId: providerId, IdTokenHint: idTokenHint));
         if (outcome != SignInOutcome.SignedIn) return ("Denied", null);
         link.LastUsedAt = now;
         await db.SaveChangesAsync(h.RequestAborted);
@@ -256,10 +257,10 @@ public static class ExternalIdentityEndpoints
             await AuditAnonymous(h, action, "external_domain_not_allowed", p.TenantId, p.Id);
             return Fail("external_domain_not_allowed");
         }
-        return link ? await CompleteLink(h, flow, p, identity.Subject) : await CompleteSignIn(h, flow, p, identity);
+        return link ? await CompleteLink(h, flow, p, identity.Subject) : await CompleteSignIn(h, flow, p, identity, idToken);
     }
 
-    private static async Task<IResult> CompleteSignIn(HttpContext h, ExternalIdentityProtocol.FlowState flow, IdentityProvider p, ExternalIdentity identity)
+    private static async Task<IResult> CompleteSignIn(HttpContext h, ExternalIdentityProtocol.FlowState flow, IdentityProvider p, ExternalIdentity identity, string? idToken = null)
     {
         ExternalLogin? link;
         await using (var db = h.RequestServices.GetRequiredService<IdentityDatabase>().ForTenant(p.TenantId, h.TraceIdentifier))
@@ -269,7 +270,7 @@ public static class ExternalIdentityEndpoints
             await AuditAnonymous(h, "ExternalSignIn", "external_unlinked", p.TenantId, p.Id);
             return SignInError("external_unlinked");
         }
-        var (outcome, pending) = await Complete(h, p.TenantId, link.Id, LocalIdentityPolicy.ProviderOidc, p.Id, identity.MfaAsserted);
+        var (outcome, pending) = await Complete(h, p.TenantId, link.Id, LocalIdentityPolicy.ProviderOidc, p.Id, identity.MfaAsserted, idToken);
         await AuditAnonymous(h, "ExternalSignIn", outcome == "Pending" ? "mfa_required" : outcome, p.TenantId, p.Id, link.AccountId);
         return outcome switch
         {

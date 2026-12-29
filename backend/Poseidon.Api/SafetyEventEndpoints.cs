@@ -81,13 +81,13 @@ public static class SafetyEventEndpoints
                 (a, _) => SafetyEventAccess.Reporter(a), _ => id, Withdraw, Fresh))
             .WithName("SafetyEventWithdraw").Accepts<SafetyEventReasonCommand>("application/json").Produces<SafetyEventDto>();
         g.MapPost("/{id:guid}/triage", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyEventTriageCommand>(h, db, "SafetyEventTriage", id, null,
-                (a, _) => SafetyEventAccess.Triager(a), _ => id, Triage, Fresh, humanOnly: true))
+                (a, _) => SafetyEventAccess.Triager(a), _ => id, Triage, Fresh, humanOnly: true, vesselEdit: true))
             .WithName("SafetyEventTriage").Accepts<SafetyEventTriageCommand>("application/json").Produces<SafetyEventDto>();
         g.MapPost("/{id:guid}/identity-access", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyEventIdentityAccessCommand>(h, db,
-                "SafetyEventIdentityAccess", id, null, (a, _) => SafetyEventAccess.IdentityReader(a), c => c.Id, IdentityAccess, IdentityRead, humanOnly: true))
+                "SafetyEventIdentityAccess", id, null, (a, _) => SafetyEventAccess.IdentityReader(a), c => c.Id, IdentityAccess, IdentityRead, humanOnly: true, vesselEdit: true))
             .WithName("SafetyEventIdentityAccess").Accepts<SafetyEventIdentityAccessCommand>("application/json").Produces<SafetyEventIdentityDto>();
         g.MapPost("/{id:guid}/messages", (Guid id, HttpContext h, PoseidonDbContext db) => SafetyEventCommands.Run<SafetyEventMessageCommand>(h, db, "SafetyEventMessage", id, null,
-                (a, _) => SafetyEventAccess.Team(a), _ => id, Message, Fresh))
+                (a, _) => SafetyEventAccess.Team(a), _ => id, Message, Fresh, vesselEdit: true))
             .WithName("SafetyEventMessage").Accepts<SafetyEventMessageCommand>("application/json").Produces<SafetyEventDto>();
     }
 
@@ -268,10 +268,12 @@ public static class SafetyEventEndpoints
         return true;
     }
 
-    internal static SafetyEventCapabilitiesDto Capabilities(HttpContext h, TrustedActor a, Guid vessel) => new(vessel, SafetyEventAccess.Reader(a), SafetyEventAccess.Reporter(a),
-        SafetyEventAccess.Triager(a), SafetyEventAccess.Investigator(a), SafetyEventAccess.Reviewer(a), SafetyEventAccess.ActionWriter(a),
-        SafetyEventAccess.Reader(a) && a.Permissions.Contains(SafetyEventPolicy.ActionVerifyPermission),
-        SafetyEventAccess.Reader(a) && a.Permissions.Contains(SafetyEventPolicy.ActionEffectivenessPermission), SafetyEventAccess.IdentityReader(a),
+    // SEC-HARDENING 25.12.2026 (G3-F2): team decisions need the vessel edit grant (SafetyEventCommands.Run vesselEdit); reporting keeps the read scope.
+    internal static SafetyEventCapabilitiesDto Capabilities(HttpContext h, TrustedActor a, Guid vessel) => Capabilities(h, a, vessel, a.CanEditVessel(vessel));
+    private static SafetyEventCapabilitiesDto Capabilities(HttpContext h, TrustedActor a, Guid vessel, bool decides) => new(vessel, SafetyEventAccess.Reader(a), SafetyEventAccess.Reporter(a),
+        decides && SafetyEventAccess.Triager(a), decides && SafetyEventAccess.Investigator(a), decides && SafetyEventAccess.Reviewer(a), decides && SafetyEventAccess.ActionWriter(a),
+        decides && SafetyEventAccess.Reader(a) && a.Permissions.Contains(SafetyEventPolicy.ActionVerifyPermission),
+        decides && SafetyEventAccess.Reader(a) && a.Permissions.Contains(SafetyEventPolicy.ActionEffectivenessPermission), decides && SafetyEventAccess.IdentityReader(a),
         "UNAVAILABLE_GATEWAY_UNCONFIGURED", SafetyEventOfflineEndpoints.Capability(h, a, vessel), SafetyEventPolicy.Categories, SafetyEventPolicy.ReportingModes,
         SafetyEventPolicy.OperationContexts, SafetyEventPolicy.Severities, SafetyEventPolicy.SourceVersion);
 

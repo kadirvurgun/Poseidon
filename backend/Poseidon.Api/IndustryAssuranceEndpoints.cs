@@ -53,7 +53,8 @@ internal static class AssuranceAccess
     internal static bool Acceptor(TrustedActor? a) => Reader(a) && a!.Permissions.Contains(AssurancePolicy.AcceptPermission);
     internal static bool EvidenceWriter(TrustedActor? a) => Reader(a) && a!.Permissions.Contains(AssurancePolicy.EvidencePermission) && a.Permissions.Contains("file.read");
     internal static bool Linker(TrustedActor? a) => Reader(a) && a!.Permissions.Contains(AssurancePolicy.LinkPermission) && SafetyEventAccess.Reader(a);
-    internal static bool MappingWriter(TrustedActor? a) => Reader(a) && a!.Permissions.Contains(AssurancePolicy.MappingPermission);
+    // SEC-HARDENING 25.12.2026 (G2-02): an import mapping is tenant-global configuration; a vessel-scoped account never writes it.
+    internal static bool MappingWriter(TrustedActor? a) => Reader(a) && a!.TenantWideManage && a.Permissions.Contains(AssurancePolicy.MappingPermission);
 }
 
 // S10 WP-A DEV-113 / T-ASS2-001 (route industry-assurance + audit-ready). SIRE 2.0 inspection intake on a SYNTHETIC
@@ -77,16 +78,16 @@ public static partial class IndustryAssuranceEndpoints
                 AssuranceAccess.MappingWriter, c => c.Id, CreateMapping, ReadMapping))
             .WithName("AssuranceMappingCreate").Accepts<AssuranceMappingCreateCommand>("application/json").Produces<AssuranceMappingDto>().Produces<AssuranceFailure>(422);
         g.MapPost("/imports", (HttpContext h, PoseidonDbContext db) => AssuranceCommands.Run<AssuranceImportStageCommand>(h, db, "AssuranceCommand", "AssuranceImportStage", null, true,
-                AssuranceAccess.Importer, c => c.InspectionId, Stage, ReadInspection, maxBody: AssuranceCommands.ImportMaxBody))
-            .WithName("AssuranceImportStage").Accepts<AssuranceImportStageCommand>("application/json").Produces<AssuranceInspectionDto>().Produces<AssuranceFailure>(422);
+                AssuranceAccess.Importer, c => c.InspectionId, Stage, ReadInspection, maxBody: AssuranceCommands.ImportMaxBody, vesselEdit: true))
+            .WithFileRateLimit(FileTransferKind.Import).WithName("AssuranceImportStage").Accepts<AssuranceImportStageCommand>("application/json").Produces<AssuranceInspectionDto>().Produces<AssuranceFailure>(422);
         g.MapPost("/imports/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => AssuranceCommands.Run<AssuranceImportDecisionCommand>(h, db, "AssuranceCommand",
-                "AssuranceImportDecide", id, true, AssuranceAccess.Acceptor, _ => id, Decide, ReadInspectionOfImport, humanOnly: true))
+                "AssuranceImportDecide", id, true, AssuranceAccess.Acceptor, _ => id, Decide, ReadInspectionOfImport, humanOnly: true, vesselEdit: true))
             .WithName("AssuranceImportDecide").Accepts<AssuranceImportDecisionCommand>("application/json").Produces<AssuranceInspectionDto>().Produces<AssuranceFailure>(422);
         g.MapPost("/inspections/{id:guid}/evidence", (Guid id, HttpContext h, PoseidonDbContext db) => AssuranceCommands.Run<AssuranceEvidenceCommand>(h, db, "AssuranceCommand",
-                "AssuranceEvidenceCapture", id, true, AssuranceAccess.EvidenceWriter, _ => id, Capture, ReadInspection))
+                "AssuranceEvidenceCapture", id, true, AssuranceAccess.EvidenceWriter, _ => id, Capture, ReadInspection, vesselEdit: true))
             .WithName("AssuranceEvidenceCapture").Accepts<AssuranceEvidenceCommand>("application/json").Produces<AssuranceInspectionDto>().Produces<AssuranceFailure>(422);
         g.MapPost("/findings/{id:guid}/action-link", (Guid id, HttpContext h, PoseidonDbContext db) => AssuranceCommands.Run<AssuranceFindingLinkCommand>(h, db, "AssuranceCommand",
-                "AssuranceFindingLink", id, true, AssuranceAccess.Linker, _ => id, Link, ReadInspectionOfFinding, humanOnly: true))
+                "AssuranceFindingLink", id, true, AssuranceAccess.Linker, _ => id, Link, ReadInspectionOfFinding, humanOnly: true, vesselEdit: true))
             .WithName("AssuranceFindingLink").Accepts<AssuranceFindingLinkCommand>("application/json").Produces<AssuranceInspectionDto>().Produces<AssuranceFailure>(422);
     }
 
@@ -121,13 +122,13 @@ public static partial class IndustryAssuranceEndpoints
             .GroupBy(x => x.InspectionId).Select(g => new { g.Key, Count = g.Count() }).ToArrayAsync(ct);
         var pending = await db.AssuranceImports.AsNoTracking().Where(x => x.VesselId == vessel && ids.Contains(x.InspectionId) && x.State == "PENDING_REVIEW").Select(x => x.InspectionId).ToArrayAsync(ct);
         var mappings = await db.AssuranceImportMappings.AsNoTracking().OrderBy(x => x.Key).ThenByDescending(x => x.Version).Take(50).ToArrayAsync(ct);
-        var human = CertificateRenewalEndpoints.Human(h, a!);
+        var human = CertificateRenewalEndpoints.Human(h, a!); var edits = a!.CanEditVessel(vessel); // G2-02: every vessel-scoped assurance write needs the vessel edit grant
         await SafetyEventCommands.Audit(h, "AssuranceRead", "Success", vessel);
         return Results.Json(new IndustryAssurancePageDto(vessel, classification, AssurancePolicy.Applicability(classification), AssurancePolicy.SourceVersion,
             inspections.Select(x => new AssuranceInspectionSummaryDto(x.Id, x.ReferenceNo, x.InspectionDate, x.State, x.Applicability,
                 itemCounts.FirstOrDefault(c => c.Key == x.Id)?.Count ?? 0, open.FirstOrDefault(c => c.Key == x.Id)?.Count ?? 0, pending.Contains(x.Id))).ToArray(),
             mappings.Select(MappingDto).ToArray(),
-            new(AssuranceAccess.Importer(a), AssuranceAccess.Acceptor(a) && human, AssuranceAccess.EvidenceWriter(a), AssuranceAccess.Linker(a) && human,
+            new(edits && AssuranceAccess.Importer(a), edits && AssuranceAccess.Acceptor(a) && human, edits && AssuranceAccess.EvidenceWriter(a), edits && AssuranceAccess.Linker(a) && human,
                 AssuranceAccess.MappingWriter(a), AssurancePolicy.MediaKinds, ["PHOTO"], AssurancePolicy.Fields, AssurancePolicy.RequiredFields), Notice), Json);
     }
 

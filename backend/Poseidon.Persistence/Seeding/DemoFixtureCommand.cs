@@ -17,15 +17,15 @@ public static class DemoFixtureCommand
     public const string Flag = "--demo-fixtures";
 
     /// <summary>Exact environment allow-list; any other value (including different casing) is rejected.</summary>
-    public static void EnsureAllowed(string environment)
-    {
-        if (environment is not ("Development" or "Test"))
-            throw new InvalidOperationException("Synthetic demo fixtures are allowed only in Development or Test.");
-    }
+    public static void EnsureAllowed(string environment) => EnsureAllowed(environment, uatSwitch: null);
 
-    public static async Task RunAsync(string connection, string environment, SeedData seed, CancellationToken ct = default)
+    /// <summary>Development/Test, or Staging with the explicit synthetic UAT switch (SyntheticSeedPolicy); never Production.</summary>
+    public static void EnsureAllowed(string environment, string? uatSwitch) =>
+        SyntheticSeedPolicy.EnsureAllowed(environment, uatSwitch, "Synthetic demo fixtures");
+
+    public static async Task RunAsync(string connection, string environment, SeedData seed, CancellationToken ct = default, string? uatSwitch = null)
     {
-        EnsureAllowed(environment);
+        EnsureAllowed(environment, uatSwitch);
         seed.Validate();
         await using var db = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty,
             new ActorContext("system:synthetic-demo-fixture", "System", Guid.NewGuid().ToString("D"), Source: "SyntheticFixture"),

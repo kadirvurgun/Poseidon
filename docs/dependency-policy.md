@@ -18,7 +18,7 @@ Exact pin + npm lock. Production build, bundle size of the offline shell and vis
 
 Privacy default: no tile server. The map draws only a latitude/longitude grid and circle markers until the operator sets
 `Ais:Map:TilesEnabled=true` with an https `TileUrlTemplate` and an `Attribution`; the deployment CSP `img-src` must then
-allow that tile host. Exact pin + npm lock; full regression and dependency review run at the bundle gate (CI).
+allow that tile host (UAT: set `POSEIDON_CSP_TILE_ORIGINS`, space-separated https origins, read by infra/uat/caddy/Caddyfile). Exact pin + npm lock; full regression and dependency review run at the bundle gate (CI).
 
 ## ENTERPRISE-WORKSPACE-01 — 02.11.2026, authored / preview build only
 

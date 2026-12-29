@@ -48,6 +48,7 @@
     },
     "business": "This action is not possible in the record's current state.",
     "codes": {
+      "pdf_encrypted": "This PDF is password-protected (encrypted), so its content cannot be checked. Upload a copy without protection, for example by printing it to a new PDF.",
       "duplicate_name": "A record with this name already exists; enter another name.",
       "profile_enabled": "The profile is enabled; switch it off before changing or deleting it.",
       "test_not_supported": "A connection test is not available for this integration type yet.",

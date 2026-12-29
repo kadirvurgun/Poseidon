@@ -23,7 +23,7 @@ public sealed record DefectCriticalityStep(long Revision, Guid Actor, string? Cr
 public sealed record DefectMeasureView(Guid Id, string Kind, bool Temporary, DateTimeOffset? ExpiresAt, string State, Guid ActorId, DateTimeOffset RecordedAt);
 public sealed record DefectLifecycleAlert(string Code, bool Blocking, Guid? MeasureId, DateTimeOffset? At);
 public sealed record DefectLifecycleEvaluation(string Stage, bool Critical, string? AssessedCriticality, DefectMeasureView[] Measures,
-    DefectLifecycleAlert[] Alerts, string[] CloseBlockers, Guid[] ActionOwners, DateTimeOffset AssessedAt, bool AwaitingVerification = false);
+    DefectLifecycleAlert[] Alerts, string[] CloseBlockers, Guid[] ActionOwners, DateTimeOffset AssessedAt, bool AwaitingVerification = false, Guid? Verifier = null);
 public sealed record DefectLifecycleDecision(int Status, string? Code, string StageAfter = "", string[]? Missing = null)
 {
     public static DefectLifecycleDecision Ok(string stage) => new(200, null, stage);
@@ -141,7 +141,8 @@ public static class DefectLifecyclePolicy
         if (verified != null && verified.DefectRevision != currentDefectRevision) blockers.Add("DECLARATION_CHANGED_SINCE_VERIFICATION");
         if (measures.Any(m => m.State == "EXPIRED")) blockers.Add("TEMPORARY_MEASURE_EXPIRED");
         if (closed) blockers.Clear();
-        return new(stage, critical, assessed, measures, [.. alerts], [.. blockers], owners, now, awaiting);
+        // The account that recorded the current cycle's VERIFIED outcome; the closure is a second person's step (SEC-HARDENING 25.12.2026, G2-04).
+        return new(stage, critical, assessed, measures, [.. alerts], [.. blockers], owners, now, awaiting, verified?.Outcome == "VERIFIED" ? verified.ActorId : null);
     }
 
     // Order, authority and separation of duties for one new record. Permissions are server
@@ -189,7 +190,8 @@ public static class DefectLifecyclePolicy
             case "CLOSE":
                 if (!In(Effectiveness)) return DefectLifecycleDecision.Fail(409, "invalid_state");
                 if (!permissions.Contains(ClosePermission)) return DefectLifecycleDecision.Fail(403, "permission_denied");
-                if (owner) return DefectLifecycleDecision.Fail(403, "separation_of_duties");
+                // SEC-HARDENING 25.12.2026 (G2-04): the closer is neither an action owner nor the verifier of the current cycle, so one person never verifies and closes alone.
+                if (owner || e.Verifier == actor) return DefectLifecycleDecision.Fail(403, "separation_of_duties");
                 if (e.CloseBlockers.Length > 0) return DefectLifecycleDecision.Fail(422, "defect_closure_blocked", e.CloseBlockers);
                 return DefectLifecycleDecision.Ok(Closed);
             default:

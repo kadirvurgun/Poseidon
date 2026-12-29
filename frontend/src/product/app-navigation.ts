@@ -25,9 +25,18 @@ function leavingNeedsConfirmation() {
 
 /** Opens an address; a form with unsaved values asks first (leave-guard.ts). */
 export function navigateTo(href: string) { leaveThen(() => open(href)) }
-function open(href: string) {
+/**
+ * Hardening FE-XSS-02: only http(s) addresses are ever opened. A javascript:, data:, blob: or other scheme (or an address
+ * that does not parse) gives null and is dropped, so an unexpected server value can never run script through a navigation.
+ */
+export function navigableUrl(href: string): URL | null {
   let url: URL
-  try { url = new URL(href, window.location.href) } catch { window.location.assign(href); return }
+  try { url = new URL(href, window.location.href) } catch { return null }
+  return url.protocol === 'https:' || url.protocol === 'http:' ? url : null
+}
+function open(href: string) {
+  const url = navigableUrl(href)
+  if (!url) return
   if (!routerMounted || !isAppAddress(url) || leavingNeedsConfirmation()) { window.location.assign(href); return }
   const target = url.pathname + url.search + url.hash
   if (target !== window.location.pathname + window.location.search + window.location.hash)

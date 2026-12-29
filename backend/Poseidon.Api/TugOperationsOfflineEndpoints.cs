@@ -227,6 +227,10 @@ public static class TugOperationsOfflineEndpoints
             }
             default: {
                 var d = c.DailyEntry!;
+                // SEC-HARDENING 25.12.2026 (G4-L01): a tug outside the reader's tug scope or the writable tugs of this job is refused before any log or slot lookup,
+                // so a replay never tells whether a hidden tug has a daily log (the same gate as Apply).
+                if (!await TugReadinessHttp.Tugs(db, a).AnyAsync(v => v.Id == d.TugId, ct) || !(await WritableTugs(db, a, s.VesselId, s.JobId, ct)).Contains(d.TugId))
+                    return new(d.LogId, 0, new(null, null, null, null, null), [], null, await Fail(h, Command, 404, "resource_not_found", d.LogId));
                 var log = await db.TugDailyLogs.AsNoTracking().SingleOrDefaultAsync(l => l.Id == d.LogId, ct);
                 if (log != null && log.VesselId != d.TugId) return new(d.LogId, 0, new(null, null, null, null, null), [], null, await Fail(h, Command, 404, "resource_not_found", d.LogId));
                 var slot = log == null && await db.TugDailyLogs.AnyAsync(l => l.VesselId == d.TugId && l.LogDate == d.LogDate && l.Watch == d.Watch, ct);

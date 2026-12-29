@@ -248,7 +248,7 @@ function SecurityTab({ t, shared, language }: { t: Copy; shared: SharedCopy; lan
   const offline = useOnline(), cmd = useCommand()
   const [notice, setNotice] = useState<Notice>(null)
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' }), [refused, setRefused] = useState<string[]>([])
-  const [mode, setMode] = useState<'' | 'enroll' | 'disable' | 'regenerate'>(''), [confirmPassword, setConfirmPassword] = useState('')
+  const [mode, setMode] = useState<'' | 'enroll' | 'disable' | 'regenerate' | 'emailoff'>(''), [confirmPassword, setConfirmPassword] = useState('')
   const [codes, setCodes] = useState<string[] | null>(null)
   if (load.state === 'loading') return <p role="status">{shared.loading}</p>
   if (load.state === 'error') return <LoadFailure error={load.error} shared={shared} retry={() => setKey(k => k + 1)}/>
@@ -277,6 +277,10 @@ function SecurityTab({ t, shared, language }: { t: Copy; shared: SharedCopy; lan
       const result = await cmd.run(signal => accountApi.totpDisable(confirmPassword, signal))
       setConfirmPassword('')
       if (result.ok) { setMode(''); setNotice({ tone: 'success', text: t.totpDisabled }); refresh() } else setNotice({ tone: 'error', text: problemMessage(result.error, shared, t) })
+    } else if (mode === 'emailoff') {
+      const result = await cmd.run(signal => accountApi.emailOtp(false, signal, confirmPassword))
+      setConfirmPassword('')
+      if (result.ok) { setMode(''); setNotice({ tone: 'success', text: t.emailOtpOff }); refresh() } else setNotice({ tone: 'error', text: problemMessage(result.error, shared, t) })
     } else if (mode === 'regenerate') {
       const result = await cmd.run(signal => accountApi.regenerateRecoveryCodes(confirmPassword, signal))
       setConfirmPassword('')
@@ -319,19 +323,22 @@ function SecurityTab({ t, shared, language }: { t: Copy; shared: SharedCopy; lan
       <p>{s.emailOtpEnabled ? <Badge tone="success">{t.on}</Badge> : <Badge tone="neutral">{t.off}</Badge>} <span className="identity-hint">{t.emailOtpHint}</span></p>
       {(rules.allowEmailOtp || s.emailOtpEnabled) && <div className="identity-actions">
         <Button type="button" variant="outline" disabled={disabled || !s.emailOtpEnabled && !s.emailVerified}
-          onClick={() => void simple(signal => accountApi.emailOtp(!s.emailOtpEnabled, signal), s.emailOtpEnabled ? t.emailOtpOff : t.emailOtpOn)}>
+          onClick={() => s.emailOtpEnabled && s.passwordSet ? (setMode('emailoff'), setConfirmPassword(''))
+            : void simple(signal => accountApi.emailOtp(!s.emailOtpEnabled, signal), s.emailOtpEnabled ? t.emailOtpOff : t.emailOtpOn)}>
           {s.emailOtpEnabled ? t.emailOtpDisable : t.emailOtpEnable}</Button></div>}
       {!s.emailOtpEnabled && !s.emailVerified && rules.allowEmailOtp && <p className="identity-hint">{t.emailOtpNeedsVerified}</p>}
       <h3>{t.recoveryTitle}</h3>
       <p className="identity-hint">{t.recoveryRemaining.replace('{{count}}', String(s.recoveryCodesRemaining))}</p>
       {(s.totpEnabled || s.emailOtpEnabled) && <div className="identity-actions">
         <Button type="button" variant="outline" disabled={disabled} onClick={() => { setMode('regenerate'); setConfirmPassword('') }}>{t.recoveryRegenerate}</Button></div>}
-      {(mode === 'disable' || mode === 'regenerate') && <form className="form-sheet identity-form" aria-label={mode === 'disable' ? t.totpDisable : t.recoveryRegenerate}
+      {(mode === 'disable' || mode === 'regenerate' || mode === 'emailoff') && <form className="form-sheet identity-form"
+        aria-label={mode === 'disable' ? t.totpDisable : mode === 'emailoff' ? t.emailOtpDisable : t.recoveryRegenerate}
         onSubmit={e => { e.preventDefault(); void withPassword() }}>
-        <p className="identity-note">{mode === 'disable' ? t.totpDisableNote : t.recoveryRegenerateNote}</p>
+        {mode !== 'emailoff' && <p className="identity-note">{mode === 'disable' ? t.totpDisableNote : t.recoveryRegenerateNote}</p>}
         <div className="form-grid"><PasswordField label={t.currentPasswordLabel} value={confirmPassword} onValueChange={setConfirmPassword} shared={shared} autoComplete="current-password"/></div>
         <div className="identity-actions"><Button type="button" variant="outline" disabled={cmd.busy} onClick={() => { setMode(''); setConfirmPassword('') }}>{shared.cancel}</Button>
-          <Button type="submit" variant={mode === 'disable' ? 'destructive' : 'default'} disabled={disabled}>{mode === 'disable' ? t.totpDisable : t.recoveryRegenerate}</Button></div>
+          <Button type="submit" variant={mode === 'regenerate' ? 'default' : 'destructive'} disabled={disabled}>
+            {mode === 'disable' ? t.totpDisable : mode === 'emailoff' ? t.emailOtpDisable : t.recoveryRegenerate}</Button></div>
       </form>}
     </section>
   </div>

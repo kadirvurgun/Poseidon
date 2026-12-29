@@ -39,7 +39,7 @@ jobs:
     outputs:
       sha: ${{ steps.release.outputs.sha }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
@@ -65,7 +65,7 @@ jobs:
       sha: ${{ steps.meta.outputs.sha }}
       tag: ${{ steps.meta.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.verify.outputs.sha }}
           persist-credentials: false
@@ -116,7 +116,7 @@ jobs:
       contents: read
       packages: read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.build.outputs.sha }}
           fetch-depth: 0
@@ -155,7 +155,7 @@ jobs:
           ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "mkdir -p $dir"
           scp -i ~/.ssh/uat -o BatchMode=yes -r \
             infra/uat/compose.uat.yaml infra/uat/deploy.sh infra/uat/backup.sh infra/uat/restore.sh infra/uat/manage.py \
-            infra/uat/clamav capabilities.json "deploy@$HOST:$dir/"
+            infra/uat/app-role.sql infra/uat/clamav capabilities.json "deploy@$HOST:$dir/"
       - name: Deploy
         id: deploy
         env:
@@ -166,8 +166,10 @@ jobs:
         run: |
           set -euo pipefail
           ssh_uat() { ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "$@"; }
-          echo "$GH_TOKEN" | ssh_uat "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin >/dev/null"
-          ssh_uat "bash /opt/poseidon-uat/incoming-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/deploy.sh '$TAG' '$SHA'"
+          # The registry token never reaches the deploy user's ~/.docker/config.json: it lives in a temporary Docker config
+          # of this one SSH session (DOCKER_CONFIG, inherited by deploy.sh's compose pull) that the trap removes whatever
+          # deploy.sh returns. "Log the host out of GHCR" below stays as a second net for hosts with an older login.
+          printf '%s\n' "$GH_TOKEN" | ssh_uat "set -eu; cfg=\$(mktemp -d); trap 'rm -rf \"\$cfg\"' EXIT; export DOCKER_CONFIG=\"\$cfg\"; docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin >/dev/null; bash /opt/poseidon-uat/incoming-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/deploy.sh '$TAG' '$SHA'"
       - name: Log the host out of GHCR
         if: always() && steps.deploy.outcome != 'skipped'
         env:

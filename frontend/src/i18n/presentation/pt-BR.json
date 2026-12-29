@@ -48,6 +48,7 @@
     },
     "business": "Esta ação não é possível no estado atual do registro.",
     "codes": {
+      "pdf_encrypted": "Este PDF é protegido por senha (criptografado), então seu conteúdo não pode ser verificado. Envie uma cópia sem proteção, por exemplo imprimindo-o em um novo PDF.",
       "duplicate_name": "Já existe um registro com este nome; informe outro nome.",
       "profile_enabled": "O perfil está ativado; desative-o antes de alterá-lo ou excluí-lo.",
       "test_not_supported": "O teste de conexão ainda não está disponível para este tipo de integração.",

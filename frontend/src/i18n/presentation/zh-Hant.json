@@ -48,6 +48,7 @@
     },
     "business": "在記錄目前的狀態下無法執行此操作。",
     "codes": {
+      "pdf_encrypted": "此 PDF 受密碼保護（已加密），無法檢查其內容。請上傳未加保護的副本，例如將其列印為新的 PDF。",
       "duplicate_name": "已有相同名稱的記錄；請輸入其他名稱。",
       "profile_enabled": "設定檔已啟用；變更或刪除前請先停用。",
       "test_not_supported": "此整合類型尚不支援連線測試。",

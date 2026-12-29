@@ -42,7 +42,7 @@ public static partial class VdrEndpoints
             .WithSummary("Automatic intake queue of the cases this reader may see.");
         g.MapPost("/cases/{caseId:guid}/intakes", (Guid caseId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<VdrIntakeCommand>(h, db, "VdrIntake", Command, true, caseId, null,
                 (a, _) => Writer(a, VdrPolicy.PackageImport), c => c.Id, c => Intake(h, c), FreshIntake(h)))
-            .WithName("VdrIntake").Accepts<VdrIntakeCommand>("application/json").Produces<VdrIntakeDto>()
+            .WithFileRateLimit(FileTransferKind.Import).WithName("VdrIntake").Accepts<VdrIntakeCommand>("application/json").Produces<VdrIntakeDto>()
             .WithSummary("Phase 2 read-only automatic intake of one onboard export (POSEIDON_DERIVED_CSV_1, base64). Digest check, clamd scan, once per device and digest. The result is AUTO_RECEIVED_UNREVIEWED or QUARANTINED.");
         g.MapPost("/intakes/{intakeId:guid}/decision", (Guid intakeId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<VdrIntakeDecisionCommand>(h, db, "VdrIntakeDecide", Command, true, intakeId, null,
                 (a, _) => IntakeDecider(h, a), _ => intakeId, DecideIntake, FreshIntake(h)))

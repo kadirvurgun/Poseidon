@@ -51,7 +51,7 @@ internal static class AssuranceCommands
 
     internal static async Task<IResult> Run<T>(HttpContext h, PoseidonDbContext db, string action, string operation, Guid? routeId, bool vesselScoped,
         Func<TrustedActor, bool> allowed, Func<T, Guid?> resourceOf, Func<AssuranceContext<T>, Task<AssuranceOutcome>> apply,
-        Func<PoseidonDbContext, TrustedActor, Guid?, Guid, HttpContext, CancellationToken, Task<object?>> read, bool humanOnly = false, int maxBody = DefaultMaxBody) where T : class
+        Func<PoseidonDbContext, TrustedActor, Guid?, Guid, HttpContext, CancellationToken, Task<object?>> read, bool humanOnly = false, int maxBody = DefaultMaxBody, bool vesselEdit = false) where T : class
     {
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
         Guid? vessel = null;
@@ -60,6 +60,9 @@ internal static class AssuranceCommands
         var actor = SafetyEventCommands.Actor(h);
         if (actor == null || !actor.HasWriteAttribution || db.TenantId != actor.TenantId || !allowed(actor)) return await Fail(h, action, 403, "permission_denied", routeId);
         if (vessel is { } scoped && !await SafetyEventCommands.Vessels(db, actor, scoped).AnyAsync(ct)) return await Fail(h, action, 404, "resource_not_found", routeId);
+        // SEC-HARDENING 25.12.2026 (G2-02): the industry assurance commands (import staging, import decision, evidence, finding link) write the vessel record;
+        // a read-only vessel grant never does them. An audit pack compilation (AuditPackEndpoints) is a read-side record of an auditor and keeps the read scope.
+        if (vesselEdit && (vessel is not { } edited || !actor.CanEditVessel(edited))) return await Fail(h, action, 403, "permission_denied", routeId);
         if (humanOnly && !CertificateRenewalEndpoints.Human(h, actor)) return await Fail(h, action, 403, "human_authority_required", routeId);
         if (!await SafetyEventCommands.Csrf(h)) return await Fail(h, action, 403, "csrf_invalid", routeId);
         var keys = h.Request.Headers["Idempotency-Key"];

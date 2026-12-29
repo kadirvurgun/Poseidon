@@ -142,7 +142,9 @@ public sealed partial class DirectoryWorkspaceTests
         await Says("PASS", ["WholeWindowWithinApprovedLimits"]); var hash = (await View()).AssessmentHash;
         // The other categories still stand on their own: a passing weather check gives no GO.
         var view = await View(); Assert.NotEqual(TugReadinessEngine.Ready, view.State);
-        Assert.Equal((HttpStatusCode)422, (await Send(c, $"tug-readiness/decisions?vessel={Tug.Id}", new TugReadinessDecisionCommand(p.Id, view.AssessmentHash, "GO", "FICTIONAL reason", TugMasterGrant))).StatusCode);
+        await As(checker); // the proposer never gives GO on the own proposal (SEC-HARDENING G4-I02); another appointed person is refused for the open categories
+        Assert.Equal((HttpStatusCode)422, (await Send(c, $"tug-readiness/decisions?vessel={Tug.Id}", new TugReadinessDecisionCommand(p.Id, (await View()).AssessmentHash, "GO", "FICTIONAL reason", TugMasterGrant))).StatusCode);
+        await As(author);
 
         // A correction is a new revision with a reason; the earlier one stays, and the assessment changes.
         async Task<HttpResponseMessage> Correct(TugWeatherInputs x, uint version, string reason = "FICTIONAL typing error in the wind") => await Send(c, $"tug-weather/{rest.Id}/corrections?vesselId={Tug.Id}", new TugWeatherCorrectCommand(version, x, reason));

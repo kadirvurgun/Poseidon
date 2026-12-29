@@ -172,8 +172,13 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("local-operator@example.invalid", session.AccountName);
         await using (var db = Db())
             Assert.Equal(1, await db.UserSessions.AsNoTracking().CountAsync(s => s.AccountId == localOperator && s.RevokedAt == null, Ct));
+        // SEC-HARDENING-20261225 QA M1: a JSON answer that names a same-origin next address (no cross-origin form redirect under CSP form-action 'self').
         using (var logout = await LocalCommand(browser, "/api/v1/auth/logout"))
-            Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        {
+            Assert.Equal(HttpStatusCode.OK, logout.StatusCode);
+            Assert.Null(logout.Headers.Location);
+            Assert.Equal("/app", (await logout.Content.ReadFromJsonAsync<SignOutDto>(Ct))!.Next);
+        }
         await using (var db = Db())
             Assert.Equal("SignOut", (await db.UserSessions.AsNoTracking().SingleAsync(s => s.AccountId == localOperator, Ct)).RevocationReason);
 
@@ -232,6 +237,30 @@ public sealed partial class DirectoryWorkspaceTests
         using (var password = await SignIn(third, "totp-operator@example.invalid")) Assert.Equal(PendingSignInCookie.StageMfa, await Next(password));
         using (var replay = await LocalCommand(third, "/api/v1/auth/mfa/verify", new { method = "Totp", code }))
             Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Requirement", "SEC-HARDENING-20261225")]
+    public async Task Turning_the_email_code_off_needs_the_current_password()
+    {
+        // A stolen session must not be able to remove the account's second factor (same rule as disabling the authenticator).
+        var mail = new RecordingIdentityMail();
+        await using var host = LocalHost(mail);
+        await LocalCredential(localOperator, "email-otp-operator@example.invalid");
+        using var browser = Browser(host);
+        using (var first = await SignIn(browser, "email-otp-operator@example.invalid")) Assert.Equal(LocalSignInFlow.Done, await Next(first));
+        using (var on = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = true })) Assert.Equal(HttpStatusCode.OK, on.StatusCode);
+        // Short local names: the request bodies carry the synthetic values without a secret-looking literal pair in source.
+        const string bad = "Wrong-Password-2026"; var pw = LocalPassword;
+        using (var bare = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false }))
+        { Assert.Equal(HttpStatusCode.Forbidden, bare.StatusCode); Assert.Equal("current_password_invalid", await MembershipCode(bare)); }
+        using (var wrong = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false, password = bad }))
+            Assert.Equal(HttpStatusCode.Forbidden, wrong.StatusCode);
+        await using (var db = Db())
+            Assert.True((await db.LocalCredentials.AsNoTracking().SingleAsync(c => c.AccountId == localOperator, Ct)).EmailOtpEnabled);
+        using (var off = await LocalCommand(browser, "/api/v1/account/mfa/email", new { enabled = false, password = pw })) Assert.Equal(HttpStatusCode.OK, off.StatusCode);
+        await using (var db = Db())
+            Assert.False((await db.LocalCredentials.AsNoTracking().SingleAsync(c => c.AccountId == localOperator, Ct)).EmailOtpEnabled);
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public static class AccountProfileEndpoints
             .Produces<AccountProfileDto>().Produces(401).ProducesProblem(403).Produces(503);
         IdentityCommands.RouteCommand(app.MapPut("/api/v1/account/profile", Save), "AccountProfileSave",
             "Saves the caller's own display name (<=120), language (closed list) and time zone (IANA/Windows id). Antiforgery required; expectedVersion is required once a profile exists (stale => 409 version_conflict). Position, title and company are not editable here.");
-        IdentityCommands.RouteCommand(app.MapPut("/api/v1/account/avatar", SaveAvatar), "AccountAvatarSave",
+        IdentityCommands.RouteCommand(app.MapPut("/api/v1/account/avatar", SaveAvatar).WithFileRateLimit(FileTransferKind.Upload), "AccountAvatarSave",
             "Replaces the caller's profile picture: raw image body or multipart/form-data with one file, at most 512 KB; the type is taken from the magic bytes only (PNG, JPEG, WebP), anything else is 400 file_type_or_size_invalid. Antiforgery required.");
         IdentityCommands.RouteCommand(app.MapDelete("/api/v1/account/avatar", DeleteAvatar), "AccountAvatarDelete",
             "Removes the caller's profile picture. Antiforgery required; repeating it is a no-op.");
@@ -138,7 +138,7 @@ public static class AccountProfileEndpoints
         byte[]? image;
         try { image = h.Request.Query.Count == 0 ? await ReadImage(h) : null; }
         catch (Exception error) when (error is InvalidDataException or BadHttpRequestException or IOException) { image = null; }
-        if (image == null || LocalIdentityPolicy.AvatarContentType(image) is not { } contentType)
+        if (image == null || LocalIdentityPolicy.AvatarContentType(image) is not { } contentType || (image = SafeAvatar(image, contentType)) == null)
             return await IdentityCommands.Fail(h, AuditAction, 400, "file_type_or_size_invalid", actor.Id);
         var now = clock.GetUtcNow();
         var profile = await db.AccountProfiles.SingleOrDefaultAsync(p => p.AccountId == actor.Id, h.RequestAborted);
@@ -147,6 +147,17 @@ public static class AccountProfileEndpoints
         profile.UpdatedBy = actor.Id.ToString("D"); profile.UpdatedAt = now;
         return await Commit(h, db, actor);
     }
+
+    // SEC-HARDEN-FILES (F07-02): the picture is shown to colleagues. A JPEG keeps no EXIF/XMP/IPTC metadata (location, device serial) and,
+    // like a PNG, declares at most MaxAvatarPixels (a small file can declare a decompression bomb for every browser that draws it).
+    internal const long MaxAvatarPixels = 4096L * 4096;
+    internal static byte[]? SafeAvatar(byte[] image, string contentType) => contentType switch
+    {
+        "image/jpeg" => DocumentBinaryPolicy.StripJpegMetadata(image) is { } clean && DocumentBinaryPolicy.ReadJpeg(clean, MaxAvatarPixels) is { Location: false } ? clean : null,
+        // A header that cannot be read cannot be decoded either; a readable one bounds the pixels.
+        "image/png" => TenantLogoPolicy.Read(image) is { } png && (long)png.Width * png.Height > MaxAvatarPixels ? null : image,
+        _ => image
+    };
 
     private static async Task<IResult> DeleteAvatar(HttpContext h, PoseidonDbContext db, TimeProvider clock)
     {

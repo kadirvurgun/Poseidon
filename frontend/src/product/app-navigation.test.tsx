@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { navigateTo, useAppLocation } from './app-navigation'
+import { navigableUrl, navigateTo, useAppLocation } from './app-navigation'
 
 const route = (path: string) => path.startsWith('/app/users') ? 'users' : path.startsWith('/app/') ? 'other' : null
 let mounts = 0
@@ -53,6 +53,30 @@ describe('PO 06.12 in-place /app navigation', () => {
     vi.spyOn(console, 'error').mockImplementation(() => { })
     act(() => navigateTo('/app/users'))
     window.removeEventListener('beforeunload', guard)
+    expect(window.location.pathname).toBe('/app/companies')
+    expect(mounts).toBe(before)
+  })
+})
+
+describe('hardening FE-XSS-02: only http(s) addresses are opened', () => {
+  afterEach(() => { window.history.replaceState(null, '', '/'); vi.restoreAllMocks() })
+
+  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'vbscript:msgbox(1)', 'blob:https://evil.example/x', 'http://[bad'])(
+    'drops %s', href => { expect(navigableUrl(href)).toBeNull() })
+
+  it('keeps same-origin /app addresses and plain https addresses', () => {
+    expect(navigableUrl('/app/users?tab=roles')?.pathname).toBe('/app/users')
+    expect(navigableUrl('https://login.example.test/authorize')?.host).toBe('login.example.test')
+  })
+
+  it('a javascript: address neither runs nor changes the page, also with the router mounted', () => {
+    window.history.replaceState(null, '', '/app/companies')
+    render(<Router/>)
+    const before = mounts
+    const ran = vi.fn(); (window as unknown as { __ran: () => void }).__ran = ran
+    vi.spyOn(console, 'error').mockImplementation(() => { })
+    act(() => navigateTo('javascript:window.__ran()'))
+    expect(ran).not.toHaveBeenCalled()
     expect(window.location.pathname).toBe('/app/companies')
     expect(mounts).toBe(before)
   })

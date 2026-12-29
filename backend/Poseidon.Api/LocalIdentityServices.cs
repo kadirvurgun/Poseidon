@@ -109,8 +109,24 @@ public sealed class LocalAccountAuthority(FederationSettings settings, Provision
         if (identity == null || identity.TenantId != tenantId || identity.ActorId != accountId) return null;
         var persisted = await states.ReadAsync(identity, correlationId, ct);
         if (persisted is not { IdentityConflict: false, Status: MembershipStatus.Active, Grant: { } grant }) return null;
-        var effective = ActorResolver.TrustedPermissions([.. grant.Permissions, .. persisted.RolePermissions]);
+        // Same expansion as the per-request actor (ActorResolver.Provisioned): a system administrator grant follows the current catalog.
+        var effective = ActorResolver.TrustedPermissions([.. ActorResolver.GrantPermissions(grant), .. persisted.RolePermissions]);
         return effective.Contains("directory.read") ? new(tenantId, accountId, effective, true) : null;
+    }
+
+    // SEC-HARDENING-20261225: every permission the account holds OR would hold again once reactivated (lifecycle status ignored),
+    // used to bound identity administration of an account that currently resolves to no authority (suspended, revoked, no
+    // directory.read). Null when the account has no membership grant at all in this tenant (nothing to exceed).
+    public async Task<string[]?> LatentPermissionsAsync(Guid tenantId, Guid accountId, string correlationId, CancellationToken ct)
+    {
+        var subject = accountId.ToString("D");
+        var configured = settings.Memberships.Where(m => m.Issuer == LocalIdentityPolicy.LocalIssuer && m.Subject == subject).ToArray();
+        if (configured.Length > 0)
+            return [.. configured.Where(m => m.TenantId == tenantId && m.ActorId == accountId).SelectMany(ActorResolver.ConfiguredPermissions).Distinct(StringComparer.Ordinal)];
+        var identity = await locator.FindAsync(LocalIdentityPolicy.LocalIssuer, subject, correlationId, ct);
+        if (identity == null || identity.TenantId != tenantId || identity.ActorId != accountId) return null;
+        var persisted = await states.ReadAsync(identity, correlationId, ct);
+        return persisted?.Grant is not { } grant ? null : ActorResolver.TrustedPermissions([.. ActorResolver.GrantPermissions(grant), .. persisted.RolePermissions]);
     }
 }
 

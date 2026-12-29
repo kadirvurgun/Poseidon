@@ -23,10 +23,11 @@ if (args.Length > 0 && args[0] == "--legacy-crew-browser-fixture") {
     return;
 }
 if (args.Length > 0 && args[0] == DemoFixtureCommand.Flag) {
-    // USER-GUIDE-01 UG-2: explicit opt-in FICTIONAL demo drafts for screenshots; Development/Test only.
+    // USER-GUIDE-01 UG-2: explicit opt-in FICTIONAL demo drafts for screenshots; Development/Test, or Staging with the
+    // explicit synthetic UAT switch (SyntheticSeedPolicy, infra/uat/deploy.sh); never Production.
     if (args.Length != 2) throw new ArgumentException("Usage: --demo-fixtures path/to/synthetic-demo.json");
-    DemoFixtureCommand.EnsureAllowed(environment);
-    await DemoFixtureCommand.RunAsync(connection, environment, SeedData.Load(args[1]));
+    DemoFixtureCommand.EnsureAllowed(environment, SyntheticSeedPolicy.UatSwitchFromEnvironment());
+    await DemoFixtureCommand.RunAsync(connection, environment, SeedData.Load(args[1]), uatSwitch: SyntheticSeedPolicy.UatSwitchFromEnvironment());
     Console.WriteLine("Synthetic demo fixtures added where missing; no decision, verification or signature seeded.");
     return;
 }
@@ -34,7 +35,7 @@ SeedData? data = null;
 if (args.Length != 0)
 {
     if (args.Length != 2 || args[0] != "--seed") throw new ArgumentException("Usage: [--seed path/to/synthetic-demo.json]");
-    if (environment is not ("Development" or "Test")) throw new InvalidOperationException("Synthetic demo seed is allowed only in Development or Test.");
+    SyntheticSeedPolicy.EnsureAllowed(environment, SyntheticSeedPolicy.UatSwitchFromEnvironment(), "Synthetic demo seed");
     data = SeedData.Load(args[1]);
 }
 await using var db = new PoseidonDbContext(SeedImporter.Options(connection, data), Guid.Empty, ActorContext.SeedImport(), administrativeImport: true);

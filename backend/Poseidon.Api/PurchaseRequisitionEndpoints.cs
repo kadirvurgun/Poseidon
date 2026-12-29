@@ -52,6 +52,11 @@ internal static class Purchasing
     {
         c.Db.PurchaseEvents.Add(Event(head, action, reason, content, c.Actor.Id, c.Now)); await c.Db.SaveChangesAsync(c.Ct); return RiskOutcome.Ok(head.Id, head.Revision);
     }
+    // SEC-HARDEN-20261225 (06-HR-FIN-01): the second person of a purchasing decision is a PERSON, not only another account. When the acting account shares an
+    // approved person link (ended links count, PersonAccounts) with one of the earlier authors, the actor counts as an author, so the policy refuses the step
+    // with separation_of_duties exactly as for the same account. Unlinked accounts are compared by account, as before.
+    internal static async Task<Guid[]> AuthorsWithPerson(PoseidonDbContext db, Guid actor, Guid[] authors, CancellationToken ct) =>
+        authors.Length == 0 || authors.Contains(actor) || !await PersonAccounts.Same(db, actor, [.. authors.Select(a => (Guid?)a)], ct) ? authors : [.. authors, actor];
 }
 
 public static class PurchaseRequisitionEndpoints
@@ -173,7 +178,8 @@ public static class PurchaseRequisitionEndpoints
         if (!PurchasePolicy.RequisitionActions.Contains(cmd.Action)) return RiskOutcome.Fail(400, "invalid_request");
         if (!May(h, c.Actor, row!.VesselId, cmd.Action)) return RiskOutcome.Fail(403, "permission_denied");
         var lines = await c.Db.PurchaseRequisitionLines.AsNoTracking().Where(l => l.RequisitionId == row.Id).OrderBy(l => l.LineNo).ToArrayAsync(c.Ct); var missing = PurchasePolicy.Missing([.. lines.Select(Input)]);
-        var step = PurchasePolicy.Requisition(row.State, cmd.Action, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), missing, await Used(c.Db, row.Id, c.Ct));
+        var authors = RiskCommands.AuthorIds(row.AuthorsJson); if (PurchasePolicy.RequisitionDecision(cmd.Action)) authors = await Purchasing.AuthorsWithPerson(c.Db, c.Actor.Id, authors, c.Ct);
+        var step = PurchasePolicy.Requisition(row.State, cmd.Action, cmd.Reason, c.Actor.Id, authors, missing, await Used(c.Db, row.Id, c.Ct));
         if (step.To == null) return SupplyAccess.Refuse(step.Refusal!, step.Refusal == "required_fields_missing" ? missing : null);
         row.State = step.To; row.Revision++; row.SavedAt = c.Now;
         if (cmd.Action == "SUBMIT") row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id);

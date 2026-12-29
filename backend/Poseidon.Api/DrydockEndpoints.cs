@@ -37,6 +37,8 @@ public static partial class DrydockEndpoints
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains("drydock.read");
     internal static bool CanWrite(TrustedActor a, Guid vessel) => CanRead(a) && a.HasWriteAttribution && a.CanEditVessel(vessel) && a.Permissions.Contains("drydock.write");
     internal static bool CanVerify(TrustedActor a) => CanRead(a) && a.HasWriteAttribution && a.Permissions.Contains("drydock.verify");
+    // SEC-HARDENING 25.12.2026 (G2-01): the verification is a record on the vessel; a read-only vessel grant never verifies (the CanWrite boundary).
+    internal static bool CanVerify(TrustedActor a, Guid vessel) => CanVerify(a) && a.CanEditVessel(vessel);
     private static IQueryable<Vessel> Vessels(PoseidonDbContext db, TrustedActor a) => a.Scope(db.Vessels);
 
     public static void MapDrydock(this IEndpointRouteBuilder app) {
@@ -50,7 +52,7 @@ public static partial class DrydockEndpoints
             .WithName("DrydockUpdate").Accepts<DrydockUpdateCommand>("application/json").Produces<DrydockView>();
         g.MapPost("/{id:guid}/transitions", (Guid id, HttpContext h, PoseidonDbContext db) => Run<DrydockTransitionCommand>(h, db, "DrydockTransition", id, CanWrite, _ => id, Transition))
             .WithName("DrydockTransition").Accepts<DrydockTransitionCommand>("application/json").Produces<DrydockView>().Produces<RiskFailure>(422);
-        g.MapPost("/{id:guid}/verification", (Guid id, HttpContext h, PoseidonDbContext db) => Run<DrydockVerifyCommand>(h, db, "DrydockVerify", id, (a, _) => CanVerify(a), _ => id, Verify))
+        g.MapPost("/{id:guid}/verification", (Guid id, HttpContext h, PoseidonDbContext db) => Run<DrydockVerifyCommand>(h, db, "DrydockVerify", id, CanVerify, _ => id, Verify))
             .WithName("DrydockVerify").Accepts<DrydockVerifyCommand>("application/json").Produces<DrydockView>();
     }
 
@@ -215,7 +217,7 @@ public static partial class DrydockEndpoints
             DrydockPolicy.Draft => ["PLAN", "CANCEL"], DrydockPolicy.Planned => ["START", "REPLAN", "CANCEL"], DrydockPolicy.InProgress => ["COMPLETE"], _ => [] };
         return new DrydockView(Dto(p), readiness, timeline, DrydockPolicy.Blockers("PLAN", content, readiness), DrydockPolicy.Blockers("COMPLETE", content, readiness), actions,
             write && p.State is DrydockPolicy.Draft or DrydockPolicy.Planned or DrydockPolicy.InProgress,
-            CanVerify(a) && p.State == DrydockPolicy.Completed && p.CompletedBy != a.Id && FieldOpsCommands.Human(h, a), unreadable);
+            CanVerify(a, p.VesselId) && p.State == DrydockPolicy.Completed && p.CompletedBy != a.Id && FieldOpsCommands.Human(h, a), unreadable);
     }
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db) {

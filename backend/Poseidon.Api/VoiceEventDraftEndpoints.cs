@@ -71,7 +71,7 @@ public static class VoiceEventDraftEndpoints
         g.MapGet("/capabilities", (HttpContext h, PoseidonDbContext db) => Capabilities(h, db)).WithName("VoiceDraftCapabilities").Produces<VoiceDraftCapabilitiesDto>();
         g.MapGet("/metrics", (HttpContext h, PoseidonDbContext db) => Metrics(h, db)).WithName("VoiceDraftMetrics").Produces<VoiceDraftMetricsDto>();
         g.MapGet("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => Detail(id, h, db)).WithName("VoiceDraftRead").Produces<VoiceDraftDto>();
-        g.MapPost("/transcriptions", (HttpContext h, PoseidonDbContext db) => Transcribe(h, db)).WithName("VoiceDraftTranscribe")
+        g.MapPost("/transcriptions", (HttpContext h, PoseidonDbContext db) => Transcribe(h, db)).WithFileRateLimit(FileTransferKind.Extraction).WithName("VoiceDraftTranscribe")
             .Accepts<byte[]>("audio/webm", "audio/ogg", "audio/wav", "audio/mp4").Produces<VoiceDraftTranscriptionDto>();
         g.MapPost("", (HttpContext h, PoseidonDbContext db) => Run<VoiceDraftCreateCommand>(h, db, "VoiceDraftCreate", null, c => c.Id, Create))
             .WithName("VoiceDraftCreate").Accepts<VoiceDraftCreateCommand>("application/json").Produces<VoiceDraftDto>();
