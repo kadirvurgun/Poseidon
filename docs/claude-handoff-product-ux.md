@@ -1,8 +1,8 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-29 02:45 (zamanlanmış oturum)
-in_progress: 2026-12-29 02:45 zamanlanmış oturum (RAD-007-S1 CI + QA)
+Güncelleme: 2026-12-29 05:15 (zamanlanmış oturum)
+in_progress: yok
 
 ## Görev
 Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü İşlemler/Raporlar/Tanımlamalar/Altyapı; her işlem sayfası önce grid (filtre, sırala, sayfala, Yeni/Görüntüle/Düzenle/Sil); müşteri kendi ana verisini (gemi vb.) tanımlayabilsin. 5 saatlik zamanlanmış oturumlarla devam.
@@ -18,7 +18,23 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
 
 ## Sıradaki iş (sıra)
 
-00000. **29.12 02:41 oturumu — DONDURMA KALKTI:** Kullanıcı 28.12.2026'da repoyu yeniden public yaptı ve geliştirmeyi sürdürdü (CI yeniden GitHub-hosted runner'larda; `security/hardening-20261225` 52393866774 yeşil). 28.12 oturumlarının "dondurma" notları geçersiz. Bu oturum: 19 yerel commit (RAD-007-S1 c6de8d9e/17a8511e + web dilimi + notlar) push edildi → CI. Docker kapalı (pipe yok): `PhotoReadingApiTests` yerelde DEFERRED, CI'daki PG adımı kanıt. Ardından RAD-007-S1 bağımsız QA. Sonra RAD-007-S2 (fotoğraftan arıza/bulgu taslağı, `DefectWriter`) veya RAD-008.
+00000. **29.12 02:41-05:15 oturumu — DONDURMA KALKTI, RAD-007-S2 TAMAM (PRODUCT-UX-26):**
+   - Bağlam: kullanıcı 28.12.2026'da repoyu yeniden public yaptı ve geliştirmeyi sürdürdü. CI tekrar GitHub-hosted runner'larda koşuyor. 28.12 oturumlarındaki "dondurma" notları geçersiz.
+   - RAD-007-S1 için bağımsız QA yapıldı: blocker yok. Major #1-#3, #7 ve minor #5 ile #8-#11 düzeltildi; #13'ün ön doldurma maddesi de düzeltildi.
+   - RAD-007-S2 (fotoğraftan arıza taslağı → insan onayıyla `Defect` beyanı) yazıldı, bağımsız QA yapıldı: blocker yok, 2 major düzeltildi. Rapor: `docs/phases/PRODUCT-UX-26.md`. Tasarım: `docs/analysis/rad-007-photo-inspection-20261225.md` §9.
+   - CI 52411408572 (56e560f4, yalnız S1): KIRMIZI. İki gerçek test hatası teşhis edildi:
+     - `S1ScopeCoverageTests.cs:155`: sabit sayılar güncellenmemişti; 790/743/778 → 798/751/786 yapıldı.
+     - `PhotoReadingApiTests.cs:162`: `PmsActor` temel üyelik izinlerini koruyor, bu yüzden test `ai.copilot.read`'i gerçekte kaldırmıyordu. Test yardımcısı `PmsActorWithout` eklendi. Ürün kodu değişmedi.
+   - Bu iki hata yerelde yeniden üretilemedi (Docker kapalı). Düzeltme tek push ile gönderildi; bu, 1. düzeltme denemesi. **Sıradaki oturum önce bu koşunun sonucuna baksın.** Aynı adım tekrar kırmızıysa bu 2. deneme sayılır ve CI protokolünün 5. maddesine göre durulup kullanıcıya rapor edilir.
+   - Yerel sonuçlar: solution build 0/0, pending yok, Domain photo 75/75, Persistence unit 389/389 + guard 4/4, API unit 966/966, contract script'leri 38/38, vitest 25/25 (+i18n/PmsPanels 79/79), tsc 0, eslint temiz, i18n OK. PG testleri DEFERRED (CI'da koşacak).
+   - Sıradaki iş (CI yeşil olunca):
+     - (a) RAD-007-S3: etiket/plaka okuma → ekipman eşleştirme önerisi. `Asset` alanları yalnız onayla değişir.
+     - (b) RAD-008.
+     - (c) Kalan QA maddeleri: S1 #4 test boşlukları (429, EXPIRED, metadata uçtan uca), #6 eşzamanlı `/read`, #12 `MeasuredAt` alt sınırı; S2 #3/#4/#7.
+   - Varsayımlar:
+     - S2 taslağına ekipman pini eklenmedi; ekipman arıza ekranında bağlanır.
+     - Gözlem zamanı isteğe bağlı; boş bırakılırsa Missing kalır.
+     - S1/S2 aynı kotayı ve `ai.vision.enabled` anahtarını kullanır.
 
 0000. **28.12 21:41 oturumu — DONDURMA SÜRÜYOR:** Kullanıcıdan devam talimatı yok; yeni iş başlatılmadı, fetch/merge/push/CI yapılmadı, test koşulmadı. Yalnız bu not yerel commit olarak eklendi (dal origin'in 19 commit önünde).
 0000. **28.12 16:42 oturumu — DONDURMA SÜRÜYOR:** Kullanıcıdan devam talimatı yok; yeni iş başlatılmadı, fetch/merge/push/CI yapılmadı, test koşulmadı. Yalnız bu not yerel commit olarak eklendi (dal origin'in 18 commit önünde).
