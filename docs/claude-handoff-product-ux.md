@@ -25,7 +25,7 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
    - **CI 52604761058 (f9ca44f9): 9/9 YEŞİL**; S3 PG testleri de geçti. Bağımsız QA yapıldı: blocker/major yok, minor #1-#4 d2c2d440 ile düzeltildi (yerelde API unit 1020/1020, vitest 8/8), nit #5 açık. d2c2d440 + bu not push edildi. **Sıradaki oturum önce bu koşuya baksın;** kırmızıysa CI protokolünü uygula.
    - Sıradaki iş:
      - (a) RAD-007-S3 QA nit #5 (istemci karakter kuralı BMP) ve SQL ön filtre (QA #3 kalanı) — düşük öncelik.
-     - (b) RAD-008: uzaktan yönetilen/yarı otonom gemi operasyon kaydı, alarm entegrasyonu ve insan müdahalesi kuyruğu. Önce bir tasarım notu yazılmalı.
+     - (b) **RAD-008-S1'i uygula:** tasarım notu `docs/analysis/rad-008-remote-operations-20261230.md` hazır (30.12). Kapsam: `RemoteOperationProfile` (dört göz, varsayılan kapalı), append-only `RemoteOperationEvent` (entegrasyon profili ile alınır, idempotent) ve `InterventionRequest` kuyruğu (yalnız insan çözer, UXF-10 ile yükseltme). Komut gönderme veya otonom karar yok. Not commit edildi; push, 870d3470 CI koşusu bitince yapılır.
      - (c) S1/S2 kalan QA maddeleri: S1 #4/#6/#12; S2 #3/#4/#7.
    - Varsayımlar: pasif ekipmana bağlama serbest (durum görünür); alan silme bu akışta yok; okunan değerler alanlara yalnız kişi düğmeye basınca kopyalanır.
 
