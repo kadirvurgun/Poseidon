@@ -384,7 +384,7 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
   const [internal, setInternal] = useGridQueryState({ url: false, storageKey: controlled ? null : 'poseidon.grid.entity.' + id })
   const query = controlled ?? internal
   const [selected, setSelected] = useState<readonly string[]>([])
-  const setQuery = useCallback((next: GridQuery) => { setSelected([]); if (onQueryChange) onQueryChange(next); if (!controlled) setInternal(next) }, [controlled, onQueryChange])
+  const setQuery = useCallback((next: GridQuery) => { setSelected([]); if (onQueryChange) onQueryChange(next); if (!controlled) setInternal(next) }, [controlled, onQueryChange, setInternal])
   const [pending, setPending] = useState<{ command: GridCommand<T>; rows: readonly T[]; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [showFilters, setShowFilters] = useState(() => Object.values(query.filters).some(Boolean))
