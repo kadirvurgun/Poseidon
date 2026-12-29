@@ -143,6 +143,19 @@ public static partial class VoyageEndpoints
     private static bool Valid(VoyageContent c) => c.Code != null && Code(c.Code, 64) && Text(c.FromPort, 200, c.FromPort != null) && Text(c.ToPort, 200, c.ToPort != null) && Text(c.Notes, 2000, c.Notes != null) &&
         VoyageAccess.Utc(c.PlannedDepartureAt, c.PlannedArrivalAt) && VoyagePolicy.PlanTimes(c.PlannedDepartureAt, c.PlannedArrivalAt);
 
+    // UAT QA-023: the fields of a refused voyage, named for the form (the same rules as Valid).
+    internal static string[] RefusedFields(VoyageContent? c)
+    {
+        if (c == null) return [];
+        var bad = new List<string>();
+        if (c.Code == null || !Code(c.Code, 64)) bad.Add("code");
+        if (!Text(c.FromPort, 200, c.FromPort != null)) bad.Add("fromPort");
+        if (!Text(c.ToPort, 200, c.ToPort != null)) bad.Add("toPort");
+        if (!Text(c.Notes, 2000, c.Notes != null)) bad.Add("notes");
+        if (!VoyageAccess.Utc(c.PlannedDepartureAt, c.PlannedArrivalAt) || !VoyagePolicy.PlanTimes(c.PlannedDepartureAt, c.PlannedArrivalAt)) bad.Add("plannedArrivalAt");
+        return [.. bad];
+    }
+
     private static Task<IResult> Save(Guid vessel, HttpContext h, PoseidonDbContext db) =>
         Command<VoyageCommand>(h, db, WriteAction, "VoyageSave", vessel, a => Writes(a, vessel), new { }, c => c.Id != Guid.Empty && c.Content != null && Valid(c.Content),
             async (actor, command) => {
@@ -159,7 +172,7 @@ public static partial class VoyageEndpoints
                 } else head.Revision = checked(head.Revision + 1);
                 head.Code = c.Code; head.FromPort = c.FromPort; head.ToPort = c.ToPort; head.PlannedDepartureAt = c.PlannedDepartureAt; head.PlannedArrivalAt = c.PlannedArrivalAt; head.Notes = c.Notes;
                 return await Commit(h, db, head, VoyagePolicy.Save, null, actor.Id);
-            });
+            }, refusedFields: c => RefusedFields(c.Content));
 
     private static async Task<(Voyage? Voyage, IResult? Error)> Load(HttpContext h, PoseidonDbContext db, TrustedActor actor, Guid vessel, Guid id, uint version)
     {

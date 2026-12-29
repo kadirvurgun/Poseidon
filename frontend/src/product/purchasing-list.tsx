@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EntityGrid, FormField, gridCsv, useGridQueryState, usePatternText, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import type { Locale } from '../i18n'
 import * as api from './api'
-import { NewRecordVesselPicker, newRecordVessels, operationCopy, operationVesselLabel, type OperationVessel } from './OperationGrid'
+import { defaultNewVessel, NewRecordVesselPicker, newRecordVessels, operationCopy, operationVesselLabel, type OperationVessel } from './OperationGrid'
 import { supplyApi, type Choice, type ChoiceKind, type SupplyStep } from './purchasing-api'
 import { ashore, failureText, refusalText, usePurchasingLanguage, word, type PurchasingCopy } from './purchasing-view'
 
@@ -55,7 +55,7 @@ export function SupplyGrid<R>({ id, label, source, columns, rowKey, rowLabel, ve
     cell: r => { const v = vesselOf(r); return `${v.vesselCode} · ${v.vesselName}${vessels.find(x => x.id === v.vesselId)?.status === 'Retired' ? ` (${words.retired})` : ''}` },
     filter: { kind: 'select', options: vessels.map(v => ({ value: v.id, label: operationVesselLabel(v, language) })) } }, ...columns], [vessels, vesselOf, columns, words, language])
   const own: GridCommand<R>[] = [...(onNew ? [{ key: 'new', kind: 'new' as const, disabledReason: () => vessels && writable.length === 0 ? words.noWritable : null,
-    run: () => { if (!vessels) onNew(''); else if (writable.length === 1) onNew(writable[0].id); else setChoosing(true) } }] : []), { key: 'view', kind: 'view', run: picked => onOpen(picked[0]) }, ...commands]
+    run: () => { const vessel = vessels ? defaultNewVessel(writable) : ''; if (vessel !== null) onNew(vessel); else setChoosing(true) } }] : []), { key: 'view', kind: 'view', run: picked => onOpen(picked[0]) }, ...commands]
   const error = source.error ?? exportError
   return <>
     {choosing && onNew && <NewRecordVesselPicker language={language} vessels={writable} cancelLabel={pt('entity.cancel')} onCancel={() => setChoosing(false)} onPick={v => { setChoosing(false); onNew(v) }}/>}

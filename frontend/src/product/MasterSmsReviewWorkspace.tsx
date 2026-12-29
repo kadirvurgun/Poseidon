@@ -62,7 +62,7 @@ function ReviewList({ language, w, vessel, go }: { language: Locale; w: Words; v
       { key: 'state', header: x('status'), value: r => r.state, cell: r => <Mark w={x} state={r.state}/>, sortable: true, filter: { kind: 'select', options: reviewStates.map(value => ({ value, label: x('st_' + value) })) } },
       { key: 'reviewedOn', header: x('reviewedOn'), value: r => r.reviewedOn ?? '', cell: r => r.reviewedOn ?? none, sortable: true },
       count('deficiencies', r => r.deficiencies), count('recommendations', r => r.recommendations),
-      { ...count('openActions', r => r.openActions + r.awaitingAnswer), cell: r => <>{r.openActions + r.awaitingAnswer}{r.overdueActions > 0 && <> <Badge tone="danger" data-status="OVERDUE">{x('st_OVERDUE')}: {r.overdueActions}</Badge></>}</> }, savedColumn(language)]
+      { ...count('openActions', r => r.openActions + r.awaitingAnswer), defaultHidden: false /* overdue actions stay in sight */, cell: r => <>{r.openActions + r.awaitingAnswer}{r.overdueActions > 0 && <> <Badge tone="danger" data-status="OVERDUE">{x('st_OVERDUE')}: {r.overdueActions}</Badge></>}</> }, savedColumn(language)]
   }, [language])
   return <>
     <RecordGrid id={screen} label={w('title')} language={language} vessel={vessel} load={smsReviewApi.list} columns={columns} open={open} rowLabel={r => `${r.periodTo ?? t.notRecorded} · ${r.vesselCode}`} emptyText={t.empty} onVessel={v => go(`${base}?vessel=${v}`)}

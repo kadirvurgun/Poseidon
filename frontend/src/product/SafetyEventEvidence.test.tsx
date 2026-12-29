@@ -50,6 +50,21 @@ it('declares the checksum first and sends the same bytes; the file name stays on
   expect(JSON.stringify(sent[0])).not.toContain('private-name'); expect(sent[1].init.method).toBe('PUT')
 })
 
+// UAT QA-002 (29.12.2026): the UAT answer was 200 with available true, no action and PNG named twice (bound default plus configured list).
+it('opens the list and the upload form for the real answer with a repeated type and no action', async () => {
+  list = { items: [], uploadPurposes: ['REPORT', 'INVESTIGATION'], uploadActions: [], available: true, maxBytes: 5242880, allowedTypes: ['image/png', 'image/png', 'image/jpeg', 'application/pdf'] }
+  render(<SafetyEventEvidence vessel={vessel} event={event} people={null} disabled={false}/>)
+  expect(await screen.findByText('No file is attached.')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(document.querySelector<HTMLInputElement>('#se-file')!.accept).toBe('image/png,image/jpeg,application/pdf')
+  expect(within(screen.getByLabelText('Belongs to')).getAllByRole('option')).toHaveLength(2)
+})
+
+it('still refuses a file type outside the closed list', async () => {
+  list = { ...list as object, allowedTypes: ['image/png', 'text/plain'] }
+  await expect(evidenceApi.list(vessel, eventId, new AbortController().signal)).rejects.toMatchObject({ status: 502 })
+})
+
 it('refuses an answer that names the uploader of a report', async () => {
   list = { ...list as object, items: [file({ uploadedBy: person })] }
   await expect(evidenceApi.list(vessel, eventId, new AbortController().signal)).rejects.toMatchObject({ status: 502 })

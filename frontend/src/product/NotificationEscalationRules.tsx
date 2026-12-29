@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { DeleteRecord, EntityGrid, RecordForm, RecordFormActions, RecordFormSection, defaultGridQuery, fieldProps, FormField, useFormAttempt, usePatternText,
@@ -25,7 +26,7 @@ const admin = localizedCopy('UserAdmin_tsx_copy')
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(values[k] ?? ''))
 const code = (c: Copy, prefix: 'src_' | 'sev_' | 'tk_', value: string) => (c as Record<string, string>)[prefix + value] ?? value
 const bundle = (language: Locale, value: string) => word(admin[language] as unknown as ConfigCopy, 'bundle_', value)
-const date = (value: string, language: Locale) => new Date(value).toLocaleString(language)
+const date = (value: string, language: Locale) => formatInstant(new Date(value), { locale: language })
 const ids = { name: 'esc-name', sourceKind: 'esc-source', minSeverity: 'esc-severity', waitMinutes: 'esc-wait', targetKind: 'esc-target-kind', targetRoleId: 'esc-target-role',
   targetMembershipId: 'esc-target-person', notes: 'esc-notes' } as const
 type Field = keyof typeof ids
@@ -64,7 +65,7 @@ export function NotificationEscalationRules({ session, language }: { session: ap
     <p className="vessel-registry__hint">{c.intro}</p>
     {/* Shown whatever the server answers: which engine applies which kind of rule (FINAL-CLEANUP-20261223, REST-BACKEND-20261224). */}
     <p className="config-note" role="note" data-testid="escalation-engine-note">{c.engineNote}</p>
-    {notice && <p role={notice.tone}>{notice.text}</p>}
+    {notice && <p role={notice.tone} data-notice={notice.tone === 'status' ? 'success' : undefined}>{notice.text}</p>}
     {mode.kind === 'list' ? <RuleList c={c} language={language} session={session} list={list} query={query} setQuery={setQuery} setMode={m => { setNotice(null); setMode(m) }}
         onNotice={setNotice}/>
       : mode.kind === 'new' ? session && <RuleForm record={null} csrf={session.csrfToken} language={language} onCancel={() => toList()} onSaved={r => toList(fill(c.saved, { name: r.name }))}/>
@@ -84,9 +85,9 @@ function RuleList({ c, language, session, list, query, setQuery, setMode, onNoti
     { key: 'minSeverity', header: c.colSeverity, value: r => code(c, 'sev_', r.minSeverity), sortable: true },
     { key: 'waitMinutes', header: c.colWait, value: r => r.waitMinutes, sortable: true, align: 'end' },
     // The target kind is exported; the named target (a role or a person's name) is not written to the CSV export.
-    { key: 'targetKind', header: c.targetKind, value: r => code(c, 'tk_', r.targetKind) },
+    { key: 'targetKind', header: c.targetKind, value: r => code(c, 'tk_', r.targetKind), defaultHidden: true }, // QA-027: the Target column names it; the kind waits in the column chooser,
     { key: 'target', header: c.colTarget, value: r => targetText(c, language, r), exported: false },
-    { key: 'active', header: c.colActive, value: r => r.active ? c.active : c.inactive, sortable: true, cell: r => stateBadge(c, r),
+    { key: 'active', header: c.colActive, status: true, value: r => r.active ? c.active : c.inactive, sortable: true, cell: r => stateBadge(c, r), // QA-027: the state stays in sight, last
       filter: { kind: 'select', options: [{ value: 'true', label: c.active }, { value: 'false', label: c.inactive }] } },
     { key: 'updatedAt', header: c.colUpdated, value: r => r.updatedAt, cell: r => date(r.updatedAt, language), sortable: true },
   ], [c, language])

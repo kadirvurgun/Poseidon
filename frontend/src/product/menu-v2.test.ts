@@ -48,7 +48,7 @@ describe('Eşleme mapping (199 old menu items)', () => {
     const all = menuViews.map(view => view.key)
     expect(new Set(all).size).toBe(all.length)
     expect({ page: counts('page'), tab: counts('tab'), filter: counts('filter'), action: counts('action'), role: counts('role'), topbar: counts('topbar'), mobile: counts('mobile') })
-      .toEqual({ page: 60, tab: 104, filter: 12, action: 8, role: 13, topbar: 1, mobile: 1 })
+      .toEqual({ page: 60, tab: 103, filter: 12, action: 8, role: 13, topbar: 2, mobile: 1 })
     for (const view of menuViews) expect(menuPage(view.page), view.key).not.toBeNull()
     // Every page hosts at least one view that can land it.
     for (const page of menuPages) expect(page.views.some(view => ['page', 'tab', 'filter', 'role'].includes(view.placement)), page.id).toBe(true)
@@ -72,6 +72,8 @@ describe('Eşleme mapping (199 old menu items)', () => {
       'regulatory-change-register': { placement: 'tab' },
       // UXF-10: the notification page with the company's escalation rules is a company definition (Tanımlar) of its own.
       'notification-escalation': { page: 'Bildirim yükseltme kuralları', placement: 'page' },
+      // QA-030 (UAT 29.12.2026): the assistant limits page is not listed in the menu; Settings › Parameters opens it.
+      'regulatory-ai-governance': { placement: 'topbar' },
     }
     for (const row of rows) {
       const key = row[10], place = menuPlace(key)!

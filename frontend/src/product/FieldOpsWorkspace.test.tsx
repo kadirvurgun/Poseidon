@@ -210,6 +210,15 @@ it('PO UAT 23.12.2026: a new daily log and a new drydock package end with "Cance
   }
 })
 
+// UAT QA-005 (29.12.2026): a new drydock package was saved empty and listed as "unnamed package".
+it('refuses to save a new drydock package that names nothing and saves one with its project reference', async () => {
+  const user = userEvent.setup(); history.replaceState(null, '', `/app/drydock-planning?vessel=${vessel}&new=1`); render(<FieldOpsWorkspace/>)
+  await user.click(await screen.findByRole('button', { name: 'Save' }))
+  expect(await screen.findByTestId('record-identity-missing')).toHaveTextContent('An empty record cannot be saved'); expect(commands).toHaveLength(0)
+  await user.type(document.getElementById('dd-new-project') as HTMLInputElement, 'FICTIONAL DD-2027'); await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(commands).toHaveLength(1))
+})
+
 it('offers no step on the saved log or package while its form is open; Save names a wrong value and sends nothing', async () => {
   const user = userEvent.setup(); history.replaceState(null, '', `/app/tug-daily-log?vessel=${vessel}&id=${logId}&mode=edit`); render(<FieldOpsWorkspace/>)
   const save = await screen.findByRole('button', { name: 'Save' }); expect(save).toBeEnabled(); expect(screen.queryByText(/^Fix /)).toBeNull(); expect(screen.queryByRole('button', { name: 'Submit for Master review' })).toBeNull()

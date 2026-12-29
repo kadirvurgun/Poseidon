@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { formatInstant } from '../lib/datetime'
 import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Button } from '../components/ui/button'
@@ -25,7 +26,7 @@ export function UsageHealthPanel({ language, offline = false }: { language: Loca
       .catch(error => { if (!controller.signal.aborted) setFailure(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [attempt])
-  const when = (value: string | null) => value ? new Intl.DateTimeFormat(language === 'tr' ? 'tr-TR' : language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : t.never
+  const when = (value: string | null) => value ? formatInstant(new Date(value), { locale: language }) : t.never
   const moduleName = (m: string) => word(t, 'mod_' + m)
 
   const moduleColumns: GridColumn<UsageModule>[] = [

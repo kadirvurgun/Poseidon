@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
-import { formatInstant } from '../lib/datetime'
+import { formatInstant, formatDay } from '../lib/datetime'
 import { ApiError } from './api'
 import { failureKind } from './EntityWorkspace'
 import { anyReader } from './due-notice-api'
@@ -25,7 +25,7 @@ export const deliveryName = (c: DueNoticeCopy, channel: string, state: string) =
 export const stepName = (c: DueNoticeCopy, step: string) => step === 'REVIEW' ? c.needsReview : step === 'OVERDUE' ? c.overdue : fill(c.daysBefore, { days: step.slice(1) })
 export const when = (iso: string) => formatInstant(iso)
 // A due date is a calendar day, not an instant: it never moves with the reader's time zone.
-export const day = (iso: string, language: Locale) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(language, { timeZone: 'UTC', dateStyle: 'medium' })
+export const day = (iso: string, language: Locale) => formatDay(iso, { locale: language }) // QA-037: the one date format
 export const asApiError = (error: unknown) => error instanceof ApiError ? error : null
 export function dueNoticeFailure(c: DueNoticeCopy, error: ApiError | null) {
   if (error?.code === 'separation_of_duties') return c.ownDraft

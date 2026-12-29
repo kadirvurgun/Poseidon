@@ -44,7 +44,7 @@ describe('crew certificates offline copy', () => {
     const table = screen.getByRole('table'); expect(within(table).getByText('FICTIONAL-COC')).toBeVisible(); expect(within(table).queryByText('FICTIONAL-NO-1')).not.toBeInTheDocument()
     const pending = within(table).getByText('FICTIONAL-COC').closest('tr')!
     expect(pending).toHaveAttribute('data-status', 'UNVERIFIED'); expect(within(pending).getByText('Unverified')).toBeVisible()
-    expect(within(pending).getByText('PENDING_VERIFICATION')).toBeVisible()
+    expect(within(pending).getByText('Pending verification')).toHaveAttribute('data-code', 'PENDING_VERIFICATION')
     const unknownRow = within(table).getByText('FICTIONAL-BST').closest('tr')!
     expect(unknownRow).toHaveAttribute('data-status', 'EXPIRY_UNKNOWN'); expect(within(unknownRow).getAllByText(/unknown/i).length).toBeGreaterThan(0)
     expect(within(unknownRow).queryByText(/^verified/i)).not.toBeInTheDocument()

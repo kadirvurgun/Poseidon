@@ -26,6 +26,9 @@ describe('DEV-110 critical spares and requisitions', () => {
     const part = '44444444-4444-4444-8444-444444444444', at = '/app/critical-spares/' + executionVessel
     expect(readSparesLocation(at, `?id=${part}&mode=edit&list=all&q=seal`)).toEqual({ vessel: executionVessel, tab: 'spares', invalid: false, id: part, mode: 'edit', list: { grid: 'q=seal', all: true } })
     expect(readSparesLocation(at, '?new=1')).toEqual({ vessel: executionVessel, tab: 'spares', invalid: false, create: true })
+    // UAT-QA-024: a new part started on Envanter ve stok returns there; only known list pages and only with new=1.
+    expect(readSparesLocation(at, '?new=1&from=inventory-stock').invalid).toBe(false)
+    for (const bad of ['?new=1&from=admin', '?from=inventory-stock', '?new=1&from=inventory-stock&from=spare-parts-catalog']) expect(readSparesLocation(at, bad).invalid).toBe(true)
     for (const bad of ['?mode=edit', `?id=${part}&new=1`, `?id=${part}&tab=requisitions`, '?id=x', `?id=${part}&mode=delete`]) expect(readSparesLocation(at, bad).invalid).toBe(true)
     expect(readSparesLocation('/app/critical-spares', `?id=${part}`).invalid).toBe(true)
   })

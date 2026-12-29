@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { DeleteRecord, EntityGrid, FormActionBar, defaultGridQuery, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
@@ -44,7 +45,7 @@ const label = (c: Copy, prefix: 'type' | 'dir' | 'auth' | 'sched' | 'status' | '
   (c as Record<string, string>)[`${prefix}_${code}`] ?? code
 const statusBadge = (c: Copy, p: IntegrationProfile) =>
   <span data-slot="badge" data-tone={p.status === 'ENABLED' ? 'success' : p.status === 'DISABLED' ? 'neutral' : 'warning'}>{label(c, 'status', p.status)}</span>
-const date = (value: string | null, language: string) => value ? new Date(value).toLocaleString(language) : '—'
+const date = (value: string | null, language: string) => value ? formatInstant(new Date(value), { locale: language }) : '—'
 function testText(c: Copy, p: IntegrationProfile, language: string) {
   const t = p.lastTest
   if (!t) return c.testNever
@@ -140,7 +141,7 @@ function ProfileList({ session, go }: { session: api.Session | null; go: (href: 
     ] : []),
   ]
   return <>
-    {notice && <p role={notice.tone}>{notice.text}</p>}
+    {notice && <p role={notice.tone} data-notice={notice.tone === 'status' ? 'success' : undefined}>{notice.text}</p>}
     <EntityGrid id="integration-profiles" label={c.title} mode="server" columns={columns} rows={list.data?.items ?? []} total={list.data?.total ?? 0}
       rowKey={r => r.id} rowLabel={r => r.name} query={query} onQueryChange={setQuery} commands={commands} selection="single"
       onOpen={r => go(`${base}/${r.id}`)} loading={list.loading} exportName="integration-profiles"

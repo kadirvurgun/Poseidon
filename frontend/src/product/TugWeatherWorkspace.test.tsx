@@ -7,6 +7,7 @@ import { TugWeatherWorkspace } from './TugWeatherWorkspace'
 import { decodeWeatherPage, emptyWeather, weatherErrors, weatherInputs, weatherPath } from './tug-weather-api'
 import { ruleCopyOf, ruleWord } from './CompanyRuleParts'
 import { ruleShape } from './company-rule-api'
+import { showAllColumns } from './list-grid.test-helper'
 
 // NP-02: Römorkaj hava durumu. Mocked API only; synthetic ids and FICTIONAL text.
 const a = '66666666-6666-4666-8666-666666666661', b = '66666666-6666-4666-8666-666666666662', tug = '77777777-7777-4777-8777-777777777771', jobId = '88888888-8888-4888-8888-888888888881', actor = '44444444-4444-4444-8444-444444444444'
@@ -78,7 +79,7 @@ describe('towage weather page', () => {
     single = { ...pending, withdrawal: { ...asked, canConfirm: true } }; history.replaceState(null, '', `/app/tug-weather/${a}?vessel=${tug}&action=settle`); render(<TugWeatherWorkspace/>)
     section = (await screen.findByLabelText('Gerekçe')).closest('section')!; await user.type(within(section).getByLabelText('Gerekçe'), 'KURGUSAL yanlış iş'); await user.click(within(section).getByRole('button', { name: 'Geri çekmeyi onayla' }))
     await waitFor(() => expect(calls).toHaveLength(2)); expect(calls[1].body).toMatchObject({ decision: 'CONFIRM' })
-  })
+  }, 20000) // three renders of the grid and the record page; over 5 s on a loaded machine (also on main)
   it('lets only a second person verify or return a record, with a reason', async () => {
     const user = userEvent.setup(); list = page({ items: [row(), row({ id: b, canWrite: false, canReview: true, currentRequest: false })] })
     history.replaceState(null, '', '/app/tug-weather'); const view = render(<TugWeatherWorkspace/>); const grid = await screen.findByRole('table'), pick = await within(grid).findAllByRole('radio')
@@ -89,10 +90,11 @@ describe('towage weather page', () => {
     await user.click(within(section).getByRole('button', { name: 'Doğrula' })); expect(calls).toHaveLength(0); expect(reason).toHaveAttribute('aria-invalid', 'true')
     await user.type(reason, 'KURGUSAL bültenle aynı'); await user.click(within(section).getByRole('button', { name: 'Doğrula' })); await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0].url).toContain(`/tug-weather/${a}/review?vesselId=${tug}`); expect(calls[0].body).toEqual({ expectedVersion: 5, decision: 'VERIFY', reason: 'KURGUSAL bültenle aynı' })
-  })
+  }, 20000)
   it('opens on the grid, shows a missing value as unknown and says why a withdrawn record cannot change', async () => {
     const user = userEvent.setup(); history.replaceState(null, '', '/app/tug-weather'); render(<TugWeatherWorkspace/>)
     const grid = await screen.findByRole('table')
+    await showAllColumns()
     expect((await within(grid).findAllByText('KURGUSAL hava servisi'))).toHaveLength(2)
     expect(within(grid).getAllByText('Bilinmiyor').length).toBeGreaterThanOrEqual(2)
     expect(document.querySelector('[data-state="not-configured"]')).not.toBeNull()

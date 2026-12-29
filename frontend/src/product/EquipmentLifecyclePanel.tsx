@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatDay } from '../lib/datetime'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
@@ -72,7 +73,7 @@ export function EquipmentLifecyclePanel({ vessel, asset, canWrite, disabled, uns
   return <section className="equipment-lifecycle" aria-labelledby={`equipment-lifecycle-${asset.id}`}>
     <h3 id={`equipment-lifecycle-${asset.id}`}>{c.title}</h3>
     <p><EquipmentStateBadge status={asset.status} language={language}/>
-      {asset.statusChangedAt && state !== 'Draft' && <span> · {c.since.replace('{{date}}', new Date(asset.statusChangedAt).toLocaleDateString(language))}</span>}</p>
+      {asset.statusChangedAt && state !== 'Draft' && <span> · {c.since.replace('{{date}}', formatDay(asset.statusChangedAt, { locale: language }))}</span>}</p>
     {state === 'Draft' && <p>{c.draftHint}</p>}
     {state === 'Inactive' && <p>{c.inactiveHint}</p>}
     {asset.statusReason && state !== 'Draft' && <dl><div><dt>{c.reason}</dt><dd>{asset.statusReason}</dd></div></dl>}

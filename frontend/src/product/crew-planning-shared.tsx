@@ -52,7 +52,7 @@ export function MemberName({ t, m }: { t: PlanCopy; m: Pick<Member, 'personId' |
 }
 // Plain text of the same label, for select options. A hidden name stays hidden; the short record id tells two hidden people apart.
 export const memberText = (t: PlanCopy, m: { displayName: string | null; nameState: string; positionCode: string | null; assignmentId: string }) =>
-  [m.displayName ?? `${say(t, 'v_Name' + m.nameState)} ${m.assignmentId.slice(0, 8)}`, m.positionCode].filter(Boolean).join(' · ')
+  [m.displayName ?? (m.positionCode ? null : say(t, 'v_Name' + m.nameState)), m.positionCode].filter(Boolean).join(' · ')
 export function MemberHead({ t, m, children }: { t: PlanCopy; m: Member; children?: ReactNode }) {
   return <><h3><MemberName t={t} m={m}/> {children}</h3>
     <p>{[m.positionCode, m.rank].filter(Boolean).join(' · ') || t.notRecorded} · <bdi><DateTimeText value={m.from} empty={t.notRecorded}/> – <DateTimeText value={m.to} empty={t.openEnded}/></bdi> · <span data-presence={m.presence}>{say(t, 'presence_' + m.presence)}</span></p></>

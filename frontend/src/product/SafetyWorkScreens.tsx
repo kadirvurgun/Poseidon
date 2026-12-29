@@ -24,10 +24,13 @@ type NamedRow = WorkRow & { vesselCode: string; vesselName: string }
 function WorkGrid({ id, rows, x, go, oneVessel, emptyText, scope, details = true }: { id: string; rows: readonly NamedRow[]; x: SafetyCopy; go: Go; oneVessel?: boolean; emptyText?: ReactNode; scope?: ReactNode; details?: boolean }) {
   const severity = (r: WorkRow) => r.severity === null ? x.t.unknown : r.owner === 'DEFECT' ? word(x.t, 'cr_', r.severity) : word(x.e, 'sev_', r.severity)
   const columns: GridColumn<NamedRow>[] = [
-    textColumn('reference', x.o.reference, r => r.reference), { ...textColumn<NamedRow>('source', x.o.source, r => r.owner, r => ownerName(r.owner, x)), filter: occurring(rows, r => r.owner, v => ownerName(v as WorkOwner, x)) },
+    textColumn('reference', x.o.reference, r => r.reference), { ...textColumn<NamedRow>('source', x.o.source, r => r.owner, r => ownerName(r.owner, x)), defaultHidden: true, filter: occurring(rows, r => r.owner, v => ownerName(v as WorkOwner, x)) },
     textColumn('title', x.r.fieldTitle, r => r.title), { ...textColumn<NamedRow>('state', x.e.colState, r => workState(r.owner, r.state, x)), keep: true },
-    { ...textColumn<NamedRow>('step', x.o.nextStep, r => stepName(r.nextAction, x), r => <>{stepName(r.nextAction, x)}{details && r.mine && <> <Badge tone="neutral">{x.o.yourStep}</Badge></>}</>), filter: occurring(rows, r => stepName(r.nextAction, x), v => v) }, textColumn('severity', x.e.colSeverity, severity),
-    textColumn('due', x.e.due, r => r.dueDate, r => r.dueDate && <><DateTimeText value={r.dueDate}/>{r.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>}</>), textColumn('owner', x.e.owner, r => r.ownerRoles.length ? roleNames(r.ownerRoles, x.language) : null),
+    { ...textColumn<NamedRow>('step', x.o.nextStep, r => stepName(r.nextAction, x), r => <>{stepName(r.nextAction, x)}{details && r.mine && <> <Badge tone="neutral">{x.o.yourStep}</Badge></>}</>), defaultHidden: false, filter: occurring(rows, r => stepName(r.nextAction, x), v => v) },
+    // QA-027: the source waits in the column chooser (its filter stays); the next step and the due date with Overdue stay in sight,
+    // who acts comes next (before severity), so it stays in sight on a one-vessel screen.
+    { ...textColumn<NamedRow>('due', x.e.due, r => r.dueDate, r => r.dueDate && <><DateTimeText value={r.dueDate}/>{r.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>}</>), defaultHidden: false },
+    textColumn('owner', x.e.owner, r => r.ownerRoles.length ? roleNames(r.ownerRoles, x.language) : null), textColumn('severity', x.e.colSeverity, severity),
     ...(details ? [textColumn<NamedRow>('verifier', x.s.f_VERIFIER, r => r.verifierRoles.length ? roleNames(r.verifierRoles, x.language) : null), textColumn<NamedRow>('requirement', x.ev.requirement, r => r.requirement), textColumn<NamedRow>('evidence', x.ev.evidence, r => r.hasEvidence === null ? null : r.hasEvidence ? x.o.hasFile : x.ev.evidenceNone)] : []),
     textColumn('recorded', x.o.recorded, r => r.recordedAt, r => utc(r.recordedAt))]
   return <SafetyRecordGrid id={id} label={x.s.list} language={x.language} rows={rows} columns={columns} rowKey={r => r.owner + r.key} rowLabel={r => name(r.reference, r.title) || ownerName(r.owner, x)} oneVessel={oneVessel}

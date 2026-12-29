@@ -4,11 +4,15 @@ import { RouteNotFound, RouteVesselPicker } from './RouteStates'
 import * as api from './api'
 import { changeAppLanguage } from '../i18n'
 import { AuditWorkspace } from './AuditWorkspace'
+import { replaceTo } from './app-navigation'
 
 vi.mock('./EnterpriseChrome', async original => ({ ...(await original<typeof import('./EnterpriseChrome')>()), EnterpriseChrome: () => null }))
+vi.mock('./app-navigation', async original => ({ ...(await original<typeof import('./app-navigation')>()), replaceTo: vi.fn() }))
 vi.mock('./api', async original => ({ ...(await original<typeof import('./api')>()), session: vi.fn(), vessels: vi.fn() }))
 
 const vessel = 'd1a00000-0000-4000-8000-000000000001'
+const other = 'd1a00000-0000-4000-8000-000000000002'
+const row = (id: string, code: string, name: string) => ({ id, companyId: 'd1a00000-0000-4000-8000-0000000000c1', code, name, kind: 'Ship', status: 'Active', version: 1, canEdit: false })
 const session = (canRead = true) => ({ authenticated: true, canRead, tenantId: 'd1a00000-0000-4000-8000-0000000000f1', actorId: 'd1a00000-0000-4000-8000-0000000000f2', csrfToken: 'c' }) as unknown as api.Session
 
 describe('PO-UAT route states', () => {
@@ -25,14 +29,22 @@ describe('PO-UAT route states', () => {
 
   it('U-17 shows the vessel picker; each vessel opens the screen for that vessel', async () => {
     vi.mocked(api.session).mockResolvedValue(session())
-    vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: vessel.toUpperCase(), companyId: 'd1a00000-0000-4000-8000-0000000000c1', code: 'DEMO-SHIP', name: 'Kurgusal Gemi', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false } as unknown as api.Page<api.Vessel>)
+    vi.mocked(api.vessels).mockResolvedValue({ items: [row(vessel.toUpperCase(), 'DEMO-SHIP', 'Kurgusal Gemi'), row(other, 'DEMO-TWO', 'Kurgusal İki')], offset: 0, limit: 25, hasMore: false } as unknown as api.Page<api.Vessel>)
     render(<RouteVesselPicker screen="crew-roster" target="/app/crew-roster/{vessel}" />)
     // U-24: loading first, never an access message while the session is unknown.
     expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor…')
     const link = await screen.findByRole('link', { name: 'DEMO-SHIP · Kurgusal Gemi' })
     expect(link).toHaveAttribute('href', `/app/crew-roster/${vessel}`)
-    expect(screen.getByText('Araç seçin')).toBeVisible()
+    expect(screen.getByText('Gemi seçin')).toBeVisible()
     expect(document.title).not.toContain('Sistem bağlantısı')
+    expect(replaceTo).not.toHaveBeenCalled()
+  })
+
+  it('QA-009 opens the screen at once for a reader with a single vessel instead of a list of one', async () => {
+    vi.mocked(api.session).mockResolvedValue(session())
+    vi.mocked(api.vessels).mockResolvedValue({ items: [row(vessel.toUpperCase(), 'DEMO-SHIP', 'Kurgusal Gemi')], offset: 0, limit: 25, hasMore: false } as unknown as api.Page<api.Vessel>)
+    render(<RouteVesselPicker screen="crew-roster" target="/app/crew-roster/{vessel}" />)
+    await vi.waitFor(() => expect(replaceTo).toHaveBeenCalledWith(`/app/crew-roster/${vessel}`))
   })
 
   it('U-17 still refuses a reader without the read grant after the session answered', async () => {

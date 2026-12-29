@@ -125,7 +125,8 @@ describe('system-lookups', () => {
     expect(within(system).getByText('Read only')).toBeInTheDocument()
     expect(within(system).getByText('Change types')).toBeInTheDocument()
     const view = screen.getByTestId('definition-system')
-    expect(within(view).getAllByRole('listitem').map(i => i.textContent)).toEqual(['Equipment', 'Software'])
+    // QA-011: the record page has a breadcrumb (list › record); the list values are the items outside it.
+    expect(within(view).getAllByRole('listitem').filter(i => !i.closest('.detail-drawer__crumbs')).map(i => i.textContent)).toEqual(['Equipment', 'Software'])
     expect(within(view).queryByRole('button', { name: 'Edit' })).toBeNull()
     expect(document.body.textContent).not.toContain('SYS_MOC_TYPES')
   })

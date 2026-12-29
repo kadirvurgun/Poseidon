@@ -9,7 +9,7 @@ import { changeAppLanguage } from '../i18n'
 const vessel = '11111111-1111-1111-1111-111111111111', id = '22222222-2222-2222-2222-222222222222'
 const actorId = '33333333-3333-3333-3333-333333333333', tenantId = '44444444-4444-4444-4444-444444444444'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
-const record = (patch: Partial<TugRequest> = {}): TugRequest => ({ id, vesselId: vessel, jobNumber: 'TUG-FICTIONAL', revision: 1, version: 8, inputs: emptyTugInputs(),
+const record = (patch: Partial<TugRequest> = {}): TugRequest => ({ id, vesselId: vessel, jobNumber: 'RMK-2026-0001', revision: 1, version: 8, inputs: emptyTugInputs(),
   provenance: 'UserDeclaredUnverified', savedAt: '2026-11-01T00:00:00Z', missing: [], replayed: false, sourceVersion: tugRequestSource, state: 'Draft', ...patch })
 const context = { vessel: { id: vessel, code: 'FICTIONAL', name: 'Synthetic tug' }, mode: 'Tug', crossMode: false, roleReferences: null,
   roleLens: { roleState: 'Missing', roleCatalogVersion: null, roles: [], lensState: 'Missing', lensVersion: null, lenses: [] }, shipModeDestinations: [],

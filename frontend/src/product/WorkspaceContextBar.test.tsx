@@ -6,6 +6,7 @@ import { ApiError } from './api'
 import { loadWorkspaceContext } from './workspace-context-api'
 import type { WorkspaceContext } from './workspace-context-api'
 import type { Session } from './directory-contract'
+import { forgetVessel, rememberVessel, rememberedVessel } from './vessel-context-store'
 
 vi.mock('./workspace-context-api', () => ({ loadWorkspaceContext: vi.fn() }))
 const tenant = '10000000-0000-0000-0000-000000000001'
@@ -29,7 +30,7 @@ function deferred<T>() {
 }
 describe('shared current workspace context', () => {
   beforeEach(() => { vi.mocked(loadWorkspaceContext).mockResolvedValue(context()) })
-  afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks() })
+  afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks(); forgetVessel(); window.sessionStorage.clear() })
   it('DEV-021 shows a deterministic initial offline state without starting a context read', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     render(<WorkspaceContextBar session={session} vessel={vessel} language="en" />)
@@ -37,11 +38,35 @@ describe('shared current workspace context', () => {
     expect(screen.queryByText('Loading context…')).not.toBeInTheDocument()
     expect(loadWorkspaceContext).not.toHaveBeenCalled()
   })
-  it('DEV-025 keeps hidden-window context paused instead of presenting an endless loading state', () => {
+  it('QA-063 keeps a hidden window paused silently, without a status text', () => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     render(<WorkspaceContextBar session={session} vessel={vessel} language="en" />)
-    expect(screen.getByRole('status')).toHaveTextContent('Context paused while this window is hidden.')
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText('Context paused while this window is hidden.')).not.toBeInTheDocument()
     expect(loadWorkspaceContext).not.toHaveBeenCalled()
+  })
+  it('QA-063 loads the context silently, without a loading text', async () => {
+    const pending = deferred<WorkspaceContext>()
+    vi.mocked(loadWorkspaceContext).mockReturnValue(pending.promise)
+    render(<WorkspaceContextBar session={session} vessel={vessel} language="tr" />)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText('Bağlam yükleniyor…')).not.toBeInTheDocument()
+    await act(async () => { pending.resolve(context()); await pending.promise })
+    expect(await screen.findByText(/KURGUSAL yerel rol/)).toBeVisible()
+  })
+  it('QA-006 keeps a vessel the server granted as the working vessel of this tab, for this tenant and actor only', async () => {
+    render(<WorkspaceContextBar session={session} vessel={vessel} language="en" />)
+    await screen.findByText(/FICTIONAL local role/)
+    expect(rememberedVessel(tenant, actor)).toEqual({ vessel, kind: 'Ship' })
+    expect(rememberedVessel(tenant, second)).toBeNull()
+  })
+  it('QA-006 forgets a kept vessel the server refuses and shows no denial for it', async () => {
+    rememberVessel(tenant, actor, vessel, 'Ship')
+    vi.mocked(loadWorkspaceContext).mockRejectedValueOnce(new ApiError(403))
+    render(<WorkspaceContextBar session={session} vessel={vessel} remembered language="en" onNavigate={vi.fn()} />)
+    await vi.waitFor(() => expect(rememberedVessel(tenant, actor)).toBeNull())
+    expect(screen.queryByText(/The selected vessel is not in your current authorized scope/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Choose another vessel' })).not.toBeInTheDocument()
   })
   it('shows actual company, vessel, mode and configured role labels in TR/EN without exposing IDs or credentials', async () => {
     const view = render(<WorkspaceContextBar session={session} vessel={vessel} language="en" />)

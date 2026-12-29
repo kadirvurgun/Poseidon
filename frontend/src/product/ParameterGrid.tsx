@@ -5,9 +5,10 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { DataTable } from '../components/patterns/DataTable'
 import { EnterpriseField, EnterprisePagination, EnterpriseSearchField, EnterpriseToolbar } from './EnterprisePatterns'
-import { inventoryStatuses, type Inventory, type InventoryItem } from './parameter-api'
+import { inventoryStatuses, ownerScreenHref, type Inventory, type InventoryItem } from './parameter-api'
 import { defaultApplicable, formatDefault, formatValue, groupLabel, groupOf, groupOptions, parameterDescription, parameterName, unitLabel } from './parameter-catalog'
 import { RiskBadge, word, type Copy } from './parameter-view'
+import { formatInstant } from '../lib/datetime'
 import { TechnicalDetails } from '../components/TechnicalDetails'
 
 // UXF-03 (PO UAT 21.12.2026): the parameter list is a grid. The module group is chosen in a combobox at the top; every row
@@ -37,7 +38,8 @@ export function filterGrid(items: InventoryItem[], q: GridQuery, lang: AppLocale
 }
 
 const words = (u: UxCopy) => ({ on: u.switchOn, off: u.switchOff })
-const when = (value: string, lang: AppLocale) => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+// QA-037: the one date format of the interface (lib/datetime).
+const when = (value: string, lang: AppLocale) => formatInstant(value, { locale: lang })
 /** The writable proposal path is open for this person and row. */
 export const editable = (item: InventoryItem, inventory: Pick<Inventory, 'canDraft'>) => item.writable && inventory.canDraft
 /** "Reset to default" makes sense when a default exists, the form can carry it and the company value differs or is missing. */
@@ -57,7 +59,7 @@ export function CurrentValue({ item, u, t, lang, move }: { item: InventoryItem; 
   if (e) return <span data-effective={e.status}>{e.status !== 'UNCONFIGURED' ? word(t, 'effective_' + e.status) : item.risk === 'SAFETY' && item.sourceDefault !== null ? u.safetyNotSet : u.notSet}
     {item.sourceDefault !== null && <><br/><small>{u.suggested}: {def}</small></>}{pending}</span>
   if (item.status === 'OWNER_SCREEN') return item.managedAt
-    ? <Button type="button" variant="link" onClick={() => move(item.managedAt!)}>{u.managedElsewhere}</Button> : <span>{u.managedElsewhere}</span>
+    ? <Button type="button" variant="link" onClick={() => move(ownerScreenHref(item)!)}>{u.managedElsewhere}</Button> : <span>{u.managedElsewhere}</span>
   if (item.effectiveState === 'SELECTOR_REQUIRED' || item.effectiveState === 'SCOPE_REQUIRED') return <span data-effective-state={item.effectiveState}>{u.perContext}</span>
   if (item.status === 'NOT_IMPLEMENTED') return <span data-effective-state="NOT_IMPLEMENTED">{item.sourceDefault !== null ? <>{def}<br/><small>{u.notConnected}</small></> : '—'}</span>
   return <span data-effective-state={item.effectiveState}>{word(t, 'state_' + item.effectiveState)}</span>

@@ -176,6 +176,6 @@ it('has a word for every code and lists each form on its own screen', async () =
   replies['cargo-cases'] = { items: [row(record, 'FICTIONAL-C1', 'PACKAGED'), row(seen, 'FICTIONAL-B2', 'SOLID_BULK'), row(file, 'FICTIONAL-U3', 'UNKNOWN', false)], truncated: false, canWrite: true, fleet: [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', canWrite: true, status: 'Active' }], coverage: [] }
   replies[`cargo-cases?vesselId=${ship}`] = { ...(replies['cargo-cases'] as object), items: [] }
   const empty = render(<ScreenGrid kind={null} screen="imdg-control" path="/app/imdg-control" vessel={ship} language="en" go={go}/>)
-  expect(await screen.findByText(/This does not prove that there is nothing on board/)).toBeTruthy(); empty.unmount()
+  expect(await screen.findByText('There is no record.')).toBeTruthy(); empty.unmount()
   render(<ScreenGrid kind={null} screen="bulk-cargo-readiness" path="/app/bulk-cargo-readiness" vessel={null} language="en" go={go}/>); expect(await screen.findByText(/FICTIONAL-B2/)).toBeTruthy(); expect(screen.getByText(/FICTIONAL-U3/)).toBeTruthy(); expect(screen.queryByText(/FICTIONAL-C1/)).toBeNull()
 })

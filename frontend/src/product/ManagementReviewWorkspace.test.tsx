@@ -77,7 +77,7 @@ describe('workspace', () => {
     open(record({ decisions: [decision] }), { path: 'management-governance' })
     expect(await screen.findByText(/at least one of the three company rules for management reviews is not approved/)).toBeInTheDocument()
     expect(await screen.findByText('Proposal, not in force')).toBeInTheDocument(); expect(document.querySelector(`[data-missing="${policy}"]`)).toHaveTextContent('A company rule for management reviews is not approved'); expect(screen.getAllByRole('button', { name: 'Open company rules' })).toHaveLength(3)
-    expect(screen.getByText('03/31/2027')).toBeInTheDocument(); expect(screen.getByText('FICTIONAL crew plan')).toBeInTheDocument()
+    expect(screen.getByText('31 Mar 2027')).toBeInTheDocument(); expect(screen.getByText('FICTIONAL crew plan')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /approve|close|submit/i })).toBeNull()
   })
   it('shows plan, agenda and the linked record, and leads to the second view of the same review', async () => {

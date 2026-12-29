@@ -1,4 +1,5 @@
 import { localizedCopy, localizedText } from "../i18n/messages";
+import { formatInstant } from '../lib/datetime'
 import { presentationLabel } from "../i18n/labels";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useEffect, useState } from 'react';
@@ -155,7 +156,7 @@ export function ServicesPanel({ language }: { language: AppLocale }) {
     if (!result) return <p role="status">{t.loading}</p>;
     if (!result.data) return <p role="alert" data-error={result.error}>{result.error === 403 ? t.forbidden : result.error === 502 ? t.contractError : t.error}</p>;
     const word = (key: string) => (t as Record<string, string>)[key] ?? key;
-    const instant = (value: string | null) => value === null ? t.notObserved : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+    const instant = (value: string | null) => value === null ? t.notObserved : formatInstant(new Date(value), { locale: language });
     return <section aria-labelledby="health-services" data-testid="health-services"><h2 id="health-services">{t.servicesTitle}</h2><p className="technical-note">{t.servicesNote}</p>
         <div className="health-observation-grid">{result.data.services.map(s => <Card key={s.key} data-service={s.key} data-state={s.state} data-tone={serviceTone(s.state)} id={s.key === 'NOTIFICATION_SCHEDULER' ? 'notification-scheduler' : undefined}>
             <h3>{word('svc_' + s.key)}</h3>

@@ -74,6 +74,23 @@ public sealed class TugJobRevision : ITenantEntity
     public Guid? ActorId { get; set; }
 }
 
+// UAT-QA-016: the one-time renumbering of jobs that still carried a GUID number, written by the migration that did it
+// (system action, append-only). It keeps which old number became which new one, so printed or exported old numbers stay traceable.
+// It is the explicit equivalent audit of that controlled migration step: ReassignedBy names the system actor ("system:migration"),
+// CorrelationId the migration, Reason the cause and JobStatus the state the job had (closed and cancelled jobs are renumbered too).
+public sealed class TugJobNumberReassignment : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid JobId { get; set; }
+    public required string OldNumber { get; set; }
+    public required string NewNumber { get; set; }
+    public required string Reason { get; set; }
+    public required string JobStatus { get; set; }
+    public required string ReassignedBy { get; set; }
+    public required string CorrelationId { get; set; }
+    public DateTimeOffset ReassignedAt { get; set; }
+}
+
 // Append-only steps of closing a job: the request with the answers to the company rule, then CLOSE, RETURN or WITHDRAW.
 public sealed class TugJobClosure : ITenantEntity
 {
@@ -134,6 +151,13 @@ internal static class TugStorage
             b.Property(x => x.Version).IsRowVersion();
             b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<TugOwner>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.RequestOwner }).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<TugJobNumberReassignment>(b => {
+            b.ToTable("JobNumberReassignments", "tug"); b.HasKey(x => new { x.TenantId, x.JobId });
+            b.Property(x => x.OldNumber).HasMaxLength(40); b.Property(x => x.NewNumber).HasMaxLength(40); b.Property(x => x.Reason).HasMaxLength(120);
+            b.Property(x => x.JobStatus).HasMaxLength(20); b.Property(x => x.ReassignedBy).HasMaxLength(80); b.Property(x => x.CorrelationId).HasMaxLength(150);
+            b.HasIndex(x => new { x.TenantId, x.OldNumber }).IsUnique();
+            b.HasOne<TugJob>().WithMany().HasForeignKey(x => new { x.TenantId, x.JobId }).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<TugJobRevision>(b => {
             b.ToTable("JobRevisions", "tug", t => t.HasCheckConstraint("CK_TugJobRevision_State", "\"JobState\" IN ('Draft', 'Submitted', 'Cancelled', 'Closed')"));

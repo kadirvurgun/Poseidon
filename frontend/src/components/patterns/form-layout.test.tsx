@@ -28,22 +28,34 @@ it('titles a section, marks a required field in words and carries the width of a
   expect(within(screen.getByRole('group', { name: 'Locked' })).getByLabelText('Closed')).toBeDisabled()
 })
 
-function FactHost({ onFact }: { onFact?: (fact: Fact) => void }) { const [fact, setFact] = useState<Fact>({ state: 'Missing', value: null })
-  return <EnterpriseFactField id="n" label="Number" stateLabel="Number state" fact={fact} words={state => state} onFact={next => { setFact(next); onFact?.(next) }}>{input => <input {...input}/>}</EnterpriseFactField> }
-it('keeps the name of the state and of the value of a declared fact', () => {
+function FactHost({ onFact, allowUnknown, initial = { state: 'Missing', value: null } }: { onFact?: (fact: Fact) => void; allowUnknown?: boolean; initial?: Fact }) { const [fact, setFact] = useState<Fact>(initial)
+  return <EnterpriseFactField id="n" label="Number" stateLabel="Number state" fact={fact} allowUnknown={allowUnknown} words={state => state} onFact={next => { setFact(next); onFact?.(next) }}>{input => <input {...input}/>}</EnterpriseFactField> }
+// UAT-QA-020: one input per field; no second state box.
+it('shows one input per field and no state box unless Unknown is a meaningful answer', () => {
   render(<FactHost/>)
-  expect(screen.getByLabelText('Number')).toHaveAttribute('id', 'n'); expect(screen.getByLabelText('Number state')).toHaveAttribute('id', 'n-state')
+  expect(screen.getByLabelText('Number')).toHaveAttribute('id', 'n'); expect(screen.queryByRole('combobox')).toBeNull(); expect(screen.queryByRole('checkbox')).toBeNull()
 })
 
-it('sets the state to Known when a value is entered, keeps the typed text when Missing is chosen and sends none of it', () => {
+it('derives the state from the field: a value is Known, an emptied field is Missing again', () => {
   const sent = vi.fn(); render(<FactHost onFact={sent}/>)
-  const number = () => screen.getByLabelText('Number'), state = () => screen.getByLabelText('Number state')
-  expect(number()).toBeEnabled(); expect(state()).toHaveValue('Missing'); expect(sent).not.toHaveBeenCalled()
-  fireEvent.change(number(), { target: { value: 'FIC-7' } }); expect(state()).toHaveValue('Known'); expect(sent).toHaveBeenLastCalledWith({ state: 'Known', value: 'FIC-7' })
-  fireEvent.change(state(), { target: { value: 'Unknown' } }); expect(sent).toHaveBeenLastCalledWith({ state: 'Unknown', value: null }); expect(number()).toHaveValue('')
+  const number = () => screen.getByLabelText('Number')
+  expect(number()).toBeEnabled(); expect(sent).not.toHaveBeenCalled()
+  fireEvent.change(number(), { target: { value: 'FIC-7' } }); expect(sent).toHaveBeenLastCalledWith({ state: 'Known', value: 'FIC-7' })
+  fireEvent.change(number(), { target: { value: '' } }); expect(sent).toHaveBeenLastCalledWith({ state: 'Missing', value: null })
+})
+
+it('offers Unknown inside the field where allowed, keeps the typed text aside and never sends it', () => {
+  const sent = vi.fn(); render(<FactHost onFact={sent} allowUnknown/>)
+  const number = () => screen.getByLabelText('Number'), unknown = () => screen.getByRole('checkbox', { name: 'Number: Unknown' })
+  fireEvent.change(number(), { target: { value: 'FIC-7' } }); expect(unknown()).not.toBeChecked()
+  fireEvent.click(unknown()); expect(sent).toHaveBeenLastCalledWith({ state: 'Unknown', value: null }); expect(number()).toHaveValue(''); expect(number()).toBeDisabled()
   expect(number()).toHaveAccessibleDescription(/This value is not saved.*FIC-7/)
-  fireEvent.change(state(), { target: { value: 'Missing' } }); expect(sent).toHaveBeenLastCalledWith({ state: 'Missing', value: null }); expect(screen.getByRole('status')).toHaveTextContent('FIC-7')
-  fireEvent.change(state(), { target: { value: 'Known' } }); expect(sent).toHaveBeenLastCalledWith({ state: 'Known', value: 'FIC-7' }); expect(screen.queryByRole('status')).toBeNull()
+  fireEvent.click(unknown()); expect(sent).toHaveBeenLastCalledWith({ state: 'Known', value: 'FIC-7' }); expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('keeps a saved Unknown visible and checked even where Unknown is not offered for new values (never silently Missing)', () => {
+  const sent = vi.fn(); render(<FactHost onFact={sent} initial={{ state: 'Unknown', value: null }}/>)
+  expect(screen.getByRole('checkbox', { name: 'Number: Unknown' })).toBeChecked(); expect(sent).not.toHaveBeenCalled()
 })
 
 it('says shared help once per section and links it to its fields, and leaves single help at the field', () => {

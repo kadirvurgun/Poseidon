@@ -3859,6 +3859,15 @@
       "duty_MEASUREMENT_AUTHOR": "misurazioni"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "Inserisci almeno 2 caratteri per cercare.",
+      "searchIncomplete": "Non è stato possibile cercare tutti i nomi. Restringi la ricerca per non perdere alcun membro.",
+      "clearFilters": "Cancella",
+      "nameInvited": "Persona invitata (non ha ancora accettato)",
+      "statusSince": "Stato dal",
+      "auditOpen": "Apri la cronologia delle azioni",
+      "lifetimeInfo": "Il link di invito è valido per {{hours}} ore. La validità si modifica in Impostazioni › Sistema › Parametri.",
+      "lifetimeOpen": "Apri i parametri",
+      "supportFacts": "Dati per l'assistenza",
       "eyebrow": "Amministrazione del tenant",
       "boundary": "Assegna l’ambito di utente, ruolo, nave e oggetto secondo il principio del privilegio minimo. Puoi concedere solo i permessi che possiedi tu stesso; la tua appartenenza viene modificata da un altro amministratore. Le modifiche hanno effetto alla richiesta successiva del membro; un nuovo membro ottiene l’accesso al prossimo accesso.",
       "idpNote": "La persona apre il link monouso e vi sceglie la password. POSEIDON ne conserva solo un hash protetto; nessuno può leggere la password. Le regole per la password e il secondo passaggio sono nella policy di identità.",
@@ -3875,7 +3884,7 @@
       "newMember": "Aggiungi membro",
       "members": "Membri",
       "search": "Cerca",
-      "searchHint": "Inizio dell’ID di appartenenza o di account",
+      "searchHint": "Nome o e-mail di accesso",
       "status": "Stato",
       "bundle": "Pacchetto di ruoli",
       "all": "Tutti",
@@ -4734,6 +4743,7 @@
       "badZone": "Inserisca un fuso orario come Europe/Istanbul o UTC.",
       "required": "Questo campo è obbligatorio.",
       "checkFields": "Controlli questi campi",
+      "fieldRefused": "Questo campo non è stato accettato. Correggi il valore.",
       "chooseVessel": "Scelga una nave per vederne le assegnazioni.",
       "shoreHint": "Le assegnazioni a terra si aprono dalla scheda della persona.",
       "vesselKindHint": "Obbligatorio per un'assegnazione a bordo; lasci vuoto per la terra.",
@@ -8916,6 +8926,9 @@
       "colTime": "Ora"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "Dalla data",
+      "toDay": "Alla data",
+      "vesselAll": "Tutte le navi",
       "actorColumn": "Persona",
       "correlationColumn": "ID di correlazione",
       "actor_System": "Sistema",
@@ -9749,6 +9762,7 @@
       "refused_linked_resource_unavailable": "La nave scelta non appartiene a questa azienda o non ti è accessibile."
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "La bozza non è stata creata: compila i campi obbligatori evidenziati.",
       "displayNameHint": "Mostrato nella barra superiore e nella scheda del browser; cambia su ogni pagina non appena salvi.",
       "shortNameInvalid": "La sigla può contenere solo 1–4 lettere o cifre (senza spazi o simboli).",
       "logoUpload": "Carica logo",
@@ -10469,7 +10483,7 @@
       "actions": "Azioni",
       "roleViews": "Vista per ruolo",
       "breadcrumb": "Posizione",
-      "copilot": "Copilot",
+      "copilot": "Assistente",
       "role": "Ruolo",
       "allMenus": "Tutti i menu",
       "vehicle": "Veicolo",
@@ -11134,6 +11148,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "Il testo salvato non è una data o un'ora valida. Scegli un valore valido prima di salvare. Testo salvato:",
       "unknownToggle": "Sconosciuto",
       "stateLabel": "Stato del dato",
       "stateMissing": "Mancante: nessun valore inserito",
@@ -12300,6 +12315,7 @@
       "entered": "L'elenco mostra i valori della bozza come inseriti. Nulla qui è verificato o revisionato.",
       "dueLimited": "I piani di manutenzione sono più di quanti un elenco possa calcolare. Qui possono mancare piani scaduti; scelga una nave.",
       "vesselLimit": "Più navi di quante l'elenco possa leggere; sono mostrate solo le registrazioni delle prime navi.",
+      "linkedWithheld": "Fonte collegata non disponibile",
       "withheld": "Alcune registrazioni non sono mostrate perché una fonte collegata non è più disponibile per lei.",
       "empty": "Non ci sono registrazioni sulle navi che può vedere."
     },
@@ -14729,6 +14745,7 @@
       "code_writer_person_link_required": "Una persona che ha scritto o inviato questo non ha ancora un account collegato a una persona nelle Risorse umane. Fate prima collegare quell'account; il controllo di una seconda persona deve sapere chi l'ha scritto."
     },
     "Finance_tsx_copy": {
+      "settingBasis": "Base dell'impostazione",
       "OVERDUE": "Scaduta",
       "about": "Riguarda",
       "accept": "Accetta",
@@ -15153,6 +15170,7 @@
       "receiptSaveFirst": "Salvare prima la richiesta come bozza, poi aggiungere le ricevute.",
       "openReceipt": "Apri ricevuta",
       "receiptNote": "PNG, JPEG o PDF, al massimo 10. Una ricevuta è un file privato di questa richiesta: solo l'ufficio paghe può aprirla e il nome originale del file non viene conservato. Una richiesta viene inviata per approvazione con almeno una ricevuta.",
+      "receiptType": "Carica solo PNG, JPEG o PDF.",
       "uploading": "Caricamento della ricevuta…",
       "uploadFailed": "Impossibile caricare la ricevuta. Riprovate.",
       "settledWith": "Rimborsato con",
@@ -18060,7 +18078,7 @@
     "m_944f893af55e0ce7": "Sconosciuto · valutazione non disponibile",
     "m_7884f6ae0f04a382": "Chiusura",
     "m_3fb1b1bfbc2adcb7": "Sconosciuto · nessuna chiusura verificata",
-    "m_4b6f66735448a657": "Intervallo registrato (tick di 100 ns)",
+    "m_4b6f66735448a657": "Durata",
     "m_3eba0a5fd7fb1500": "Non disponibile finché entrambi gli estremi non sono noti",
     "m_77510b4e74a04170": "Il tempo trascorso registrato è un’osservazione tecnica non valutata. Non sostituisce i minuti dichiarati né determina sospensione legale del nolo, servizio sicuro, approvazione delle prove o chiusura.",
     "m_acaca6ac79bc7f42": "Fonte esatta e dichiarazioni registrate",
@@ -18562,7 +18580,7 @@
     "m_fb707f05567c4e90": "Pagine delle navi operative",
     "m_6de5fe11e964f00e": "I campi e i comandi conservati appartengono a un'altra identità verificata. Solo l'identità originale può riprendere; nessun dato privato viene trasferito.",
     "m_6a1cebef9586a70a": "Editor della bozza operativa",
-    "m_9d807cf15c56824d": "Esito del comando registrato per la revisione ",
+    "m_9d807cf15c56824d": "Salvato.",
     "m_2091bbb2817a96b9": ". La fonte attuale e l'autorità di modifica sono controllate separatamente.",
     "m_4a421d82377c8fa8": "Un nuovo comando non può essere associato a questa revisione giornaliera storica o non disponibile. Apri la fonte oppure avvia esplicitamente una bozza indipendente; non viene effettuato alcun riallineamento automatico.",
     "m_7b4bced7fecd20ad": "Avvia una bozza indipendente",
@@ -20330,7 +20348,7 @@
     "m_13b0000000000005": "Riconoscimento",
     "m_13b0000000000006": "Misure della cultura della sicurezza",
     "m_13b0000000000007": "Valore misurato",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "Assistente POSEIDON",
     "m_5c0a1d3e7b9f2801": "Applicabilità del carico",
     "m_5c0a1d3e7b9f2802": "Controllo del carico IMDG",
     "m_5c0a1d3e7b9f2803": "Preparazione del carico alla rinfusa",

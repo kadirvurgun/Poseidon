@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Sparkles, Undo2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
 import { ApiError } from './api'
@@ -7,23 +7,23 @@ import { aiTranslationMaxText, loadAiSettingsOnce, translateText, type AiSetting
 import { EnterpriseField } from './EnterprisePatterns'
 import './bilingual-text-field.css'
 
-// UXF-02 (user feedback 21.12.2026): the Turkish and the English wording of one definition text, side by side. "AI ile çevir" next to
-// the English field asks the server for a proposal from the Turkish text; while it waits, the AI icon turns and the English field is
-// read-only. The proposal replaces the English text and stays editable; "Geri al" brings back what was there before. The button is
+// UXF-02 (user feedback 21.12.2026): the Turkish and the English wording of one definition text, side by side. "Çevir" next to
+// the English field asks the server for a proposal from the Turkish text; while it waits, the button reads "Çevriliyor…" and the English field is
+// read-only (QA-029, UAT 29.12.2026: a plain button, no sparkle icon or "AI" in its name). The proposal replaces the English text and stays editable; "Geri al" brings back what was there before. The button is
 // shown only when the company switch "Yapay zekâ ile çeviri" is on and the person may translate (the server checks both again).
 type Language = 'tr' | 'en'
 // Turkish for Turkish, English for every other screen language (the field pair itself is always Turkish + English).
 const pick = (language: Locale): Language => language === 'tr' ? 'tr' : 'en'
 const copy = {
   tr: {
-    en: 'İngilizce karşılığı', translate: 'AI ile çevir', translating: 'Çevriliyor…', undo: 'Geri al', filled: 'İngilizce karşılık yapay zekâ ile dolduruldu. Kaydetmeden önce kontrol edin.',
+    en: 'İngilizce karşılığı', translate: 'Çevir', translating: 'Çevriliyor…', undo: 'Geri al', filled: 'İngilizce karşılık yapay zekâ ile dolduruldu. Kaydetmeden önce kontrol edin.',
     needTr: 'Önce Türkçe metni yazın.', tooLong: `Metin en fazla ${aiTranslationMaxText} karakter olabilir.`,
     failed: 'Çeviri şu anda yapılamadı. İngilizce karşılığı elle yazabilirsiniz.', disabled: 'Yapay zekâ ile çeviri şirket ayarlarında kapalı.',
     limit: 'Kısa sürede çok fazla çeviri istendi. Biraz sonra tekrar deneyin.', refused: 'Bu metin için çeviri önerisi alınamadı. İngilizce karşılığı elle yazın.',
     hint: 'İsteğe bağlı. Boş bırakılırsa İngilizce ekranlarda Türkçe metin gösterilir.',
   },
   en: {
-    en: 'English wording', translate: 'Translate with AI', translating: 'Translating…', undo: 'Undo', filled: 'The English wording was filled by AI. Check it before saving.',
+    en: 'English wording', translate: 'Translate', translating: 'Translating…', undo: 'Undo', filled: 'The English wording was filled by AI. Check it before saving.',
     needTr: 'Type the Turkish text first.', tooLong: `The text can have at most ${aiTranslationMaxText} characters.`,
     failed: 'The translation is not available right now. You can type the English wording yourself.', disabled: 'AI translation is switched off in the company settings.',
     limit: 'Too many translations in a short time. Try again a little later.', refused: 'No translation could be proposed for this text. Type the English wording yourself.',
@@ -105,7 +105,6 @@ function AiButton({ ai, enId, disabled, sourceEmpty }: { ai: ReturnType<typeof u
   const { t, busy } = ai
   return <Button type="button" variant="outline" size="sm" className="bilingual-text-field__ai" disabled={disabled || busy || sourceEmpty}
     aria-busy={busy || undefined} aria-controls={enId} title={t.translate} onClick={() => void ai.translate()}>
-    <Sparkles aria-hidden="true" className={busy ? 'bilingual-text-field__spin' : undefined} data-testid="ai-icon"/>
     <span>{busy ? t.translating : t.translate}</span>
   </Button>
 }

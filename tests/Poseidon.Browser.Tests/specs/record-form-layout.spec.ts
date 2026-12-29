@@ -132,21 +132,22 @@ test('the form follows the reading direction', async ({ page }) => {
     await noSideScroll(page);
 });
 
-test('the state of a declared fact keeps the height of one control at the top, whatever stands beside it', async ({ page }) => {
+test('the Unknown choice of a declared fact stays beside its control, whatever stands under it', async ({ page }) => {
     await open(page, 'edit');
     for (const width of [390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        // The markup of EnterpriseFactField, with the two values that stretched the state: a note, and a date with help under it.
+        // The markup of EnterpriseFactField since UAT-QA-020 (no state box per field; a small Unknown choice inside the field),
+        // with the two values that used to stretch the state: a note, and a date with help under it.
         const sizes = await page.evaluate(() => ['<textarea rows="6"></textarea>', '<input type="date">'].map(control => {
             const field = document.createElement('div');
             field.className = 'fact-field';
-            field.innerHTML = `<div class="enterprise-form-field fact-field__state"><label>State</label><select><option>Missing</option></select></div>
-                <div class="enterprise-form-field fact-field__value"><label>Value</label><div class="fact-field__control">${control}</div><p class="fact-field__hint">FICTIONAL help on its own line</p></div>`;
+            field.innerHTML = `<div class="enterprise-form-field fact-field__value"><label>Value</label><div class="fact-field__control">${control}</div>
+                <span class="fact-field__unknown"><input type="checkbox"><label>Unknown</label></span><p class="fact-field__hint">FICTIONAL help on its own line</p></div>`;
             document.querySelector('.form-sheet .form-grid')!.append(field);
-            const state = field.querySelector('select')!.getBoundingClientRect(), value = field.querySelector('textarea, input')!.getBoundingClientRect();
+            const choice = field.querySelector('.fact-field__unknown')!.getBoundingClientRect(), value = field.querySelector('textarea, input:not([type=checkbox])')!.getBoundingClientRect();
             field.remove();
-            return { height: state.height, offset: Math.abs(state.top - value.top) };
+            return { height: choice.height, above: value.top - choice.top, below: choice.bottom - value.bottom, beside: choice.left >= value.right };
         }));
-        for (const size of sizes) { expect(size.height).toBeLessThanOrEqual(48); expect(size.offset).toBeLessThanOrEqual(2); }
+        for (const size of sizes) { expect(size.height).toBeLessThanOrEqual(48); expect(size.above).toBeLessThanOrEqual(2); expect(size.below).toBeLessThanOrEqual(2); expect(size.beside).toBe(true); }
     }
 });

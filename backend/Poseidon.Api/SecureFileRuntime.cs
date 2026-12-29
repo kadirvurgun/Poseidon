@@ -19,7 +19,17 @@ public sealed class SecureFileSettings
     public string? RetentionReference { get; set; }
     public string? ScannerReference { get; set; }
     public S3ObjectSettings S3 { get; set; } = new();
-    public string[] AllowedTypes { get; set; } = ["image/png"];
+    // UAT QA-002 (29.12.2026): configuration binding appends a configured array to the current value, so with a PNG default
+    // PNG,JPEG,PDF came back as four types with PNG twice (and a configured PDF alone as PNG,PDF), and the closed client contracts
+    // refused the whole file list. Review fix: what is bound (Files:AllowedTypes) starts empty and holds each type once in its first
+    // order; PNG applies only when nothing is configured. AllowedTypes is what the services accept; it is read-only, so the binder
+    // never binds it and never sees the default. Operators and tests set ConfiguredTypes.
+    internal static readonly string[] DefaultTypes = ["image/png"];
+    [Microsoft.Extensions.Configuration.ConfigurationKeyName("AllowedTypes")]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string[] ConfiguredTypes { get => configuredTypes; set => configuredTypes = [.. (value ?? []).Distinct(StringComparer.Ordinal)]; }
+    private string[] configuredTypes = [];
+    public string[] AllowedTypes => configuredTypes.Length == 0 ? [.. DefaultTypes] : configuredTypes;
     // SEC-HARDEN-FILES (F07-01): an upload attempt that is still Pending/Receiving after AbandonAfterHours is abandoned and its
     // bytes removed by FileReconciliationWorker every ReconcileMinutes (0 = the operator runs reconciliation elsewhere). One
     // actor holds at most MaxOpenUploadsPerActor open attempts. Out-of-range values make the file service unavailable.
@@ -34,7 +44,7 @@ public sealed class SecureFileSettings
         Adapter = Adapter, Root = Root, MaxBytes = MaxBytes, MaxPixels = MaxPixels,
         ScanSeconds = ScanSeconds, ClamdPort = ClamdPort, CapabilitySeconds = CapabilitySeconds,
         RetentionReference = RetentionReference, ScannerReference = ScannerReference,
-        AllowedTypes = AllowedTypes.ToArray(), S3 = S3.Snapshot(),
+        ConfiguredTypes = ConfiguredTypes.ToArray(), S3 = S3.Snapshot(),
         AbandonAfterHours = AbandonAfterHours, ReconcileMinutes = ReconcileMinutes, MaxOpenUploadsPerActor = MaxOpenUploadsPerActor
     };
     public bool Ready(IHostEnvironment environment) => (Adapter == "S3" && S3.Valid(environment) || environment.IsDevelopment() && Adapter == "LocalDevelopment") &&

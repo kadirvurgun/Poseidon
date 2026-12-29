@@ -33,7 +33,7 @@ public sealed record WorkOrderFleetRow(Guid Id, Guid VesselId, string VesselCode
 // Stage: the stage of the lifecycle, null while none was started. Criticality is the declared one; AssessedCriticality the recorded assessment.
 // TemporaryMeasure: the state of the declared temporary measure now (an expired one is told, not corrected).
 public sealed record DefectFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, DefectFact Number, DefectFact Consequence, DefectFact Criticality, DefectFact RecordedAt,
-    string? AssessedCriticality, string? Stage, string TemporaryMeasure, bool Cancelled, bool CanEdit, bool CanCancel, DateTimeOffset SavedAt);
+    string? AssessedCriticality, string? Stage, string TemporaryMeasure, bool Cancelled, bool CanEdit, bool CanCancel, DateTimeOffset SavedAt, bool LinkedSourceWithheld = false);
 
 internal static class OperationFleet
 {
@@ -251,16 +251,29 @@ public static partial class DefectEndpoints
         var ct = h.RequestAborted; var ids = g.Reach.Ids; var rights = Rights(g.Actor);
         var rows = await db.Defects.AsNoTracking().Where(r => ids.Contains(r.VesselId)).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(OperationFleet.Page + 1).ToArrayAsync(ct);
         var records = rows.Take(OperationFleet.Page).Select(r => Dto(r, true, CanWrite(g.Actor, r.VesselId), Now(h))).ToArray(); var shown = records.Select(r => r.Id).ToArray();
-        var kept = new HashSet<Guid>();
-        foreach (var group in records.GroupBy(r => r.VesselId)) if (await Current(h, group.Key, rights, [.. group])) kept.Add(group.Key);
+        // UAT QA-001: one record whose pinned linked source is no longer readable (an equipment edited or closed to this reader since the
+        // pin) used to withhold every record of its vessel, the one just saved included. Review fix: the reader, the right and the vessel
+        // scope are checked per vessel first; when they fail the whole vessel stays withheld as before. A vessel whose rows do not hold
+        // together is then read record by record: a record that holds is listed as it is; one whose own revision/hash/head holds but whose
+        // linked source does not is listed marked (never editable or cancellable, no linked data); one whose own revision/hash/head does
+        // not hold is withheld. Any marked or withheld row names DefectsWithheld in the coverage.
+        var marked = new HashSet<Guid>(); var withheld = new HashSet<Guid>();
+        foreach (var group in records.GroupBy(r => r.VesselId)) {
+            if (!await Current(h, group.Key, rights, [])) { withheld.UnionWith(group.Select(r => r.Id)); continue; }
+            if (await Current(h, group.Key, rights, [.. group])) continue;
+            foreach (var one in group) {
+                if (await Current(h, group.Key, rights, [one])) continue;
+                if (await Current(h, group.Key, rights, [one], linked: false)) marked.Add(one.Id); else withheld.Add(one.Id);
+            }
+        }
         var stages = await db.DefectLifecycles.AsNoTracking().Where(l => shown.Contains(l.DefectId)).Select(l => new { l.DefectId, l.Stage, l.AssessedCriticality }).ToDictionaryAsync(l => l.DefectId, ct);
         var steps = await RecordCancellationEndpoints.Rows(h, db, g.Actor, RecordCancellationPolicy.Defect, shown, ct);
-        var items = records.Where(r => kept.Contains(r.VesselId)).Select(r => {
-            var vessel = g.Reach.Named(r.VesselId); var step = steps(r.Id, vessel.Id);
+        var items = records.Where(r => !withheld.Contains(r.Id)).Select(r => {
+            var vessel = g.Reach.Named(r.VesselId); var step = steps(r.Id, vessel.Id); var linkedWithheld = marked.Contains(r.Id);
             DefectFact fact(string key) => r.Fields.GetValueOrDefault(key) ?? new("Missing", null); var stage = stages.GetValueOrDefault(r.Id);
             return new DefectFleetRow(r.Id, vessel.Id, vessel.Code, vessel.Name, r.Version, fact("defect_no"), fact("failure_consequence"), fact("criticality"), fact("record_datetime"),
-                stage?.AssessedCriticality, stage?.Stage, r.Temporal.TemporaryMeasureState, step.Cancelled, r.CanEdit && !step.Cancelled, step.CanCancel, r.SavedAt);
+                stage?.AssessedCriticality, stage?.Stage, r.Temporal.TemporaryMeasureState, step.Cancelled, r.CanEdit && !step.Cancelled && !linkedWithheld, step.CanCancel && !linkedWithheld, r.SavedAt, linkedWithheld);
         }).ToArray();
-        return await OperationFleet.Answer(h, db, action, g, CanRead, items, rows.Length > OperationFleet.Page, v => CanWrite(g.Actor, v), records.Any(r => !kept.Contains(r.VesselId)) ? [RowsWithheld] : []);
+        return await OperationFleet.Answer(h, db, action, g, CanRead, items, rows.Length > OperationFleet.Page, v => CanWrite(g.Actor, v), marked.Count + withheld.Count > 0 ? [RowsWithheld] : []);
     }
 }

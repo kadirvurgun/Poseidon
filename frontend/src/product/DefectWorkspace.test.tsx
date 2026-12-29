@@ -11,7 +11,7 @@ import { defectActor, defectAssetFixture, defectAssetPinFixture, defectCapsFixtu
 configure({ asyncUtilTimeout: 5000 }); vi.setConfig({ testTimeout: 15000 });
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 function transport() {
-    const state = { actor: defectActor, writable: true, writeStatus: 200, readStatus: 200, assetStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false, cancelled: false, canCancel: true };
+    const state = { actor: defectActor, writable: true, writeStatus: 200, readStatus: 200, assetStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false, cancelled: false, canCancel: true, linkedWithheld: false };
     const rows = new Map<string, DefectRecord>([[defectId, defectRecordFixture()]]), receipts = new Map<string, DefectRecord>();
     const vessel = { id: defectVessel, companyId: defectTenant, code: 'SYN-DEFECT', name: 'Synthetic technical vessel', kind: 'Tug', status: 'Active', version: 1, canEdit: true };
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -25,7 +25,7 @@ function transport() {
         if (path.includes('/defect-asset-context/'))
             return state.assetStatus === 200 ? json(defectAssetFixture()) : json({ code: state.assetStatus === 409 ? 'asset_context_stale' : 'permission_denied' }, state.assetStatus);
         if (path === '/api/v1/defects/fleet')
-            return json({ items: [{ id: defectId, vesselId: defectVessel, vesselCode: 'SYN-DEFECT', vesselName: 'Synthetic technical vessel', version: 1, number: { state: 'Known', value: 'SYN-001' }, consequence: { state: 'Missing', value: null }, criticality: { state: 'Missing', value: null }, recordedAt: { state: 'Missing', value: null }, assessedCriticality: null, stage: null, temporaryMeasure: 'MEASURE_MISSING', cancelled: state.cancelled, canEdit: state.writable && !state.cancelled, canCancel: state.canCancel && !state.cancelled, savedAt: '2026-11-20T08:00:00Z' }],
+            return json({ items: [{ id: defectId, vesselId: defectVessel, vesselCode: 'SYN-DEFECT', vesselName: 'Synthetic technical vessel', version: 1, number: { state: 'Known', value: 'SYN-001' }, consequence: { state: 'Missing', value: null }, criticality: { state: 'Missing', value: null }, recordedAt: { state: 'Missing', value: null }, assessedCriticality: null, stage: null, temporaryMeasure: 'MEASURE_MISSING', cancelled: state.cancelled, canEdit: state.writable && !state.cancelled && !state.linkedWithheld, canCancel: state.canCancel && !state.cancelled && !state.linkedWithheld, savedAt: '2026-11-20T08:00:00Z', linkedSourceWithheld: state.linkedWithheld }],
                 truncated: false, canWrite: state.writable, fleet: [{ id: defectVessel, code: 'SYN-DEFECT', name: 'Synthetic technical vessel', kind: 'Tug', canWrite: state.writable, status: 'Active' }], coverage: [] });
         if (path.includes('/record-cancellations/defects/')) {
             if (init?.method === 'POST') { state.cancelled = true; return json({ id: defectId, revision: 1, version: 1, replayed: false }); }
@@ -213,6 +213,15 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         await screen.findByText('SYN-001');
         expect(window.location.pathname + window.location.search).toBe('/app/defects?sort=number&dir=asc');
         expect(writes(fetch)).toHaveLength(0);
+    });
+    // UAT QA-001 (29.12.2026): a saved defect vanished from the list because a linked source of its vessel was no longer readable. The server
+    // now lists such a record marked; the list shows it with the mark and offers no edit or cancel for it.
+    it('lists a record whose linked source is withheld, marked and without edit or cancel', async () => {
+        const { state } = transport(); state.linkedWithheld = true;
+        await english();
+        expect(await screen.findByText('SYN-001')).toBeInTheDocument();
+        expect(await screen.findByTestId('defect-linked-withheld')).toHaveTextContent('Linked source not available');
+        expect(screen.queryByText(/Some records are not shown/)).toBeNull();
     });
     it('cancels an open record with a reason and keeps it readable without further steps', async () => {
         history.replaceState(null, '', '/app/defects/' + defectVessel + '?id=' + defectId);

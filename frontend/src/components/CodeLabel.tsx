@@ -14,6 +14,9 @@ export function CodeLabel({ code, language, fallback }: { code: string | null | 
   const technical = presentationText('code.technical', undefined, locale)
   if (fallback) return <span className="code-label" data-code={value.code} title={value.code ? `${technical}: ${value.code}` : undefined}>{fallback}</span>
   if (value.known) return <span className="code-label" data-code={value.code} title={`${technical}: ${value.code}`}>{value.label}</span>
+  // QA-017: an unknown code that reads as words (humanized) keeps the code only in its title; one that has no words shows it next to the sentence.
+  if (value.code && value.label !== presentationText('code.unknown', undefined, locale))
+    return <span className="code-label code-label--unknown" data-code={value.code} title={`${technical}: ${value.code}`}>{value.label}</span>
   return <span className="code-label code-label--unknown" data-code={value.code}>{value.label}
     {value.code && <small className="code-label__code" title={`${technical}: ${value.code}`}><bdi dir="ltr">{value.code}</bdi></small>}</span>
 }

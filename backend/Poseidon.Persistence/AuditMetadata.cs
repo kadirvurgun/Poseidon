@@ -2303,7 +2303,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("SourceKind", null, Closed(r.SourceKind, Poseidon.Domain.HrSourcePolicy.SourceKinds)), Field("Value", null, null, "ValuesWithheld"),
                 Field("Reason", null, null, "ValuesWithheld"))),
             PersonFieldRevision r => new(null, r.PersonId, "PersonFieldRevision", null, r.Revision, Fields(
-                Field("Field", null, Closed(r.Field, "PersonType", "MasterState")),
+                Field("Field", null, Closed(r.Field, "PersonType", "MasterState", "DisplayName")),
                 Field("SourceKind", null, Closed(r.SourceKind, Poseidon.Domain.HrSourcePolicy.SourceKinds)), Field("Value", null, null, "ValuesWithheld"),
                 Field("Reason", null, null, "ValuesWithheld"))),
             // An HR legal-entity edit proves itself by its LegalEntityRevision and the original/committed company xmin.

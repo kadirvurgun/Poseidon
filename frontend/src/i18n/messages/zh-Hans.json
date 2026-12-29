@@ -3859,6 +3859,15 @@
       "duty_MEASUREMENT_AUTHOR": "测量"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "请至少输入 2 个字符进行搜索。",
+      "searchIncomplete": "未能搜索全部姓名。请缩小搜索范围，以免遗漏成员。",
+      "clearFilters": "清除",
+      "nameInvited": "受邀人员（尚未接受）",
+      "statusSince": "状态起始",
+      "auditOpen": "打开操作历史",
+      "lifetimeInfo": "邀请链接有效期为 {{hours}} 小时。有效期可在 设置 › 系统 › 参数 中更改。",
+      "lifetimeOpen": "打开参数",
+      "supportFacts": "支持信息",
       "eyebrow": "租户管理",
       "boundary": "按最小权限原则分配用户、角色、船舶和对象范围。您只能授予您本人持有的权限；您自己的成员资格须由另一位管理员编辑。更改在该成员的下一次请求时生效；新成员在下次登录时获得访问权限。",
       "idpNote": "受邀人打开一次性链接并在其中设置密码。POSEIDON 仅保存密码的受保护哈希值，任何人都无法读取密码。密码和第二步验证规则在身份策略中设置。",
@@ -3875,7 +3884,7 @@
       "newMember": "添加成员",
       "members": "成员",
       "search": "搜索",
-      "searchHint": "成员资格或账户 ID 的开头",
+      "searchHint": "姓名或登录邮箱",
       "status": "状态",
       "bundle": "角色包",
       "all": "全部",
@@ -4734,6 +4743,7 @@
       "badZone": "请输入时区，例如 Europe/Istanbul 或 UTC。",
       "required": "此字段为必填。",
       "checkFields": "请检查这些字段",
+      "fieldRefused": "此字段未被接受，请更正其值。",
       "chooseVessel": "请选择船舶以查看其派任。",
       "shoreHint": "岸上派任从人员卡片打开。",
       "vesselKindHint": "船上派任必填；岸上请留空。",
@@ -8916,6 +8926,9 @@
       "colTime": "时间"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "开始日期",
+      "toDay": "结束日期",
+      "vesselAll": "所有船舶",
       "actorColumn": "人员",
       "correlationColumn": "关联 ID",
       "actor_System": "系统",
@@ -9749,6 +9762,7 @@
       "refused_linked_resource_unavailable": "所选船舶不属于此公司,或您无权使用。"
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "未创建草稿：请填写标记的必填字段。",
       "displayNameHint": "显示在顶部栏和浏览器标签页中；保存后会立即在每个页面上更新。",
       "shortNameInvalid": "简称只能为 1–4 个字母或数字（不含空格或符号）。",
       "logoUpload": "上传徽标",
@@ -10469,7 +10483,7 @@
       "actions": "操作",
       "roleViews": "角色视图",
       "breadcrumb": "位置",
-      "copilot": "Copilot",
+      "copilot": "助手",
       "role": "角色",
       "allMenus": "所有菜单",
       "vehicle": "载具",
@@ -11134,6 +11148,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "已保存的文本不是有效的日期或时间。请在保存前选择有效值。已保存的文本：",
       "unknownToggle": "未知",
       "stateLabel": "数据状态",
       "stateMissing": "缺失：未输入值",
@@ -12300,6 +12315,7 @@
       "entered": "列表按填写内容显示草稿值。此处没有任何内容经过核实或审核。",
       "dueLimited": "维护计划数量超过一个列表可计算的范围。此处可能缺少到期计划；请选择一艘船舶。",
       "vesselLimit": "船舶数量超出列表可读取的范围；仅显示前面船舶的记录。",
+      "linkedWithheld": "关联来源不可用",
       "withheld": "部分记录未显示，因为某个关联来源已不再对您开放。",
       "empty": "您可见的船舶上没有记录。"
     },
@@ -14729,6 +14745,7 @@
       "code_writer_person_link_required": "编写或提交此项的某人的账户尚未在人力资源中关联到人员。请先让人力资源关联该账户；第二人审核必须知道是谁编写的。"
     },
     "Finance_tsx_copy": {
+      "settingBasis": "设置依据",
       "OVERDUE": "已逾期",
       "about": "涉及",
       "accept": "接受",
@@ -15153,6 +15170,7 @@
       "receiptSaveFirst": "请先将申请保存为草稿，然后添加收据。",
       "openReceipt": "打开收据",
       "receiptNote": "PNG、JPEG 或 PDF，最多 10 个。收据是此申请的私有文件：只有薪资人员可以打开，且不保留原始文件名。申请至少附一张收据才能提交审批。",
+      "receiptType": "仅可上传 PNG、JPEG 或 PDF。",
       "uploading": "正在上传收据…",
       "uploadFailed": "收据上传失败，请重试。",
       "settledWith": "报销所随工资单",
@@ -18060,7 +18078,7 @@
     "m_944f893af55e0ce7": "未知 · 评估不可用",
     "m_7884f6ae0f04a382": "关闭",
     "m_3fb1b1bfbc2adcb7": "未知 · 未经核验关闭",
-    "m_4b6f66735448a657": "记录的时间间隔（100 ns 刻度）",
+    "m_4b6f66735448a657": "时长",
     "m_3eba0a5fd7fb1500": "两个端点均已知前不可用",
     "m_77510b4e74a04170": "记录的已用时间为未经评估的工程观测。不能替代声明分钟数，也不能确定法律停租、安全使用、证据批准或关闭。",
     "m_acaca6ac79bc7f42": "确切来源与已记录声明",
@@ -18562,7 +18580,7 @@
     "m_fb707f05567c4e90": "作业船舶分页",
     "m_6de5fe11e964f00e": "保留字段及命令属于另一个已核验身份。仅原身份可以恢复；私密输入不会转移。",
     "m_6a1cebef9586a70a": "作业草稿编辑器",
-    "m_9d807cf15c56824d": "命令结果已记录，修订版为 ",
+    "m_9d807cf15c56824d": "已保存。",
     "m_2091bbb2817a96b9": "。当前来源及编辑权限另行检查。",
     "m_4a421d82377c8fa8": "新命令不能绑定此历史或不可用日报修订版。请打开来源或明确创建独立草稿；不会自动变基。",
     "m_7b4bced7fecd20ad": "创建独立草稿",
@@ -20330,7 +20348,7 @@
     "m_13b0000000000005": "表彰",
     "m_13b0000000000006": "安全文化指标",
     "m_13b0000000000007": "已测量的价值",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "POSEIDON 助手",
     "m_5c0a1d3e7b9f2801": "货物适用性",
     "m_5c0a1d3e7b9f2802": "IMDG 货物检查",
     "m_5c0a1d3e7b9f2803": "散货准备情况",

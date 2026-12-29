@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { seedText } from '../lib/seed-text'
+import { formatDay } from '../lib/datetime'
 import { defaultGridQuery, DeleteRecord, EntityGrid, RecordFacts, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
@@ -113,7 +115,7 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
     { key: 'mmsi', header: c.colMmsi, value: r => r.registryParticulars.mmsi, cell: r => r.registryParticulars.mmsi ?? '—', sortable: true },
     { key: 'callSign', header: c.colCallSign, value: r => r.registryParticulars.callSign, cell: r => r.registryParticulars.callSign ?? '—', sortable: true },
     { key: 'flag', header: c.colFlag, value: r => r.flag, cell: r => particular(r, r.flag), sortable: true },
-    { key: 'shipType', header: c.colType, value: r => r.shipType, cell: r => particular(r, r.shipType), sortable: true },
+    { key: 'shipType', header: c.colType, value: r => seedText(r.shipType), cell: r => particular(r, seedText(r.shipType)), sortable: true },
     { key: 'gt', header: c.colGt, value: r => r.grossTonnage, cell: r => particular(r, r.grossTonnage), sortable: true, align: 'end' },
     { key: 'fleetGroup', header: c.colFleetGroup, value: r => r.fleetGroup?.code ?? null, cell: r => refLabel(c, r.fleetGroup), sortable: true,
       filter: { kind: 'select', options: [{ value: 'none', label: c.unassigned }, ...groups.map(g => ({ value: g.id, label: `${g.code} · ${g.name}` }))] } },
@@ -138,7 +140,7 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
         if (session) await send(pt('entity.deleted', { name: row.code }), () => deleteVessel(row.id, row.version, session.csrfToken, command.keyFor(`delete:${row.id}:${row.version}`), new AbortController().signal)) } },
   ]
   const data = list.data
-  return <>{notice && <p role={notice.tone}>{notice.text}</p>}<EntityGrid id="vessel-registry" label={c.listLabel} mode="server" columns={columns} rows={data?.items ?? []} total={data?.total ?? 0}
+  return <>{notice && <p role={notice.tone} data-notice={notice.tone === 'status' ? 'success' : undefined}>{notice.text}</p>}<EntityGrid id="vessel-registry" label={c.listLabel} mode="server" columns={columns} rows={data?.items ?? []} total={data?.total ?? 0}
     rowKey={r => r.id} rowLabel={r => `${r.code} ${r.name}`} query={query} onQueryChange={setQuery} commands={commands} selection="single"
     onOpen={r => go(`${base}/${r.id}`)} loading={list.loading} exportName="gemiler-romorkorler"
     error={list.failed ? failureText(c, list.error) : null} onRetry={list.retry}
@@ -219,7 +221,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
   const fact = (label: string, value: string | number | null) => ({ label, value: r.particularsWithheld && label !== c.colCode ? c.withheld : value ?? '—' })
   return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={`${r.code} · ${r.name}`} description={<span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>
-      {r.status === 'Active' ? c.statusActive : c.statusRetired}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', new Date(r.statusChangedAt).toLocaleDateString(language)) : ''}</span>}
+      {r.status === 'Active' ? c.statusActive : c.statusRetired}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', formatDay(r.statusChangedAt, { locale: language })) : ''}</span>}
       actions={<>
         {r.canEdit && <Button variant="outline" onClick={() => go(`${base}/${r.id}/edit`)}>{pt('entity.command.edit')}</Button>}
         {r.canManage && r.status === 'Active' && !retire && <Button variant="outline" disabled={statusBusy} onClick={() => go(`${base}/${r.id}?action=retire`)}>{pt('entity.command.retire')}</Button>}
@@ -245,7 +247,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
     <ClassificationSection row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={otherDirty}/>
     <section className="vessel-registry__section record-plain" aria-labelledby="vr-particulars">
       <h2 id="vr-particulars">{c.particularsTitle}</h2>
-      <RecordFacts groups={[{ items: [fact(c.colImo, r.imo), fact(c.colFlag, r.flag), fact(c.colType, r.shipType), fact(c.colClass, r.classSociety), fact(c.colGt, r.grossTonnage)] }]}/>
+      <RecordFacts groups={[{ items: [fact(c.colImo, r.imo), fact(c.colFlag, r.flag), fact(c.colType, seedText(r.shipType)), fact(c.colClass, r.classSociety), fact(c.colGt, r.grossTonnage)] }]}/>
       <p className="vessel-registry__hint">{c.profileHint}</p>
       <p className="entity-workspace__link"><a href={`/app/fleet/${r.id}/profile`} onClick={e => { e.preventDefault(); go(`/app/fleet/${r.id}/profile`) }}>{c.profileLink}</a></p>
     </section>

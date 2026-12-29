@@ -48,7 +48,8 @@ it('opens on every assignment in scope as a grid; the vessel select narrows it a
   expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('/api/v1/hr/assignments'))).toBe(true)
   items = []
   await user.selectOptions(screen.getByLabelText('Vessel', { selector: 'select#hr-vessel' }), vesselId)
-  expect(await screen.findByText('No records.')).toBeTruthy()
+  // QA-038: the one empty state of every list.
+  expect(await screen.findByText('No records yet.')).toBeTruthy()
   expect(window.location.search).toBe(`?vesselId=${vesselId}`)
 })
 

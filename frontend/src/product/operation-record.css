@@ -1,6 +1,6 @@
 /* UX-OPS-GRID: the title row of one operation record. Theme tokens only. */
 .operation-record__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding-block-end: 12px; border-block-end: 1px solid var(--border); }
-.operation-record__title h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.operation-record__title h2 { margin: 0; font-size: var(--text-page-title); overflow-wrap: anywhere; }
 .operation-record__badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .operation-record__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .operation-record__actions:empty { display: none; }
@@ -10,7 +10,7 @@
   .operation-record__head > a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (max-width: 640px) {
-  .operation-record__title h2 { flex: 1 1 100%; font-size: 17px; }
+  .operation-record__title h2 { flex: 1 1 100%; font-size: var(--text-page-title); }
   .operation-record__actions { flex: 1 1 100%; margin-inline-start: 0; }
   .operation-record__actions > [data-slot="button"] { flex: 1 1 auto; }
 }

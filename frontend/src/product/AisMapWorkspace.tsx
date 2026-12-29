@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { EntityGrid, usePatternText, type GridColumn } from '../components/patterns'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -66,7 +67,7 @@ function Positions({ c, language, status, positions }: { c: Copy; language: Loca
   // The age is counted from the moment this answer was shown; a refresh shows a new answer (key) and counts again.
   const [now] = useState(() => Date.now())
   const observed = useMemo(() => positions.items.filter(i => i.state === 'OBSERVED' && i.latitude !== null && i.longitude !== null), [positions])
-  const when = useCallback((i: AisPosition) => i.observedAt ? `${new Date(i.observedAt).toLocaleString(language)} (${ageText(i.observedAt, now, language)})` : '—', [language, now])
+  const when = useCallback((i: AisPosition) => i.observedAt ? `${formatInstant(new Date(i.observedAt), { locale: language })} (${ageText(i.observedAt, now, language)})` : '—', [language, now])
   const describe = useCallback((i: AisPosition) => `${i.vesselCode} · ${i.vesselName} · ${c.observation} · ${when(i)}`, [c, when])
   const columns = useMemo<GridColumn<AisPosition>[]>(() => [
     { key: 'vessel', header: c.colVessel, value: r => `${r.vesselCode} · ${r.vesselName}`, sortable: true },
@@ -77,7 +78,8 @@ function Positions({ c, language, status, positions }: { c: Copy; language: Loca
     { key: 'longitude', header: c.colLon, value: r => r.longitude, align: 'end', cell: r => number(r.longitude, language, 5) },
     { key: 'speed', header: c.colSpeed, value: r => r.speedKnots, align: 'end', cell: r => r.speedKnots === null ? '—' : `${number(r.speedKnots, language, 1)} kn` },
     { key: 'course', header: c.colCourse, value: r => r.courseDegrees, align: 'end', cell: r => r.courseDegrees === null ? '—' : `${number(r.courseDegrees, language, 1)}°` },
-    { key: 'observedAt', header: c.colObserved, value: r => r.observedAt, sortable: true,
+    { key: 'observedAt', header: c.colObserved, value: r => r.observedAt, sortable: true, defaultHidden: false, // the age of a position stays in sight
+
       cell: r => r.observedAt ? <span data-source={r.source}><span data-slot="badge" data-tone="info">{c.observation}</span> <DateTimeText value={r.observedAt}/> · {ageText(r.observedAt, now, language)}</span> : '—' },
   ], [c, language, now])
   return <>

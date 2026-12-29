@@ -50,7 +50,7 @@ function SettingForm({ data, row, session, go, reload, setDirty }: { data: Finan
       () => { setDirty(false); reload(); go(`${base}/${id}`) })
   }}>
     <CommandNote command={command} c={c} language={language}/><p className="vessel-registry__hint">{c.noDefaults}</p>
-    <TextField id="fs-title" label={c.title} value={title} required onChange={change(setTitle)}/><TextField id="fs-basis" label={c.basis} value={basis} max={2000} multiline required onChange={change(setBasis)}/>
+    <TextField id="fs-title" label={c.title} value={title} required onChange={change(setTitle)}/><TextField id="fs-basis" label={c.settingBasis} value={basis} max={2000} multiline required onChange={change(setBasis)}/>
     <div className="purchasing-form__row"><SelectField id="fs-currency" label={c.baseCurrency} hint={c.baseCurrencyHint} value={currency} empty={c.notConfigured} options={currencyOptions(data.currencies, language)} onChange={change(setCurrency)}/>
       <TextField id="fs-price" label={c.priceTolerance} hint={c.toleranceEmpty} value={price} max={6} decimal onChange={change(setPrice)}/><TextField id="fs-quantity" label={c.quantityTolerance} hint={c.toleranceEmpty} value={quantity} max={6} decimal onChange={change(setQuantity)}/>
       <TextField id="fs-days" label={c.portalDays} hint={c.portalDaysHint.replace('{{max}}', String(data.maxPortalDays))} value={days} type="number" onChange={change(setDays)}/></div>
@@ -60,7 +60,7 @@ function SettingRecord({ row, withdraw, session, go, reload }: { row: FinanceSet
   const { language, c } = useFinanceLanguage(), command = useSupplyCommand(session), s = row.content, percent = (value: string | null) => value === null ? <NotConfigured c={c}/> : `${decimalText(value, language)} %`
   return <><PageTop title={s.title} badge={<StateBadge c={c} code={row.state}/>} back={base} c={c} go={go} actions={row.canEdit ? <Button variant="outline" onClick={() => go(`${base}/${row.id}/edit`)}>{editText(language)}</Button> : undefined}/>
     <CommandNote command={command} c={c} language={language}/>{row.provenance === 'SyntheticUnverified' && <p role="note" data-state="synthetic">{c.synthetic}</p>}
-    <Section id="fs-details" title={c.details}><Facts rows={[[c.basis, s.basis], [c.baseCurrency, s.baseCurrency ?? <NotConfigured c={c}/>], [c.priceTolerance, percent(s.priceTolerancePercent)], [c.quantityTolerance, percent(s.quantityTolerancePercent)],
+    <Section id="fs-details" title={c.details}><Facts rows={[[c.settingBasis, s.basis], [c.baseCurrency, s.baseCurrency ?? <NotConfigured c={c}/>], [c.priceTolerance, percent(s.priceTolerancePercent)], [c.quantityTolerance, percent(s.quantityTolerancePercent)],
       [c.portalDays, s.portalLinkDays === null ? <NotConfigured c={c}/> : String(s.portalLinkDays)], [c.APPROVED, row.approvedBy && <span key="a"><PersonRef id={row.approvedBy}/> · <DateTimeText value={row.approvedAt}/></span>], [c.reason, row.approvalReason ?? row.endReason]]}/></Section>
     <StepPanel c={c} language={language} steps={[{ action: 'APPROVE', refusal: row.approveRefusal }, { action: 'WITHDRAW', refusal: row.withdrawRefusal }]} busy={command.busy} focus={withdraw}
       onStep={(decision, reason) => void command.send('POST', `finance/settings/${row.id}/decision`, { expectedVersion: row.version, decision, reason: reason ?? '' }, reload)}/></>

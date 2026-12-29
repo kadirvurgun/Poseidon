@@ -8,7 +8,7 @@ import { EnterprisePageHeader, EnterprisePagination, RefreshButton } from './Ent
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
-import { useAdminCommand } from './UserAdminWorkspace'
+import { InvitationLifetimeSetting, useAdminCommand } from './UserAdminWorkspace'
 import { CompanyRulesPanel } from './CompanyRulesPanel'
 import { UsageHealthPanel } from './UsageHealthPanel'
 import { ChangeDetail, DefinitionDetail, DraftForm } from './ParameterPanels'
@@ -19,7 +19,7 @@ import { ParameterGrid, filterGrid, gridHref } from './ParameterGrid'
 import { ParameterSchedule } from './ParameterSchedule'
 import { ParameterSettings, lastSettingsHref } from './ParameterSettings'
 import { parameterName } from './parameter-catalog'
-import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
+import { classifications, invitationLifetimeKey, inventoryStatuses, ownerScreenHref, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
   type InventoryItem, type ParameterValue } from './parameter-api'
 import './parameter.css'
 import { DetailDrawer, DrawerLayout } from '../components/manage'
@@ -157,6 +157,7 @@ export function ParameterWorkspace() {
         {item && (route.view === 'definition' || route.view === 'new') && <DrawerLayout
           list={<ParameterGrid t={t} lang={lang} inventory={data.inventory} query={besideQuery(data.inventory, item.key, lang)} move={move} selected={item.key} compact/>}
           drawer={<DetailDrawer eyebrow={t.tab_inventory} title={parameterName(item.key, lang)} onClose={() => move(lastSettingsHref())} data-testid="parameter-drawer">
+        {route.view === 'definition' && item.key === invitationLifetimeKey && <InvitationLifetimeSetting user={user} offline={offline}/>}
         {route.view === 'definition' && <DefinitionDetail t={t} lang={lang} item={item} inventory={data.inventory} definition={definition ?? null} page={data.page} disabled={offline || cmd.busy} move={move}/>}
         {route.view === 'new' && (item.writable && definition && data.inventory.canDraft
           ? <DraftForm t={t} lang={lang} item={item} definitionVersion={definition.definitionVersion} canResolve={data.inventory.canResolve} change={data.change}
@@ -241,12 +242,12 @@ function Registry({ t, lang, inventory, move }: { t: Copy; lang: AppLocale; inve
     <p>{t.registryNote}</p>
     <TechnicalDetails language={lang}><small>{t.sourceDocument}: <span className="parameter-wrap">{inventory.source.path}</span> · SHA-256 <SystemValue value={inventory.source.sha256}/></small></TechnicalDetails>
     {/* PO6-D ("Sistem tanımları"): the owners of the definitions as the standard grid; View opens the parameter list of that owner. */}
-    <ListGrid id="parameter-registry" label={t.tab_registry} language={lang} rows={owners} rowKey={o => o.owner} rowLabel={o => documentTitle(o.document) ?? o.owner}
+    <ListGrid id="parameter-registry" label={t.tab_registry} language={lang} rows={owners} rowKey={o => o.owner} rowLabel={o => documentTitle(o.document, lang) ?? o.owner}
       onOpen={o => move(inventoryHref({ ...emptyQuery, owner: o.owner }))} exportName="parameter-registry" columns={[
-        { key: 'owner', header: t.owner, keep: true, value: o => documentTitle(o.document) ?? o.owner, sortable: true, filter: { kind: 'text' },
-          cell: o => <span data-owner={o.owner}>{documentTitle(o.document) ?? o.owner}</span> },
-        { key: 'document', header: t.sourceDocument, value: o => documentTitle(o.document) ?? t.notDeclared, sortable: true,
-          cell: o => <>{documentTitle(o.document) ?? t.notDeclared}<TechnicalDetails language={lang}><bdi dir="ltr">{o.owner} · {o.document ?? t.notDeclared}</bdi></TechnicalDetails></> },
+        { key: 'owner', header: t.owner, keep: true, value: o => documentTitle(o.document, lang) ?? o.owner, sortable: true, filter: { kind: 'text' },
+          cell: o => <span data-owner={o.owner}>{documentTitle(o.document, lang) ?? o.owner}</span> },
+        { key: 'document', header: t.sourceDocument, value: o => documentTitle(o.document, lang) ?? t.notDeclared, sortable: true,
+          cell: o => <>{documentTitle(o.document, lang) ?? t.notDeclared}<TechnicalDetails language={lang}><bdi dir="ltr">{o.owner} · {o.document ?? t.notDeclared}</bdi></TechnicalDetails></> },
         { key: 'total', header: t.total, value: o => o.total, sortable: true, align: 'end' },
         { key: 'usable', header: t.implementedCount, value: o => o.usable, sortable: true, align: 'end' },
         { key: 'missing', header: t.status_NOT_IMPLEMENTED, value: o => o.total - o.usable, sortable: true, align: 'end' }]}/>
@@ -261,5 +262,5 @@ export function OwnerApplied({ t, inventory, move }: { t: Copy; inventory: Inven
   const owned = inventory.items.filter(i => i.status === 'OWNER_SCREEN' && i.managedAt)
   if (!owned.length) return null
   return <section aria-labelledby="pm-owner-applied" data-testid="owner-applied"><h3 id="pm-owner-applied">{t.ownerApplied}</h3><p role="note">{t.ownerAppliedNote}</p>
-    <ul className="hr-list">{owned.map(i => <li key={i.key} data-owner-applied={i.key}><bdi dir="ltr">{i.key}</bdi> · <Button type="button" variant="link" onClick={() => move(i.managedAt!)}>{t.openOwner}</Button></li>)}</ul></section>
+    <ul className="hr-list">{owned.map(i => <li key={i.key} data-owner-applied={i.key}><bdi dir="ltr">{i.key}</bdi> · <Button type="button" variant="link" onClick={() => move(ownerScreenHref(i)!)}>{t.openOwner}</Button></li>)}</ul></section>
 }

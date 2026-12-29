@@ -81,6 +81,8 @@ describe('vessel registry contract', () => {
 describe('VesselRegistryWorkspace', () => {
   it('opens on the fleet-wide grid with particulars, withholds unreadable particulars and offers New only when the caller may create', async () => {
     history.replaceState(null, '', '/app/vessel-registry')
+    // QA-027: the registry opens on six columns; the reader has shown MMSI, call sign and flag with the column chooser (kept for the tab).
+    sessionStorage.setItem('poseidon.grid.columns.vessel-registry', JSON.stringify({ mmsi: true, callSign: true, flag: true }))
     render(<VesselRegistryWorkspace/>)
     const grid = await screen.findByRole('row', { name: 'SYN-SHIP-01 Sentetik Ege' })
     expect(within(grid).getByText('9074729')).toBeInTheDocument()
@@ -106,6 +108,22 @@ describe('VesselRegistryWorkspace', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Durum filtresi' }), 'Retired')
     await waitFor(() => expect(new URL(listUrls.at(-1)!, 'http://x').searchParams.get('status')).toBe('Retired'))
     expect(new URLSearchParams(window.location.search).get('f.status')).toBe('Retired')
+  })
+
+  it('QA-012: back at the bare list address after a record, the search, page size and filter are restored', async () => {
+    history.replaceState(null, '', '/app/vessel-registry?q=ege&pageSize=10&f.status=Active')
+    const first = render(<VesselRegistryWorkspace/>)
+    await screen.findByRole('row', { name: 'SYN-SHIP-01 Sentetik Ege' })
+    first.unmount()
+    // "Listeye dön" links to the list without its query.
+    history.replaceState(null, '', '/app/vessel-registry')
+    render(<VesselRegistryWorkspace/>)
+    await screen.findByRole('row', { name: 'SYN-SHIP-01 Sentetik Ege' })
+    const asked = new URL(listUrls.at(-1)!, 'http://x').searchParams
+    expect([asked.get('q'), asked.get('status')]).toEqual(['ege', 'Active'])
+    expect(screen.getByRole('combobox', { name: 'Sayfa başına' })).toHaveValue('10')
+    expect(screen.getByRole('searchbox')).toHaveValue('ege')
+    expect(new URLSearchParams(window.location.search).get('q')).toBe('ege')
   })
 
   it('opens a record from the grid, then retires it with a reason, keeping the idempotency key and expected version', async () => {

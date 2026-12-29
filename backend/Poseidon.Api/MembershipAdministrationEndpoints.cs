@@ -32,7 +32,8 @@ public sealed record MembershipAccessSummaryDto(Guid Id, Guid AccountId, string 
     // is still recognisable. Only for callers who may read credentials (identity.account.read/manage, tenant-wide): the same
     // value GET /api/v1/identity/accounts/{id}/credential returns them; null otherwise and in command results.
     string? LoginEmail = null);
-public sealed record MembershipAccessPageDto(MembershipAccessSummaryDto[] Items, int Offset, int Limit, bool HasMore, int Total);
+// SearchIncomplete: the name search read only the first NameScanCap person links of the tenant (UAT QA-003 review); more may match.
+public sealed record MembershipAccessPageDto(MembershipAccessSummaryDto[] Items, int Offset, int Limit, bool HasMore, int Total, bool SearchIncomplete = false);
 // GrantedBy: the granting account; null when the revision was written by a system actor (IDENTITY-ADOPT: the operator CLI).
 public sealed record GrantRevisionDto(int Revision, string[] Bundles, string[] IndividualPermissions, int PermissionCount, bool TenantWideRead,
     bool TenantWideManage, Guid? ActiveCompanyId, int VesselGrantCount, Guid? GrantedBy, DateTimeOffset CreatedAt);
@@ -201,6 +202,33 @@ public static partial class MembershipEndpoints
             actor.TenantWideManage, vessels, companies, DelegationPolicy.ReasonCodes, Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, actor.Id));
     }
 
+    // QA-003: accounts whose linked person shows this reader a name containing the needle. Names are stored protected, so they are
+    // compared after the same label rule as the list (HrEndpoints.Label); a restricted or unrecorded name never matches.
+    // Review fix: only accounts with a membership of this tenant are read (tenant query filters), in a fixed order (account, person) so a
+    // capped read is the same every time; the single-link rule of AccountPersonLabels.ResolveAsync applies (an account with two linked
+    // people shows no name, so it is not found by one either). When more than NameScanCap links exist the read stops at the last whole
+    // account and Incomplete tells the caller that more accounts may match.
+    internal const int NameScanCap = 5000;
+    internal static async Task<(Guid[] Accounts, bool Incomplete)> NameMatches(HttpContext h, PoseidonDbContext db, TrustedActor actor, string needle, CancellationToken ct)
+    {
+        if (!AccountPersonLabels.MayLink(actor)) return ([], false);
+        var links = await db.HrPersonAccounts.AsNoTracking().Where(l => l.State == "Active" && db.AccountMemberships.Any(m => m.AccountId == l.AccountId))
+            .OrderBy(l => l.AccountId).ThenBy(l => l.PersonId).Select(l => new { l.AccountId, l.PersonId }).Take(NameScanCap + 1).ToArrayAsync(ct);
+        var incomplete = links.Length > NameScanCap;
+        // The account cut by the cap may have more links than were read: it is left out rather than judged on part of its links.
+        var scanned = incomplete ? links.Take(NameScanCap).Where(l => l.AccountId != links[NameScanCap].AccountId).ToArray() : links;
+        var single = scanned.GroupBy(l => l.AccountId).Select(g => (Account: g.Key, People: g.Select(l => l.PersonId).Distinct().ToArray()))
+            .Where(x => x.People.Length == 1).ToDictionary(x => x.Account, x => x.People[0]);
+        if (single.Count == 0) return ([], incomplete);
+        var people = single.Values.Distinct().ToArray();
+        var matched = (await db.Persons.AsNoTracking().Where(p => people.Contains(p.Id)).ToArrayAsync(ct))
+            .Where(p => HrEndpoints.Label(h, actor, p) is { NameState: AccountPersonLabels.Visible, DisplayName: { } name } && NameContains(name, needle)).Select(p => p.Id).ToHashSet();
+        return ([.. single.Where(x => matched.Contains(x.Value)).Select(x => x.Key).OrderBy(x => x)], incomplete);
+    }
+    internal const int SearchMin = 2;
+    internal static bool NameContains(string name, string needle) =>
+        System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(name, needle, System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
+
     private static async Task<IResult> AccessList(HttpContext h, PoseidonDbContext db, FederationSettings settings, SecurityAudit audit,
         string? offset, string? limit, string? status, string? bundle, string? q)
     {
@@ -210,15 +238,22 @@ public static partial class MembershipEndpoints
         var invalid = offset != null && (!int.TryParse(offset, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out skip) || skip > 100000) ||
             limit != null && (!int.TryParse(limit, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out take) || take is < 1 or > 100) ||
             status != null && MembershipLifecyclePolicy.Parse(status) == null || bundle != null && MembershipRoleBundles.Find(bundle) == null ||
-            q != null && (q.Trim().Length is 0 or > 255 || q.Any(char.IsControl));
+            q != null && (q.Trim().Length < SearchMin || q.Trim().Length > 255 || q.Any(char.IsControl));
         if (invalid) { await audit.WriteAsync(h, "MembershipRead", "invalid_query"); return Problem(h, 400, "invalid_query"); }
         var query = db.AccountMemberships.AsNoTracking().Join(db.UserAccounts.AsNoTracking(), m => m.AccountId, a => a.Id, (m, a) => new { m, a });
         if (status != null) query = query.Where(x => x.m.Status == status);
+        var searchIncomplete = false;
         if (q?.Trim() is { } needle)
         {
-            var prefix = needle.ToLowerInvariant();
-            query = query.Where(x => x.m.Id.ToString().StartsWith(prefix) || x.m.AccountId.ToString().StartsWith(prefix) || x.a.Subject == needle ||
-                db.MembershipInvitations.Any(i => i.MembershipId == x.m.Id && i.ExpectedSubject == needle));
+            // UAT QA-003 (29.12.2026): the search matched only the start of a membership or account id, so the name and e-mail shown in
+            // the grid found nothing. It now matches what this reader may see: the sign-in e-mail or login name (readers of credentials,
+            // as the e-mail column) and the visible person name (readers of person links, under the crew identity policy), plus the
+            // exact IdP subject. Tenant query filters apply to every table; no id prefix is searched.
+            var lowered = needle.ToLowerInvariant(); var byEmail = MayReadLoginEmail(actor);
+            var (named, nameScanIncomplete) = await NameMatches(h, db, actor, needle, h.RequestAborted); searchIncomplete = nameScanIncomplete;
+            query = query.Where(x => x.a.Subject == needle || db.MembershipInvitations.Any(i => i.MembershipId == x.m.Id && i.ExpectedSubject == needle) ||
+                byEmail && db.LocalCredentials.Any(c => c.AccountId == x.m.AccountId && (c.Email.ToLower().Contains(lowered) || c.LoginName.ToLower().Contains(lowered))) ||
+                named.Contains(x.m.AccountId));
         }
         if (bundle != null)
         {
@@ -241,7 +276,7 @@ public static partial class MembershipEndpoints
         var page = summaries.Select(x => labels.GetValueOrDefault(x.AccountId) is { } l ? x with { DisplayName = l.DisplayName, NameState = l.NameState } : x)
             .Select(x => x with { LoginEmail = emails.GetValueOrDefault(x.AccountId) }).ToArray();
         await audit.WriteAsync(h, "MembershipRead", "Success");
-        return Results.Ok(new MembershipAccessPageDto(page, skip, take, total > skip + take, total));
+        return Results.Ok(new MembershipAccessPageDto(page, skip, take, total > skip + take, total, searchIncomplete));
     }
 
     private static async Task<IResult> AccessDetail(Guid id, HttpContext h, PoseidonDbContext db, FederationSettings settings, SecurityAudit audit)

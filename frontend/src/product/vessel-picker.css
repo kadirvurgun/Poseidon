@@ -1,0 +1,29 @@
+/* QA-007/QA-008 (UAT 29.12.2026): the one vessel picker. A small panel that floats over the page (it never pushes the grid down),
+   a search over name and code, one row per vessel with its ship or tug icon. Theme tokens only. */
+.vessel-picker-field { position: relative; }
+.vessel-picker-field__button { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 240px; min-width: 0; max-width: 260px; min-height: 32px; margin: 0; padding: 0 8px;
+  border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; cursor: pointer; }
+.vessel-picker-field__button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; text-align: start; }
+.vessel-picker-field__button > svg { flex: 0 0 auto; width: 15px; height: 15px; color: var(--muted-foreground); }
+.vessel-picker-field__button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.vessel-picker-popover { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 0; z-index: 40; width: min(360px, calc(100vw - 24px)); }
+/* New on a grid: the panel floats over the top of the grid, at the end of the toolbar where New stands. */
+.vessel-picker-anchor { position: relative; block-size: 0; }
+.vessel-picker-anchor > .vessel-picker-popover { inset-block-start: 0; inset-inline-start: auto; inset-inline-end: 0; }
+.vessel-picker-popover > .vessel-picker { position: static; margin: 0; padding: 8px; gap: 6px; box-shadow: var(--shadow-popover, 0 8px 24px color-mix(in srgb, var(--foreground) 14%, transparent)); }
+.vessel-picker__head .vessel-picker__filter { flex: 1 1 auto; min-width: 0; }
+.vessel-picker__list { display: grid; gap: 2px; max-height: min(50vh, 340px); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.vessel-picker__row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 4px 8px; border-radius: var(--radius-field); cursor: pointer; }
+.vessel-picker__row:hover { background: color-mix(in srgb, var(--primary) 6%, var(--background)); }
+.vessel-picker__row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.vessel-picker__row[aria-selected="true"] { background: color-mix(in srgb, var(--primary) 10%, var(--background)); }
+.vessel-picker__row .vessel-picker__icon { flex-basis: 28px; width: 28px; height: 28px; }
+.vessel-picker__row .vessel-picker__text { flex: 1 1 auto; }
+.vessel-picker__check { flex: 0 0 auto; width: 15px; height: 15px; color: var(--primary); }
+@media (max-width: 900px), (pointer: coarse) {
+  .vessel-picker-field__button { min-height: 44px; font-size: 16px; }
+  .vessel-picker__row { min-height: 48px; }
+}
+@media (max-width: 640px) {
+  .vessel-picker-field__button { flex: 1 1 auto; max-width: none; }
+}

@@ -55,17 +55,17 @@ const writes = (fetch: ReturnType<typeof transport>['fetch']) => fetch.mock.call
 beforeEach(() => { history.replaceState(null, '', '/app/fuel-bunker-log/' + shipOpsVessel); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 async function open() { render(<ShipOperationsWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()); return user; }
-async function newFuel(user: ReturnType<typeof userEvent.setup>) { await user.click(screen.getByRole('button', { name: 'New' })); await user.selectOptions(await screen.findByLabelText('BDN number value state'), 'Known'); await user.type(screen.getByLabelText('BDN number'), 'PRIVATE declared BDN'); }
+async function newFuel(user: ReturnType<typeof userEvent.setup>) { await user.click(screen.getByRole('button', { name: 'New' })); await user.type(screen.getByLabelText('BDN number'), 'PRIVATE declared BDN'); }
 describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
     it('saves an incomplete declaration with exact values then reads current source before another edit', async () => {
         const { fetch } = transport(), user = await open();
         await newFuel(user);
-        await user.selectOptions(screen.getByLabelText('Quantity received (mt) value state'), 'Known');
+        
         await user.click(screen.getByLabelText('Quantity received (mt)'));
         await user.paste('9007199254740993.123456789');
         expect(screen.getByLabelText('Quantity received (mt)')).toHaveValue('9007199254740993.123456789');
         await user.click(screen.getByRole('button', { name: 'Save draft' }));
-        await screen.findByText(/Command outcome recorded for revision/);
+        await screen.findByText(/^Saved\.$/);
         const request = writes(fetch)[0], body = JSON.parse(request[1]!.body as string);
         expect(body).toMatchObject({ expectedVersion: 0, origin: null, fields: { quantity_received_mt: { state: 'Known', value: '9007199254740993.123456789' }, supplier: { state: 'Missing', value: null } } });
         expect(body.fields.compliance_state).toBeUndefined();
@@ -98,7 +98,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         state.readStatus = 200;
         await user.click(screen.getByRole('button', { name: 'Retry source read' }));
         await user.click(await screen.findByRole('button', { name: 'Edit' }));
-        await waitFor(() => expect(screen.getByLabelText('BDN number value state')).toBeEnabled());
+        await waitFor(() => expect(screen.getByLabelText('BDN number')).toBeEnabled());
         expect(window.location.search).toBe('?id=' + body.id + '&edit=1');
         expect(writes(fetch)).toHaveLength(1);
     });
@@ -133,7 +133,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         state.writeStatus = 200;
         act(() => requestWorkspaceRevalidation());
         await user.click(await screen.findByRole('button', { name: 'Retry exact operational command' }));
-        await screen.findByText(/Command outcome recorded for revision/);
+        await screen.findByText(/^Saved\.$/);
         expect(writes(fetch)).toHaveLength(2);
         expect(writes(fetch)[1][1]!.body).toBe(writes(fetch)[0][1]!.body);
         expect(writes(fetch)[1][1]!.headers).toEqual(writes(fetch)[0][1]!.headers);
@@ -153,7 +153,7 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         state.denyAfterReceipt = false;
         await user.click(screen.getByRole('button', { name: 'Retry source read' }));
         await user.click(await screen.findByRole('button', { name: 'Retry exact operational command' }));
-        await screen.findByText(/Command outcome recorded for revision/);
+        await screen.findByText(/^Saved\.$/);
         expect(writes(fetch)).toHaveLength(2);
         expect(writes(fetch)[1][1]!.body).toBe(writes(fetch)[0][1]!.body);
         expect(writes(fetch)[1][1]!.headers).toEqual(writes(fetch)[0][1]!.headers);
@@ -166,10 +166,10 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         const user = userEvent.setup();
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await screen.findByText('Unqualified summary 99 units');
-        expect(screen.getByLabelText('Quantity consumed (mt) value state')).toHaveValue('Missing');
+        expect(screen.getByLabelText('Quantity consumed (mt)')).toHaveValue('');
         expect(screen.getByLabelText('Quantity consumed (mt)')).toHaveValue('');
         await user.click(screen.getByRole('button', { name: 'Save draft' }));
-        await screen.findByText(/Command outcome recorded for revision/);
+        await screen.findByText(/^Saved\.$/);
         const body = JSON.parse(writes(fetch)[0][1]!.body as string);
         expect(body.origin).toEqual(origin);
         expect(body.fields.quantity_consumed_mt).toEqual({ state: 'Missing', value: null });

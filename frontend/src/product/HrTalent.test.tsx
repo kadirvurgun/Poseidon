@@ -1,4 +1,4 @@
-import { rowAction, rowActions } from './list-grid.test-helper'
+import { rowAction, rowActions, showAllColumns } from './list-grid.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -75,7 +75,9 @@ describe('HR talent screens', () => {
   it('keeps completed, verified and fit for duty apart and lets another person verify', async () => {
     const sent = serve('/app/training-plan', route => route === 'hr/training-plan' ? plan() : undefined), user = userEvent.setup()
     render(<HrTalentWorkspace/>)
-    const row = (await screen.findByText('FICTIONAL basic safety refresher')).closest('tr')!
+    // QA-027: verified and fit for duty wait in the column chooser; the reader shows them.
+    await screen.findByText('FICTIONAL basic safety refresher'); await showAllColumns()
+    const row = screen.getByText('FICTIONAL basic safety refresher').closest('tr')!
     expect(within(row).getByText('Not verified')).toBeVisible()
     expect(within(row).getByText('Not decided here')).toBeVisible()
     expect(screen.getByText('Completed ≠ verified ≠ fit for duty')).toBeVisible()
@@ -191,6 +193,8 @@ describe('HR talent screens', () => {
     await user.click(screen.getByRole('button', { name: 'FICTIONAL second officer' }))
     const side = await screen.findByRole('complementary', { name: 'FICTIONAL second officer' })
     expect(within(side).getByText('FIC-2O')).toBeInTheDocument(); expect(within(side).getByRole('button', { name: 'Retire' })).toBeEnabled()
+    // UAT QA-060: no approval step exists for a position, so no "Draft ✓ Approval ✓ Published ✓" steps are shown, only its state.
+    expect(side.querySelector('.publish-flow')).toBeNull()
     await user.click(within(side).getByRole('button', { name: 'Retire' }))
     expect(within(screen.getByRole('group', { name: 'Fix 1 field' })).getByRole('link', { name: /^Reason: / })).toBeInTheDocument()
     expect(document.querySelector('[data-grid-id="hr-position-catalog"]')).not.toBeNull()

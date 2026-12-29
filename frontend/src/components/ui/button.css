@@ -12,6 +12,9 @@
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
+  /* Type scale (UAT report §6): every button 13/500. */
+  font-size: var(--text-button, 13px);
+  font-weight: 500;
 }
 [data-slot="button"][data-size="sm"], [data-slot="button"][data-size="icon-sm"] { --button-height: max(36px, 2.25rem); --button-padding-inline: .75rem; --button-padding-block: .375rem; }
 [data-slot="button"][data-size="lg"] { --button-height: max(44px, 2.75rem); --button-padding-inline: 1.5rem; --button-padding-block: .625rem; }

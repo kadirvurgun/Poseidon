@@ -256,12 +256,13 @@ function ReviewList({ vessel, language, refresh, online }: { vessel: string; lan
   const actorText = (item: SyncConflictReviewItem) => item.actorNameState === 'Visible' && item.actorName ? item.actorName : `${t.actorNameStates[item.actorNameState]} ${item.actorId}`
   const reviewColumns: GridColumn<SyncConflictReviewItem>[] = [
     { key: 'source', header: t.columns.source, value: label, sortable: true, filter: { kind: 'text' }, keep: true },
-    { key: 'resource', header: t.columns.resource, value: item => item.resourceId, cell: item => <SystemValue value={item.resourceId}/> },
+    // QA-027: the record id and the server receipt wait in the column chooser; age and the source link stay in sight.
+    { key: 'resource', header: t.columns.resource, value: item => item.resourceId, cell: item => <SystemValue value={item.resourceId}/>, defaultHidden: true },
     // QA-UXF-09: the person's name stays on screen but never leaves in the CSV (exported: false).
     { key: 'actor', header: t.columns.actor, value: actorText, sortable: true, filter: { kind: 'text' }, exported: false,
       cell: item => item.actorNameState === 'Visible' && item.actorName ? item.actorName : <><span>{t.actorNameStates[item.actorNameState]}</span> <SystemValue value={item.actorId}/></> },
     { key: 'captured', header: t.columns.captured, value: item => item.capturedAt, cell: item => when(item.capturedAt, t, language), sortable: true },
-    { key: 'received', header: t.columns.received, value: item => item.receivedAt, cell: item => when(item.receivedAt, t, language), sortable: true },
+    { key: 'received', header: t.columns.received, value: item => item.receivedAt, cell: item => when(item.receivedAt, t, language), sortable: true, defaultHidden: true },
     { key: 'age', header: t.columns.age, value: item => current?.data ? conflictAge(current.data.readAt, item.receivedAt, t) : '' },
     { key: 'state', header: t.columns.state, value: item => item.state, text: item => t.states[item.state], keep: true,
       cell: item => <Badge tone={item.state === 'Open' ? 'warning' : 'neutral'}>{t.states[item.state]}</Badge> },

@@ -26,6 +26,7 @@ import { useLeaveGuard } from './use-leave-guard'
 import { useNoticeFocus } from './FormField'
 import { snapshot as technicalSnapshot } from './technical-api'
 import { PersonRef } from './person-directory'
+import { DefectPicker, EvidenceFilePicker, WorkOrderPicker } from './ServiceReportLinkPickers'
 
 // DEV-103 / T-PMS2-001 Service & Engineer Report (18.01 row 104; 59.04 service-engineer-report).
 // Verification is a human record by a non-author; server state is authoritative and history is immutable.
@@ -121,7 +122,7 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : loaded.list || !route.vessel ? <Reports vessel={route.vessel} list={loaded.list ?? { items: [], vessels: [], truncated: false }} t={t} language={language} go={onNavigate}/>
-        : editor ? <ServiceEditor vessel={route.vessel} editor={editor} t={t} busy={busy || offline} caps={caps!} onChange={setEditor} onCancel={() => onNavigate(route.id ? href({ vessel: route.vessel, id: route.id, list: route.list }) : pathListHref(page, route))} onSave={next => {
+        : editor ? <ServiceEditor vessel={route.vessel} language={language} csrf={loaded.user.csrfToken ?? null} editor={editor} t={t} busy={busy || offline} caps={caps!} onChange={setEditor} onCancel={() => onNavigate(route.id ? href({ vessel: route.vessel, id: route.id, list: route.list }) : pathListHref(page, route))} onSave={next => {
             const links = { assetId: textOrNull(next.assetId), workOrderId: textOrNull(next.workOrderId), defectIds: guidLines(next.defects), evidenceFileIds: guidLines(next.evidence) }
             if (next.record) command('PUT', '/' + next.record.id, { expectedVersion: next.record.version, content: next.content, links })
             else command('POST', '', { id: next.id, reportNo: next.reportNo, content: next.content, links })
@@ -200,7 +201,7 @@ function useEquipmentChoices(vessel: string): EquipmentChoice {
   }, [vessel])
   return choice
 }
-function ServiceEditor({ vessel, editor, t, busy, caps, onChange, onCancel, onSave }: { vessel: string; editor: Editor; t: TechnicalCopy; busy: boolean; caps: ServiceReportCapabilities;
+function ServiceEditor({ vessel, language, csrf, editor, t, busy, caps, onChange, onCancel, onSave }: { vessel: string; language: AppLocale; csrf: string | null; editor: Editor; t: TechnicalCopy; busy: boolean; caps: ServiceReportCapabilities;
   onChange: (value: Editor) => void; onCancel: () => void; onSave: (value: Editor) => void }) {
   const c = editor.content, equipment = useEquipmentChoices(vessel)
   const set = (patch: Partial<ServiceReportContent>) => onChange({ ...editor, content: { ...c, ...patch } })
@@ -256,9 +257,10 @@ function ServiceEditor({ vessel, editor, t, busy, caps, onChange, onCancel, onSa
         {editor.assetId && !(equipment.state === 'ok' && equipment.items.some(a => a.id === editor.assetId)) && <option value={editor.assetId}>{editor.assetId}</option>}</select>
         {equipment.state === 'ok' && equipment.items.length === 0 && <small role="note">{t.equipmentNone}</small>}
         {equipment.state === 'failed' && <small role="note">{t.equipmentUnavailable}</small>}</TechnicalField>
-      {caps.canLinkWorkOrder && <TechnicalField label={t.workOrderId}><input id="service-work-order" aria-invalid={wrong('service-work-order')} value={editor.workOrderId} onChange={e => onChange({ ...editor, workOrderId: e.target.value.trim().toLowerCase() })}/></TechnicalField>}
-      {caps.canLinkDefect && <TechnicalField size="full" label={t.defectIds}><textarea id="service-defects" aria-invalid={wrong('service-defects')} rows={2} value={editor.defects} onChange={e => onChange({ ...editor, defects: e.target.value })}/></TechnicalField>}
-      {caps.canAttachEvidence && <TechnicalField size="full" label={t.evidenceIds} hint={t.evidenceUnverified}><textarea id="service-evidence" aria-invalid={wrong('service-evidence')} rows={2} value={editor.evidence} onChange={e => onChange({ ...editor, evidence: e.target.value })}/></TechnicalField>}
+      {/* UAT-QA-019: chosen from the vessel's records and files, never typed identifiers. */}
+      {caps.canLinkWorkOrder && <div className="technical-field risk-field"><span>{t.workOrderId}</span><WorkOrderPicker id="service-work-order" label={t.workOrderId} vessel={vessel} language={language} invalid={wrong('service-work-order')} value={editor.workOrderId} onChange={v => onChange({ ...editor, workOrderId: v.toLowerCase() })}/></div>}
+      {caps.canLinkDefect && <div className="technical-field risk-field" data-size="full"><span>{t.defectIds}</span><DefectPicker id="service-defects" label={t.defectIds} vessel={vessel} language={language} value={guidLines(editor.defects)} onChange={ids => onChange({ ...editor, defects: ids.join('\n') })}/></div>}
+      {caps.canAttachEvidence && <div className="technical-field risk-field" data-size="full"><span>{t.evidenceIds}</span><EvidenceFilePicker id="service-evidence" label={t.evidenceIds} vessel={vessel} language={language} csrf={csrf} value={guidLines(editor.evidence)} onChange={ids => onChange({ ...editor, evidence: ids.join('\n') })}/><small>{t.evidenceUnverified}</small></div>}
     </RecordFormSection>
     <RecordFormActions sticky label={title} problems={check.shown} start={<Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>} submit={<Button type="submit" disabled={busy}>{t.save}</Button>}/>
   </form></RecordForm>

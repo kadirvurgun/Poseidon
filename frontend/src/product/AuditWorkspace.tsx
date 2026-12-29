@@ -9,7 +9,7 @@ import { Check, Copy, ExternalLink, Filter, RotateCcw, X } from 'lucide-react';
 import { presentationText } from '../i18n/presentation';
 import './audit-enterprise.css';
 import { useEffect, useState } from 'react';
-import { ApiError } from './api';
+import { ApiError, vessels as readVessels, type Vessel } from './api';
 import { auditDetail, auditEntityCodes, auditPage, auditRecordHref, auditTypes, changes } from './audit-api';
 import type { AuditPage, AuditRecord } from './audit-api';
 type Load<T> = {
@@ -97,6 +97,17 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
     const [page, setPage] = useState<Load<AuditPage>>({ state: 'loading' });
     const [detail, setDetail] = useState<Load<AuditRecord>>({ state: 'loading' });
     const [attempt, setAttempt] = useState(0);
+    // QA-062 (UAT 29.12.2026): the vessel filter is a choice of the vessels the reader may see (directory read); when that read is refused or
+    // fails the field stays the plain id input, so the filter never disappears.
+    const [vesselChoices, setVesselChoices] = useState<Vessel[] | null>(null);
+    const historyRead = page.state === 'ok';
+    useEffect(() => {
+        if (!allowed || !historyRead || vesselChoices)
+            return;
+        const c = new AbortController();
+        readVessels(0, '', c.signal).then(next => setVesselChoices(next.items)).catch(() => undefined);
+        return () => c.abort();
+    }, [allowed, historyRead, vesselChoices]);
     useEffect(() => {
         if (!allowed)
             return;
@@ -141,7 +152,7 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             const next = new URLSearchParams();
-            for (const key of ['vesselId', 'resourceId', 'entityType', 'action']) {
+            for (const key of ['vesselId', 'resourceId', 'entityType', 'action', 'from', 'to']) {
                 const value = String(data.get(key) ?? '').trim();
                 if (value)
                     next.set(key, value);
@@ -149,7 +160,11 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
             onNavigate(href(null, next.toString()));
         }}>
       <EnterpriseFormGrid><legend>{localizedText(en, "pairs.m_9f8662ba28b5b4fc")}</legend>
-      <label>{localizedText(en, "pairs.m_c1ad7a5b833649d6")}<input name="vesselId" maxLength={36} defaultValue={new URLSearchParams(query).get('vesselId') ?? ''}/></label>
+      <label>{localizedText(en, "pairs.m_c1ad7a5b833649d6")}{vesselChoices?.length ? <select name="vesselId" defaultValue={new URLSearchParams(query).get('vesselId') ?? ''}>
+        <option value="">{copy(language, 'vesselAll')}</option>{vesselChoices.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+        : <input name="vesselId" maxLength={36} defaultValue={new URLSearchParams(query).get('vesselId') ?? ''}/>}</label>
+      <label>{copy(language, 'fromDay')}<input type="date" name="from" defaultValue={new URLSearchParams(query).get('from') ?? ''}/></label>
+      <label>{copy(language, 'toDay')}<input type="date" name="to" defaultValue={new URLSearchParams(query).get('to') ?? ''}/></label>
       <label>{localizedText(en, "pairs.m_8612eac9020efdab")}<input name="resourceId" maxLength={36} defaultValue={new URLSearchParams(query).get('resourceId') ?? ''}/></label>
       <label>{localizedText(en, "pairs.m_f0bff6f4be8b363a")}<select name="entityType" defaultValue={new URLSearchParams(query).get('entityType') ?? ''}><option value="">{localizedText(en, "pairs.m_75bae93ce2976538")}</option>{auditTypes.map(x => <option key={x} value={x}>{auditEntityLabel(auditEntityCodes[x], language)}</option>)}</select></label>
       <label>{localizedText(en, "pairs.m_d3e6f26569c924d2")}<select name="action" defaultValue={new URLSearchParams(query).get('action') ?? ''}><option value="">{localizedText(en, "pairs.m_75bae93ce2976538")}</option><option value="Added">{localizedText(en, "pairs.m_933d201dceb0376a")}</option><option value="Modified">{localizedText(en, "pairs.m_1cb814c6f2835d9d")}</option><option value="Deleted">{localizedText(en, "pairs.m_16978605d10ea04d")}</option></select></label>
@@ -174,7 +189,7 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
               filter: { kind: 'select', options: Object.keys(actionKeys).map(a => ({ value: a, label: auditActionText(a, language) })) }, cell: row => auditActionText(row.action, language) },
             { key: 'actor', header: copy(language, "actorColumn"), value: row => row.actorDisplay, text: row => auditActorLabel(row.actorDisplay, language), sortable: true,
               filter: { kind: 'select', options: [...new Set(page.data.items.map(r => r.actorDisplay))].map(a => ({ value: a, label: auditActorLabel(a, language) })) }, cell: row => auditActorLabel(row.actorDisplay, language) },
-            { key: 'correlation', header: copy(language, "correlationColumn"), value: row => row.correlationId ?? '', sortable: true, filter: { kind: 'text' }, keep: true,
+            { key: 'correlation', header: copy(language, "correlationColumn"), value: row => row.correlationId ?? '', sortable: true, filter: { kind: 'text' }, defaultHidden: true,
               cell: row => row.correlationId ? <span className="audit-correlation-cell"><code className="audit-correlation" title={row.correlationId}>{row.correlationId}</code><CopyId value={row.correlationId} language={language}/></span> : <code className="audit-correlation">—</code> }]}/></>}
       {(new URLSearchParams(query).has('cursor') || page.data.nextCursor !== null) && <EnterprisePagination label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")} previous={localizedText(en, "pairs.m_85b1371021e15e99")} next={localizedText(en, "pairs.m_93a493ffda9a1959")} previousDisabled={!new URLSearchParams(query).has('cursor')} nextDisabled={!page.data.nextCursor} onPrevious={() => { const q = new URLSearchParams(query); q.delete('cursor'); onNavigate(href(null, q.toString())); }} onNext={() => { const q = new URLSearchParams(query); q.set('cursor', page.data.nextCursor!); onNavigate(href(null, q.toString())); }}/>}</>}
     {selected && detail.state === 'ok' && page.state === 'ok' && <section className="product-detail" aria-label={localizedText(en, "pairs.m_2c31f8cf42dde138")}><EnterpriseSectionHeader title={localizedText(en, "pairs.m_2c31f8cf42dde138")} actions={<Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} title={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => onNavigate(href(null))}><X aria-hidden="true"/></Button>}/><dl className="enterprise-record-summary">

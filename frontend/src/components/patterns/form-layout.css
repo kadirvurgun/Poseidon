@@ -11,7 +11,7 @@
 .form-sheet .form-sections { display: flex; flex-direction: column; gap: 24px; min-inline-size: 0; }
 .form-sheet :is(.form-section, .form-grid) ~ :is(.form-section, .form-grid):is(fieldset, section), .form-sheet .form-grid ~ .form-sections > .form-grid:first-child { padding-block-start: 22px; border-block-start: 1px solid var(--border); }
 /* A floated legend is laid out as plain content: it stands under the line of its section and not on it. */
-.form-sheet :is(.form-section, .form-grid) > :is(legend, .form-section__title) { float: inline-start; inline-size: 100%; margin: 0 0 14px; padding: 0; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--foreground); }
+.form-sheet :is(.form-section, .form-grid) > :is(legend, .form-section__title) { float: inline-start; inline-size: 100%; margin: 0 0 14px; padding: 0; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--foreground); }
 .form-sheet .form-grid.form-grid > legend { grid-column: 1 / -1; margin: 0 0 -4px; }
 .form-sheet .form-section__body { clear: both; }
 .form-sheet .form-section__description { clear: both; margin: -6px 0 14px; max-inline-size: 75ch; font-size: 13px; color: var(--muted-foreground); }
@@ -24,9 +24,9 @@
 :where(.form-sheet) :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea) { padding: 6px 10px; border: 1px solid var(--input); border-radius: var(--radius-field); background-color: var(--background); color: var(--foreground); font: inherit; }
 .form-sheet .form-grid textarea { min-block-size: 88px; resize: vertical; }
 .form-sheet .form-grid :is(small, .form-field__hint, .technical-note) { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted-foreground); }
-.form-sheet .form-grid :is(small[data-invalid], .field-error) { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--danger-text); }
+.form-sheet .form-grid :is(small[data-invalid], .field-error) { margin: 0; font-size: 12px; font-weight: 600; color: var(--danger-text); }
 /* A field's message is text under its field, also when it is announced: never the warning box of a page alert. */
-.enterprise-shell .form-sheet :is(.field-error, .form-error-text)[role="alert"] { padding: 0; border: 0; border-radius: 0; background: none; color: var(--danger-text); font-size: 12.5px; }
+.enterprise-shell .form-sheet :is(.field-error, .form-error-text)[role="alert"] { padding: 0; border: 0; border-radius: 0; background: none; color: var(--danger-text); font-size: 12px; }
 .form-sheet :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger-text); box-shadow: 0 0 0 1px var(--danger-text); }
 /* A field written as a label around its control, for screens that never had a field component. */
 .form-sheet .form-grid label:has(> :is(select, textarea, input:not([type="checkbox"], [type="radio"]))) { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-inline-size: 0; margin: 0; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--foreground); }
@@ -67,7 +67,7 @@
 .form-sheet > .form-table th { text-align: start; }
 .form-sheet > .form-table :is(th, td) { padding: 6px 8px; }
 .form-sheet > :is(h2, h3, h4, p) { margin: 0; }
-.form-sheet > :is(h2, h3) { font-size: 16px; font-weight: 600; }
+.form-sheet > :is(h2, h3) { font-size: 14px; font-weight: 600; }
 .form-sheet > p { max-inline-size: 75ch; }
 /* A form that stands on the page itself and not in a panel. */
 .form-sheet.form-sheet--card { gap: 20px; box-sizing: border-box; margin-block: 16px; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
@@ -75,12 +75,13 @@
 @media (max-width: 580px) { .form-sheet.form-sheet--card { padding: 14px; } }
 .definition-panel .form-sheet.form-sheet--card, .ir-panel .form-sheet.form-sheet--card, .config-panel .form-sheet.form-sheet--card { margin: 0; padding: 0; border: 0; background: none; }
 /* A declared fact: its state (Missing, Unknown, Known) and its value on one row under one label. */
-.form-sheet .fact-field { display: grid; grid-template-columns: minmax(7rem, 8.5rem) minmax(0, 1fr); align-content: start; gap: 6px 8px; padding: 0; border: 0; }
+.form-sheet .fact-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 6px 8px; padding: 0; border: 0; }
 .form-sheet .fact-field > .enterprise-form-field { display: contents; }
-.form-sheet .fact-field > .fact-field__state > label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.form-sheet .fact-field > .fact-field__state > select { grid-area: 2 / 1; align-self: start; }
+/* UAT-QA-020: the optional "Unknown" choice sits inside the field, after the input. */
+.form-sheet .fact-field__unknown { grid-area: 2 / 2; align-self: center; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
 .form-sheet .fact-field > .fact-field__value > label { grid-area: 1 / 1 / auto / -1; }
-.form-sheet .fact-field__control { grid-area: 2 / 2; min-inline-size: 0; }
+.form-sheet .fact-field__control { grid-area: 2 / 1; min-inline-size: 0; }
+.form-sheet .fact-field:not(:has(.fact-field__unknown)) .fact-field__control { grid-column: 1 / -1; }
 .form-sheet .fact-field > .fact-field__value > :is(p, small) { grid-column: 1 / -1; }
 .form-sheet .fact-field { position: relative; }
 .form-sheet .fact-field :is(.fact-field__hint, .fact-field__kept), .form-sheet .form-grid > .form-section__note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted-foreground); }
@@ -123,9 +124,9 @@
 /* A record read only: the same columns, gaps and inner edge as its form. */
 .record-facts { display: flex; flex-direction: column; gap: 22px; box-sizing: border-box; max-inline-size: 1168px; margin-block: 16px; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
 .record-facts__group + .record-facts__group { padding-block-start: 22px; border-block-start: 1px solid var(--border); }
-.record-facts__title { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
-.record-facts dt { margin: 0; font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); }
-.record-facts dd { margin: 4px 0 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.record-facts__title { margin: 0 0 14px; font-size: 14px; font-weight: 600; }
+.record-facts dt { margin: 0; font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+.record-facts dd { margin: 4px 0 0; font-size: var(--text-body); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
 .record-facts dd :is(ul, p) { margin: 0; }
 .record-facts dd ul { padding-inline-start: 18px; }
 @media (max-width: 900px) { .record-facts { padding: 18px; } }

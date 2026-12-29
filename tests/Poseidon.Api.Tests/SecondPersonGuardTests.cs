@@ -60,6 +60,7 @@ public sealed class SecondPersonGuardTests
         ["CrewAppraisalEndpoints.cs"] = (0, 0, 6, "appraisals: no readiness input"),
         ["CrewPlanningEndpoints.cs"] = (1, 0, 1, "SEC-HARDENING 25.12.2026: rotation plan review by another person: never a person linked to the planned seafarer (links directly) or sharing a person with a preparer (Same); no readiness input"),
         ["HrEndpoints.Movement.cs"] = (0, 0, 1, "HR: the links themselves"),
+        ["MembershipAdministrationEndpoints.cs"] = (0, 0, 1, "QA-062 user search by person name: active links of the tenant members only, display and search; no readiness input"),
         ["HrEndpoints.Talent.cs"] = (1, 0, 0, "SEC-HARDENING 25.12.2026: a competence or training record is not signed off by a person who shares a person with its recorder (Same); RELEASE reads competence only through CrewEligibilityEvaluator (Counter)"),
         ["HrEndpoints.PersonCredential.cs"] = (1, 0, 0, "SEC-HARDENING 25.12.2026: a person document verifier shares no person with a declarer (Same); RELEASE reads the verification only through PersonCredentialFacts (Counter)"),
         ["RewardEndpoints.cs"] = (0, 0, 1, "rewards: no readiness input"), ["ShipRecordEndpoints.cs"] = (0, 0, 1, "ship records: own-person filter, no decision"),

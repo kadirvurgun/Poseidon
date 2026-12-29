@@ -64,7 +64,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         mock();
         render(<ProductApp />);
         expect(await screen.findByLabelText('GT — Bilgi durumu')).toHaveValue('Missing');
-        expect(screen.getByText(/Etkin araç/)).toHaveTextContent('Gemi · Synthetic Ship');
+        expect(screen.getByText(/Etkin gemi/)).toHaveTextContent('Gemi · Synthetic Ship');
         expect(screen.queryByRole('region', { name: 'Geçerli sayfa özeti' })).not.toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         // DESIGN-01: the signed-in person's menu (with sign out) stays in the top bar while editing.
@@ -143,7 +143,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         expect(screen.queryByRole('region', { name: 'Ayrıntılar' })).not.toBeInTheDocument();
         expect(screen.queryByRole('navigation', { name: 'Araç çalışma alanları' })).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Araç değiştir' })).toBeVisible();
+        expect(screen.getByRole('button', { name: 'Gemi değiştir' })).toBeVisible();
         // DESIGN-01: the signed-in person's menu (with sign out) stays in the top bar while editing.
         expect(document.querySelector('.user-menu__trigger')).toBeVisible();
         await user.type(screen.getByLabelText('Ad (zorunlu)'), ' retained');

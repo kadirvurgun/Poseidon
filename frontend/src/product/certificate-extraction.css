@@ -6,4 +6,4 @@
 .certificate-extraction-review { border-inline-start: .25rem solid var(--warning-border); }
 .certificate-extraction label { display: flex; align-items: center; gap: .5rem; }
 .certificate-extraction code, .certificate-extraction dd { overflow-wrap: anywhere; }
-.certificate-extraction details { font-size: .875rem; margin-block: .5rem; }
+.certificate-extraction details { font-size: 13px; margin-block: .5rem; }

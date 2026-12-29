@@ -248,6 +248,8 @@ public static partial class ShipOperationsEndpoints
             return head==null || head.Version==existing!.Version || !await Current(h,kind,vessel,rights,[Dto(head,true,true)],true,command.Origin,!unchangedOrigin)?null:await Fail(h,409,"version_conflict");
         }
         if(!await Current(h,kind,vessel,rights,previous,true,command.Origin,!unchangedOrigin))return await Replay()??await Superseded()??await Fail(h,403,"linked_resource_unavailable");
+        // UAT QA-005: an empty record (no origin, no Known fact) is refused with 422 record_identity_missing by
+        // ShipOperationsWriter, after authorization, idempotency replay and the version/origin fences (403/409 keep precedence).
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();

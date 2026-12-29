@@ -7,6 +7,7 @@ import { analyticsCopy, fill } from './AnalyticsShell'
 import { ruleCopyOf, RuleLine, rulesHref, ruleWord } from './CompanyRuleParts'
 import type { RuleKind, RuleRef } from './company-rule-api'
 import { operationCopy } from './OperationGrid'
+import { VesselPicker } from './VesselPicker'
 import './operation-grid.css'
 import './context-line.css'
 
@@ -21,10 +22,9 @@ export const shortNotice = (kind: 'readOnly' | 'declared', language: Locale) => 
 export const firstSentence = (text: string) => /^.+?(?:[.!?](?=\s|$)|[。！？।])/su.exec(text)?.[0] ?? text
 
 /** The vessel of a page as a filter of its list: every vessel, or one. */
-export function VesselFilter({ id, language, vessels, value, onChange }: { id: string; language: Locale; vessels: readonly { id: string; code: string; name: string }[]; value: string | null; onChange: (vessel: string | null) => void }) {
-  const c = operationCopy(language)
-  return <div className="operation-grid__vessel"><label htmlFor={id}>{c.vessel}</label><select id={id} value={value ?? ''} onChange={e => onChange(e.target.value || null)}>
-    <option value="">{c.allVessels}</option>{vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></div>
+// QA-008: the same searchable vessel picker as every list (VesselPicker.tsx).
+export function VesselFilter({ id, language, vessels, value, onChange }: { id: string; language: Locale; vessels: readonly { id: string; code: string; name: string; kind?: string }[]; value: string | null; onChange: (vessel: string | null) => void }) {
+  return <VesselPicker id={id} language={language} vessels={vessels} value={value} onChange={onChange}/>
 }
 
 /** The company rules a page needs. Those that are not approved are named in one line with the way to enter them; nothing else replaces them. */

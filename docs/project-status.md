@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## UAT-QA-20261229 — 28.12 UAT QA/UX denetiminin 63 bulgusu; yerel doğrulandı, CI bekliyor, kabul edilmedi (29.12.2026)
+- KRİTİK arıza listesi ve olay kanıt dosyası hataları, sayfalar arası gemi bağlamı, Yeni'de gemi kartı, yerinde gemi filtresi, liste durumu, grid sütun/rozet/boş durum, Geist yazı tipi ve tip ölçeği, kullanıcı araması, tarih/saat girişleri, boş kayıt engeli, yönetim ekranları tam sayfa kayıt, römorkör iş no `RMK-YYYY-NNNN` (migration). Yerel: build 0, tsc 0, eslint 0, hedefli birim testleri geçti, vitest 6100/6100 (birleşme sonrası). PG ve Playwright CI'da. Bağımsız backend QA bulguları düzeltildi. Açık kalanlar faz raporunda. Ayrıntı: `docs/phases/UAT-QA-20261229.md`.
+
 ## SEC-HARDENING-20261225 — Tüm kodun güvenlik incelemesi ve sertleştirme; yerel doğrulandı, CI bekliyor, kabul edilmedi (25.12.2026)
 - main üzerinde 9 alanlı inceleme: SQLi/XSS/path traversal/tenant sızıntısı yok; bir SSRF (harici kimlik arka kanalı) ve ~30 orta/düşük yetki, görevler ayrılığı, dosya, oturum ve altyapı bulgusu düzeltildi (en az yetkili DB rolü, şifreli yedek, CSP, Actions SHA). Yerel: build 0, Domain 3500/3500, Persistence 409/409, API birim 67/67, tsc/eslint 0, hedefli vitest 43/43. PG testleri CI'da. İlk UAT deploy öncesi operatör eylemi gerekir (age anahtarı). Ayrıntı: `docs/phases/SEC-HARDENING-20261225.md`.
 

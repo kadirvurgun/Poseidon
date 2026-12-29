@@ -3,7 +3,7 @@ import type { Locale } from '../../i18n'
 import { Button } from '../ui/button'
 import { DetailDrawer, DrawerLayout } from '../manage/drawer'
 import { PublishFlow, type PublishStage } from '../manage/publish-flow'
-import { EntityGrid, defaultGridQuery, type GridColumn, type GridCommand, type GridFilter, type GridQuery, type GridValue } from './EntityGrid'
+import { EntityGrid, readStoredGridQuery, storeGridQuery, type GridColumn, type GridCommand, type GridFilter, type GridQuery, type GridValue } from './EntityGrid'
 import type { FieldSize } from './RecordFacts'
 import { FieldError } from './RecordForm'
 import { usePatternText } from './text'
@@ -20,7 +20,9 @@ import './patterns.css'
  */
 export type DefinitionColumn<T> = Readonly<{ key: string; header: ReactNode; cell: (row: T) => ReactNode; className?: string
   /** Plain value for sorting, column filters and export; by default the text of the cell. */
-  value?: (row: T) => GridValue; filter?: GridFilter; align?: 'start' | 'end' }>
+  value?: (row: T) => GridValue; filter?: GridFilter; align?: 'start' | 'end'
+  /** QA-027: see GridColumn.defaultHidden (false keeps a column in sight in a wide list, as the modules of a permission matrix). */
+  defaultHidden?: boolean }>
 export type DefinitionCategory = Readonly<{ key: string; label: ReactNode; count?: number }>
 
 /** The plain text of a cell (used for sort and export when the column gives no value of its own). */
@@ -48,7 +50,17 @@ export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, 
   footer?: ReactNode
 }) {
   const t = usePatternText(language)
-  const [query, setQuery] = useState<GridQuery>({ ...defaultGridQuery, pageSize: 50 })
+  // QA-012: the list query (search, filters, sort, page, rows per page) is kept for this tab, so leaving to a record or saving an edit
+  // and coming back to the list restores it. A screen that owns the search text gets its kept text back once.
+  const storeKey = 'poseidon.grid.definition.' + id
+  const [query, setQueryState] = useState<GridQuery>(() => readStoredGridQuery(storeKey, { q: '', sort: null, dir: 'asc', page: 1, pageSize: 50, filters: {} }) ?? { q: '', sort: null, dir: 'asc', page: 1, pageSize: 50, filters: {} })
+  const setQuery = (next: GridQuery) => { setQueryState(next); storeGridQuery(storeKey, next) }
+  const restoredSearch = useRef(false)
+  useEffect(() => {
+    if (restoredSearch.current) return
+    restoredSearch.current = true
+    if (onSearch && !search && query.q) onSearch(query.q)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // The panel closed and nothing else took the focus: back to the row it belonged to.
   const root = useRef<HTMLDivElement>(null), openRow = useRef<string | null>(null), hasPanel = !!panel
   useEffect(() => {
@@ -64,7 +76,7 @@ export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, 
       cell: row => { const key = rowKey(row)
         return <><button type="button" className="definition-grid__open" aria-expanded={key === selected} onClick={event => { event.stopPropagation(); onSelect(key) }}>{rowTitle(row)}</button>
           {rowMeta && <span className="definition-grid__meta">{rowMeta(row)}</span>}</> } },
-    ...columns.map(c => ({ key: c.key, header: nodeText(c.header), cell: c.cell, className: c.className, sortable: true, filter: c.filter, align: c.align,
+    ...columns.map(c => ({ key: c.key, header: nodeText(c.header), cell: c.cell, className: c.className, sortable: true, filter: c.filter, align: c.align, defaultHidden: c.defaultHidden,
       value: c.value ?? ((row: T) => nodeText(c.cell(row))) })),
   ]
   // The screen that owns the search text has already applied it to the rows (it may match fields that are not shown).
@@ -79,9 +91,9 @@ export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, 
     <EntityGrid id={id} label={label} language={language} columns={gridColumns} rows={rows} rowKey={rowKey} rowLabel={titleText} selection="none"
       query={external ? { ...query, q: search ?? '' } : query} onQueryChange={change} externalSearch={external} searchPlaceholder={searchPlaceholder ?? t('grid.searchPlaceholder')}
       commands={[{ key: 'view', kind: 'view', run: picked => onSelect(rowKey(picked[0])) }, ...commands]} onOpen={row => onSelect(rowKey(row))} openOnClick activeKey={selected}
-      toolbar={filters} scope={toolbar} emptyText={empty ?? t('grid.noMatch')} exportName={exportName === null ? undefined : exportName ?? id} footer={footer}/>
+      toolbar={filters} scope={toolbar} emptyText={empty} exportName={exportName === null ? undefined : exportName ?? id} footer={footer}/>
   </div>
-  return <DrawerLayout list={list} drawer={panel ?? null}/>
+  return <DrawerLayout list={list} drawer={panel ?? null} listLabel={label}/>
 }
 
 /**

@@ -69,6 +69,43 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain(audits, x => JsonSerializer.Serialize(x).Contains(marker, StringComparison.Ordinal));
     }
 
+    // UAT-QA-058 review: a name change is a master revision with its reason, source and actor but no value; a verified person returns to Draft.
+    [Fact]
+    [Trait("Requirement", "UAT-QA-058")]
+    public async Task Hr_person_name_change_keeps_its_reason_without_the_name_and_returns_a_verified_person_to_draft()
+    {
+        await using var authorHost = HrHost(extra: HrIdentity); await using var approverHost = HrHost(approver: true);
+        using var author = Client(authorHost); using var approver = Client(approverHost); await Token(author); await Token(approver);
+        var marker = "FICTIONAL-" + Guid.NewGuid().ToString("N")[..10];
+        var person = await HrJson(await HrSend(author, "hr/people", new { personType = "Shore", displayName = marker + " First", sourceKind = "UserDeclared", sourceRef = (string?)null }));
+        var id = person.GetProperty("id").GetGuid();
+        person = await HrJson(await HrSend(approver, $"hr/people/{id}/verify", new { expectedVersion = person.GetProperty("version").GetUInt32(), reason = "FICTIONAL verification" }));
+        Assert.Equal("Verified", (await HrGet(author, $"hr/people/{id}")).GetProperty("masterState").GetString());
+
+        // A correction of a recorded name needs a reason.
+        var rename = new { expectedVersion = person.GetProperty("version").GetUInt32(), personType = "Shore", sourceKind = "Document", sourceRef = "FICTIONAL-crew-file",
+            reason = (string?)null, displayName = marker + " Second" };
+        Assert.Equal("correction_reason_required", (await HrJson(await HrSend(author, $"hr/people/{id}", rename, put: true), HttpStatusCode.BadRequest))
+            .GetProperty("errors").GetProperty("reason")[0].GetString());
+        await HrJson(await HrSend(author, $"hr/people/{id}", rename with { reason = "FICTIONAL spelling correction" }, put: true));
+
+        var detail = await HrGet(author, $"hr/people/{id}");
+        Assert.Equal((marker + " Second", "Draft"), (detail.GetProperty("displayName").GetString(), detail.GetProperty("masterState").GetString()));
+        var revisions = (await HrGet(author, $"hr/people/{id}/field-revisions")).GetProperty("items").EnumerateArray().ToArray();
+        var name = Assert.Single(revisions, r => r.GetProperty("field").GetString() == "DisplayName");
+        Assert.Equal((JsonValueKind.Null, "FICTIONAL spelling correction", "Document", "FICTIONAL-crew-file", actorId.ToString()),
+            (name.GetProperty("value").ValueKind, name.GetProperty("reason").GetString(), name.GetProperty("sourceKind").GetString(), name.GetProperty("sourceRef").GetString(), name.GetProperty("actorId").GetString()));
+        Assert.Contains(revisions, r => r.GetProperty("field").GetString() == "MasterState" && r.GetProperty("value").GetString() == "Draft"
+            && r.GetProperty("revision").GetInt64() == name.GetProperty("revision").GetInt64());
+        Assert.DoesNotContain(marker, string.Join(" ", revisions.Select(r => r.GetRawText())));
+        await using var db = Db();
+        Assert.Equal(2, await db.CrewIdentityRevisions.CountAsync(x => x.PersonId == id, Ct));
+        // The same name again is no change: no new revision.
+        detail = await HrGet(author, $"hr/people/{id}");
+        await HrJson(await HrSend(author, $"hr/people/{id}", rename with { expectedVersion = detail.GetProperty("version").GetUInt32(), reason = "FICTIONAL again" }, put: true));
+        Assert.Single((await HrGet(author, $"hr/people/{id}/field-revisions")).GetProperty("items").EnumerateArray(), r => r.GetProperty("field").GetString() == "DisplayName");
+    }
+
     [Fact]
     [Trait("Requirement", "PLAN-1511-5201")]
     public async Task Hr_person_create_replays_one_key_and_allows_an_unnamed_unknown_draft()

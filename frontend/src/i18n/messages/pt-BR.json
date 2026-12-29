@@ -3859,6 +3859,15 @@
       "duty_MEASUREMENT_AUTHOR": "medições"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "Digite pelo menos 2 caracteres para pesquisar.",
+      "searchIncomplete": "Nem todos os nomes puderam ser pesquisados. Refine a pesquisa para não perder nenhum membro.",
+      "clearFilters": "Limpar",
+      "nameInvited": "Pessoa convidada (ainda não aceitou)",
+      "statusSince": "Status desde",
+      "auditOpen": "Abrir histórico de ações",
+      "lifetimeInfo": "O link do convite é válido por {{hours}} horas. A validade é alterada em Configurações › Sistema › Parâmetros.",
+      "lifetimeOpen": "Abrir parâmetros",
+      "supportFacts": "Dados para suporte",
       "eyebrow": "Administração do tenant",
       "boundary": "Atribua o escopo de usuário, função, embarcação e objeto com o menor privilégio. Você só pode conceder permissões que você mesmo possui; sua própria associação é editada por outro administrador. As alterações entram em vigor na próxima solicitação do membro; um novo membro obtém acesso no próximo login.",
       "idpNote": "A pessoa abre o link de uso único e escolhe a senha ali. O POSEIDON guarda apenas um hash protegido; ninguém consegue ler a senha. As regras de senha e da segunda etapa ficam na política de identidade.",
@@ -3875,7 +3884,7 @@
       "newMember": "Adicionar membro",
       "members": "Membros",
       "search": "Pesquisar",
-      "searchHint": "Início do id de associação ou de conta",
+      "searchHint": "Nome ou e-mail de login",
       "status": "Status",
       "bundle": "Pacote de funções",
       "all": "Todos",
@@ -4734,6 +4743,7 @@
       "badZone": "Informe um fuso horário como Europe/Istanbul ou UTC.",
       "required": "Este campo é obrigatório.",
       "checkFields": "Confira estes campos",
+      "fieldRefused": "Este campo não foi aceito. Corrija o valor.",
       "chooseVessel": "Escolha uma embarcação para ver as designações.",
       "shoreHint": "As designações em terra são abertas pela ficha da pessoa.",
       "vesselKindHint": "Obrigatório para designação a bordo; deixe vazio para terra.",
@@ -8916,6 +8926,9 @@
       "colTime": "Horário"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "Data inicial",
+      "toDay": "Data final",
+      "vesselAll": "Todos os navios",
       "actorColumn": "Pessoa",
       "correlationColumn": "ID de correlação",
       "actor_System": "Sistema",
@@ -9749,6 +9762,7 @@
       "refused_linked_resource_unavailable": "A embarcação escolhida não pertence a esta empresa ou não está aberta para você."
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "O rascunho não foi criado: preencha os campos obrigatórios marcados.",
       "displayNameHint": "Exibido na barra superior e na aba do navegador; muda em todas as páginas assim que você salvar.",
       "shortNameInvalid": "A sigla curta só pode ter de 1 a 4 letras ou dígitos (sem espaços ou símbolos).",
       "logoUpload": "Enviar logotipo",
@@ -10469,7 +10483,7 @@
       "actions": "Ações",
       "roleViews": "Visão por função",
       "breadcrumb": "Localização",
-      "copilot": "Copilot",
+      "copilot": "Assistente",
       "role": "Função",
       "allMenus": "Todos os menus",
       "vehicle": "Veículo",
@@ -11134,6 +11148,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "O texto salvo não é uma data ou hora válida. Escolha um valor válido antes de salvar. Texto salvo:",
       "unknownToggle": "Desconhecido",
       "stateLabel": "Estado dos dados",
       "stateMissing": "Ausente: nenhum valor informado",
@@ -12300,6 +12315,7 @@
       "entered": "A lista mostra os valores do rascunho como informados. Nada aqui está verificado ou revisado.",
       "dueLimited": "Há mais planos de manutenção do que uma lista consegue calcular. Planos vencidos podem faltar aqui; escolha uma embarcação.",
       "vesselLimit": "Há mais navios do que a lista consegue ler; apenas os registros dos primeiros navios são mostrados.",
+      "linkedWithheld": "Fonte vinculada indisponível",
       "withheld": "Alguns registros não são mostrados porque uma fonte vinculada não está mais disponível para você.",
       "empty": "Não há registros nos navios que você pode ver."
     },
@@ -14729,6 +14745,7 @@
       "code_writer_person_link_required": "Uma pessoa que redigiu ou enviou isto ainda não tem uma conta vinculada a uma pessoa no RH. Peça primeiro ao RH que vincule essa conta; a verificação por uma segunda pessoa precisa saber quem redigiu."
     },
     "Finance_tsx_copy": {
+      "settingBasis": "Fundamento da configuração",
       "OVERDUE": "Vencida",
       "about": "Refere-se a",
       "accept": "Aceitar",
@@ -15153,6 +15170,7 @@
       "receiptSaveFirst": "Salve primeiro a solicitação como rascunho e depois adicione os recibos.",
       "openReceipt": "Abrir recibo",
       "receiptNote": "PNG, JPEG ou PDF, no máximo 10. Um recibo é um arquivo privado desta solicitação: somente a equipe de folha de pagamento pode abri-lo, e o nome original do arquivo não é guardado. Uma solicitação é enviada para aprovação com pelo menos um recibo.",
+      "receiptType": "Envie apenas PNG, JPEG ou PDF.",
       "uploading": "Enviando o comprovante…",
       "uploadFailed": "Não foi possível enviar o comprovante. Tente de novo.",
       "settledWith": "Reembolsado com",
@@ -18060,7 +18078,7 @@
     "m_944f893af55e0ce7": "Desconhecido — avaliação indisponível",
     "m_7884f6ae0f04a382": "Encerramento",
     "m_3fb1b1bfbc2adcb7": "Desconhecido — sem encerramento verificado",
-    "m_4b6f66735448a657": "Intervalo registrado (ticks de 100 ns)",
+    "m_4b6f66735448a657": "Duração",
     "m_3eba0a5fd7fb1500": "Indisponível até ambos os extremos serem conhecidos",
     "m_77510b4e74a04170": "O tempo decorrido registrado é uma observação de engenharia não avaliada. Não substitui minutos declarados nem determina suspensão legal de afretamento, serviço seguro, aprovação de evidências ou encerramento.",
     "m_acaca6ac79bc7f42": "Fonte exata e declarações registradas",
@@ -18562,7 +18580,7 @@
     "m_fb707f05567c4e90": "Páginas de navios operacionais",
     "m_6de5fe11e964f00e": "Campos e comandos mantidos pertencem a outra identidade verificada. Apenas a identidade original pode retomar; dados privados não são transferidos.",
     "m_6a1cebef9586a70a": "Editor de rascunho operacional",
-    "m_9d807cf15c56824d": "Resultado do comando registrado para a revisão ",
+    "m_9d807cf15c56824d": "Salvo.",
     "m_2091bbb2817a96b9": ". A fonte atual e a autoridade de edição são verificadas separadamente.",
     "m_4a421d82377c8fa8": "Um novo comando não pode vincular esta revisão diária histórica ou indisponível. Abra a fonte ou inicie explicitamente um rascunho independente; não ocorre mudança automática de base.",
     "m_7b4bced7fecd20ad": "Iniciar um rascunho independente",
@@ -20330,7 +20348,7 @@
     "m_13b0000000000005": "Reconhecimento",
     "m_13b0000000000006": "Medidas da cultura de segurança",
     "m_13b0000000000007": "Valor medido",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "Assistente POSEIDON",
     "m_5c0a1d3e7b9f2801": "Aplicabilidade da carga",
     "m_5c0a1d3e7b9f2802": "Controle de carga IMDG",
     "m_5c0a1d3e7b9f2803": "Preparação da carga a granel",

@@ -27033,6 +27033,8 @@ export interface components {
             canCancel: boolean;
             /** Format: date-time */
             savedAt: string;
+            /** @default false */
+            linkedSourceWithheld: boolean;
         };
         DefectHistoryDto: {
             items: components["schemas"]["DefectRecordDto"][];
@@ -30832,6 +30834,7 @@ export interface components {
             sourceKind: null | string;
             sourceRef: null | string;
             reason?: null | string;
+            displayName?: null | string;
         };
         HrPlacementCreateCommand: {
             /** Format: uuid */
@@ -33827,6 +33830,8 @@ export interface components {
             hasMore: boolean;
             /** Format: int32 */
             total: number;
+            /** @default false */
+            searchIncomplete: boolean;
         };
         MembershipAccessSummaryDto: {
             /** Format: uuid */
@@ -42595,6 +42600,7 @@ export interface components {
             invitationSession: boolean;
             displayName?: null | string;
             accountName?: null | string;
+            avatar?: boolean;
             language?: null | string;
             signInMethod?: null | string;
             impersonation?: null | components["schemas"]["ImpersonationSessionDto"];

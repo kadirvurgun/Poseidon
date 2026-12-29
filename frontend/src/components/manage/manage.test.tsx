@@ -51,13 +51,23 @@ describe('PublishFlow', () => {
 })
 
 describe('DetailDrawer', () => {
-  it('is a labelled side panel next to the list that Esc and the close button return from', async () => {
+  // QA-011 (UAT 29.12.2026): the open record is a page of its own (breadcrumb list › record, Back to list); the list stays mounted, hidden.
+  it('is a labelled record page with a breadcrumb that Esc and Back to list return from', async () => {
     const close = vi.fn(), user = userEvent.setup()
-    render(<DrawerLayout list={<p>List</p>} drawer={<DetailDrawer title="Synthetic parameter" onClose={close}><input aria-label="Value"/></DetailDrawer>}/>)
+    const { container } = render(<DrawerLayout listLabel="Synthetic list" list={<p>List</p>} drawer={<DetailDrawer title="Synthetic parameter" onClose={close}><input aria-label="Value"/></DetailDrawer>}/>)
     const panel = screen.getByRole('complementary', { name: 'Synthetic parameter' })
+    expect(panel.getAttribute('data-mode')).toBe('page')
+    expect(container.querySelector('.drawer-layout__list')?.getAttribute('data-hidden-behind')).toBe('true')
+    const trail = within(panel).getByRole('navigation', { name: 'Synthetic list' })
+    expect(within(trail).getAllByRole('listitem').map(li => li.textContent)).toEqual(['Synthetic list', 'Synthetic parameter'])
     fireEvent.keyDown(within(panel).getByLabelText('Value'), { key: 'Escape' })
-    await user.click(within(panel).getByRole('button', { name: 'Close the panel' }))
+    await user.click(within(panel).getByRole('button', { name: 'Back to list' }))
     expect(close).toHaveBeenCalledTimes(2)
+  })
+  it('shows the list alone while no record is open', () => {
+    const { container } = render(<DrawerLayout listLabel="Synthetic list" list={<p>List</p>} drawer={null}/>)
+    expect(container.querySelector('.drawer-layout__list')?.hasAttribute('data-hidden-behind')).toBe(false)
+    expect(screen.queryByRole('complementary')).toBeNull()
   })
 })
 

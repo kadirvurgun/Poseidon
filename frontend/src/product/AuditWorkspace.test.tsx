@@ -37,15 +37,16 @@ it('opens exact audit history and immutable revision with current operational ca
   expect(screen.getByText('21 → 22')).toBeVisible()
 })
 
-// PO6-C (PO UAT 23.12.2026): every column of the history sorts, and a long correlation id keeps its full value as the title of its cell.
-it('sorts every history column and keeps the full correlation id', async () => {
+// PO6-C (PO UAT 23.12.2026): every column of the history sorts. QA-062 (UAT 29.12.2026): the correlation id is support detail, so its column
+// starts hidden (column chooser); the record details still show it whole.
+it('sorts every history column and hides the correlation id column by default', async () => {
   const correlated = { ...record, correlationId: '0123456789abcdef0123456789abcdef' }
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('?') ? { ...page, items: [correlated] } : correlated)))
   render(<AuditWorkspace language="en" selected={null} allowed onNavigate={vi.fn()} />)
-  const code = await screen.findByText(correlated.correlationId)
-  expect(code).toHaveAttribute('title', correlated.correlationId)
+  const table = await screen.findByRole('table')
+  expect(within(table).queryByText(correlated.correlationId)).toBeNull()
   const headers = screen.getAllByRole('columnheader').filter(h => !h.className.includes('entity-grid__'))
-  expect(headers.length).toBeGreaterThanOrEqual(5)
+  expect(headers.length).toBeGreaterThanOrEqual(4)
   for (const header of headers) expect(header, header.textContent ?? '').toHaveAttribute('aria-sort')
   // The sort works inside the page the server sent; the page says so, so it never reads as an ordering of the whole history.
   expect(screen.getByText(/Sorting applies only to the records on this page/)).toBeVisible()
@@ -105,6 +106,22 @@ it('distinguishes empty authorized history and missing historical values', async
   expect(screen.getByText('Historical values are unavailable.')).toBeVisible()
   expect(screen.getByText('Historical reason unavailable')).toBeVisible()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
+})
+// QA-062: vessel filter as a choice of readable vessels, and a server-side date range carried in the address.
+it('offers the readable vessels and a date range as filters', async () => {
+  const fleet = { items: [{ id: vessel, companyId: id, code: 'FIC-01', name: 'FICTIONAL Aurora', kind: 'Ship', version: 1, canEdit: false, status: 'Active' }], offset: 0, limit: 25, hasMore: false }
+  const fetch = vi.fn(async (url: string) => response(url.includes('vessels?') ? fleet : page))
+  vi.stubGlobal('fetch', fetch)
+  const navigate = vi.fn(), user = userEvent.setup()
+  render(<AuditWorkspace language="en" selected={null} allowed onNavigate={navigate} />)
+  await screen.findByRole('table')
+  const choice = await screen.findByRole('combobox', { name: 'Vessel ID' })
+  expect(within(choice).getByRole('option', { name: 'FICTIONAL Aurora' })).toBeInTheDocument()
+  await user.selectOptions(choice, vessel)
+  await user.type(screen.getByLabelText('From date'), '2026-11-01')
+  await user.type(screen.getByLabelText('To date'), '2026-11-30')
+  await user.click(screen.getByRole('button', { name: 'Apply filters' }))
+  expect(navigate).toHaveBeenCalledWith(`/app/audit?vesselId=${vessel}&from=2026-11-01&to=2026-11-30`)
 })
 it('keeps filters and selected record in shareable URL context and clears cursor on filter changes', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(page)))
@@ -193,17 +210,18 @@ it.each([
   } finally { await changeAppLanguage('tr', false) }
 })
 
-it('U-15: lists local Turkish time, a localized object label, the actor kind and the correlation id without raw ids', async () => {
+it('U-15: lists local Turkish time, a localized object label and the actor kind without raw ids or the correlation id', async () => {
   const row = { ...record, actorReference: '10000000-0000-4000-8000-000000000009', actorDisplay: 'TenantUser', correlationId: 'b'.repeat(32), occurredAt: '2026-12-05T19:04:00Z' }
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('?') ? { ...page, items: [row] } : row)))
   render(<AuditWorkspace language="tr" selected={null} allowed onNavigate={vi.fn()} />)
   const table = await screen.findByRole('table')
   expect(within(table).getByRole('columnheader', { name: 'Kişi' })).toBeVisible()
-  expect(within(table).getByRole('columnheader', { name: 'Korelasyon kimliği' })).toBeVisible()
+  // QA-062: the correlation id is support detail: no column by default (column chooser and record details keep it).
+  expect(within(table).queryByRole('columnheader', { name: 'Korelasyon kimliği' })).toBeNull()
   expect(within(table).getByText('05.12.2026 22:04 TSİ')).toBeVisible()
   expect(within(table).getByRole('button', { name: 'Mevzuat taslağı' })).toBeVisible()
   expect(within(table).getByText('Kayıtlı kullanıcı')).toBeVisible()
-  expect(within(table).getByText('b'.repeat(32))).toBeVisible()
+  expect(within(table).queryByText('b'.repeat(32))).toBeNull()
   expect(table).not.toHaveTextContent(row.actorReference)
   expect(table).not.toHaveTextContent(vessel)
   expect(table).not.toHaveTextContent('RegulatoryDraft')
@@ -220,7 +238,7 @@ it('U-15: a record without a known person is an unknown user, never a raw refere
 })
 
 // PO6-D (PO UAT 23.12.2026 "Filtre, sıralama ve sayfalama yok; kimlikler kesiliyor"): sort, column filters and the page navigator; the whole correlation id with a copy button.
-it('PO6-D: sorts, filters and pages the history and shows the whole correlation id with a copy button', async () => {
+it('PO6-D: sorts, filters and pages the history without the support-only correlation id column', async () => {
   const rows = Array.from({ length: 30 }, (_, n) => ({ ...record, id: `10000000-0000-0000-0000-${String(100 + n).padStart(12, '0')}`, correlationId: n === 0 ? 'c'.repeat(32) : null, revisionHref: `/api/v1/audit/10000000-0000-0000-0000-${String(100 + n).padStart(12, '0')}/revision`, occurredAt: `2026-11-${String(1 + (n % 28)).padStart(2, '0')}T00:00:00Z` }))
   const cursor = `${'1'.repeat(18)}~${'2'.repeat(18)}~${rows[24].id}`
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('cursor=') ? { items: rows.slice(25), total: 30, limit: 25, nextCursor: null } : { items: rows.slice(0, 25), total: 30, limit: 25, nextCursor: cursor })))
@@ -229,13 +247,12 @@ it('PO6-D: sorts, filters and pages the history and shows the whole correlation 
   const writeText = vi.fn(async () => undefined); Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
   render(<AuditWorkspace language="en" selected={null} allowed onNavigate={vi.fn()} />)
   await waitFor(() => expect(document.querySelectorAll('tr[data-row-key]')).toHaveLength(25))
-  expect(document.querySelectorAll('.entity-grid__sort').length).toBeGreaterThanOrEqual(5)
+  expect(document.querySelectorAll('.entity-grid__sort').length).toBeGreaterThanOrEqual(4)
   expect(document.querySelector('.entity-grid__filter-toggle')).not.toBeNull()
   const pager = screen.getByRole('navigation', { name: 'Pages' })
   expect(pager).toHaveTextContent('Page 1 of 2')
-  const id = screen.getByText('c'.repeat(32)); expect(id.tagName).toBe('CODE')
-  await user.click(within(id.closest('td')!).getByRole('button', { name: 'Copy' }))
-  expect(writeText).toHaveBeenCalledWith('c'.repeat(32))
+  expect(screen.queryByText('c'.repeat(32))).toBeNull()
+  expect(writeText).not.toHaveBeenCalled()
   await user.click(within(pager).getByRole('button', { name: 'Next' }))
   expect(document.querySelectorAll('tr[data-row-key]')).toHaveLength(5)
 })

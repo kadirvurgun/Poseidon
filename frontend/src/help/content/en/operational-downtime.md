@@ -25,7 +25,7 @@ This page records a ship's **declared operational interruptions** (downtime) tog
 1. The page lists the downtime records of every ship you can see; for one ship use the **Vessel** field above the list. A row opens the record to read; **Edit** appears only on an open draft. **Cancel record** (with a reason) is offered only for an open draft without claim evidence that was never verified. A record that another record in use names cannot be cancelled; take the link out there first.
 2. Narrow the list with the search field and the column filters.
 3. For a new record, press **New** and choose the ship if asked.
-4. For each field, first choose its value state: **Missing**, **Unknown** or **Declared value**. You enter a value only while "Declared value" is selected.
+4. Type the values you know into the fields. A field left empty counts as not entered. If you do not know the value of a required field, tick **Unknown** next to it.
 5. In "Interruption start" and "Interruption end", pick the date and time in your local time; the zone is named under the field. A value recorded earlier with seconds or another offset is shown beside the field exactly as recorded and stays so until you pick a new time.
 6. Press **Save draft**. An incomplete draft can be saved.
 7. While the draft has unsaved changes, the buttons of **Downtime review and closure** wait and show "Save the draft first". In **Downtime review and closure**, link claim evidence with **Select evidence** if needed, then press **Submit for review**.
@@ -39,7 +39,7 @@ This page records a ship's **declared operational interruptions** (downtime) tog
 - **Closed:** the downtime was closed. Verified closure is not a safety release.
 - **Unknown:** the value was not declared or could not be determined. Unknown does not mean "No" or "Not applicable".
 - **Loss of Hire candidate:** Yes or No is what a person stated in the record. Without a statement the system shows only that a review is needed. It states no entitlement or amount.
-- **Recorded interval:** an unassessed engineering observation; it does not replace the declared minutes.
+- **Duration:** the recorded interval in hours and minutes; an unassessed engineering observation; it does not replace the declared minutes.
 
 ## What you cannot do / caution
 - Whoever recorded the downtime cannot verify or close it; another appointed person must.

@@ -94,7 +94,8 @@ describe('search, text filters and CSV use what the reader sees', () => {
   it('finds a date in the shown form and in ISO', () => {
     for (const q of ['10.12.2026', '2026-12-10']) { expect(find(q), q).toEqual(['RM-2']); expect(find('', { at: q }), q).toEqual(['RM-2']) }
     expect(find('05.11.2026')).toEqual(['MV-1'])
-    expect(applyGridQuery(jobs, cols, { ...defaultGridQuery, q: '10/12/2026' }, 'en-GB')).toHaveLength(1)
+    // QA-037: every language other than Turkish shows a day as "10 Dec 2026"; the search finds that shown form.
+    expect(applyGridQuery(jobs, cols, { ...defaultGridQuery, q: '10 Dec 2026' }, 'en-GB')).toHaveLength(1)
   })
   it('writes the words into the CSV, keeps dates ISO and numbers plain, and guards a label as well', () => {
     const [head, first, second] = gridCsv(jobs, cols, 'tr').slice(1).split('\r\n')
@@ -455,5 +456,72 @@ describe('the toolbar of a phone', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Filo' }), 'n')
     expect(filter).toHaveAccessibleName('Filtre 1')
     await user.click(filter); expect(filter).toHaveAccessibleName('Filtre 1'); expect(screen.queryByRole('combobox', { name: 'Filo' })).toBeNull()
+  })
+})
+
+
+// UAT 29.12.2026 (docs: POSEIDON_UAT_denetim_raporu §3): QA-012, QA-027, QA-038, QA-040.
+describe('UAT 29.12.2026 list behaviour', () => {
+  it('QA-012: restores search, page size and page when the list is opened again at its bare address', () => {
+    function List() { const [query] = useGridQueryState(); return <output>{query.q}|{query.page}|{query.pageSize}</output> }
+    function Writer() { const [query, setQuery] = useGridQueryState(); return <button type="button" onClick={() => setQuery({ ...query, q: 'DEMO', page: 2, pageSize: 10 })}>write</button> }
+    const first = render(<Writer/>)
+    fireEvent.click(screen.getByRole('button', { name: 'write' }))
+    first.unmount()
+    // "Listeye dön" goes to the record and back to the list address without its query.
+    window.history.replaceState(null, '', '/app/vessels/1'); window.history.replaceState(null, '', '/app/vessels')
+    render(<List/>)
+    expect(document.querySelector('output')).toHaveTextContent('DEMO|2|10')
+    expect(window.location.search).toContain('q=DEMO')
+  })
+  it('QA-012: the address wins over the kept query, and a grid without an address query keeps its own by id', async () => {
+    const user = userEvent.setup()
+    const first = render(<EntityGrid id="kept" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name}/>)
+    await user.type(screen.getByRole('searchbox', { name: 'Ara' }), 'Boğaz')
+    first.unmount()
+    render(<EntityGrid id="kept" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name}/>)
+    expect(screen.getByRole('searchbox', { name: 'Ara' })).toHaveValue('Boğaz')
+    expect(names()).toEqual(['Boğaz'])
+  })
+  type Wide = { id: string; a: string; b: string; c: string; d: string; e: string; f: string; g: string; state: string }
+  const wide: Wide[] = [{ id: '1', a: 'A1', b: 'B1', c: 'C1', d: 'D1', e: 'E1', f: 'F1', g: 'G1', state: 'Açık' }]
+  const wideColumns: GridColumn<Wide>[] = [
+    { key: 'a', header: 'A', value: r => r.a }, { key: 'state', header: 'Durum', value: r => r.state }, { key: 'b', header: 'B', value: r => r.b }, { key: 'c', header: 'C', value: r => r.c },
+    { key: 'd', header: 'D', value: r => r.d }, { key: 'e', header: 'E', value: r => r.e }, { key: 'f', header: 'F', value: r => r.f, defaultHidden: false }, { key: 'g', header: 'G', value: r => r.g }]
+  it('QA-027: a wide grid shows six columns, the status last beside the row commands, and the rest in the column chooser', async () => {
+    render(<EntityGrid id="wide" label="Geniş" columns={wideColumns} rows={wide} rowKey={r => r.id} rowLabel={r => r.a}
+      commands={[{ key: 'view', kind: 'view', run: () => undefined }]}/>)
+    const headers = screen.getAllByRole('columnheader').filter(h => !h.matches('.entity-grid__check, .entity-grid__row-actions')).map(h => h.textContent)
+    // E and G wait in the chooser (G from the end first; F is marked to stay); the status moves last.
+    expect(headers).toEqual(['A', 'B', 'C', 'D', 'F', 'Durum'])
+    expect(screen.getByRole('columnheader', { name: 'Durum' })).toHaveClass('entity-grid__status')
+    // The search still covers a column out of sight.
+    await userEvent.setup().type(screen.getByRole('searchbox', { name: 'Ara' }), 'G1')
+    expect(names()).toEqual(['A1'])
+  })
+  it('QA-040: offers no separate sort choice beside the sortable column headers and puts the column filters in one row', async () => {
+    render(<EntityGrid id="sorting" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name}/>)
+    expect(document.querySelector('.entity-grid__sort-select')).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: /Filtre/ }))
+    const row = document.querySelector('.entity-grid__filter-row') as HTMLElement
+    expect(row).not.toBeNull()
+    expect(within(row).getByRole('combobox', { name: /Tür/ })).toBeInTheDocument()
+    expect(document.querySelector('thead .entity-grid__filters')).toBeNull()
+  })
+  it('QA-038: an empty list says "no records yet", keeps a note that says more and offers New once, in the toolbar, where creating is allowed', async () => {
+    const run = vi.fn()
+    const { unmount } = render(<EntityGrid id="empty" label="Gemiler" columns={columns} rows={[]} rowKey={s => s.id} rowLabel={s => s.name} emptyText="Kayıt yok."
+      commands={[{ key: 'new', kind: 'new', run }]}/>)
+    const cell = document.querySelector('.entity-grid__empty') as HTMLElement
+    expect(within(cell).getByRole('status')).toHaveTextContent('Henüz kayıt yok.')
+    expect(cell).not.toHaveTextContent('Kayıt yok.Kayıt yok.')
+    expect(cell.querySelector('.entity-grid__empty-note')).toBeNull()
+    expect(within(cell).queryByRole('button')).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: /Yeni/ }))
+    expect(run).toHaveBeenCalled()
+    unmount()
+    render(<EntityGrid id="empty-note" label="Gemiler" columns={columns} rows={[]} rowKey={s => s.id} rowLabel={s => s.name} emptyText="Durum bilinmiyor; sıfır değildir."/>)
+    expect(document.querySelector('.entity-grid__empty-note')).toHaveTextContent('Durum bilinmiyor; sıfır değildir.')
+    expect(screen.queryByRole('button', { name: /Yeni/ })).toBeNull()
   })
 })

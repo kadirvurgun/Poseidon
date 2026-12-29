@@ -112,6 +112,14 @@ describe('reminder rules', () => {
     expect(calls[0].body.content).toEqual({ ...empty, name: 'FICTIONAL', thresholdDays: [90, 60, 30] })
     expect(calls[0].body.expectedVersion).toBeNull(); expect(calls[0].headers['Idempotency-Key']).toBeTruthy()
   })
+  // UAT QA-005 (29.12.2026): an empty rule was saved and listed as "unnamed rule". A draft may stay incomplete, but it has a name.
+  it('refuses to save a rule without a name and sends nothing', async () => {
+    const user = userEvent.setup()
+    open('/app/due-notices/new')
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(/An empty record cannot be saved/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Name of the rule')).toHaveAttribute('aria-invalid', 'true'); expect(calls).toHaveLength(0)
+  })
   it('edits an approved rule as a new draft of the same rule and keeps its source', async () => {
     const user = userEvent.setup()
     rules = list([approved()])

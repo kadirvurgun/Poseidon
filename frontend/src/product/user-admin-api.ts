@@ -45,7 +45,8 @@ export type MemberSummary = { id: string; accountId: string; status: MembershipS
   invitationDeliveryState: DeliveryState | null; displayName: string | null; nameState: NameState
   // IDENTITY-ADOPT: sign-in e-mail of the local credential; only for callers who may read credentials, otherwise null.
   loginEmail: string | null }
-export type MemberPage = { items: MemberSummary[]; offset: number; limit: number; hasMore: boolean; total: number }
+// searchIncomplete (UAT QA-003 review): the server read only part of the person links for the name search; more members may match.
+export type MemberPage = { items: MemberSummary[]; offset: number; limit: number; hasMore: boolean; total: number; searchIncomplete: boolean }
 export type VesselGrant = { vesselId: string; canEdit: boolean }
 export type GrantRevision = { revision: number; bundles: BundleCode[]; individualPermissions: string[]; permissionCount: number; tenantWideRead: boolean
   tenantWideManage: boolean; activeCompanyId: string | null; vesselGrantCount: number; grantedBy: string | null; createdAt: string }
@@ -140,10 +141,12 @@ export function decodeSummary(v: unknown): MemberSummary {
 }
 
 export function decodePage(v: unknown): MemberPage {
-  if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'total']) || !int(v.offset) || !int(v.limit, 1) || !bool(v.hasMore) || !int(v.total)) fail()
+  // An older server omits searchIncomplete; when present it is a boolean.
+  if (!(exact(v, ['items', 'offset', 'limit', 'hasMore', 'total']) || exact(v, ['items', 'offset', 'limit', 'hasMore', 'total', 'searchIncomplete']) && bool(v.searchIncomplete)) ||
+    !int(v.offset) || !int(v.limit, 1) || !bool(v.hasMore) || !int(v.total)) fail()
   const items = list(v.items, decodeSummary, 100)
   if (items.length > v.limit) fail()
-  return { items, offset: v.offset, limit: v.limit, hasMore: v.hasMore, total: v.total }
+  return { items, offset: v.offset, limit: v.limit, hasMore: v.hasMore, total: v.total, searchIncomplete: (v as { searchIncomplete?: boolean }).searchIncomplete === true }
 }
 
 export function decodeAccess(v: unknown, id?: string): MemberAccess {

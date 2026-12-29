@@ -1,5 +1,14 @@
 # Güncel sürüm politikası
 
+## UAT-QA-20261229 — 29.12.2026, application font (QA-049)
+
+| Dependency | Exact version | License | Note |
+|---|---|---|---|
+| @fontsource-variable/geist | 6.0.1 | OFL-1.1 | npm `latest` on 2026-12-29; variable weight 100-900, latin + latin-ext subsets cover Turkish (ç ğ ı İ ö ş ü). Imported in `main.tsx` (`wght.css`); Vite bundles the woff2 files, no remote font request (offline shell already admits `assets/*.woff2`). |
+| @fontsource-variable/geist-mono | 6.0.1 | OFL-1.1 | Same release; used only for technical codes (`--font-mono`). |
+
+Exact pin + npm lock. Production build, bundle size of the offline shell and visual regression are **DEFERRED** to the bundle gate (CI).
+
 ## NP-15 — 23.12.2026, AIS map
 
 | Dependency | Exact version | License | Note |

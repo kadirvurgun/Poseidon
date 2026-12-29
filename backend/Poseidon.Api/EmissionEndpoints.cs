@@ -260,6 +260,7 @@ public static class EmissionEndpoints
     {
         var cmd = c.Command; var vessel = c.Vessel!.Value; if (cmd.Id == Guid.Empty) return RiskOutcome.Fail(400, "invalid_request");
         if (EmissionReportPolicy.Invalid(cmd.Content, c.Now) is { Length: > 0 } invalid) return Refuse(invalid);
+        if (!cmd.Content.Identifies()) return RiskOutcome.Fail(422, RecordIdentity.Missing);
         if (await c.Db.EmissionReports.AnyAsync(r => r.Id == cmd.Id, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
         if (!await LinksResolve(c.Db, c.Actor, vessel, cmd.Content.Records, c.Ct)) return RiskOutcome.Invalid(new() { ["records"] = ["linked_resource_unavailable"] }, 422, "linked_resource_unavailable");
         var row = new EmissionReport { TenantId = c.Actor.TenantId, VesselId = vessel, Id = cmd.Id, AuthorsJson = RiskCommands.WithAuthor("[]", c.Actor.Id), CreatedBy = c.Actor.Id, CreatedAt = c.Now, SavedAt = c.Now };
@@ -270,6 +271,7 @@ public static class EmissionEndpoints
     {
         var vessel = c.Vessel!.Value; var row = await c.Db.EmissionReports.SingleOrDefaultAsync(r => r.Id == c.RouteId && r.VesselId == vessel, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (EmissionReportPolicy.Invalid(c.Command.Content, c.Now) is { Length: > 0 } invalid) return Refuse(invalid);
+        if (!c.Command.Content.Identifies()) return RiskOutcome.Fail(422, RecordIdentity.Missing);
         if (row.Version != c.Command.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
         if (!EmissionReportPolicy.Editable(row.State)) return RiskOutcome.Fail(409, "invalid_state");
         // A link that was already there may stay, also when the book record later became unreadable to this person.

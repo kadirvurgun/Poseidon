@@ -1,4 +1,5 @@
 import { localizedText } from '../i18n/messages'
+import { formatInstant } from '../lib/datetime'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/ui/button'
@@ -383,7 +384,7 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
   return <RecordForm columns label={t.edit} className="risk-editor-frame" errors={check.shown} errorAttempt={check.attempt} policyNote aside={<RecordSummaryPanel title={patternText('checks')} items={checks}/>}>
   <section className="risk-editor form-sheet" aria-label={t.edit}>{guard}
     {editor.queued && <StateMessage kind="info" data-testid="risk-editor-queued"
-      title={riskOfflineCopy[language].editorFromQueue.replace('{{time}}', new Date(editor.queued.capturedAt).toLocaleString(language))}/>}
+      title={riskOfflineCopy[language].editorFromQueue.replace('{{time}}', formatInstant(new Date(editor.queued.capturedAt), { locale: language }))}/>}
     <RecordFormSection columns title={patternText('details')}>
     {!state.record && <RiskField label={t.assessmentNo} required error={errorOf('risk-no')}><input id="risk-no" {...invalid('risk-no')} value={state.assessmentNo} maxLength={50} required onChange={e => setState(s => ({ ...s, assessmentNo: e.target.value }))}/></RiskField>}
     {!state.record && <div className="form-row__tail">

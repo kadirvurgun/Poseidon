@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { Badge, type BadgeTone } from '../components/ui/badge'
@@ -61,7 +62,7 @@ export function PermitToWorkOfflinePanel({ vessel, language, online, app, rows, 
   const prepare = () => guard(async () => {
     const value = await PermitToWorkOfflineApplication.prepare(vessel, new AbortController().signal)
     app?.close(); onApp(value); await refresh(value)
-    setStatus(t.prepared.replace('{{until}}', new Date(value.context.expiresAt).toLocaleString(language)))
+    setStatus(t.prepared.replace('{{until}}', formatInstant(new Date(value.context.expiresAt), { locale: language })))
   })
   const sync = () => app && guard(async () => {
     const ledger = await app.sync(new AbortController().signal); await refresh(app)
@@ -96,7 +97,7 @@ export function PermitToWorkOfflinePanel({ vessel, language, online, app, rows, 
         <table className="ptw-table" data-testid="ptw-offline-queue"><thead><tr><th>{t.colAction}</th><th>{t.colPermit}</th><th>{t.colCaptured}</th><th>{t.colStatus}</th></tr></thead>
           <tbody>{rows.map(row => { const s = permitRowStatus(row); return <tr key={row.commandId} data-command={row.commandId} data-status={s.key}>
             <td>{row.capture.parentCommandId ? t.resolution : t[opKey[row.capture.operation]]}</td><td>{label(row)}</td>
-            <td>{new Date(row.capture.capturedAt).toLocaleString(language)}</td>
+            <td>{formatInstant(new Date(row.capture.capturedAt), { locale: language })}</td>
             <td><Badge tone={s.tone}>{t[s.key]}</Badge>{(row.capture.operation === permitOfflineOps.gas || row.capture.operation === permitOfflineOps.isolation) && !row.capture.parentCommandId &&
               <> <Badge tone="warning">{t.unverified}</Badge></>}</td></tr> })}</tbody></table>}
       <EnterpriseActions align="start">
@@ -117,7 +118,7 @@ export function PermitToWorkOfflinePanel({ vessel, language, online, app, rows, 
           <ul>{diff.removals.map((r, i) => <li key={i}>{t[`f_${r.key}` as keyof Copy]}: {r.text}</li>)}</ul>
           <label><input type="checkbox" checked={acknowledged} disabled={busy} onChange={event => setAcknowledged(event.target.checked)}/>{t.removalsConfirm}</label>
         </div>}
-        {conflict.gas && <p>{t.op_gas}: {conflict.gas.location} · {new Date(conflict.gas.measuredAt).toLocaleString(language)} <Badge tone="warning">{t.unverified}</Badge></p>}
+        {conflict.gas && <p>{t.op_gas}: {conflict.gas.location} · {formatInstant(new Date(conflict.gas.measuredAt), { locale: language })} <Badge tone="warning">{t.unverified}</Badge></p>}
         {conflict.isolation && <p>{t.op_isolation}: {conflict.isolation.description} · {conflict.isolation.method} <Badge tone="warning">{t.unverified}</Badge></p>}
         <EnterpriseActions align="start">{conflict.choices.includes('keepServer') && <Button variant="outline" disabled={busy || !online} onClick={() => void resolve('keepServer')}>{t.keepServer}</Button>}
           {conflict.choices.includes('useCaptured') && <Button disabled={busy || !online || !!diff && diff.removals.length > 0 && !acknowledged} onClick={() => void resolve('useCaptured')}>{t.useCaptured}</Button>}</EnterpriseActions>

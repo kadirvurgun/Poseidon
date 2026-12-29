@@ -91,6 +91,9 @@ public sealed partial class DirectoryWorkspaceTests
     [InlineData("entityType=SecurityEvent")]
     [InlineData("cursor=broken")]
     [InlineData("action=Export")]
+    [InlineData("from=2026-13-01")]
+    [InlineData("to=29.12.2026")]
+    [InlineData("from=2026-12-10&to=2026-12-01")]
     public async Task Audit_invalid_filters_are_observed_and_never_export_raw_details(string query)
     {
         await using var host = Host(auditRead: true); using var client = Client(host);

@@ -24,6 +24,10 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+  /* QA-052: the Tailwind size utilities follow the type scale (the root is 15px, so the defaults gave 11.25 / 13.125 / 15px). */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
 }
 
 /* DESIGN-SHELL-20261205: Claude Design "Köprüüstü" design system v0.4 (docs/design/claude-design-20261205/
@@ -125,11 +129,21 @@
   --radius-pill: 999px;
   --selection-surface: color-mix(in srgb, var(--primary) 10%, var(--card));
   --selection-border: color-mix(in srgb, var(--primary) 40%, var(--border));
-  /* Typography: the design uses Geist / Geist Mono. No font files are vendored and no remote font request is
-     made (offline PWA); Geist is used when installed locally, otherwise the system stacks stay active. */
-  --font-sans: Geist, Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Typography (QA-049, UAT 29.12.2026): one family, Geist, shipped with the app (@fontsource-variable/geist, OFL-1.1, latin +
+     latin-ext subsets cover Turkish ç ğ ı İ ö ş ü; imported in main.tsx, bundled by Vite, no remote font request, so the offline
+     PWA looks the same on every computer). Geist Mono is only for technical codes (code, kbd, samp, [data-canonical-value]). */
+  --font-sans: "Geist Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-heading: var(--font-sans);
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  /* Type scale (UAT report §6, QA-050..052): five sizes, nothing under 12px. */
+  --text-page-title: 22px;   /* page title, 600; a record detail shows the record name here */
+  --text-section: 14px;      /* section heading, 600 */
+  --text-body: 13px;         /* table cell, input, field value, 400 */
+  --text-table-header: 12px; /* table header, 600 */
+  --text-label: 12px;        /* field label, 500 */
+  --text-help: 12px;         /* badge, helper text */
+  --text-button: 13px;       /* button, 500 */
+  --text-counter: 20px;      /* dashboard counter, 600 */
   color-scheme: light;
 }
 /* Night bridge (Gece köprüüstü): warm low-glare text on near-black, amber accent. */

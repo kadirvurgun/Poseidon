@@ -81,6 +81,12 @@ export function ticksToMinutes(ticks: string): string {
   if (rest === 0n) return whole.toString()
   return whole.toString() + '.' + (rest * 10n ** 9n / unit).toString().padStart(9, '0').replace(/0+$/, '') + (rest * 10n ** 9n % unit ? '…' : '')
 }
+// UAT-QA-018: the recorded interval as a person reads it, "4 saat" / "4 saat 30 dk" / "45 dk", rounded to the nearest minute.
+export function ticksToDurationText(ticks: string, en: boolean): string {
+  const minutes = (BigInt(ticks) + 300000000n) / 600000000n, h = minutes / 60n, m = minutes % 60n
+  const hours = en ? `${h} h` : `${h} saat`, mins = en ? `${m} min` : `${m} dk`
+  return h === 0n ? mins : m === 0n ? hours : `${hours} ${mins}`
+}
 export const shipOperationsLedgerApi = {
   fuel: async (vessel: string, signal: AbortSignal) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return decodeFuelLedger(await request<unknown>('fuel-bunker-logs/ledger?vesselId=' + vessel, signal), vessel) },
   port: async (vessel: string, signal: AbortSignal) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return decodePortTimeline(await request<unknown>('port-activity-sof/timeline?vesselId=' + vessel, signal), vessel) },

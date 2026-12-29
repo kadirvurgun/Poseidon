@@ -5,7 +5,7 @@
 .enterprise-shell .certificate-document-picker { grid-column:1/-1; min-width:0; padding:18px; border:1px solid var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); background:var(--muted); }
 /* In a record form the picker is a section of the form and not a box in it. */
 .enterprise-shell .form-sheet .certificate-document-picker { padding:22px 0 0; border:0; border-block-start:1px solid var(--border); border-radius:0; background:none; }
-.enterprise-shell .form-sheet .certificate-document-picker > h3 { margin:0 0 10px; font-size:15px; font-weight:600; }
+.enterprise-shell .form-sheet .certificate-document-picker > h3 { margin:0 0 10px; font-size:14px; font-weight:600; }
 .enterprise-shell .certificate-document-picker label { display:grid; gap:7px; font-weight:600; }
 .enterprise-shell .certificate-document-picker code { overflow-wrap:anywhere; }
 .enterprise-shell .certificate-source-summary { margin:18px 0; padding:20px; border:1px solid var(--border); border-radius:max(0px, calc(9px + var(--radius-delta))); background:var(--card); }
@@ -21,7 +21,7 @@
 .enterprise-shell .certificate-record-heading [data-slot="button"] { height:auto; min-height:40px; white-space:normal; text-align:start; }
 .enterprise-shell .certificate-calendar-counts { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin:20px 0; }
 .enterprise-shell .certificate-calendar-counts > div { padding:14px; border:1px solid var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); background:var(--card); }
-.enterprise-shell .certificate-calendar-counts dd { font-size:24px; font-weight:650; margin:8px 0 0; }
+.enterprise-shell .certificate-calendar-counts dd { font-size:var(--text-counter); font-weight:650; margin:8px 0 0; }
 .certificate-workspace code { white-space:normal; overflow-wrap:anywhere; }
 @media(max-width:600px) { .enterprise-shell .certificate-record-list > li { padding:14px; } }
 

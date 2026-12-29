@@ -125,7 +125,11 @@ public sealed record DrydockEvidence([property: JsonRequired] Guid Id, [property
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record DrydockContent(string? ProjectReference, string? Yard, DateOnly? PlannedStart, DateOnly? PlannedFinish, [property: JsonRequired] DrydockExternal External,
     [property: JsonRequired] DrydockScopeItem[] Items, [property: JsonRequired] DrydockEvidence[] CompletionEvidence)
-{ public override string ToString() => nameof(DrydockContent); }
+{
+    public override string ToString() => nameof(DrydockContent);
+    // UAT QA-005: a package names its project reference, its yard or a planned date; see RecordIdentity.
+    public bool Identifies() => RecordIdentity.Text(ProjectReference) || RecordIdentity.Text(Yard) || PlannedStart != null || PlannedFinish != null;
+}
 
 public sealed record DrydockTargetFact(string Kind, Guid Id, bool Visible, long? CurrentRevision, DateOnly? Due, bool Closed, string? DueReason = null);
 public sealed record DrydockLinkStatus(string Kind, Guid TargetId, long PinnedRevision, long? CurrentRevision, string State, string Reason, DateOnly? Due);

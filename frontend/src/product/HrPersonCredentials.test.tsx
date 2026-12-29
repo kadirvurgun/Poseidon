@@ -3,6 +3,18 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { decodeHr } from './hr-api'
 import { credentialShape, showDay } from './person-credential-api'
 import { CrewPersonCredentialSummary } from './HrPersonCredentials'
+import { readPeopleRoute } from './PeopleWorkspace'
+
+// UAT QA-057 (29.12.2026): after "Save draft" the page moved to /people-workspace/<person>?credential=<id>, which the route reader
+// refused as invalid: "Saved" came with "not found" and the person page went blank. The saved document now opens on its person page.
+it('opens the person page on the address of a saved document and still refuses any other query', () => {
+  const person = '11111111-1111-4111-8111-111111111111', doc = '22222222-2222-4222-8222-222222222222'
+  expect(readPeopleRoute(`/app/people-workspace/${person}?credential=${doc}#person-credentials`)).toEqual({ view: 'person', id: person })
+  expect(readPeopleRoute(`/app/people-workspace/${person}?credential=not-an-id`)).toEqual({ view: 'invalid' })
+  expect(readPeopleRoute(`/app/people-workspace/${person}?credential=${doc}&q=name`)).toEqual({ view: 'invalid' })
+  expect(readPeopleRoute(`/app/people-workspace?credential=${doc}`)).toEqual({ view: 'invalid' })
+  expect(readPeopleRoute('/app/people-workspace?q=name')).toEqual({ view: 'invalid' })
+})
 
 // STCW-01 client contract (PO-20261219-01 #1, E2). Fictional identifiers and documents only; no verified evidence is invented.
 const person = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222'

@@ -8,7 +8,7 @@ internal static class TugFixtures
             var job = await db.TugJobs.FindAsync([v.TenantId, v.Id], ct);
             if (job == null) {
             job = new TugJob { TenantId = v.TenantId, VesselId = v.Id, Id = v.Id,
-                JobNumber = "TUG-SYN-" + v.Id.ToString("N"), Provenance = "SyntheticUnverified", SavedAt = DateTimeOffset.UnixEpoch };
+                JobNumber = Poseidon.Domain.TugJobNumbers.Synthetic(v.Code, v.Id), Provenance = "SyntheticUnverified", SavedAt = DateTimeOffset.UnixEpoch };
             // All operational requirements, owners, measurements and assignments deliberately absent.
             db.TugJobs.Add(job); db.TugJobRevisions.Add(job.Snapshot());
             }

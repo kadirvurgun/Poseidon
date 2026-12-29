@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { formatDay } from '../lib/datetime'
 import { FieldError, FormActionBar, RecordFacts, RecordForm, RecordFormActions, DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand, type FieldSize } from '../components/patterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -72,7 +73,7 @@ function PartList({ session, go }: { session: api.Session | null; go: (href: str
     { key: 'maker', header: c.colMaker, value: r => r.maker, cell: r => r.maker ?? '—', sortable: true },
     { key: 'makerPartNumber', header: c.colMakerPartNumber, value: r => r.makerPartNumber, cell: r => r.makerPartNumber ?? '—', sortable: true },
     { key: 'unit', header: c.colUnit, value: r => r.unit, sortable: true },
-    { key: 'equipmentType', header: c.colEquipmentType, value: r => r.equipmentType, cell: r => <PartEquipmentType row={r}/> },
+    { key: 'equipmentType', header: c.colEquipmentType, defaultHidden: false /* review-required free text stays in sight */, value: r => r.equipmentType, cell: r => <PartEquipmentType row={r}/> },
     { key: 'status', header: c.colStatus, value: r => r.status, sortable: true, cell: r => statusBadge(c, r),
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Inactive', label: c.statusInactive }] } },
   ], [c, go, language])
@@ -119,7 +120,7 @@ function PartList({ session, go }: { session: api.Session | null; go: (href: str
     ] : []),
   ]
   return <>
-    {notice && <p role={notice.tone}>{notice.text}</p>}
+    {notice && <p role={notice.tone} data-notice={notice.tone === 'status' ? 'success' : undefined}>{notice.text}</p>}
     <EntityGrid id="part-catalog" label={c.title} mode="server" columns={columns} rows={list.data?.items ?? []} total={list.data?.total ?? 0}
       rowKey={r => r.id} rowLabel={r => `${r.code} ${r.name}`} query={query} onQueryChange={setQuery} commands={commands} selection="single"
       onOpen={r => go(`${base}/${r.id}`)} loading={list.loading} exportName="part-catalog"
@@ -255,7 +256,7 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
   </>
   return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={`${r.code} · ${r.name}`}
-      description={<span>{statusBadge(c, r)}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', new Date(r.statusChangedAt).toLocaleDateString(language)) : ''}</span>}
+      description={<span>{statusBadge(c, r)}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', formatDay(r.statusChangedAt, { locale: language })) : ''}</span>}
       actions={r.canManage ? <>
         <Button variant="outline" onClick={() => go(`${base}/${r.id}/edit`)}>{pt('entity.command.edit')}</Button>
         {r.status === 'Active' && <Button variant="outline" onClick={() => go(`${base}/${r.id}?action=retire`)}>{c.deactivate}</Button>}

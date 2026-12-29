@@ -8,9 +8,9 @@ import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { DecisionForm, RequiredMark, openField, useDecisionForm, type DecisionFormState } from './decision-form'
 import { ApiError, companies, vessels } from './api'
 import { localToIso, type AdminCommand } from './user-admin-api'
-import { EffectiveView, LocalWhen, RevisionBadge, RiskBadge, ScopeView, ValueView, When, localZone, word, type Copy } from './parameter-view'
+import { EffectiveView, LocalWhen, RevisionBadge, RiskBadge, ScopeView, ValueView, When, localZone, unitWord, word, type Copy } from './parameter-view'
 import { inheritAllowed, parameterApi, parseInteger, reasonValid, revisionRefValid, selectorValue, type Change, type ChangePage, type ChangeRoot, type ChangeSummary, type Context, type Definition,
-  type Effective, type Inventory, type InventoryItem, type ParameterValue, type Revision, type RevisionRef, type Scope, type ValueMode } from './parameter-api'
+  type Effective, type Inventory, type InventoryItem, type ParameterValue, type Revision, type RevisionRef, type Scope, type ValueMode, invitationLifetimeKey } from './parameter-api'
 import { SystemValue } from '../components/CodeLabel'
 import { TechnicalDetails } from '../components/TechnicalDetails'
 import { TabletSwitch } from '../components/manage'
@@ -78,7 +78,7 @@ function Facts({ t, item }: { t: Copy; item: InventoryItem }) {
   const rows: [string, ReactNode][] = [
     [t.owner, item.ownerDomain],
     [t.kind, word(t, 'kind_' + item.classification)],
-    [t.valueType, <><SystemValue value={item.valueType ?? t.notDeclared}/>{item.unit && <> · {word(t, 'unit_' + item.unit)}</>}</>],
+    [t.valueType, <><SystemValue value={item.valueType ?? t.notDeclared}/>{item.unit && <> · {unitWord(t, item.unit)}</>}</>],
     [t.range, item.minimum !== null || item.maximum !== null ? `${item.minimum ?? '…'} – ${item.maximum ?? '…'}` : t.notDeclared],
     [t.risk, <RiskBadge t={t} risk={item.risk}/>],
     [t.scope, item.allowedScopes.map(s => word(t, 'scope_' + s)).join(', ') || t.notDeclared],
@@ -131,7 +131,8 @@ export function DefinitionDetail({ t, lang, item, inventory, definition, page, d
     {/* PO6-B: one state for the reader (Default / Changed / Awaiting approval ...), never "Implemented" next to "Default". */}
     <p><SettingBadge item={item} c={settingsCopy[lang]}/></p>
     {item.status === 'NOT_IMPLEMENTED' && <p role="note" data-state="not-implemented">{t.notImplementedNote}</p>}
-    {item.managedAt && <p role="note">{t.ownerScreenNote} <Button type="button" variant="link" onClick={() => move(item.managedAt!)}>{t.openOwner}</Button></p>}
+    {/* QA-013: the invitation lifetime is changed on this page (InvitationLifetimeSetting beside this detail). */}
+    {item.managedAt && item.key !== invitationLifetimeKey && <p role="note">{t.ownerScreenNote} <Button type="button" variant="link" onClick={() => move(item.managedAt!)}>{t.openOwner}</Button></p>}
     {item.status === 'IMPLEMENTED' && !item.writable && <p role="note" data-state="not-editable">{t.notEditable}</p>}
     {item.writable && (inventory.canDraft
       ? <EnterpriseActions align="start">
@@ -245,7 +246,7 @@ export function DraftForm({ t, lang, item, definitionVersion, canResolve, change
       <EnterpriseField size="short" rowStart label={t.valueMode} htmlFor="pm-d-mode"><select {...draft.input('pm-d-mode')} value={mode} disabled={busy} onChange={e => { setMode(e.target.value as ValueMode); edited() }}><option value="VALUE">{t.mode_VALUE}</option>
         {(canInherit || mode === 'INHERIT') && <option value="INHERIT">{t.mode_INHERIT}</option>}</select>{draft.error('pm-d-mode')}</EnterpriseField>
       {mode === 'VALUE' && item.valueType === 'INTEGER' &&
-        <EnterpriseField size="short" required label={<>{t.newValue}{item.unit && <> ({word(t, 'unit_' + item.unit)})</>}</>} htmlFor="pm-d-value">
+        <EnterpriseField size="short" required label={<>{t.newValue}{item.unit && <> ({unitWord(t, item.unit)})</>}</>} htmlFor="pm-d-value">
         <input {...draft.input('pm-d-value', 'pm-d-value-hint')} inputMode="numeric" maxLength={17} autoComplete="off" value={raw} disabled={busy} aria-invalid={raw !== '' && value === null || !!draft.of('pm-d-value') || undefined}
           onChange={e => { setRaw(e.target.value); edited() }}/>
         <small id="pm-d-value-hint">{t.range}: {item.minimum ?? '…'} – {item.maximum ?? '…'}</small>{draft.error('pm-d-value')}</EnterpriseField>}

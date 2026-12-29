@@ -48,22 +48,38 @@ function DailyFieldInput({ field, note, value, language, disabled, unavailable, 
     onChange: (value: DailyValue) => void;
 }) {
     const id = useId(), en = language === 'en', t = dailyFieldCopy[language], label = localizedLabel(field, language);
-    const description = [`${id}-state`, error ? `${id}-error` : '', note.describedBy ?? '', note.hint ? `${id}-help` : ''].filter(Boolean).join(' ');
+    // UAT QA-004/QA-021 review: log_date/report_date (Date) and report_time_utc (time) were free text before. A saved text that is no
+    // valid date or time is not dropped by the picker silently: it is shown as it was saved, the field reads invalid, and the server
+    // refuses the save until a valid value is chosen.
+    const legacy = legacyDateText(field.kind, value);
+    const description = [`${id}-state`, error ? `${id}-error` : '', legacy !== null ? `${id}-legacy` : '', note.describedBy ?? '', note.hint ? `${id}-help` : ''].filter(Boolean).join(' ');
     // T10 (PO UAT 07.12.2026): typing a value makes it Known; clearing it returns to Missing. Unknown is an explicit secondary choice and
     // is never inferred; the value field stays open so that a later value replaces it.
     const write = (text: string) => onChange(text === '' ? { state: 'Missing', value: null } : { state: 'Known', value: text });
-    const common = { id, disabled: disabled || unavailable, 'aria-invalid': error, 'aria-required': required, 'aria-describedby': description, value: value.state === 'Known' ? value.value ?? '' : '',
+    const common = { id, disabled: disabled || unavailable, 'aria-invalid': error || legacy !== null, 'aria-required': required, 'aria-describedby': description, value: value.state === 'Known' ? value.value ?? '' : '',
         placeholder: value.state === 'Unknown' ? t.unknownToggle : undefined, onChange: (e: { target: { value: string } }) => write(e.target.value) };
     const stateText = value.state === 'Known' ? t.stateKnown : value.state === 'Unknown' ? t.stateUnknown : t.stateMissing;
     return <EnterpriseField className="daily-field" data-state={value.state} htmlFor={id} size={multiline || field.kind === 'narrative' ? 'full' : field.kind === 'number' || field.key.endsWith('_date') ? 'short' : 'medium'} label={label} required={required}>
         {field.kind === 'reference' && !unavailable ? <RecordReferenceSelect id={id} vessel={vessel} kind={kind} field={field.key} label={label} known={value.state === 'Known'} value={value.state === 'Known' ? value.value : null} depends={referenceDepends(field.key, fields)} disabled={common.disabled} invalid={error} describedBy={description} onChange={token => onChange(token ? { state: 'Known', value: token } : { state: 'Missing', value: null })}/>
         : field.kind === 'enum' ? <select {...common}><option value="">{localizedText(en, "pairs.m_b99f73d1ac07c92d")}</option>{field.options?.map(option => <option key={option} value={option}>{dailyOptionLabel(option, language)}</option>)}</select>
-        : multiline ? <textarea {...common} maxLength={maximum} rows={3}/> : <input {...common} type="text" inputMode={field.kind === 'number' ? 'decimal' : undefined} maxLength={maximum} placeholder={common.placeholder ?? (field.key === 'report_date' ? 'YYYY-MM-DD' : undefined)}/>}
+        : multiline ? <textarea {...common} maxLength={maximum} rows={3}/>
+        // UAT QA-004/QA-021: a date is picked as a calendar date (yyyy-MM-dd) and a time of day with a time picker (HH:mm), never typed as free text.
+        : field.kind === 'date' ? <input {...common} value={legacy !== null ? '' : common.value} type="date" placeholder={undefined}/>
+        : field.kind === 'time' ? <input {...common} value={legacy !== null ? '' : common.value} type="time" step={60} placeholder={undefined}/>
+        : <input {...common} type="text" inputMode={field.kind === 'number' ? 'decimal' : undefined} maxLength={maximum}/>}
         <div className="daily-field-state"><label className="daily-field-unknown"><input type="checkbox" aria-label={`${label} — ${t.unknownToggle}`} disabled={disabled} checked={value.state === 'Unknown'} onChange={e => onChange({ state: e.target.checked ? 'Unknown' : 'Missing', value: null })}/> {t.unknownToggle}</label>
         <span id={`${id}-state`} className="daily-field-state-text">{t.stateLabel}: {stateText}</span></div>
+        {legacy !== null && <p className="field-error" id={`${id}-legacy`} data-testid="daily-field-legacy">{t.legacyValue} <bdi>{legacy}</bdi></p>}
         {note.hint && <small id={`${id}-help`}>{note.hint}</small>}{error && <p className="field-error" id={`${id}-error`}>{localizedText(en, "pairs.m_e6254b8d2b5aa432")}</p>}</EnterpriseField>;
 }
 const dailyFieldCopy = localizedCopy('DailyReportFields_tsx_copy');
+/** The saved Known text of a date/time field that the picker cannot show (older free text), else null. */
+export function legacyDateText(kind: DailyField['kind'], value: DailyValue): string | null {
+  if (value.state !== 'Known' || value.value == null || value.value === '') return null;
+  if (kind === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(value.value) && !Number.isNaN(Date.parse(value.value + 'T00:00:00Z')) ? null : value.value;
+  if (kind === 'time') return /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value.value) ? null : value.value;
+  return null;
+}
 // Option codes without a shared presentation label (nav_status, review states) read from this screen's own copy.
 const dailyOwnOptions: readonly string[] = ['Underway', 'At Anchor', 'Moored', 'Pilotage', 'Restricted', 'PENDING', 'REVIEWED', 'RETURNED'];
 const dailyOptionLabels: Readonly<Record<string, PresentationLabel>> = {

@@ -7,9 +7,13 @@ import { shipOpsFields, shipOpsGroups, type ShipOpsFieldDefinition, type ShipOps
 import { shipOpsFactLabel, shipOpsOptionLabel } from './ship-operation-copy';
 import { factValue, RecordReferenceSelect, referenceDepends } from './RecordReferences';
 import './ship-operations.css';
+import { DateTimeInput } from '../components/DateTimeInput';
 // How a value of a type is written. sectionNotes states it once for a section and not under every field.
-const typeHints: Partial<Record<ShipOpsFieldType, string>> = { Reference: "pairs.m_5e0d7a1c3b9f2e41", Number: "pairs.m_582b0aa6b5c6eb08", Instant: "pairs.m_2350ca1f32600313" };
+// UAT QA-021: an Instant is picked as local date and time; DateTimeInput writes its own zone hint and sends the UTC instant.
+const typeHints: Partial<Record<ShipOpsFieldType, string>> = { Reference: "pairs.m_5e0d7a1c3b9f2e41", Number: "pairs.m_582b0aa6b5c6eb08" };
 const wide = (info: { type: ShipOpsFieldType }) => info.type === 'Narrative';
+// UAT-QA-020: "Unknown" is offered where it is a real answer: a required fact, a quantity, a time or a coded declaration. Text and references are simply left empty.
+const unknownMeaningful = (field: { required: boolean; type: string }) => field.required || ['Number', 'Instant', 'Date', 'Code'].includes(field.type);
 export function ShipOperationsFields({ kind, vessel, fields, schema, language, disabled, errors = {}, idPrefix, onChange }: {
     kind: ShipOpsKind;
     vessel: string;
@@ -31,11 +35,12 @@ export function ShipOperationsFields({ kind, vessel, fields, schema, language, d
                 if (!definition || definition.readOnly || definition.type !== info.type)
                     return <p key={info.key} role="alert">{localizedText(en, "pairs.m_b7340907a3a5b978")}{localizedLabel(info, en)}</p>;
                 const label = (localizedLabel(info, en)) + (definition.unit ? ' (' + definition.unit + ')' : ''), invalid = !!(errors[info.key]?.length || errors['fields.' + info.key]?.length), note = notes.of(info.key);
-                return <EnterpriseFactField key={info.key} id={fieldId} label={label} stateLabel={label + (localizedText(en, "pairs.m_08c5c606755993dd"))} size={wide(info) ? 'full' : 'medium'} rowStart={info.key === 'event_start'} disabled={disabled} fact={fact} words={state => shipOpsFactLabel(state, en)}
+                return <EnterpriseFactField key={info.key} id={fieldId} label={label} stateLabel={label + (localizedText(en, "pairs.m_08c5c606755993dd"))} size={wide(info) ? 'full' : 'medium'} rowStart={info.key === 'event_start'} disabled={disabled} allowUnknown={unknownMeaningful(definition)} fact={fact} words={state => shipOpsFactLabel(state, en)}
           onFact={value => onChange({ ...fields, [info.key]: value })} invalid={invalid} note={note} hint={note.hint} error={localizedText(en, "pairs.m_af9d7f28266f0409")}
           show={value => definition.type === 'Code' ? shipOpsOptionLabel(value, en) : factValue(info.key, value)}>{(input, set) => definition.type === 'Reference' ? <RecordReferenceSelect id={fieldId} vessel={vessel} kind={kind} field={info.key} label={localizedLabel(info, en)} known={fact.state === 'Known'} value={fact.value} depends={referenceDepends(info.key, fields)} disabled={input.disabled} invalid={invalid} describedBy={input['aria-describedby']} onChange={set}/>
             : definition.type === 'Narrative' ? <textarea {...input} maxLength={4000} rows={4}/> : definition.type === 'Code' ? <select {...input}><option value="">{localizedText(en, "pairs.m_91490d057aef40c8")}</option>{definition.options.map(option => <option key={option} value={option}>{shipOpsOptionLabel(option, en)}</option>)}</select>
-            : <input {...input} type="text" inputMode={definition.type === 'Number' ? 'decimal' : undefined} maxLength={definition.type === 'Number' ? 48 : 512} placeholder={definition.type === 'Instant' ? '2026-11-05T12:00:00Z' : undefined}/>}</EnterpriseFactField>;
+            : definition.type === 'Instant' ? <DateTimeInput id={fieldId} value={fact.value} disabled={input.disabled} aria-invalid={invalid} aria-describedby={input['aria-describedby']} onChange={set}/>
+            : <input {...input} type="text" inputMode={definition.type === 'Number' ? 'decimal' : undefined} maxLength={definition.type === 'Number' ? 48 : 512}/>}</EnterpriseFactField>;
             })}</EnterpriseFormGrid>; })}
     {open.length > 0 && <p className="form-section__description">{localizedText(en, "pairs.m_9a8f0c898d0722cd")}: {open.map(info => localizedLabel(info, en)).join(', ')}</p>}</div>;
 }

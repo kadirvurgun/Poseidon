@@ -48,7 +48,8 @@ public sealed record HrRoleAddCommand(string? Role, Guid? VesselId, DateTimeOffs
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrRetireCommand(uint? ExpectedVersion, string? Reason, DateTimeOffset? EffectiveTo = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record HrPersonUpdateCommand(uint? ExpectedVersion, string? PersonType, string? SourceKind, string? SourceRef, string? Reason = null);
+// UAT-QA-058: DisplayName null keeps the name; a text declares or corrects it under the crew identity field policy (protected storage, metadata-only revision).
+public sealed record HrPersonUpdateCommand(uint? ExpectedVersion, string? PersonType, string? SourceKind, string? SourceRef, string? Reason = null, string? DisplayName = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrEmploymentCreateCommand(Guid? PersonId, Guid? LegalEntityId, string? EmployeeNo, string? EmploymentType, DateTimeOffset? StartAt, DateTimeOffset? EndAt);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -499,8 +500,37 @@ public static partial class HrEndpoints
         if (!HrSourcePolicy.ValidSourceRef(cmd.SourceRef)) errors["sourceRef"] = ["text_1_200"];
         if (!HrSourcePolicy.ValidReason(cmd.Reason, false)) errors["reason"] = ["text_1_500"];
         if (cmd.ExpectedVersion is null) errors["expectedVersion"] = ["required"];
+        var name = cmd.DisplayName?.Trim();
+        if (name is not null && (!HrSourcePolicy.ValidText(name, 200) || !CrewIdentityData.Valid(name, null))) errors["displayName"] = ["text_1_200_required"];
         if (errors.Count > 0) return Outcome.Fail(400, "validation_failed", errors);
         if (!Cas(c, person, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
+        if (name is not null)
+        {
+            var policy = c.Http.RequestServices.GetRequiredService<CrewIdentityPolicy>();
+            var protection = c.Http.RequestServices.GetRequiredService<CrewProfileProtection>();
+            if (!policy.Allows(c.Actor, true)) return Outcome.Fail(403, "field_policy_denied");
+            if (!protection.Available) return Outcome.Fail(503, "protected_storage_unavailable");
+            // Legacy plaintext is converted only by the explicit attributable conversion, never as a side effect of an edit.
+            if (person.IdentityStorageState != "ProtectedV1" && (person.FullName != null || person.EmployeeNo != null)) return Outcome.Fail(409, "legacy_identity_conversion_required");
+            string? current = null, employee = null;
+            try { if (person.IdentityStorageState == "ProtectedV1") (current, employee) = CrewIdentityStorage.Open(person, protection); }
+            catch (System.Security.Cryptography.CryptographicException) { return Outcome.Fail(503, "protected_storage_unavailable"); }
+            if (!string.Equals(current, name, StringComparison.Ordinal))
+            {
+                var correction = current != null;
+                if (correction && cmd.Reason is null) return Outcome.Fail(400, "validation_failed", Errors(("reason", "correction_reason_required")));
+                try { CrewIdentityStorage.Capture(person, name, employee, protection); }
+                catch (System.Security.Cryptography.CryptographicException) { return Outcome.Fail(503, "protected_storage_unavailable"); }
+                c.Db.CrewIdentityRevisions.Add(new() { TenantId = person.TenantId, PersonId = person.Id, Revision = person.IdentityRevision,
+                    PolicyVersion = policy.Version, Purpose = policy.Purpose, Operation = correction ? "Correction" : "Declaration", SavedAt = c.Now });
+                // QA-058 review: the change is a master revision of its own that keeps the reason, source and actor; the value is never
+                // copied (Value null: the name stays only in protected storage). The name is core master data, so a verified person
+                // goes back to Draft and is verified again independently, as for a changed person type.
+                person.MasterRevision = checked(person.MasterRevision + 1);
+                Revision(c, person, "DisplayName", null, cmd.SourceKind!, cmd.SourceRef, cmd.Reason);
+                if (person.MasterState == "Verified") { person.MasterState = "Draft"; Revision(c, person, "MasterState", "Draft", cmd.SourceKind!, cmd.SourceRef, cmd.Reason); }
+            }
+        }
         if (person.PersonType != cmd.PersonType)
         {
             // Unknown is not a recorded value: declaring it is not a correction. Changing a declared type is (52.01 paragraph:50).
@@ -527,7 +557,8 @@ public static partial class HrEndpoints
         if (cmd.ExpectedVersion is null || cmd.TargetState is not (null or "Verified") || cmd.EndAt != null || !HrSourcePolicy.ValidReason(cmd.Reason, true))
             return Outcome.Fail(400, "validation_failed", Errors(("reason", "expected_version_and_reason_required")));
         if (!Cas(c, person, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
-        var lastActor = await c.Db.PersonFieldRevisions.AsNoTracking().Where(x => x.PersonId == person.Id && x.Field == "PersonType")
+        // The last writer of a core field (type or name) may not verify it.
+        var lastActor = await c.Db.PersonFieldRevisions.AsNoTracking().Where(x => x.PersonId == person.Id && (x.Field == "PersonType" || x.Field == "DisplayName"))
             .OrderByDescending(x => x.Revision).Select(x => x.ActorId).FirstOrDefaultAsync(c.Ct);
         var rejected = HrPersonPolicy.VerifyRejection(person.MasterState, person.PersonType, lastActor, c.ActorId);
         if (rejected != null) return Outcome.Fail(rejected == "hr_reference_incomplete" ? 422 : rejected == "separation_of_duties" ? 403 : 409, rejected);

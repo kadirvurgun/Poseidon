@@ -46,6 +46,14 @@ function open(href: string) {
   window.dispatchEvent(new CustomEvent(NAVIGATE))
 }
 
+/** Replaces the address on screen without a new history entry (Back does not return to it) and renders it in place. */
+export function replaceTo(href: string) {
+  if (!routerMounted) { window.location.replace(href); return }
+  window.history.replaceState({ poseidonNavigation: ++entry }, '', href)
+  onOurEntry = true
+  window.dispatchEvent(new CustomEvent(NAVIGATE))
+}
+
 /** Plain same-origin /app links (no handler of their own) open in place too. */
 function interceptLinks(event: MouseEvent) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

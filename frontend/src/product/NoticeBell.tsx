@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { Bell } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { localizedCopy } from '../i18n/messages'
@@ -65,7 +66,7 @@ export function NoticeBell({ session, language, onNavigate }: { session: Session
   const current = load?.owner === owner ? load : null
   const unread = current?.page?.unreadCount ?? 0
   const label = unread > 0 ? t.open.replace('{{count}}', String(unread)) : t.openNone
-  const when = (value: string) => new Date(value).toLocaleString(language, { dateStyle: 'short', timeStyle: 'short' })
+  const when = (value: string) => formatInstant(new Date(value), { locale: language })
 
   return <div className="notice-bell" ref={root}>
     <Button ref={button} variant="ghost" size="icon-sm" className="notice-bell-trigger" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open}

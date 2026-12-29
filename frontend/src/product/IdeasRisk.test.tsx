@@ -1,4 +1,4 @@
-import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
+import { gridRow, rowAction, rowActions, showAllColumns } from './list-grid.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -161,7 +161,8 @@ describe('registers of safety events and actions', () => {
     expect(readActionRoute({ pathname: '/app/action-plan', search: `?vessel=${vessel}&state=OPEN` })).toEqual({ vessel, state: 'OPEN', invalid: false })
     expect(() => decodeActionRegister({ ...register, items: [{ ...action, state: 'VERIFIED' }] }, vessel)).toThrow()
     serve(`/app/action-plan?vessel=${vessel}`, route => route === `safety-events/actions?vesselId=${vessel}` ? register : undefined); render(<ActionRegisterWorkspace/>)
-    const line = (await screen.findByText('FICTIONAL fix the railing')).closest('tr')!
+    await screen.findByText('FICTIONAL fix the railing'); await showAllColumns()
+    const line = screen.getByText('FICTIONAL fix the railing').closest('tr')!
     expect(line.querySelector('[data-overdue="true"]')).not.toBeNull(); expect(within(line).getByText('Unsafe condition')).toBeVisible(); expect(within(line).getByText('EV-FIC-1')).toBeVisible()
     expect(await rowCommands(document, 'EV-FIC-1')).toEqual(['View'])
     // Who decides stays on the page, not only behind the info button.

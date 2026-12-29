@@ -10,12 +10,13 @@ export function initialsOf(name: string | null | undefined, language: Locale): s
   return letters.toLocaleUpperCase(language)
 }
 
-/** The signed-in person's picture (own avatar route; a 404 or `avatar: false` in the session shows the initials instead). */
+/** The signed-in person's picture (own avatar route), asked for only when the session says one is saved (UAT QA-047: no 404 on
+ *  every page without a picture); a failed load still shows the initials. */
 // DESIGN-03: the initials are the PERSON's (display name, else the own sign-in name the caller passes), never the tenant's.
 export function AccountAvatar({ session, language, name }: { session: IdentitySession; language: Locale; name?: string | null }) {
   const [failed, setFailed] = useState(false)
   const initials = initialsOf(name ?? session.displayName, language)
-  if (session.avatar !== false && !failed)
+  if (session.avatar === true && !failed)
     return <img className="enterprise-workspace-avatar enterprise-account-avatar" src="/api/v1/account/avatar" alt="" onError={() => setFailed(true)}/>
   return <span className="enterprise-workspace-avatar" aria-hidden="true">{initials}</span>
 }

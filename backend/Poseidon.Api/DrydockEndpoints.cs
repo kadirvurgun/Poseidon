@@ -144,6 +144,7 @@ public static partial class DrydockEndpoints
     private static async Task<TowageOutcome> Create(TowageContext<DrydockCreateCommand> c) {
         var db = c.Db;
         if (c.Command.Id == Guid.Empty) return TowageOutcome.Fail(400, "validation_failed");
+        if (!c.Command.Content.Identifies()) return TowageOutcome.Fail(422, RecordIdentity.Missing);
         if (await ValidLinks(db, c.Actor, c.Vessel, c.Command.Content, c.Now, c.Ct) is { } failure) return failure;
         if (await db.DrydockPackages.AnyAsync(p => p.Id == c.Command.Id, c.Ct)) return TowageOutcome.Fail(409, "version_conflict");
         var p = new DrydockPackage { TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = c.Command.Id, ContentJson = Json(c.Command.Content) };
@@ -158,6 +159,7 @@ public static partial class DrydockEndpoints
         if (p == null) return TowageOutcome.Fail(404, "resource_not_found");
         if (p.Version != c.Command.ExpectedVersion) return TowageOutcome.Fail(409, "version_conflict");
         if (p.State is DrydockPolicy.Verified or DrydockPolicy.Cancelled or DrydockPolicy.Completed) return TowageOutcome.Fail(409, "invalid_state");
+        if (!c.Command.Content.Identifies()) return TowageOutcome.Fail(422, RecordIdentity.Missing);
         if (await ValidLinks(db, c.Actor, c.Vessel, c.Command.Content, c.Now, c.Ct) is { } failure) return failure;
         p.Revision = checked(p.Revision + 1); p.ContentJson = Json(c.Command.Content);
         Stamp(p, c.Actor.Id, c.Now); Append(db, p, "EDIT");

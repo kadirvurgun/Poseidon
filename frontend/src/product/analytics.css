@@ -3,10 +3,10 @@
 .analytics-tile[data-selected] { outline:2px solid var(--primary); outline-offset:1px; }
 .analytics-tile h2 { margin:0; font-size:14px; font-weight:600; }
 .analytics-tile ul { margin-block:8px; padding-inline-start:18px; }
-.analytics-value { margin-block:8px; font-size:28px; font-weight:600; overflow-wrap:anywhere; }
+.analytics-value { margin-block:8px; font-size:var(--text-counter); font-weight:600; overflow-wrap:anywhere; }
 /* Unknown is dashed and muted, never a success tone or an empty (zero) bar. */
 .analytics-tile:not([data-state="VALUE"]) { border-style:dashed; }
-.analytics-tile:not([data-state="VALUE"]) .analytics-value { font-size:20px; color:var(--muted-foreground); }
+.analytics-tile:not([data-state="VALUE"]) .analytics-value { font-size:var(--text-section); color:var(--muted-foreground); }
 .analytics-bars { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
 .analytics-bars li { display:grid; grid-template-columns:minmax(120px, 220px) minmax(0, 1fr) minmax(72px, max-content); gap:12px; align-items:center; min-height:28px; }
 .analytics-bars li:hover { background:color-mix(in srgb, var(--primary) 6%, transparent); }
@@ -24,7 +24,7 @@
 @media(forced-colors:active) { .analytics-track > span { background:CanvasText; forced-color-adjust:none; } }
 /* SCREENS-COMMAND. A list without a readable source is dashed and muted, never shown as done. */
 .command-section { margin-block:12px; }
-.command-section h3 { margin:0; font-size:15px; font-weight:600; }
+.command-section h3 { margin:0; font-size:14px; font-weight:600; }
 .command-section:not([data-state="AVAILABLE"]) { border-style:dashed; color:var(--muted-foreground); }
 .command-section details > summary { cursor:pointer; min-block-size:24px; }
 .command-facts { display:flex; flex-wrap:wrap; gap:8px 24px; margin-block:12px; }

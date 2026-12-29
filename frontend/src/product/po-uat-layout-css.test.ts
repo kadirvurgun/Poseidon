@@ -8,10 +8,11 @@ import { expect, it } from 'vitest'
 const here = dirname(fileURLToPath(import.meta.url))
 const read = (path: string) => readFileSync(join(here, path), 'utf8')
 
-it('runs the assistant panel from the top of the viewport wherever the shell makes room for it', () => {
+it('lays the assistant panel over the content instead of pushing the page aside (QA-028)', () => {
   const css = read('copilot-chat.css')
-  expect(css).toMatch(/@media \(min-width: 1100px\) \{ html\[data-copilot-open\] \.product-shell \{ padding-right: min\(420px, 100vw\); \} \}/)
-  expect(css).toMatch(/@media \(min-width: 1100px\) \{ html:has\(\.product-shell\) \.copilot-drawer \{ top: 0; \} \}/)
+  // QA-028 (UAT 29.12.2026): making room for the panel squeezed the page to ~610 px; the panel is a fixed overlay under the top bar.
+  expect(css).not.toMatch(/data-copilot-open\] \.product-shell \{ padding-right/)
+  expect(css).toMatch(/\.copilot-drawer \{\s*position: fixed;[^}]*top: var\(--shell-sticky-offset, 0px\)/)
   // The person menu still comes above the panel while it is in use (PO6-A).
   expect(css).toContain(':has(.user-menu[data-open])) { z-index: 56; }')
 })

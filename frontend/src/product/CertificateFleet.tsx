@@ -25,11 +25,13 @@ export function CertificateGrid({ vessel, label, language, open, renew, onVessel
   const columns = useMemo<GridColumn<CertificateRow>[]>(() => { const unknown = localizedText(language, unknownKey), words = (v: string | null) => v === null ? unknown : <bdi>{v}</bdi>
     const states = { DRAFT: risk[language].st_DRAFT, SUPERSEDED: risk[language].st_SUPERSEDED }
     return [
-      { key: 'name', header: localizedText(language, 'pairs.m_fd67fb611a66fe30'), value: r => certificateName(r, language), cell: r => <bdi>{certificateName(r, language)}</bdi>, sortable: true },
-      { key: 'type', header: localizedText(language, typeKey), value: r => r.typeReference ?? '', cell: r => words(r.typeReference), sortable: true, filter: { kind: 'text' } },
-      { key: 'number', header: localizedText(language, numberKey), value: r => r.certificateNumber ?? '', cell: r => words(r.certificateNumber), sortable: true },
-      { key: 'issuer', header: survey[language].issuer, value: r => r.issuer ?? '', cell: r => words(r.issuer), sortable: true },
-      { key: 'expiry', header: survey[language].expiry, value: r => r.expiryDate ?? '', cell: r => r.expiryDate ? <DateTimeText value={r.expiryDate}/> : words(null), sortable: true },
+      // QA-043: the name, number and expiry of the certificate stay in sight (the list showed only vessel, calendar and state); type and issuer
+      // wait in the column chooser.
+      { key: 'name', keep: true, header: localizedText(language, 'pairs.m_fd67fb611a66fe30'), value: r => certificateName(r, language), cell: r => <bdi>{certificateName(r, language)}</bdi>, sortable: true },
+      { key: 'type', defaultHidden: true, header: localizedText(language, typeKey), value: r => r.typeReference ?? '', cell: r => words(r.typeReference), sortable: true, filter: { kind: 'text' } },
+      { key: 'number', keep: true, header: localizedText(language, numberKey), value: r => r.certificateNumber ?? '', cell: r => words(r.certificateNumber), sortable: true },
+      { key: 'issuer', defaultHidden: true, header: survey[language].issuer, value: r => r.issuer ?? '', cell: r => words(r.issuer), sortable: true },
+      { key: 'expiry', keep: true, header: survey[language].expiry, value: r => r.expiryDate ?? '', cell: r => r.expiryDate ? <DateTimeText value={r.expiryDate}/> : words(null), sortable: true },
       { key: 'calendar', keep: true, header: localizedText(language, 'pairs.m_74edb9597529c78a'), value: r => r.temporalState, sortable: true, filter: { kind: 'select', options: temporalStates.map(value => ({ value, label: certificateTemporal(value, en) })) },
         cell: r => <Badge tone={r.temporalState === 'EXPIRED' ? 'danger' : r.temporalState === 'VALID' ? 'neutral' : 'warning'} data-calendar={r.temporalState}>{certificateTemporal(r.temporalState, en)}</Badge> },
       { key: 'state', keep: true, header: operationState[language].state, value: r => r.state, cell: r => <Badge tone="neutral" data-status={r.state}>{states[r.state]}</Badge>, sortable: true, filter: { kind: 'select', options: Object.entries(states).map(([value, text]) => ({ value, label: text })) } },

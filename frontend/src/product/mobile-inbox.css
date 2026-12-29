@@ -1,7 +1,7 @@
 /* NP-07: the mobile approval inbox and the camera capture. Touch targets are at least 44 px (WCAG 2.5.5); colours come from the tokens only. */
 /* PO 23.12.2026: tasks and notices are the standard grid; the inbox takes the page width so that the columns are not cut. */
 .mobile-inbox { display: grid; gap: 1.25rem; min-width: 0; }
-.mobile-inbox__note { display: block; font-size: 0.8125rem; color: var(--muted-foreground); }
+.mobile-inbox__note { display: block; font-size: 12px; color: var(--muted-foreground); }
 .mobile-inbox .entity-grid .mobile-inbox__actions { margin-top: 0; flex-wrap: nowrap; }
 .mobile-inbox__list { display: grid; gap: 0.75rem; padding: 0; margin: 0; list-style: none; }
 .mobile-inbox__card { display: grid; gap: 0.35rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg, 0.75rem); background: var(--card); color: var(--card-foreground); }

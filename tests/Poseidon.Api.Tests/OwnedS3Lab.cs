@@ -30,7 +30,7 @@ internal sealed class OwnedS3Lab : IAsyncDisposable
         } catch { Directory.Delete(result.Root, false); throw new IOException("owned_s3_initialization_failed"); }
     }
     public SecureFileSettings FileSettings(int scanner) => new() { Adapter = "S3", Root = Root, S3 = Settings,
-        AllowedTypes = ["image/png", "image/jpeg", "application/pdf"], MaxBytes = 1024 * 1024, MaxPixels = 1024 * 1024,
+        ConfiguredTypes = ["image/png", "image/jpeg", "application/pdf"], MaxBytes = 1024 * 1024, MaxPixels = 1024 * 1024,
         ScanSeconds = 10, ClamdPort = scanner, CapabilitySeconds = 10, RetentionReference = "synthetic-lab-policy", ScannerReference = "owned-loopback-clamd" };
     public async ValueTask DisposeAsync()
     {

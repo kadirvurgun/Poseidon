@@ -169,7 +169,7 @@ describe('company list filters', () => {
     const toggle = document.querySelector<HTMLButtonElement>('.entity-grid__filter-toggle')
     expect(toggle).not.toBeNull()
     await user.click(toggle!)
-    const row = document.querySelector('.entity-grid__filters') as HTMLElement
+    const row = document.querySelector('.entity-grid__filter-row') as HTMLElement // QA-040: the filters stand in one row under the toolbar
     expect(row).not.toBeNull()
     const state = within(row).getByRole('combobox')
     expect([...(state as HTMLSelectElement).options].map(o => o.value)).toEqual(expect.arrayContaining(['APPROVED', 'DRAFT', 'changed', 'removed']))

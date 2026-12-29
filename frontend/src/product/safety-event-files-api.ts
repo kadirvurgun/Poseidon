@@ -11,7 +11,14 @@ export type EvidenceFile = { id: string; eventId: string; purpose: EvidencePurpo
 export const evidenceFileShape = rec<EvidenceFile>({ id: guid, eventId: guid, purpose: one(eventPurposes), actionId: nul(guid), caption: nul(text), name: text, mime: one(fileTypes), length: int,
   state: one(['Pending', 'Receiving', 'CleanTransport', 'Abandoned', 'Withdrawn']), createdAt: time, uploadedBy: nul(guid), canWithdraw: bool, version: int })
 export type EvidenceFiles = { items: EvidenceFile[]; uploadPurposes: EvidencePurpose[]; uploadActions: string[]; available: boolean; maxBytes: number; allowedTypes: typeof fileTypes[number][] }
-const filesShape = rec<EvidenceFiles>({ items: arr(evidenceFileShape, 200), uploadPurposes: arr(one(eventPurposes), 3), uploadActions: arr(guid), available: bool, maxBytes: int, allowedTypes: arr(one(fileTypes), 3) })
+// UAT QA-002 (29.12.2026): the server named PNG twice (configuration binding appended the configured types to its default) and this
+// closed shape refused the whole list as "service unavailable". A known type or purpose may repeat; it is held once. An unknown one is still refused.
+const filesShape = rec<EvidenceFiles>({ items: arr(evidenceFileShape, 200), uploadPurposes: arr(one(eventPurposes), 12), uploadActions: arr(guid), available: bool, maxBytes: int, allowedTypes: arr(one(fileTypes), 12) })
+const once = <T,>(values: T[]) => [...new Set(values)]
+export const decodeEvidenceFiles = (v: unknown, event: string): EvidenceFiles => {
+  const page = decodeHr(filesShape, v, x => x.items.every(f => f.eventId === event && anonymousReport(f)))
+  return { ...page, uploadPurposes: once(page.uploadPurposes), uploadActions: once(page.uploadActions), allowedTypes: once(page.allowedTypes) }
+}
 const anonymousReport = (f: EvidenceFile) => f.purpose !== 'REPORT' || f.uploadedBy === null
 export type SafetyPerson = { id: string; roles: string[]; canOwn: boolean }
 export const peopleShape = arr(rec<SafetyPerson>({ id: guid, roles: arr(text), canOwn: bool }))
@@ -22,7 +29,7 @@ const command = (csrf: string, body: object): RequestInit => ({ method: 'POST', 
 
 export const evidenceApi = {
   people: async (vessel: string, signal: AbortSignal) => decodeHr(peopleShape, await request<unknown>(`safety-events/people?vesselId=${vessel}`, signal)),
-  list: async (vessel: string, event: string, signal: AbortSignal) => decodeHr(filesShape, await request<unknown>(path(vessel, event), signal), x => x.items.every(f => f.eventId === event && anonymousReport(f))),
+  list: async (vessel: string, event: string, signal: AbortSignal) => decodeEvidenceFiles(await request<unknown>(path(vessel, event), signal), event),
   // The declared type, size and checksum are fixed first; then exactly these bytes are sent and scanned.
   send: async (vessel: string, event: string, purpose: EvidencePurpose, actionId: string | null, caption: string | null, file: File, csrf: string, signal: AbortSignal) => {
     const bytes = await file.arrayBuffer()

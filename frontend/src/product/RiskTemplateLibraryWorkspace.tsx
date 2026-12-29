@@ -27,7 +27,7 @@ export function readTemplateRoute(location: { pathname: string; search: string }
 }
 
 type Loaded = { user: Session; page: RiskTemplatePage; detail?: RiskTemplateDetail; methods: RiskMethodList | null }
-type Draft = { id: string; code: string; revision: number | null; version: number | null; content: RiskTemplateContent }
+export type Draft = { id: string; code: string; revision: number | null; version: number | null; content: RiskTemplateContent }
 
 export function RiskTemplateLibraryWorkspace() {
   const [language, setLanguage] = useAppLanguage()
@@ -145,18 +145,16 @@ function TemplateDetail({ detail, t, busy, onEdit, onCommand }: { detail: RiskTe
   </section>
 }
 
-function TemplateEditor({ draft, t, busy, onCancel, onSave }: { draft: Draft; t: RiskCopy; busy: boolean; onCancel: () => void; onSave: (draft: Draft) => void }) {
+const hazardWords = {
+  tr: { hazard: 'Tehlike', add: 'Tehlike ekle', remove: 'Kaldır', none: 'Henüz tehlike eklenmedi.', consequences: 'Olası sonuçlar (satır başına bir)', controls: 'Varsayılan kontroller (satır başına bir)' },
+  en: { hazard: 'Hazard', add: 'Add hazard', remove: 'Remove', none: 'No hazard added yet.', consequences: 'Possible consequences (one per line)', controls: 'Default controls (one per line)' },
+} as const
+export function TemplateEditor({ draft, t, busy, onCancel, onSave }: { draft: Draft; t: RiskCopy; busy: boolean; onCancel: () => void; onSave: (draft: Draft) => void }) {
   const [state, setState] = useState(draft), [language] = useAppLanguage()
-  const c = state.content
+  const c = state.content, hw = hazardWords[language === 'tr' ? 'tr' : 'en']
   const set = (patch: Partial<RiskTemplateContent>) => setState(s => ({ ...s, content: { ...s.content, ...patch } }))
-  // One hazard per line: "hazard | consequence; consequence | control; control".
-  const hazardsText = c.hazards.map(h => [h.description, h.consequences.join('; '), h.defaultControls.map(x => x.description).join('; ')].join(' | ')).join('\n')
-  const parseHazards = (text: string) => splitList(text).map((line, i) => {
-    const [description, consequences = '', controls = ''] = line.split('|').map(x => x.trim()), previous = c.hazards[i]
-    return { id: previous?.id ?? crypto.randomUUID(), step: previous?.step ?? null, description, consequences: consequences.split(';').map(x => x.trim()).filter(Boolean),
-      defaultControls: controls.split(';').map(x => x.trim()).filter(Boolean).map((x, j) => ({ id: previous?.defaultControls[j]?.id ?? crypto.randomUUID(), description: x, kind: 'EXISTING', ownerRole: null, required: false, barrierRefs: [] })),
-      barrierRefs: previous?.barrierRefs ?? [] }
-  })
+  // UAT-QA-061 (29.12.2026): hazards are rows ("Tehlike ekle"), not a "hazard | consequence | control" text line to type.
+  const hazard = (i: number, patch: Partial<RiskTemplateContent['hazards'][number]>) => set({ hazards: c.hazards.map((h, j) => j === i ? { ...h, ...patch } : h) })
   const valid = (state.revision !== null || /^[A-Za-z0-9._-]{1,50}$/.test(state.code)) && c.hazards.every(h => h.description)
   return <section className="risk-panel risk-editor" aria-label={t.edit}>
     {state.revision === null && <RiskField label={t.templateCode}><input value={state.code} maxLength={50} required onChange={e => setState(s => ({ ...s, code: e.target.value }))}/></RiskField>}
@@ -168,7 +166,17 @@ function TemplateEditor({ draft, t, busy, onCancel, onSave }: { draft: Draft; t:
     <RiskField label={t.changeReason}><textarea rows={2} value={c.changeReason ?? ''} maxLength={1000} onChange={e => set({ changeReason: textOrNull(e.target.value) })}/></RiskField>
     <RiskField label={t.requiredBarriers}><textarea rows={2} value={c.requiredBarriers.join('\n')} onChange={e => set({ requiredBarriers: splitList(e.target.value) })}/></RiskField>
     <RiskField label={t.sourceRefs}><textarea rows={2} value={c.sourceRefs.join('\n')} onChange={e => set({ sourceRefs: splitList(e.target.value) })}/></RiskField>
-    <RiskField label={t.hazards} hint="hazard | consequence; … | control; …"><textarea rows={5} defaultValue={hazardsText} onBlur={e => set({ hazards: parseHazards(e.target.value) })}/></RiskField>
+    <fieldset className="risk-hazard-rows"><legend>{t.hazards}</legend>
+      {c.hazards.length === 0 && <p>{hw.none}</p>}
+      {c.hazards.map((h, i) => <div key={h.id} className="form-row" role="group" aria-label={`${hw.hazard} ${i + 1}`}>
+        <RiskField label={`${hw.hazard} ${i + 1}`}><input maxLength={1000} required value={h.description} aria-invalid={!h.description || undefined} onChange={e => hazard(i, { description: e.target.value })}/></RiskField>
+        <RiskField label={hw.consequences}><textarea rows={2} defaultValue={h.consequences.join('\n')} onBlur={e => hazard(i, { consequences: splitList(e.target.value) })}/></RiskField>
+        <RiskField label={hw.controls}><textarea rows={2} defaultValue={h.defaultControls.map(x => x.description).join('\n')} onBlur={e => hazard(i, { defaultControls: splitList(e.target.value).map((x, j) =>
+          ({ ...(h.defaultControls[j] ?? { id: crypto.randomUUID(), kind: 'EXISTING', ownerRole: null, required: false, barrierRefs: [] }), description: x })) })}/></RiskField>
+        <Button type="button" variant="ghost" size="sm" aria-label={`${hw.remove}: ${hw.hazard} ${i + 1}`} onClick={() => set({ hazards: c.hazards.filter((_, j) => j !== i) })}>{hw.remove}</Button>
+      </div>)}
+      <div><Button type="button" variant="outline" size="sm" onClick={() => set({ hazards: [...c.hazards, { id: crypto.randomUUID(), step: null, description: '', consequences: [], defaultControls: [], barrierRefs: [] }] })}>{hw.add}</Button></div>
+    </fieldset>
     {/* PO6-D form action standard: Cancel · Save at the bottom right, fixed to the window while the editor is longer than it. */}
     <FormActionBar language={language} label={t.edit} onCancel={onCancel} onSave={() => onSave(state)} busy={busy} saveDisabled={!valid}/>
   </section>

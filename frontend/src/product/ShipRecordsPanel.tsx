@@ -16,7 +16,7 @@ import { causes, confirmedSteps, isBook, qualities, reasonSteps, shipRecordSave,
 import { useOnline } from './UatWorkspace'
 import './hr.css'
 import { presentTitle } from '../lib/synthetic-text'
-import { isVersionConflict } from './request-problem'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 import { RecordHead } from './OperationRecordView'
 import { ListGrid } from './ListGrid'
 import type { RecordNav } from './operation-record-route'
@@ -316,7 +316,7 @@ function RecordForm({ ctx, fields, record, open, onCancel }: { ctx: Ctx; fields:
     unit: a.unit ?? (kind === 'BWM' ? 'm3' : ''), quality: a.quality }))
   const [facts, setFacts] = useState<Record<string, FactDraft>>(initialFacts)
   const [amounts, setAmounts] = useState<AmountDraft[]>(initialAmounts)
-  const [invalid, setInvalid] = useState<string[]>([]), [tries, setTries] = useState(0), pt = usePatternText()
+  const [invalid, setInvalid] = useState<string[]>([]), [tries, setTries] = useState(0), pt = usePatternText(), [empty, setEmpty] = useState(false)
   // UXF-10: Save stays open; a Known answer without a value and an amount without a tank or a name are named in the summary on top of the form.
   const problems = invalid.map(key => key === 'amounts' ? { fieldId: `${base}-amounts`, label: v.amounts, message: v.required } : { fieldId: `${base}-${key}`, label: say(v, 'f_' + key, key), message: v.required })
   const draft: ShipContent = { fields: Object.fromEntries(Object.entries(facts).filter(([, d]) => d.mode === 'Known').map(([k, d]) => [k, { state: 'Known' as const, value: d.value, reason: null }])), amounts: [] }
@@ -335,6 +335,9 @@ function RecordForm({ ctx, fields, record, open, onCancel }: { ctx: Ctx; fields:
     if (rows.some(a => a.tankId === null && a.name === null)) bad.push('amounts')
     setInvalid(bad)
     if (bad.length > 0) setTries(n => n + 1)
+    // UAT QA-005: a draft may stay incomplete, but one that states no Known fact and no amount is not saved (server: 422 record_identity_missing).
+    const nothing = bad.length === 0 && rows.length === 0 && !Object.values(out).some(f => f.state === 'Known'); setEmpty(nothing)
+    if (nothing) return
     if (bad.length === 0) void run(shipRecordSave(vessel, kind, id, record?.version ?? null, { fields: out, amounts: rows }))
   }
   // PO6-D: Cancel drops what was typed and closes the form; a form of its own page goes back to the record or the list.
@@ -359,7 +362,7 @@ function RecordForm({ ctx, fields, record, open, onCancel }: { ctx: Ctx; fields:
   const groups = [[v.secMain, shown.filter(f => f.need !== 'OPTIONAL' && f.type !== 'Narrative')], [v.secMore, shown.filter(f => f.need === 'OPTIONAL' && f.type !== 'Narrative')],
     [v.secNotes, shown.filter(f => f.type === 'Narrative')]] as const
   return <details ref={box} className="hr-form" open={open || record !== null}><summary>{record ? v.editRecord : v.newRecord}</summary>
-    <form className="form-sheet" aria-label={record ? v.editRecord : v.newRecord} noValidate onSubmit={submit}>
+    <form className="form-sheet" aria-label={record ? v.editRecord : v.newRecord} noValidate onSubmit={submit}>{empty && <p role="alert" data-testid="record-identity-missing">{businessProblemMessage('record_identity_missing', ctx.language)}</p>}
       <FormErrorSummary title={fixFieldsText(pt, problems.length)} errors={problems} attempt={tries}/>
       <p className="form-section__description">{v.draftNote} {v.utcHint}</p>
       {groups.map(([title, list]) => list.length > 0 && <RecordFormSection key={title} columns title={title}>{list.map(field)}</RecordFormSection>)}

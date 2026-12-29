@@ -48,6 +48,13 @@ export function zoneLabel(timeZone: string, at: Date = new Date(), locale: Local
   } catch { return timeZone }
 }
 
+// QA-037 (UAT 29.12.2026, "tek tarih biçimi"): Turkish reads GG.AA.YYYY SS:DD everywhere. QA-036: in every other language the
+// month is written as a word ("08 Dec 2026"), so 12/08/2026 can never be read as either 12 August or 8 December.
+function dayFields(locale: Locale): Intl.DateTimeFormatOptions {
+  return locale === 'tr' ? { year: 'numeric', month: '2-digit', day: '2-digit' } : { year: 'numeric', month: 'short', day: '2-digit' }
+}
+/** The Intl locale of a date: English is written day-first ("08 Dec 2026"), never US month-first. */
+const dateLocale = (locale: Locale) => locale === 'en' ? 'en-GB' : locale
 function localeOf(options: InstantFormat): Locale { return isLocale(options.locale) ? options.locale : currentLocale() }
 function zoneOf(options: InstantFormat) {
   if (options.utc) return 'UTC'
@@ -55,12 +62,12 @@ function zoneOf(options: InstantFormat) {
   return validZone(zone) ? zone : 'UTC'
 }
 
-/** "05.12.2026 20:36 TSİ" (tr) / "05/12/2026, 20:36 GMT+3"… The empty marker for no date. */
+/** "05.12.2026 20:36 TSİ" (tr) / "05 Dec 2026 20:36 GMT+3" (en)… The empty marker for no date. */
 export function formatInstant(value: string | Date | null | undefined, options: InstantFormat = {}): string {
   const locale = localeOf(options), at = parseInstant(value)
   if (!at) return presentationText('datetime.empty', undefined, locale)
   const timeZone = zoneOf(options)
-  const text = new Intl.DateTimeFormat(locale, { calendar: 'gregory', numberingSystem: 'latn', timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  const text = new Intl.DateTimeFormat(dateLocale(locale), { calendar: 'gregory', numberingSystem: 'latn', timeZone, ...dayFields(locale),
     hour: '2-digit', minute: '2-digit', second: options.seconds ? '2-digit' : undefined, hourCycle: 'h23' }).format(at)
   return `${text.replace(/,(?=\s)/, '')} ${zoneLabel(timeZone, at, locale)}`
 }
@@ -72,11 +79,11 @@ export function formatDay(value: string | null | undefined, options: InstantForm
     const [y, m, d] = value.trim().split('-').map(Number)
     const at = new Date(Date.UTC(y, m - 1, d))
     if (at.getTime() < placeholderLimit - 86400000 || at.getUTCMonth() !== m - 1) return presentationText('datetime.empty', undefined, locale)
-    return new Intl.DateTimeFormat(locale, { calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+    return new Intl.DateTimeFormat(dateLocale(locale), { calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC', ...dayFields(locale) }).format(at)
   }
   const at = parseInstant(value)
   if (!at) return presentationText('datetime.empty', undefined, locale)
-  return new Intl.DateTimeFormat(locale, { calendar: 'gregory', numberingSystem: 'latn', timeZone: zoneOf(options), year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+  return new Intl.DateTimeFormat(dateLocale(locale), { calendar: 'gregory', numberingSystem: 'latn', timeZone: zoneOf(options), ...dayFields(locale) }).format(at)
 }
 
 /** Formats a value that may be an ISO instant or day; any other value is returned unchanged. */

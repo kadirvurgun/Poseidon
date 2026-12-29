@@ -3859,6 +3859,15 @@
       "duty_MEASUREMENT_AUTHOR": "measurements"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "Enter at least 2 characters to search.",
+      "searchIncomplete": "Not every name could be searched. Narrow the search so that no member is missed.",
+      "clearFilters": "Clear",
+      "nameInvited": "Invited person (not accepted yet)",
+      "statusSince": "Status since",
+      "auditOpen": "Open action history",
+      "lifetimeInfo": "The invitation link is valid for {{hours}} hours. The lifetime is changed under Settings › System › Parameters.",
+      "lifetimeOpen": "Open parameters",
+      "supportFacts": "Support details",
       "eyebrow": "Tenant administration",
       "boundary": "Assign user, role, vessel and object scope with least privilege. You can grant only permissions you hold yourself; your own membership is edited by another administrator. Changes take effect on the member's next request; a new member gets access at the next login.",
       "idpNote": "The person opens the one-time link and chooses a password there. POSEIDON keeps only a protected hash of it; nobody can read the password. Password and two-step rules are set in the identity policy.",
@@ -3875,7 +3884,7 @@
       "newMember": "Add member",
       "members": "Members",
       "search": "Search",
-      "searchHint": "Start of the membership or account id",
+      "searchHint": "Name or sign-in e-mail",
       "status": "Status",
       "bundle": "Role bundle",
       "all": "All",
@@ -4734,6 +4743,7 @@
       "badZone": "Enter a time zone such as Europe/Istanbul or UTC.",
       "required": "This field is required.",
       "checkFields": "Check these fields",
+      "fieldRefused": "This field was not accepted. Correct the value.",
       "chooseVessel": "Choose a vessel to see its assignments.",
       "shoreHint": "Shore assignments are opened from the person card.",
       "vesselKindHint": "Required for a vessel assignment; leave empty for shore.",
@@ -8916,6 +8926,9 @@
       "colTime": "Time"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "From date",
+      "toDay": "To date",
+      "vesselAll": "All vessels",
       "actorColumn": "Actor",
       "correlationColumn": "Correlation ID",
       "actor_System": "System",
@@ -9749,6 +9762,7 @@
       "refused_linked_resource_unavailable": "The chosen vessel is not of this company or not open to you."
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "The draft was not created: fill in the marked required fields.",
       "displayNameHint": "Shown in the top bar and the browser tab; it changes on every page as soon as you save.",
       "shortNameInvalid": "The short mark can only be 1–4 letters or digits (no spaces or symbols).",
       "logoUpload": "Upload logo",
@@ -10469,7 +10483,7 @@
       "actions": "Actions",
       "roleViews": "Role view",
       "breadcrumb": "Location",
-      "copilot": "Copilot",
+      "copilot": "Assistant",
       "role": "Role",
       "allMenus": "All menus",
       "vehicle": "Vehicle",
@@ -11134,6 +11148,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "The saved text is not a valid date or time. Choose a valid value before saving. Saved text:",
       "unknownToggle": "Unknown",
       "stateLabel": "Data state",
       "stateMissing": "Missing: no value entered",
@@ -12300,6 +12315,7 @@
       "entered": "The list shows the draft values as entered. Nothing here is verified or reviewed.",
       "dueLimited": "There are more maintenance plans than one list can calculate. Due plans may be missing here; choose a vessel.",
       "vesselLimit": "More ships than the list can read; only the records of the first ships are shown.",
+      "linkedWithheld": "Linked source not available",
       "withheld": "Some records are not shown because a linked source is no longer available to you.",
       "empty": "There are no records on the ships you can see."
     },
@@ -14729,6 +14745,7 @@
       "code_writer_person_link_required": "A person who wrote or submitted this has no account linked to a person in HR yet. Have HR link that account first; the second-person check must know who wrote it."
     },
     "Finance_tsx_copy": {
+      "settingBasis": "Basis of the setting",
       "OVERDUE": "Overdue",
       "about": "Concerns",
       "accept": "Accept",
@@ -15153,6 +15170,7 @@
       "receiptSaveFirst": "Save the claim as a draft first, then add its receipts.",
       "openReceipt": "Open receipt",
       "receiptNote": "PNG, JPEG or PDF, at most 10. A receipt is a private file of this claim: only payroll staff can open it, and its original file name is not kept. A claim is sent for approval with at least one receipt.",
+      "receiptType": "Upload only PNG, JPEG or PDF.",
       "uploading": "Uploading the receipt…",
       "uploadFailed": "The receipt could not be uploaded. Try again.",
       "settledWith": "Paid back with",
@@ -18060,7 +18078,7 @@
     "m_944f893af55e0ce7": "Unknown · assessment unavailable",
     "m_7884f6ae0f04a382": "Closure",
     "m_3fb1b1bfbc2adcb7": "Unknown · no verified closure",
-    "m_4b6f66735448a657": "Recorded interval (100 ns ticks)",
+    "m_4b6f66735448a657": "Duration",
     "m_3eba0a5fd7fb1500": "Unavailable until both endpoints are known",
     "m_77510b4e74a04170": "Recorded elapsed time is an unassessed engineering observation. It does not replace declared minutes or determine legal off-hire, safe service, evidence approval or closure.",
     "m_acaca6ac79bc7f42": "Exact source and recorded declarations",
@@ -18562,7 +18580,7 @@
     "m_fb707f05567c4e90": "Operational vessel pages",
     "m_6de5fe11e964f00e": "Retained fields and commands belong to another verified identity. Only the original identity can resume; no private inputs transfer.",
     "m_6a1cebef9586a70a": "Operational draft editor",
-    "m_9d807cf15c56824d": "Command outcome recorded for revision ",
+    "m_9d807cf15c56824d": "Saved.",
     "m_2091bbb2817a96b9": ". Current source and editing authority are checked separately.",
     "m_4a421d82377c8fa8": "A new command cannot bind this historical or unavailable daily revision. Open the source or explicitly start an independent draft; no automatic rebase is performed.",
     "m_7b4bced7fecd20ad": "Start an independent draft",
@@ -20330,7 +20348,7 @@
     "m_13b0000000000005": "Recognition",
     "m_13b0000000000006": "Safety culture measures",
     "m_13b0000000000007": "Measured value",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "POSEIDON Assistant",
     "m_5c0a1d3e7b9f2801": "Cargo applicability",
     "m_5c0a1d3e7b9f2802": "IMDG cargo control",
     "m_5c0a1d3e7b9f2803": "Bulk cargo readiness",

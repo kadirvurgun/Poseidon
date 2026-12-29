@@ -1,4 +1,29 @@
 {
+  "uat_qa_20261229": {
+    "state": "AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
+    "branch": "fix/uat-qa-20261229",
+    "base": "origin/main@72816e8e",
+    "report": "docs/phases/UAT-QA-20261229.md",
+    "scope": [
+      "PO UAT QA/UX audit 28.12.2026: 63 findings (2 critical, 20 high, 31 medium, 10 low); partial items listed in the report"
+    ],
+    "verification": {
+      "backend_build": "PASS_0_WARNINGS",
+      "domain_targeted": "PASS_18_OF_18",
+      "persistence_targeted": "PASS_2_OF_2",
+      "api_unit_targeted": "PASS_6_OF_6",
+      "ef_pending_model_changes": "NONE",
+      "tsc": "PASS_EXIT_0",
+      "eslint_all": "PASS_0_ERRORS",
+      "vitest_full_post_merge": "PASS_6100_OF_6100",
+      "api_pg": "DEFERRED_TO_CI",
+      "playwright": "DEFERRED_TO_CI",
+      "independent_qa_backend": "REQUEST_CHANGES_ADDRESSED",
+      "required_ci": "PENDING"
+    },
+    "accepted_tasks_added": 0,
+    "accepted_story_points_added": 0
+  },
   "security_hardening_20261225": {
     "state": "AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
     "branch": "security/hardening-20261225",

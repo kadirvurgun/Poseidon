@@ -70,7 +70,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Fact]
     public async Task ShipOps_immutable_revision_and_receipt_database_guards_reject_update_delete_and_truncate_without_archiving_policy_bypass() {
         await using var host=Host();using var client=Client(host);ShipOpsPermissions(host.Services);
-        var command=new ShipOpsDraftCommand(Guid.NewGuid(),0,[],"INITIAL_AUTHORING");Assert.Equal(HttpStatusCode.OK,(await ShipOpsSend(client,"Fuel",command)).StatusCode);
+        var command=new ShipOpsDraftCommand(Guid.NewGuid(),0,new(){["bdn_no"]=new("Known","FICTIONAL guard target")},"INITIAL_AUTHORING");Assert.Equal(HttpStatusCode.OK,(await ShipOpsSend(client,"Fuel",command)).StatusCode);
         foreach(var sql in new[]{"""UPDATE operations."ShipOperationRevisions" SET "FieldsJson"='{}';""","""DELETE FROM operations."ShipOperationRevisions";""","""TRUNCATE operations."ShipOperationReceipts";"""}) {
             await using var connection=new NpgsqlConnection(postgres.GetConnectionString());await connection.OpenAsync(Ct);await using var mutation=new NpgsqlCommand(sql,connection);
             await Assert.ThrowsAsync<PostgresException>(()=>mutation.ExecuteNonQueryAsync(Ct));

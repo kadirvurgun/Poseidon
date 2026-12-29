@@ -22,10 +22,12 @@ describe('presentation components', () => {
     render(<CodeLabel code="OWNER_MISSING" language="tr"/>)
     expect(screen.getByText('Sorumlu atanmamış')).toHaveAttribute('title', 'Teknik kod: OWNER_MISSING')
   })
-  it('CodeLabel marks an unknown code and keeps it small for support', () => {
+  it('CodeLabel shows an unknown code as its own words, marked unknown, with the code in the title (QA-017)', () => {
     render(<CodeLabel code="BRAND_NEW_CODE" language="tr"/>)
-    expect(screen.getByText('Bu kod için açıklama yok')).toBeInTheDocument()
-    expect(screen.getByText('BRAND_NEW_CODE').closest('small')).toHaveClass('code-label__code')
+    const label = screen.getByText('Brand new code')
+    expect(label).toHaveClass('code-label--unknown')
+    expect(label).toHaveAttribute('title', 'Teknik kod: BRAND_NEW_CODE')
+    expect(screen.queryByText('Bu kod için açıklama yok')).toBeNull()
   })
   it('SystemValue relabels codes and dates but keeps identifiers in code', () => {
     render(<><SystemValue value="NO_QUALIFIED_RULE" language="tr"/><SystemValue value="a1b2c3" language="tr"/></>)

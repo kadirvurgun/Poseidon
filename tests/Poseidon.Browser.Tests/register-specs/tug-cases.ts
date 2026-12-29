@@ -174,7 +174,7 @@ async function planningJourney(page: Page) {
 }
 async function planningLoss(page: Page) {
     await planningJourney(page);
-    const link = page.getByRole('link', { name: /^TUG-/ }).first();
+    const link = page.getByRole('link', { name: /^RMK-/ }).first();
     await link.click();
     const panel = page.getByRole('region', { name: 'Draft planning', exact: true });
     const attempts: {
@@ -205,7 +205,7 @@ async function offlineWindowJourney(page: Page) {
     // Real signed session/device key/IDB/host/PG. The explicit FICTIONAL window policy
     // must be provisioned by the later gate; missing enrollment support is a failure.
     await planningJourney(page);
-    await page.getByRole('link', { name: /^TUG-/ }).first().click();
+    await page.getByRole('link', { name: /^RMK-/ }).first().click();
     const panel = page.getByRole('region', { name: 'Offline tug draft window', exact: true });
     await panel.getByRole('button', { name: 'Authorize encrypted capture', exact: true }).click();
     await expect(panel.getByText('Enrolled encrypted device capture available')).toBeVisible();

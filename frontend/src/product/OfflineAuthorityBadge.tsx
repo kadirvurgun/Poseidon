@@ -1,4 +1,5 @@
 import { localizedCopy } from '../i18n/messages'
+import { formatInstant } from '../lib/datetime'
 import type { Locale } from '../i18n'
 import type { OfflineAuthoritySnapshot } from './offline-authority'
 import type { OfflineLeaseState } from './offline-lease-clock'
@@ -24,7 +25,7 @@ export function offlineWritesOpen(view: OfflineAuthorityView) {
 
 export function OfflineAuthorityBadge({ view, language }: { view: OfflineAuthorityView; language: Locale }) {
   const t = copy[language]
-  const when = (value: string) => new Date(value).toLocaleString(language)
+  const when = (value: string) => formatInstant(new Date(value), { locale: language })
   const synced = view.authority ? fill(t.synced, { at: when(view.authority.issuedAt) }) : null
   let state: 'open' | 'expired' | 'clock' | 'notEntitled' | 'closed' | 'none'
   if (!view.authority) state = view.lease === 'closed' ? 'closed' : 'none'

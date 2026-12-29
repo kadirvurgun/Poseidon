@@ -251,11 +251,15 @@ export function decodeAuditPage(v: unknown, limit: number): AuditPage {
 }
 export const auditPage = async (query: string, signal: AbortSignal) => {
   const filters = new URLSearchParams(query)
-  const allowed = ['vesselId', 'resourceId', 'entityType', 'action', 'cursor']
+  const allowed = ['vesselId', 'resourceId', 'entityType', 'action', 'from', 'to', 'cursor']
   if (query.length > 1024 || Array.from(filters.keys()).some(k => !allowed.includes(k) || filters.getAll(k).length !== 1)) return invalid()
+  // QA-062: the server applies the date range (inclusive UTC days); a row outside it is a contract breach, as for the other filters.
+  const from = filters.get('from'), to = filters.get('to')
+  if ([from, to].some(d => d !== null && !/^\d{4}-\d{2}-\d{2}$/.test(d))) return invalid()
   const page = decodeAuditPage(await request<unknown>(`audit?limit=25${query ? `&${query}` : ''}`, signal), 25)
   if (!filters.has('cursor') && page.items.length + page.withheld !== Math.min(25, page.total)) return invalid()
   if (page.items.some(row => ['vesselId', 'resourceId', 'entityType', 'action'].some(k => filters.has(k) && row[k as keyof AuditRecord] !== filters.get(k)))) return invalid()
+  if (page.items.some(row => (from !== null && new Date(row.occurredAt).toISOString().slice(0, 10) < from) || (to !== null && new Date(row.occurredAt).toISOString().slice(0, 10) > to))) return invalid()
   return page
 }
 export const auditDetail = async (id: string, signal: AbortSignal) => {

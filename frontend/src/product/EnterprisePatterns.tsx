@@ -55,27 +55,31 @@ export function EnterpriseField({ label, htmlFor, children, size, required, rowS
 export type Fact = { state: 'Known' | 'Missing' | 'Unknown'; value: string | null }
 export type FactInput = { id: string; value: string; disabled: boolean; 'aria-invalid': boolean; 'aria-describedby': string | undefined; onChange: (event: { target: { value: string } }) => void }
 /**
- * A declared fact of a draft: the state (Missing, Unknown, Known) and the value side by side under one label; both keep their own names.
- * A value can be entered at any time: entering one sets the state to Known in view. Choosing Missing or Unknown afterwards sends no value, as before,
- * but the value is kept under the field and comes back with Known. An untouched field stays as it is. `children` draws the control from the given props.
- * `show` words a kept code, reference or instant. `note` comes from sectionNotes (help shared by a section). `noKnown`: the value comes from another record and cannot be entered here.
+ * A declared fact of a draft under one label, as one input (UAT-QA-020, 29.12.2026): an empty field is "not entered" (Missing), a typed value is
+ * Known. There is no second state box per field. Where "unknown" is a meaningful answer (`allowUnknown`, a value that comes from another record
+ * (`noKnown`) or a fact that is already Unknown) a small "Unknown" choice sits inside the field; it is never set or cleared silently.
+ * Choosing Unknown sends no value, but a typed value is kept under the field and comes back when Unknown is cleared. An untouched field stays as it is.
+ * `children` draws the control from the given props. `show` words a kept code, reference or instant. `note` comes from sectionNotes.
  */
-export function EnterpriseFactField<F extends Fact>({ label, stateLabel, id, fact, words, onFact, disabled = false, noKnown = false, invalid = false, hint, error, note, show, children, size = 'medium', rowStart }: {
-  label: ReactNode; stateLabel: ReactNode; id: string; fact: F; words: (state: Fact['state']) => string; onFact: (fact: Fact) => void; disabled?: boolean; noKnown?: boolean; invalid?: boolean
+export function EnterpriseFactField<F extends Fact>({ label, id, fact, words, onFact, disabled = false, noKnown = false, allowUnknown = false, invalid = false, hint, error, note, show, children, size = 'medium', rowStart }: {
+  label: ReactNode; /** kept for callers; the per-field state box is gone (UAT-QA-020) */ stateLabel?: ReactNode; id: string; fact: F; words: (state: Fact['state']) => string; onFact: (fact: Fact) => void; disabled?: boolean; noKnown?: boolean; allowUnknown?: boolean; invalid?: boolean
   hint?: ReactNode; error?: ReactNode; note?: FieldNote; show?: (value: string) => ReactNode; children: (input: FactInput, set: (value: string) => void) => ReactNode; size?: FieldSize; rowStart?: boolean }) {
   const t = usePatternText(), [kept, setKept] = useState<{ fact: Fact; value: string } | null>(null), held = kept && kept.fact === (fact as Fact) ? kept.value : null
-  const set = (value: string) => { if (!disabled && !noKnown) onFact({ state: 'Known', value }) }
-  const choose = (state: string) => {
+  const unknown = fact.state === 'Unknown', offersUnknown = allowUnknown || noKnown || unknown
+  // The state follows the field: a value is Known, an emptied field is Missing again (never Unknown, never No).
+  const set = (value: string) => { if (!disabled && !noKnown) onFact(value.trim() === '' ? { state: 'Missing', value: null } : { state: 'Known', value }) }
+  const toggleUnknown = (on: boolean) => {
     if (disabled) return
-    if (state === 'Known') { if (!noKnown) onFact({ state, value: fact.value ?? held ?? '' }) }
-    else if (state === 'Missing' || state === 'Unknown') { const next: Fact = { state, value: null }, value = fact.value || held; setKept(value ? { fact: next, value } : null); onFact(next) }
+    if (on) { const next: Fact = { state: 'Unknown', value: null }, value = fact.value || held; setKept(value ? { fact: next, value } : null); onFact(next) }
+    else if (held && !noKnown) onFact({ state: 'Known', value: held })
+    else onFact({ state: 'Missing', value: null })
   }
-  const input: FactInput = { id, value: fact.value ?? '', disabled: disabled || noKnown, 'aria-invalid': invalid, onChange: event => set(event.target.value),
+  const input: FactInput = { id, value: fact.value ?? '', disabled: disabled || noKnown || unknown, 'aria-invalid': invalid, onChange: event => set(event.target.value),
     'aria-describedby': [note?.describedBy, hint && `${id}-help`, held && `${id}-kept`, invalid && `${id}-error`].filter(Boolean).join(' ') || undefined }
-  return <div className="fact-field" data-size={size === 'full' ? 'full' : undefined} data-row-start={rowStart || undefined} data-note-mark={note?.mark} style={note?.mark ? { '--note-mark': `"${note.mark}"` } as CSSProperties : undefined}>
-    <EnterpriseField className="fact-field__state" htmlFor={`${id}-state`} label={stateLabel}><select id={`${id}-state`} value={fact.state} disabled={disabled} onChange={event => choose(event.target.value)}>
-      <option value="Missing">{words('Missing')}</option><option value="Unknown">{words('Unknown')}</option><option value="Known" disabled={noKnown}>{words('Known')}</option></select></EnterpriseField>
+  return <div className="fact-field" data-state={fact.state} data-size={size === 'full' ? 'full' : undefined} data-row-start={rowStart || undefined} data-note-mark={note?.mark} style={note?.mark ? { '--note-mark': `"${note.mark}"` } as CSSProperties : undefined}>
     <EnterpriseField className="fact-field__value" htmlFor={id} label={label}><div className="fact-field__control">{children(input, set)}</div>
+      {offersUnknown && <span className="fact-field__unknown"><input type="checkbox" id={`${id}-state`} checked={unknown} disabled={disabled} aria-label={typeof label === 'string' ? `${label}: ${words('Unknown')}` : words('Unknown')}
+        onChange={event => toggleUnknown(event.target.checked)}/><label htmlFor={`${id}-state`} aria-hidden="true">{words('Unknown')}</label></span>}
       {hint && <p id={`${id}-help`} className="fact-field__hint">{hint}</p>}
       {held && <p id={`${id}-kept`} role="status" className="fact-field__kept">{t('valueKept', { state: words('Known') })} <bdi>{show ? show(held) : held}</bdi></p>}
       {invalid && error && <p id={`${id}-error`} className="field-error">{error}</p>}</EnterpriseField>

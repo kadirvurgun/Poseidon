@@ -66,7 +66,7 @@ function Review({ t, data, disabled, run }: { t: PilotCopy; data: PilotGateView;
     { key: 'gate', header: t.gate, value: g => pilotWord(t, 'g_' + g.gate), sortable: true, keep: true },
     { key: 'state', header: t.state, value: g => g.state, text: g => pilotWord(t, 'gate_' + g.state), cell: g => <GateBadge state={g.state} t={t}/>, sortable: true, keep: true,
       filter: { kind: 'select', options: [...new Set(r.gates.map(g => g.state))].map(s => ({ value: s, label: pilotWord(t, 'gate_' + s) })) } },
-    { key: 'source', header: t.source, value: g => g.source, cell: g => <SystemValue value={g.source}/> },
+    // QA-017 (UAT 29.12.2026): the internal source name of a gate ("DeferredSource", "UatRecords") is not a business column; it stays in the export.
     { key: 'reasons', header: t.reasons, value: g => g.reasons.join(', '),
       cell: g => g.reasons.length === 0 ? '—' : <ul>{g.reasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul> },
   ]

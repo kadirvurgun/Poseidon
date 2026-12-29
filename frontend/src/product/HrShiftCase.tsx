@@ -62,7 +62,7 @@ export function RosterCases({ ctx, data }: { ctx: ShiftCtx; data: Roster }) {
   const { t, ws, reload, refresh, disabled, run, language } = ctx
   const { data: rows, error, loading } = useHrData(`roster-cases:${data.id}:${reload}`, signal => shiftApi.cases(data.id, signal))
   if (!rows) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
-  const people = data.shifts.flatMap(s => s.people.map(p => [p.assignmentId, `${dayText(language, s.workDate)} · ${s.templateName} · ${p.person?.displayName ?? p.personId.slice(0, 8)}`] as const))
+  const people = data.shifts.flatMap(s => s.people.map(p => [p.assignmentId, `${dayText(language, s.workDate)} · ${s.templateName} · ${p.person?.displayName ?? word(t, 'v_Name' + (p.person?.nameState ?? 'Restricted'))}`] as const))
   return <><Cases ctx={ctx} rows={rows.items}/>{rows.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     {ws.shifts.attendanceCapture && data.roster.state === 'Published' && data.roster.closingState !== 'Closed' && people.length > 0 && <HrForm t={t} id="case-new" label={t.reportAbsence} submit={t.report} disabled={disabled} fields={[
       { name: 'assignmentId', kind: 'select', required: true, options: people }, { name: 'kind', kind: 'select', required: true, options: absenceKinds.map(x => [x, word(t, 'case_' + x)] as const) },

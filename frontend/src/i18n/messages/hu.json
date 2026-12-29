@@ -3859,6 +3859,15 @@
       "duty_MEASUREMENT_AUTHOR": "mérések"
     },
     "UserAdmin_tsx_copy": {
+      "searchTooShort": "A kereséshez írjon be legalább 2 karaktert.",
+      "searchIncomplete": "Nem minden név volt kereshető. Szűkítse a keresést, hogy egy tag se maradjon ki.",
+      "clearFilters": "Törlés",
+      "nameInvited": "Meghívott személy (még nem fogadta el)",
+      "statusSince": "Állapot ekkortól",
+      "auditOpen": "Műveleti előzmények megnyitása",
+      "lifetimeInfo": "A meghívó hivatkozás {{hours}} óráig érvényes. Az érvényesség a Beállítások › Rendszer › Paraméterek alatt módosítható.",
+      "lifetimeOpen": "Paraméterek megnyitása",
+      "supportFacts": "Támogatási adatok",
       "eyebrow": "Bérlőadminisztráció",
       "boundary": "A felhasználókat, szerepeket, hajókat és objektum-hatóköröket a legkisebb jogosultság elve szerint rendelje hozzá. Csak olyan jogosultságot adhat, amellyel Ön is rendelkezik; saját tagságát egy másik adminisztrátor szerkeszti. A változások a tag következő kérésénél lépnek életbe; az új tag a következő bejelentkezéskor kap hozzáférést.",
       "idpNote": "A személy megnyitja az egyszer használható hivatkozást, és ott választ jelszót. A POSEIDON csak a jelszó védett kivonatát tárolja; a jelszót senki sem tudja elolvasni. A jelszó és a második lépés szabályai az identitásszabályzatban vannak.",
@@ -3875,7 +3884,7 @@
       "newMember": "Tag hozzáadása",
       "members": "Tagok",
       "search": "Keresés",
-      "searchHint": "A tagság- vagy fiókazonosító eleje",
+      "searchHint": "Név vagy bejelentkezési e-mail",
       "status": "Állapot",
       "bundle": "Szerepcsomag",
       "all": "Mind",
@@ -4734,6 +4743,7 @@
       "badZone": "Adjon meg időzónát, például Europe/Istanbul vagy UTC.",
       "required": "Ez a mező kötelező.",
       "checkFields": "Ellenőrizze ezeket a mezőket",
+      "fieldRefused": "Ezt a mezőt nem fogadta el a rendszer. Javítsa az értéket.",
       "chooseVessel": "Válasszon hajót a beosztásai megtekintéséhez.",
       "shoreHint": "A parti beosztások a személyi lapról nyithatók meg.",
       "vesselKindHint": "Hajós beosztásnál kötelező; parti beosztásnál hagyja üresen.",
@@ -8916,6 +8926,9 @@
       "colTime": "Időpont"
     },
     "AuditWorkspace_tsx_copy": {
+      "fromDay": "Dátumtól",
+      "toDay": "Dátumig",
+      "vesselAll": "Minden hajó",
       "actorColumn": "Személy",
       "correlationColumn": "Korrelációs azonosító",
       "actor_System": "Rendszer",
@@ -9749,6 +9762,7 @@
       "refused_linked_resource_unavailable": "A kiválasztott hajó nem ehhez a vállalathoz tartozik, vagy az Ön számára nem elérhető."
     },
     "ConfigReports_tsx_copy": {
+      "arMissing": "A piszkozat nem jött létre: töltse ki a megjelölt kötelező mezőket.",
       "displayNameHint": "A felső sávban és a böngészőfülön jelenik meg; mentés után azonnal minden oldalon megváltozik.",
       "shortNameInvalid": "A rövid jel csak 1–4 betű vagy számjegy lehet (szóköz és szimbólum nélkül).",
       "logoUpload": "Logó feltöltése",
@@ -10469,7 +10483,7 @@
       "actions": "Műveletek",
       "roleViews": "Szerepkör nézet",
       "breadcrumb": "Hely",
-      "copilot": "Copilot",
+      "copilot": "Asszisztens",
       "role": "Szerepkör",
       "allMenus": "Minden menü",
       "vehicle": "Jármű",
@@ -11134,6 +11148,7 @@
       }
     },
     "DailyReportFields_tsx_copy": {
+      "legacyValue": "A mentett szöveg nem érvényes dátum vagy időpont. Mentés előtt válasszon érvényes értéket. Mentett szöveg:",
       "unknownToggle": "Ismeretlen",
       "stateLabel": "Adatállapot",
       "stateMissing": "Hiányzik: nincs megadott érték",
@@ -12300,6 +12315,7 @@
       "entered": "A lista a piszkozat értékeit a megadott formában mutatja. Itt semmi sincs ellenőrizve vagy felülvizsgálva.",
       "dueLimited": "Több a karbantartási terv, mint amennyit egy lista ki tud számítani. Esedékes tervek hiányozhatnak; válasszon hajót.",
       "vesselLimit": "Több hajó van, mint amennyit a lista be tud olvasni; csak az első hajók bejegyzései látszanak.",
+      "linkedWithheld": "A kapcsolt forrás nem érhető el",
       "withheld": "Néhány bejegyzés nem látszik, mert egy kapcsolt forrás már nem érhető el Önnek.",
       "empty": "A látható hajókon nincsenek bejegyzések."
     },
@@ -14729,6 +14745,7 @@
       "code_writer_person_link_required": "Az egyik személynek, aki ezt írta vagy beküldte, még nincs a HR-ben személyhez kapcsolt fiókja. Előbb kapcsoltassa össze azt a fiókot; a második személyes ellenőrzésnek tudnia kell, ki írta."
     },
     "Finance_tsx_copy": {
+      "settingBasis": "A beállítás alapja",
       "OVERDUE": "Lejárt",
       "about": "Vonatkozik",
       "accept": "Elfogadás",
@@ -15153,6 +15170,7 @@
       "receiptSaveFirst": "Először mentse az igénylést piszkozatként, majd adja hozzá a bizonylatokat.",
       "openReceipt": "Bizonylat megnyitása",
       "receiptNote": "PNG, JPEG vagy PDF, legfeljebb 10. A bizonylat ennek az igénylésnek a privát fájlja: csak a bérszámfejtés nyithatja meg, és az eredeti fájlnév nem marad meg. Az igénylés legalább egy bizonylattal küldhető jóváhagyásra.",
+      "receiptType": "Csak PNG, JPEG vagy PDF fájlt töltsön fel.",
       "uploading": "Bizonylat feltöltése…",
       "uploadFailed": "A bizonylatot nem sikerült feltölteni. Próbálja újra.",
       "settledWith": "Megtérítve ezzel:",
@@ -18060,7 +18078,7 @@
     "m_944f893af55e0ce7": "Ismeretlen · értékelés nem érhető el",
     "m_7884f6ae0f04a382": "Lezárás",
     "m_3fb1b1bfbc2adcb7": "Ismeretlen · nincs ellenőrzött lezárás",
-    "m_4b6f66735448a657": "Rögzített intervallum (100 ns tick)",
+    "m_4b6f66735448a657": "Időtartam",
     "m_3eba0a5fd7fb1500": "Nem érhető el, amíg mindkét végpont nem ismert",
     "m_77510b4e74a04170": "A rögzített eltelt idő értékeletlen műszaki megfigyelés. Nem helyettesíti a megadott perceket, és nem határoz meg jogi off-hire időt, biztonságos üzemet, bizonyítékjóváhagyást vagy lezárást.",
     "m_acaca6ac79bc7f42": "Pontos forrás és rögzített nyilatkozatok",
@@ -18562,7 +18580,7 @@
     "m_fb707f05567c4e90": "Üzemi hajóválasztás oldalai",
     "m_6de5fe11e964f00e": "A megőrzött mezők és parancsok másik ellenőrzött identitáshoz tartoznak. Csak az eredeti identitás folytathatja; privát bemenetek nem vihetők át.",
     "m_6a1cebef9586a70a": "Üzemi piszkozat szerkesztője",
-    "m_9d807cf15c56824d": "Parancseredmény rögzítve ehhez a revízióhoz: ",
+    "m_9d807cf15c56824d": "Mentve.",
     "m_2091bbb2817a96b9": ". Az aktuális forrást és szerkesztési felhatalmazást külön ellenőrizzük.",
     "m_4a421d82377c8fa8": "Új parancs nem köthető ehhez a korábbi vagy nem elérhető napi revízióhoz. Nyissa meg a forrást, vagy kifejezetten indítson független piszkozatot; nincs automatikus alapváltás.",
     "m_7b4bced7fecd20ad": "Független piszkozat indítása",
@@ -20330,7 +20348,7 @@
     "m_13b0000000000005": "Elismerés",
     "m_13b0000000000006": "A biztonsági kultúra mérőszámai",
     "m_13b0000000000007": "Mért érték",
-    "m_13b0000000000008": "POSEIDON Copilot",
+    "m_13b0000000000008": "POSEIDON asszisztens",
     "m_5c0a1d3e7b9f2801": "Rakomány alkalmazhatósága",
     "m_5c0a1d3e7b9f2802": "IMDG-rakomány ellenőrzése",
     "m_5c0a1d3e7b9f2803": "Ömlesztett rakomány előkészítése",

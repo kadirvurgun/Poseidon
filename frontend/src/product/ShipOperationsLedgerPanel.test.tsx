@@ -24,7 +24,9 @@ describe('T-OPS2-004/005 ledger review aid panel', () => {
         render(<ShipOperationsLedgerPanel kind="Fuel" vessel={shipOpsVessel} language="en" onOpen={onOpen}/>);
         expect(await screen.findByText(/Difference: -0.5 mt/)).toBeInTheDocument();
         expect(screen.getAllByText('Review required').length).toBeGreaterThan(0);
-        expect(screen.getByRole('list', { name: 'Review flags' })).toHaveTextContent('ROB_CONTINUITY_GAP');
+        // QA-017: the flag reads as words; its code stays on the label for support.
+        const flags = screen.getByRole('list', { name: 'Review flags' });
+        expect(flags).toHaveTextContent('ROB continuity gap'); expect(flags.querySelector('[data-code="ROB_CONTINUITY_GAP"]')).not.toBeNull();
         expect(screen.queryByText(/verified/i)).toBeNull();
         // Noon reviewed context is optional: a denied Noon read does not hide the ledger.
         expect(screen.getByText('Reviewed Noon context is unavailable for your access.')).toBeInTheDocument();

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { formatDay } from '../lib/datetime'
 import { EntityGrid, RecordForm, RecordFormActions, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
@@ -189,7 +190,7 @@ function CompanyRecord({ id, edit, action, session, go, onDirty }: {
         <div><dt>{c.colName}</dt><dd>{r.name}</dd></div>
         <div><dt>{c.colLegalName}</dt><dd>{r.legalName ?? '—'}</dd></div>
         <div><dt>{c.colCountry}</dt><dd>{r.countryCode ?? '—'}</dd></div>
-        <div><dt>{c.fEffective}</dt><dd>{r.effectiveFrom ? new Date(r.effectiveFrom).toLocaleDateString(language) : '—'}{r.effectiveTo ? ' – ' + new Date(r.effectiveTo).toLocaleDateString(language) : ''}</dd></div>
+        <div><dt>{c.fEffective}</dt><dd>{r.effectiveFrom ? formatDay(r.effectiveFrom, { locale: language }) : '—'}{r.effectiveTo ? ' – ' + formatDay(r.effectiveTo, { locale: language }) : ''}</dd></div>
         <div><dt>{c.colVessels}</dt><dd>{r.vesselCount}</dd></div>
       </dl>
       <p>{link(legalEntityHref(r.id), c.legalCard)} · {link(`/app/vessel-registry?f.company=${r.id}`, c.showVessels)}</p>

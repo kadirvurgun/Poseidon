@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { formatDay } from '../lib/datetime'
 import { FormActionBar, FormField, RecordFormActions, fieldProps, patternText, usePatternText } from '../components/patterns'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -54,7 +55,7 @@ export const Quantity = ({ value, unit, language, c }: { value: string | null | 
 export const Price = ({ value, currency, language, c }: { value: string | null; currency: string; language: Locale; c: PurchasingCopy }) =>
   value === null ? <span data-state="WITHHELD">{c.withheld}</span> : <Amount value={value} currency={currency} language={language}/>
 export const Absent = ({ c }: { c: PurchasingCopy }) => <span data-state="UNKNOWN">{c.unknown}</span>
-export const dayText = (day: string | null, language: Locale) => day === null ? '—' : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))
+export const dayText = (day: string | null, language: Locale) => day === null ? '—' : formatDay(day, { locale: language }) // QA-037
 export const textOrNull = (value: string) => value.trim() === '' ? null : value.trim()
 
 /** The one list a page shows, with retry. */

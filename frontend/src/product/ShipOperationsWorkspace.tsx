@@ -203,6 +203,12 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
                     setFailure(new ApiError(400, 'invalid_draft_input', errors));
                     return;
                 }
+                // UAT QA-005: a draft may stay incomplete, but a record that states nothing is not saved (server: 422 record_identity_missing).
+                if (!editor.origin && !Object.values(editor.fields).some(f => f?.state === 'Known')) {
+                    setFieldErrors({});
+                    setFailure(new ApiError(422, 'record_identity_missing'));
+                    return;
+                }
                 command = freezeShipOpsCommand(route.kind, route.vessel, editor.id, owner, editor.fields, editor.record, editor.origin);
             }
         }
@@ -294,14 +300,14 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
                         : !route.vessel ? grid
                             : !sameOwner || !sameAttempt ? <p role="alert">{localizedText(en, "pairs.m_6de5fe11e964f00e")}</p>
                                 : editor && current.caps ? <section aria-label={localizedText(en, "pairs.m_6a1cebef9586a70a")}>
-          {receipt && receipt.owner === owner && <p role="status">{localizedText(en, "pairs.m_9d807cf15c56824d")}{receipt.value.revision}{localizedText(en, "pairs.m_2091bbb2817a96b9")}</p>}
+          {receipt && receipt.owner === owner && <p role="status" data-revision={receipt.value.revision}>{localizedText(en, "pairs.m_9d807cf15c56824d")}</p>}
           {reading && editor.record && <RecordHead language={language} nav={{ back: base, go: onNavigate }} title={<bdi>{title} · r{editor.record.revision}</bdi>} edit={current.caps.canWrite && headEditable && !cancel.cancelled && !conflict && !denied ? () => onNavigate(shipOpsLocationPath({ ...route, remove: false, edit: true })) : null} remove={cancel.remove}/>}
           {cancel.node}
           {editor.record && <ShipOpsRecordSummary value={sourceChanged ? { ...editor.record, currentRevision: false, canEdit: false } : editor.record} language={language} contextOnly/>}
           {(editor.origin || route.origin) && <ShipOperationOriginView value={current.origin} unavailable={!current.origin} language={language} onNavigate={onNavigate}/>}
           {originBlocked && !frozen && <p role="alert">{localizedText(en, "pairs.m_4a421d82377c8fa8")}</p>}
           {originBlocked && !frozen && <Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_7b4bced7fecd20ad")}</Button>}
-          {(failure || conflict) && fieldProblems.length === 0 && <p role="alert" ref={problem} tabIndex={-1}>{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : refusedLink ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
+          {(failure || conflict) && fieldProblems.length === 0 && <p role="alert" ref={problem} tabIndex={-1}>{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : refusedLink ?? (failure?.status === 409 || failure?.status === 422 ? <span data-testid="record-identity-missing">{businessProblemMessage(failure.code, language)}</span> : localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
           {reading && editor.record ? <ShipOpsRecordFacts value={editor.record} language={language}/> : <>{!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <RecordForm columns label={route.kind === 'Fuel' ? (localizedText(en, "pairs.m_630e765614476f41")) : (localizedText(en, "pairs.m_405093a8a4f26293"))} language={language} errors={fieldProblems} errorAttempt={failures}>
           <form noValidate className="form-sheet" aria-label={route.kind === 'Fuel' ? (localizedText(en, "pairs.m_630e765614476f41")) : (localizedText(en, "pairs.m_405093a8a4f26293"))} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>

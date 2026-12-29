@@ -6,7 +6,7 @@ import { BilingualTextField } from './BilingualTextField'
 import { AiTranslationSettingCard } from './AiTranslationSettingCard'
 import { decodeAiSettings, resetAiSettingsCache, type AiSettings } from './ai-translation-api'
 
-// UXF-02 "AI ile çevir": mocked API only; synthetic texts, no credential exists.
+// UXF-02 "Çevir" (QA-029: formerly "AI ile çevir"): mocked API only; synthetic texts, no credential exists.
 const settings = (patch: Partial<AiSettings> = {}): AiSettings => ({ key: 'ai.translation.enabled', translationEnabled: true, providerReady: true, tenantChoice: null,
   source: 'DEFAULT', canManage: true, canTranslate: true, version: null, maxText: 2000, chatEnabled: true, chatChoice: null, chatSource: 'DEFAULT', ...patch })
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
@@ -34,29 +34,29 @@ describe('BilingualTextField', () => {
     const { unmount } = render(<Form given={settings()}/>)
     expect(screen.getByLabelText(/^Ad \(zorunlu\)/)).toHaveValue('Liman römorkörü')
     expect(screen.getByLabelText('Ad – İngilizce karşılığı')).toHaveValue('')
-    expect(screen.getByRole('button', { name: 'AI ile çevir' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Çevir' })).toBeEnabled()
     unmount()
     const off = render(<Form given={settings({ translationEnabled: false })}/>)
-    expect(screen.queryByRole('button', { name: 'AI ile çevir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Çevir' })).toBeNull()
     expect(screen.getByLabelText('Ad – İngilizce karşılığı')).toBeInTheDocument()
     off.unmount()
     // A person without a write right, or a server without an AI service, gets no button either.
     render(<Form given={settings({ canTranslate: false })}/>)
-    expect(screen.queryByRole('button', { name: 'AI ile çevir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Çevir' })).toBeNull()
   })
 
   it('reads the switch from the server when the screen does not pass it; a failed read hides the button', async () => {
     record(200, settings())
     const { unmount } = render(<Form/>)
-    expect(await screen.findByRole('button', { name: 'AI ile çevir' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Çevir' })).toBeInTheDocument()
     expect(calls[0].url).toBe('/api/v1/ai-settings')
     unmount(); resetAiSettingsCache(); fetcher.mockReset(); fetcher.mockResolvedValue(json({ code: 'permission_denied' }, 403))
     render(<Form/>)
     await waitFor(() => expect(fetcher).toHaveBeenCalled())
-    expect(screen.queryByRole('button', { name: 'AI ile çevir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Çevir' })).toBeNull()
   })
 
-  it('fills the English field from the Turkish text and shows the AI icon while waiting', async () => {
+  it('fills the English field from the Turkish text and shows a plain waiting label (no AI icon)', async () => {
     let answer: (r: Response) => void = () => {}
     fetcher.mockImplementation((url: string, init?: RequestInit) => {
       calls.push({ url, method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : null, headers: init?.headers as Record<string, string> })
@@ -64,17 +64,18 @@ describe('BilingualTextField', () => {
     })
     const user = userEvent.setup()
     render(<Form given={settings()}/>)
-    await user.click(screen.getByRole('button', { name: 'AI ile çevir' }))
+    await user.click(screen.getByRole('button', { name: 'Çevir' }))
     const waiting = screen.getByRole('button', { name: 'Çevriliyor…' })
     expect(waiting).toBeDisabled(); expect(waiting).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByTestId('ai-icon')).toHaveClass('bilingual-text-field__spin')
+    // QA-029 (UAT 29.12.2026): a plain button, no sparkle icon.
+    expect(waiting.querySelector('svg')).toBeNull()
     expect(screen.getByLabelText('Ad – İngilizce karşılığı')).toHaveAttribute('readonly')
     expect(calls[0]).toMatchObject({ url: '/api/v1/translations', method: 'POST', body: { text: 'Liman römorkörü', from: 'tr', to: 'en' } })
     expect(calls[0].headers['X-CSRF-TOKEN']).toBe('synthetic-only')
     await act(async () => answer(json({ text: 'Harbour tug', from: 'tr', to: 'en', provider: 'ANTHROPIC' })))
     expect(await screen.findByDisplayValue('Harbour tug')).toHaveAttribute('id', 'x-nameEn')
     expect(screen.getByRole('status')).toHaveTextContent('yapay zekâ ile dolduruldu')
-    expect(screen.getByRole('button', { name: 'AI ile çevir' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Çevir' })).toBeEnabled()
     expect(screen.getByLabelText('Ad – İngilizce karşılığı')).not.toHaveAttribute('readonly')
   })
 
@@ -82,7 +83,7 @@ describe('BilingualTextField', () => {
     record(200, { text: 'Harbour tug', from: 'tr', to: 'en', provider: 'ANTHROPIC' })
     const user = userEvent.setup()
     render(<Form given={settings()} initialEn="Port tug"/>)
-    await user.click(screen.getByRole('button', { name: 'AI ile çevir' }))
+    await user.click(screen.getByRole('button', { name: 'Çevir' }))
     expect(await screen.findByDisplayValue('Harbour tug')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Geri al' }))
     expect(screen.getByLabelText('Ad – İngilizce karşılığı')).toHaveValue('Port tug')
@@ -92,22 +93,22 @@ describe('BilingualTextField', () => {
     const user = userEvent.setup()
     record(503, { code: 'translation_unavailable' })
     const { unmount } = render(<Form given={settings()} initialEn="Port tug"/>)
-    await user.click(screen.getByRole('button', { name: 'AI ile çevir' }))
+    await user.click(screen.getByRole('button', { name: 'Çevir' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Çeviri şu anda yapılamadı')
     expect(screen.getByLabelText('Ad – İngilizce karşılığı')).toHaveValue('Port tug')
     unmount(); record(422, { code: 'translation_disabled' })
     const second = render(<Form given={settings()}/>)
-    await user.click(screen.getByRole('button', { name: 'AI ile çevir' }))
+    await user.click(screen.getByRole('button', { name: 'Çevir' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('şirket ayarlarında kapalı')
     second.unmount(); record(429, { code: 'request_limit' })
     render(<Form given={settings()}/>)
-    await user.click(screen.getByRole('button', { name: 'AI ile çevir' }))
+    await user.click(screen.getByRole('button', { name: 'Çevir' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('çok fazla çeviri')
   })
 
   it('asks for the Turkish text first and sends nothing without it', async () => {
     render(<Form given={settings()} tr=""/>)
-    expect(screen.getByRole('button', { name: 'AI ile çevir' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Çevir' })).toBeDisabled()
     expect(fetcher).not.toHaveBeenCalled()
   })
 })

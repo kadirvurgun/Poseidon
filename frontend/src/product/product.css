@@ -55,7 +55,7 @@
 .workspace-search { width: min(640px, 90vw); max-height: 85vh; overflow: auto; }
 .workspace-search ul { padding: 0; list-style: none; }
 .workspace-search li a { display: block; padding: .8rem .4rem; color: var(--primary); border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-.product-shell kbd { font-size: .75rem; }
+.product-shell kbd { font-size: 12px; }
 .register-hash { overflow-wrap: anywhere; font-family: var(--font-mono); }
 .product-shell section[aria-label="Regulatory draft register"] fieldset,
 .product-shell section[aria-label="Mevzuat taslak kaydı"] fieldset { min-width: 0; }

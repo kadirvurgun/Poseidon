@@ -45,6 +45,8 @@ public static class ShipOperationsPolicy
         _=>throw new ArgumentException("unknown_kind",nameof(kind))
     };
 
+    // QA-005: a record states at least one Known fact (a date, a port, a type, a number); see RecordIdentity.
+    public static bool Identifies(IReadOnlyDictionary<string,ShipOpsFact> fields)=>fields.Values.Any(f=>f.State=="Known");
     public static bool TryNormalize(string kind,IReadOnlyDictionary<string,ShipOpsFact>? input,out SortedDictionary<string,ShipOpsFact> result,out string error) {
         result=new(StringComparer.Ordinal);error="invalid_payload";
         if(input==null || !Kinds.Contains(kind))return false;

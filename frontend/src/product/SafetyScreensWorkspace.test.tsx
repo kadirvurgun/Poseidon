@@ -170,7 +170,7 @@ describe('screens', () => {
     open(`/app/dpa-bridge/${techVessel}`, { 'hse/safety-work': work() })
     const table = await screen.findByRole('table')
     expect(table).toHaveTextContent('FICTIONAL-1'); expect(table).not.toHaveTextContent('FICTIONAL-3')
-    expect(screen.getByRole('region', { name: 'Master decisions' })).toHaveTextContent('11/20/2026 – 11/21/2026'); // Without an answer of the emergency records nothing claims an acknowledgement.
+    expect(screen.getByRole('region', { name: 'Master decisions' })).toHaveTextContent('20 Nov 2026 – 21 Nov 2026'); // Without an answer of the emergency records nothing claims an acknowledgement.
     expect(await screen.findByTestId('shore-support')).toBeInTheDocument(); expect(screen.queryByText('Acknowledged')).toBeNull()
   })
   it('does not confirm a Master duty without a recorded appointment', async () => {
@@ -219,8 +219,12 @@ describe('screens', () => {
     for (const bad of [{ ...one, actions: [{ ...action, ownerRoles: [techActor.toUpperCase()] }] }, event(3, { notes: 'FICTIONAL draft' }), { ...one, actions: [{ ...action, state: 'OPEN' }] }]) expect(() => decodeFleetSafety(fleet([bad]))).toThrow()
   })
   it('shows who is responsible for an action and who verified a control, by role', async () => {
+    // QA-027: who acts and who verifies stay in sight; requirement and evidence are chosen in the column chooser (kept for this tab).
+    window.sessionStorage.setItem('poseidon.grid.columns.safety-command', JSON.stringify({ requirement: true, evidence: true }))
     open(`/app/safety-command/${techVessel}`, { 'hse/safety-work': work({ items: [row(3, { owner: 'SAFETY_ACTION', key: id(33), state: 'COMPLETED', nextAction: 'VERIFY_ACTION', ownerRoles: ['master'], requirement: 'FICTIONAL SMS 7', hasEvidence: true })] }) })
-    const table = await screen.findByRole('table'); expect(table).toHaveTextContent('Master'); expect(table).toHaveTextContent('FICTIONAL SMS 7'); expect(table).toHaveTextContent('A file is attached.')
+    try {
+      const table = await screen.findByRole('table'); expect(table).toHaveTextContent('Master'); expect(table).toHaveTextContent('FICTIONAL SMS 7'); expect(table).toHaveTextContent('A file is attached.')
+    } finally { window.sessionStorage.removeItem('poseidon.grid.columns.safety-command') }
   })
   it('does not read a missing fleet pattern as a missing risk', async () => {
     open('/app/fleet-risk-clusters', { 'hse/fleet-safety': fleet([event(1)]) })
@@ -232,8 +236,8 @@ describe('screens', () => {
     open('/app/fleet-control-tower', { 'hse/control-status': status(null) })
     const control = (await screen.findByText(/FICTIONAL control/)).closest('tr')!
     expect(control).toHaveTextContent('FICTIONAL-V1'); expect(control.querySelector('[data-state="UNVERIFIED"]')).toBeInTheDocument(); expect(control).toHaveTextContent('No person has verified it')
-    // A code without a label never gets a guessed sentence: a neutral one, with the code as small text.
-    expect(control).toHaveTextContent('No explanation is available for this code'); expect(control.querySelector('[data-code="VERIFICATION_NOT_PERFORMED"]')).not.toHaveTextContent('VERIFICATION_NOT_PERFORMED')
+    // QA-017: a code without a label never gets a guessed sentence: its own words, with the technical code on the label.
+    expect(control.querySelector('[data-code="FICTIONAL_NEW_REASON"]')).toHaveTextContent('Fictional new reason'); expect(control.querySelector('[data-code="VERIFICATION_NOT_PERFORMED"]')).not.toHaveTextContent('VERIFICATION_NOT_PERFORMED')
   })
   it('opens the control status on all vessels without asking for a vessel (OP-01)', async () => {
     open('/app/safety-intelligence', { 'hse/control-status': status(null) })

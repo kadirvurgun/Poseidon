@@ -445,9 +445,21 @@ function LogFacts({ content: c, data, vessel, t }: { content: LogContent; data: 
 // ---- DEV-111 drydock planning ----
 function NewPackage({ vessel, t, disabled, offline, run, language, nav, canWrite, created }: NewProps) {
   const [id] = useState(() => crypto.randomUUID());
+  // UAT QA-005: a new package used to be saved with nothing in it ("unnamed package"). It names its project reference, its yard or its
+  // planned start before the first save; the rest stays a draft (server: 422 record_identity_missing).
+  const [project, setProject] = useState(''), [yard, setYard] = useState(''), [start, setStart] = useState(''), [empty, setEmpty] = useState(false);
+  const save = () => {
+    const named = !!project.trim() || !!yard.trim() || !!start; setEmpty(!named); if (!named) return;
+    void run(fieldOpsApi.saveDrydock(vessel, id, null, { ...emptyDrydock(), projectReference: project.trim() || null, yard: yard.trim() || null, plannedStart: start || null }), { screen: 'drydock-planning', extra: created(id) });
+  };
   return <section aria-label={t.createPackage}><RecordHead language={language} nav={nav} title={t.createPackage}/>
-    {!canWrite ? <p role="alert">{t.denied}</p> : <RecordFormActions sticky label={t.createPackage} start={<Button type="button" variant="outline" onClick={() => nav.go(nav.back)}>{patternText('entity.cancel')}</Button>}
-      submit={<Button type="button" disabled={disabled || offline} onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: created(id) })}>{patternText('form.save')}</Button>}/>}
+    {!canWrite ? <p role="alert">{t.denied}</p> : <><form className="form-sheet" noValidate aria-label={t.createPackage} onSubmit={e => { e.preventDefault(); save(); }}>
+      {empty && <p role="alert" data-testid="record-identity-missing">{businessProblemMessage('record_identity_missing', language)}</p>}
+      <Field id="dd-new-project" text={t.projectReference} value={project} onChange={v => setProject(v ?? '')} disabled={disabled || offline}/>
+      <Field id="dd-new-yard" text={t.yard} value={yard} onChange={v => setYard(v ?? '')} disabled={disabled || offline}/>
+      <Pair size="short" rowStart><label htmlFor="dd-new-start">{t.plannedStart}</label><input id="dd-new-start" type="date" disabled={disabled || offline} value={start} onChange={e => setStart(e.target.value)}/></Pair></form>
+      <RecordFormActions sticky label={t.createPackage} start={<Button type="button" variant="outline" onClick={() => nav.go(nav.back)}>{patternText('entity.cancel')}</Button>}
+      submit={<Button type="button" disabled={disabled || offline} onClick={save}>{patternText('form.save')}</Button>}/></>}
   </section>;
 }
 // DESIGN-D5-20261206 (Takvim.dc.html "Havuzlama"): the packages on one time axis from their planned dates. A package without a

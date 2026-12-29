@@ -121,7 +121,8 @@ public static class WageScaleEndpoints
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
         var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Payroll.Read, Payroll.Reads, "shore"); if (error != null) return error; var ct = h.RequestAborted;
-        var found = Seen(h, db.WageScales.AsNoTracking(), a!, reach!).Where(s => (page!.State == null || s.State == page.State) && (page.Q == "" || s.Title.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)));
+        var found = Seen(h, db.WageScales.AsNoTracking(), a!, reach!).Where(s => (page!.State == null || s.State == page.State) && (page.Q == "" || s.Title.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) ||
+            db.Vessels.Any(v => v.Id == s.VesselId && (v.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || v.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)))));
         var rows = await page!.Slice(page.Order(found, new() { ["title"] = s => s.Title, ["savedAt"] = s => s.SavedAt, ["currency"] = s => s.Currency }, "savedAt", true).ThenBy(s => s.Id)).ToArrayAsync(ct);
         return await SupplyAccess.Ok(h, Payroll.Read, new WageScalesDto("payroll-scales.v1", await Describe(h, db, a!, rows, false, ct), await found.CountAsync(ct), page.Page, page.Size, IsoCurrency.Codes,
             PayrollPolicy.Components, PayrollPolicy.ProRataBases, await Ranks(db, ct), OperationVesselList.Describe(reach!.Scoped, v => Writes(h, a!, v)), Writes(h, a!, null), SupplyAccess.Shore(a!), reach.Coverage));

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
-import { Bell, Database, GitBranch, Plug, Server, ShieldCheck, SlidersHorizontal, Sparkles, Upload, Users, type LucideIcon } from 'lucide-react'
+import { Bell, Database, GitBranch, MessageCircleQuestion, Plug, Server, ShieldCheck, SlidersHorizontal, Upload, Users, type LucideIcon } from 'lucide-react'
 import { localizedText } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { StateMessage } from '../components/ui/state-message'
@@ -32,13 +32,15 @@ export const settingsCatalog: readonly SettingsCategory[] = [
   { id: 'params', icon: SlidersHorizontal, items: [item('tenant-configuration', '/app/tenant-configuration', { pair: 'pairs.m_54010c24e7a1b301' }),
     item('parameter-changes', '/app/tenant-configuration/changes', { copy: 'itemChanges' }, 'tenant-configuration'),
     item('company-rules', '/app/tenant-configuration/rules', { copy: 'itemRules' }, 'tenant-configuration'),
-    item('dynamic-fields', '/app/dynamic-fields', { copy: 'itemFields' }, 'system-lookups')] },
+    item('dynamic-fields', '/app/dynamic-fields', { copy: 'itemFields' }, 'system-lookups'),
+    // QA-030 (UAT 29.12.2026): the assistant limits page left the main menu; administrators open it here, under the parameters.
+    item('regulatory-ai-governance', '/app/regulatory-ai-governance', { pair: 'pairs.m_13b0000000000004' })] },
   { id: 'process', icon: GitBranch, items: [item('workflow-engine', '/app/workflow-engine', { pair: 'pairs.m_1305000000000171' })] },
   { id: 'notify', icon: Bell, items: [item('notification-escalation', '/app/notification-escalation', { pair: 'pairs.m_11fcfe7e5ea66ca5' })] },
   { id: 'integration', icon: Plug, items: [item('integration-hub', '/app/integration-hub', { pair: 'pairs.m_5c0a1d3e7b9f2603' }), item('connector-catalog', '/app/connector-catalog', { pair: 'pairs.m_1305000000000161' }),
     item('integration-mapping', '/app/integration-mapping', { pair: 'pairs.m_1305000000000162' }), item('integration-events', '/app/integration-events', { pair: 'pairs.m_1305000000000163' }),
     item('api-keys', '/app/api-keys', { pair: 'pairs.m_a080000000000001' })] },
-  { id: 'ai', icon: Sparkles, items: [item('regulatory-ai-governance', '/app/regulatory-ai-governance', { pair: 'pairs.m_13b0000000000004' }), item('poseidon-copilot', '/app/poseidon-copilot', { pair: 'pairs.m_13b0000000000008' })] },
+  { id: 'ai', icon: MessageCircleQuestion, items: [item('poseidon-copilot', '/app/poseidon-copilot', { pair: 'pairs.m_13b0000000000008' })] },
   // The controlled import is opened per vessel (excel-migration/:vessel): the fleet list is the way in.
   { id: 'import', icon: Upload, items: [item('excel-migration', '/app/fleet', { copy: 'itemImport' }, 'fleet')] },
   { id: 'system', icon: Server, items: [item('system-health', '/app/system-health', { pair: 'pairs.m_4e40e458d82d0a06' }), item('offline-conflict-center', '/app/offline-conflict-center', { pair: 'pairs.m_494839deca172186' }), item('offline-policy-settings', '/app/offline-policy-settings', { pair: 'pairs.m_0ff0900000000001' }),

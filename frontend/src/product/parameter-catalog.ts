@@ -4,6 +4,7 @@
 import type { Locale } from '../i18n'
 import catalog from './parameter-catalog.json' with { type: 'json' }
 import { parameterTitle } from './parameter-presentation'
+import { codeText } from '../lib/code-label'
 import type { InventoryItem, ParameterValue } from './parameter-api'
 
 type Entry = [trName: string, trDesc: string, enName: string, enDesc: string]
@@ -80,11 +81,16 @@ export function groupOptions(items: readonly Pick<InventoryItem, 'ownerDomain'>[
 const units: Record<string, [tr: string, en: string]> = {
   COUNT: ['adet', 'items'], SECOND: ['saniye', 'seconds'], MINUTE: ['dakika', 'minutes'], HOUR: ['saat', 'hours'], DAY: ['gün', 'days'],
   MiB: ['MiB', 'MiB'], BYTE: ['bayt', 'bytes'], MILLISECOND: ['milisaniye', 'milliseconds'], NON_MONETARY_POINTS: ['puan', 'points'],
+  // QA-035 (UAT 29.12.2026: raw "HOUR", "CEL"): the UCUM / UN-ECE unit codes the registry also uses.
+  CEL: ['°C', '°C'], KEL: ['K', 'K'], PERCENT: ['%', '%'], HUR: ['saat', 'hours'], MIN: ['dakika', 'minutes'], SEC: ['saniye', 'seconds'],
 }
 export function unitLabel(unit: string | null, lang: Locale): string {
   if (!unit) return ''
   const u = units[unit]
-  return u ? (turkish(lang) ? u[0] : u[1]) : unit
+  if (u) return turkish(lang) ? u[0] : u[1]
+  // Any other unit code through the shared code dictionary (17 languages); an unknown one is shown as written.
+  const known = codeText(unit, lang)
+  return known.known ? known.label : unit
 }
 
 /**

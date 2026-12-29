@@ -17,6 +17,9 @@ describe('datetime presentation', () => {
   it('formats calendar days without shifting them by the zone', () => {
     expect(formatDay('2026-12-05', { locale: 'tr' })).toBe('05.12.2026')
     expect(formatDay('1970-01-01', { locale: 'tr' })).toBe('01.01.1970')
+    // QA-036: English never reads 12/08/2026 (which day?); the month is a word.
+    expect(formatDay('2026-12-08', { locale: 'en' })).toBe('08 Dec 2026')
+    expect(formatInstant('2026-12-08T17:36:00Z', { locale: 'en', utc: true })).toBe('08 Dec 2026 17:36 UTC')
   })
   it('replaces instants embedded in text', () => {
     expect(formatDatesInText('saved 2026-12-05T17:36:00Z ok', { locale: 'tr', timeZone: 'Europe/Istanbul' })).toBe('saved 05.12.2026 20:36 TSİ ok')

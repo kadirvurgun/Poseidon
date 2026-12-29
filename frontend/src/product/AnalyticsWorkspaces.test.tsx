@@ -136,7 +136,7 @@ it('report table shows unknown cells and coverage, applies filters to the URL an
   await userEvent.selectOptions(document.getElementById('report-vessel')!, ship)
   await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
   await waitFor(() => expect(window.location.search).toBe(`?vessel=${ship}`))
-  expect(await screen.findByText(/does not prove that there is nothing to do/)).toBeInTheDocument()
+  expect(await screen.findByText('No record matches the filters.')).toBeInTheDocument()
   expect(fetcher.mock.calls.some(([url]) => String(url).endsWith(`STD-02?vesselId=${ship}`))).toBe(true)
 })
 

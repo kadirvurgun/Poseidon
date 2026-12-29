@@ -10,8 +10,8 @@
 .help-panel--page { inset: 0; width: 100%; border-left: 0; box-shadow: none; }
 @media (max-width: 767px) { .help-panel { inset: 0; width: 100%; border-left: 0; } }
 .help-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.help-panel-header h2 { margin: 0; font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
-.help-panel-header h2 span { display: block; font-size: 0.75rem; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+.help-panel-header h2 { margin: 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.help-panel-header h2 span { display: block; font-size: 12px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
 .help-panel-close { min-width: 44px; min-height: 44px; }
 .help-panel-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
 .help-panel-tabs [role='tab'] {
@@ -23,12 +23,12 @@
 .help-panel-body { flex: 1; overflow-y: auto; overflow-wrap: anywhere; padding-right: 4px; }
 .help-panel-body:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .help-panel-note { color: var(--muted-foreground); }
-.help-panel-shortcut { margin: 0; font-size: 0.75rem; color: var(--muted-foreground); }
-.help-guide h3 { font-size: 0.95rem; margin: 18px 0 6px; }
-.help-guide h4 { font-size: 0.9rem; margin: 12px 0 4px; }
+.help-panel-shortcut { margin: 0; font-size: 12px; color: var(--muted-foreground); }
+.help-guide h3 { font-size: 14px; margin: 18px 0 6px; }
+.help-guide h4 { font-size: 13px; margin: 12px 0 4px; }
 .help-guide p, .help-guide li { line-height: 1.55; }
 .help-guide ol, .help-guide ul { padding-left: 1.3rem; }
-.help-guide code { font-size: 0.85em; background: var(--muted); padding: 0 4px; border-radius: var(--radius-sm); }
+.help-guide code { font-size: var(--text-help); background: var(--muted); padding: 0 4px; border-radius: var(--radius-sm); }
 .help-guide a { color: var(--primary); text-decoration: underline; display: inline-flex; min-height: 44px; align-items: center; }
 .help-guide-draft {
   margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--warning-border); background: var(--warning-surface);
@@ -40,7 +40,7 @@
 @media (max-width: 767px) { .help-guide-shot img { max-width: 390px; margin-inline: auto; } }
 .help-guide-shot-offline {
   margin: 8px 0 12px; padding: 8px 10px; border: 1px dashed var(--border); border-radius: var(--radius-sm);
-  color: var(--muted-foreground); font-size: 0.85rem;
+  color: var(--muted-foreground); font-size: 12px;
 }
 /* HELP-CENTER-01 /app/help. Tokens only. */
 .help-center { display: grid; gap: 16px; max-width: 1280px; overflow-wrap: anywhere; }
@@ -49,18 +49,18 @@
 .help-center-search-field { display: flex; align-items: center; gap: 8px; min-height: 48px; padding-inline: 14px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--background); }
 .help-center-search-field > svg { width: 16px; height: 16px; color: var(--muted-foreground); flex: none; }
 /* PO6-B: one frame only - the input inside the search field draws no border, shadow or focus ring of its own. */
-.help-center .help-center-search-field input[type='search'] { flex: 1; min-width: 0; min-height: 40px; height: 40px; border: 0; border-radius: 0; box-shadow: none; outline: none; padding: 0 4px; background: transparent; color: var(--foreground); font: inherit; font-size: 1rem; }
+.help-center .help-center-search-field input[type='search'] { flex: 1; min-width: 0; min-height: 40px; height: 40px; border: 0; border-radius: 0; box-shadow: none; outline: none; padding: 0 4px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; }
 .help-center .help-center-search-field input[type='search']:focus, .help-center .help-center-search-field input[type='search']:focus-visible { border: 0; box-shadow: none; outline: none; }
 .help-center-search-field:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
-.help-center-group h3 { font-size: 0.95rem; margin: 16px 0 6px; }
+.help-center-group h3 { font-size: 14px; margin: 16px 0 6px; }
 .help-center-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .help-center-group li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .help-center-group a { color: var(--primary); text-decoration: underline; display: inline-flex; min-height: 44px; align-items: center; }
-.help-center-badge { font-size: 0.75rem; padding: 1px 8px; border: 1px solid var(--warning-border); background: var(--warning-surface); color: var(--warning); border-radius: var(--radius-sm); }
+.help-center-badge { font-size: 12px; padding: 1px 8px; border: 1px solid var(--warning-border); background: var(--warning-surface); color: var(--warning); border-radius: var(--radius-sm); }
 .help-center-guide-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.help-center-guide > h2 { margin: 12px 0 4px; font-size: 1.15rem; }
+.help-center-guide > h2 { margin: 12px 0 4px; font-size: 14px; }
 .help-center-manual { border-top: 1px solid var(--border); padding-top: 12px; }
-.help-center-manual h2 { font-size: 1rem; margin: 0 0 6px; }
+.help-center-manual h2 { font-size: 14px; margin: 0 0 6px; }
 .help-center-manual-downloads { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .help-center-manual-downloads li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .help-center-manual-downloads a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
@@ -70,8 +70,8 @@
 .enterprise-help-center-link:hover, .enterprise-help-center-link[aria-current='page'] { background: var(--sidebar-accent); }
 .enterprise-help-center-link:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .enterprise-help-center-link > svg { width: 16px; height: 16px; }
-.help-center-list > h2 { font-size: 1rem; margin: 0 0 8px; }
-.help-center-count { margin: 8px 0 0; font-size: 0.85rem; color: var(--muted-foreground); }
+.help-center-list > h2 { font-size: 14px; margin: 0 0 8px; }
+.help-center-count { margin: 8px 0 0; font-size: 12px; color: var(--muted-foreground); }
 
 /* PO6-B: module cards (same sections as the sidebar) and guide cards in two or three columns. */
 .help-center-modules, .help-center-guides { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
@@ -80,9 +80,9 @@
 .help-center-module:hover { border-color: var(--primary); background: var(--accent); }
 .help-center-module:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .help-center-module > svg { grid-area: icon; width: 28px; height: 28px; padding: 6px; box-sizing: content-box; border-radius: var(--radius-sm); background: var(--muted); color: var(--primary); align-self: start; }
-.help-center-module__title { grid-area: title; font-weight: 600; font-size: 1rem; }
-.help-center-module__count { grid-area: count; font-size: 0.8125rem; color: var(--muted-foreground); }
-.help-center-module__list { grid-area: list; margin-top: 8px; font-size: 0.8125rem; color: var(--muted-foreground); line-height: 1.45; }
+.help-center-module__title { grid-area: title; font-weight: 600; font-size: 14px; }
+.help-center-module__count { grid-area: count; font-size: 12px; color: var(--muted-foreground); }
+.help-center-module__list { grid-area: list; margin-top: 8px; font-size: 12px; color: var(--muted-foreground); line-height: 1.45; }
 .help-center-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .help-center-group-head h3 { margin: 0; }
 .help-center-guide-card { display: grid; align-content: start; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md, 8px); background: var(--card); }
@@ -92,5 +92,5 @@
 .help-center-guide-card { position: relative; }
 .help-center-guide-card > a:focus-visible { outline: none; }
 .help-center-guide-card:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
-.help-center-guide-card > p { margin: 0; font-size: 0.875rem; color: var(--muted-foreground); line-height: 1.45; }
+.help-center-guide-card > p { margin: 0; font-size: 13px; color: var(--muted-foreground); line-height: 1.45; }
 .help-center-guide-card > .help-center-badge { justify-self: start; }

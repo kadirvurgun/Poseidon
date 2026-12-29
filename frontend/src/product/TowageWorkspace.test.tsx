@@ -103,7 +103,7 @@ it('lists every dimension separately, never shows permit as known and expands th
   expect(await rowCommands(document, 'FICTIONAL-JOB')).toEqual(['View', 'Why'])
   await user.click(screen.getByRole('button', { name: /^Actions for FICTIONAL-JOB/ })); await user.click(screen.getByRole('button', { name: 'Why' }))
   const why = screen.getByRole('table', { name: 'Why FICTIONAL-JOB' })
-  expect(within(why).getByText('PermitToWorkSourceUnavailable')).toBeInTheDocument()
+  expect(why.querySelector('[title*="PermitToWorkSourceUnavailable"], [data-code="PermitToWorkSourceUnavailable"]')).not.toBeNull()
   expect(within(why).getByText('Not every participant has acknowledged the briefing')).toBeInTheDocument()
 })
 

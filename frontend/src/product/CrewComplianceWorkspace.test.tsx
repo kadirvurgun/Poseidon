@@ -80,7 +80,8 @@ describe('crew compliance screens', () => {
       authorities: [], canWrite: false, canSignOff: false, kinds: [], qualifications: [], ...extra }))))
     render(<CrewCompetencePanel vessel={vessel} assignment={assignment} language="en"/>)
     expect((await screen.findAllByText('Not eligible')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('TRAINING_COMPLETION_IS_NOT_COMPETENCE').length).toBeGreaterThan(0)
+    // QA-017: the code is read as words; the technical code stays on the label.
+    expect(screen.getAllByText('Training completion is not competence').every(e => e.getAttribute('data-code') === 'TRAINING_COMPLETION_IS_NOT_COMPETENCE')).toBe(true)
     expect(screen.getByText('DEMO.PUMP')).toBeVisible()
   })
   it('shows a denied state instead of data on 403', async () => {
@@ -178,7 +179,7 @@ describe('competence records and the training matrix', () => {
     const user = userEvent.setup()
     render(<CrewComplianceWorkspace view="matrix" vessel={vessel}/>)
     // A requirement that ended is shown to its owner, not dropped silently.
-    expect(await screen.findByText(/No longer in force since 01\/31\/2020/)).toBeVisible()
+    expect(await screen.findByText(/No longer in force since 31 Jan 2020/)).toBeVisible()
     await user.click((await screen.findAllByRole('button', { name: 'Edit' }))[1])
     await user.type(screen.getByLabelText('Required level'), 'DEMO 3')
     await user.type(screen.getByLabelText('Owner'), 'DEMO training office')
