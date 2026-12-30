@@ -166,7 +166,8 @@ function ProfileFacts({ t, language, p, roles }: { t: Copy; language: Locale; p:
     <Fact label={t.alarmClasses}>{p.alarmClasses.length ? p.alarmClasses.join(', ') : p.openOn.includes('ALARM_RAISED') ? t.alarmClassesAll : '—'}</Fact>
     <Fact label={t.responseMinutes}>{t.minutes.replace('{{n}}', String(p.responseMinutes))}</Fact>
     <Fact label={t.openDelay}>{p.openDelayMinutes > 0 ? t.minutes.replace('{{n}}', String(p.openDelayMinutes)) : p.openOn.includes('LINK_LOST') ? t.openDelayNone : '—'}</Fact>
-    <Fact label={t.overdueTarget}>{!p.overdueTargetRoleId ? t.overdueTargetActing : role ? roleText(language, role)
+    {/* QA S3 #1: the role list comes only with the configure right; without it a named role is shown as set, never as missing. */}
+    <Fact label={t.overdueTarget}>{!p.overdueTargetRoleId ? t.overdueTargetActing : role ? roleText(language, role) : roles == null ? t.overdueTargetRole
       : <Badge tone="warning" data-testid="overdue-target-unknown">{t.overdueTargetUnknown}</Badge>}</Fact>
     <Fact label={t.revision}>{p.revision}</Fact>
     <Fact label={t.draftedBy}><PersonRef id={p.draftedBy}/> · <DateTimeText value={p.draftedAt}/></Fact>

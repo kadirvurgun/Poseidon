@@ -87,6 +87,8 @@ namespace Poseidon.Persistence.Migrations
 
             // RAD-008-S3 rollback: rows of the chain (several ESCALATION steps of one intervention) and overdue notices naming a role are kept. The older
             // single-row key comes back as a plain index and the older shape check NOT VALID, so Down never fails on them; a later Up checks again.
+            // QA S3 #2: the S2 monitor reads one row per intervention and kind. Before S2 code runs on a rolled-back database, stop the monitor
+            // (RemoteOperations:Monitor:Enabled=false) until Up is applied again; notices are history and are never deleted by a migration.
             migrationBuilder.CreateIndex(
                 name: "IX_RemoteInterventionNotices_TenantId_InterventionId_Kind",
                 schema: "operations",

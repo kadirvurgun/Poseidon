@@ -81,7 +81,7 @@ export function decodeEvent(v: unknown, vessel?: string): RemoteEvent {
 export function decodeNotice(v: unknown): InterventionNotice {
   if (!object(v) || !oneOf(v.kind, noticeKinds) || !oneOf(v.state, noticeStates) || !(v.targetKind === null || oneOf(v.targetKind, targetKinds)) || !integer(v.recipientCount) ||
     (v.recipientCount as number) < 0 || !time(v.raisedAt) || !time(v.updatedAt) || !(v.step == null || (integer(v.step) && (v.step as number) > 0)) ||
-    !(v.waitMinutes == null || integer(v.waitMinutes))) return invalid()
+    !(v.waitMinutes == null || (integer(v.waitMinutes) && (v.waitMinutes as number) >= 1))) return invalid()
   // RAISED always reached somebody; NO_RECIPIENT nobody. An escalation step names the kind of its target and its number; an overdue notice names
   // the profile's role (ROLE) or nobody in particular (the people who may act) - RAD-008-S3.
   if ((v.state === 'RAISED') !== ((v.recipientCount as number) > 0)) return invalid()

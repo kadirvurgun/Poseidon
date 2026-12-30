@@ -117,7 +117,8 @@ public sealed class RemoteOperationMonitor(DueNoticeDatabase database, RemoteOpe
             .OrderBy(r => r.WaitMinutes).ThenBy(r => r.Name).ThenBy(r => r.Id).Take(NotificationEscalationRulePolicy.MaximumRulesPerTenant).ToArrayAsync(ct);
         var ruleIds = rules.Select(r => r.Id).ToArray();
         // QA S2 #8: interventions with nothing left to tell are left out in SQL, so they cannot fill the bound and starve newer ones. RAD-008-S3: an
-        // OPEN one still has steps left while an in-force rule has no RAISED row of it.
+        // OPEN one still has steps left while an in-force rule has no RAISED row of it (QA S3 #3, accepted: a rule not due yet or a step that stays
+        // NO_RECIPIENT keeps it in the read; the bound of 1000 per tenant and run is reached only with more open interventions than that).
         string raised = RemoteOperationPolicy.NoticeRaised, overdueKind = RemoteOperationPolicy.OverdueNotice, escalationKind = RemoteOperationPolicy.EscalationNotice, open = RemoteOperationPolicy.Open;
         var interventions = await db.InterventionRequests.AsNoTracking().Where(i => vessels.Contains(i.VesselId) && live.Contains(i.State) &&
                 !(db.RemoteInterventionNotices.Any(n => n.InterventionId == i.Id && n.Kind == overdueKind && n.State == raised) &&
@@ -205,6 +206,8 @@ public sealed class RemoteOperationMonitor(DueNoticeDatabase database, RemoteOpe
             if (profile == null) return null;
             if (kind == RemoteOperationPolicy.OverdueNotice ? !RemoteOperationPolicy.NeedsOverdueNotice(i.State, i.DueAt, now) || RemoteOperationPolicy.OverdueTargetKind(profile.OverdueTargetRoleId) != targetKind
                     : i.State != RemoteOperationPolicy.Open) return null;
+            // QA S3 #5: a role retired since the recipients were read reaches nobody any more.
+            if (kind == RemoteOperationPolicy.OverdueNotice && recipients.Count > 0 && profile.OverdueTargetRoleId is { } role && !await RemoteOperationEndpoints.LiveRole(db, role, ct)) return null;
             if (rule != null && !await db.NotificationEscalationRules.AsNoTracking().AnyAsync(r => r.Id == rule.Id && r.Active && r.Revision == rule.Revision, ct)) return null;
             var ruleId = rule?.Id;
             var notice = await db.RemoteInterventionNotices.SingleOrDefaultAsync(n => n.InterventionId == i.Id && n.Kind == kind && n.EscalationRuleId == ruleId, ct);

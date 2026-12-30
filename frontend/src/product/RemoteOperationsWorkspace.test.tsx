@@ -245,9 +245,9 @@ describe('RemoteOperationsWorkspace', () => {
     const notices = await screen.findByTestId('intervention-notices')
     const steps = [...notices.querySelectorAll('li[data-kind="ESCALATION"]')]
     expect(steps.map(li => li.getAttribute('data-step'))).toEqual(['1', '2', '3'])
-    expect(steps[0]).toHaveTextContent('Step 1'); expect(steps[0]).toHaveTextContent('after 20 min')
+    expect(steps[0]).toHaveTextContent('Step 1'); expect(steps[0]).toHaveTextContent('rule wait: 20 min')
     expect(within(steps[1] as HTMLElement).getByText('Nobody could be told')).toHaveAttribute('data-tone', 'warning')
-    expect(steps[2]).not.toHaveTextContent('after')
+    expect(steps[2]).not.toHaveTextContent('rule wait')
     const overdue = notices.querySelector('li[data-kind="OVERDUE"]')!
     expect(overdue).toHaveTextContent('Target: role'); expect(within(overdue as HTMLElement).getByText('Nobody could be told')).toHaveAttribute('data-tone', 'warning')
     expect(container.querySelector('[data-tone="success"]')).toBeNull()
@@ -286,6 +286,14 @@ describe('RemoteOperationsWorkspace', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Save draft' }))
     await waitFor(() => expect(posts).toHaveLength(1))
     expect(posts[0].body).toMatchObject({ overdueTargetRoleId: ops })
+  })
+
+  it('QA S3 #1: without the role list (no configure right) a named overdue role is shown as set, never as missing', async () => {
+    overviewReply = () => json(overview({ state: 'ACTIVE', canConfigure: false, active: profile({ state: 'ACTIVE', approvedBy: me, approvedAt: at,
+      overdueTargetRoleId: '88888888-8888-4888-8888-888888888881' }) }))
+    open(`/app/remote-operations?vessel=${ship}`)
+    expect(await screen.findByText('A role (visible with the configure right)')).toBeInTheDocument()
+    expect(screen.queryByTestId('overdue-target-unknown')).toBeNull()
   })
 
   it('checks the note length from maxNote before sending a person event', async () => {

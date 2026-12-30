@@ -374,10 +374,10 @@ public static class RemoteOperationEndpoints
         var previous = await ActiveProfile(db, c.Vessel, c.Ct);
         // A retirement retires the active revision; without one there is nothing to switch off.
         if (draft.Kind == RemoteOperationPolicy.RetirementKind && previous == null) return PmsOutcome.Fail(422, RemoteOperationPolicy.NotConfiguredCode);
-        // RAD-008-S3: a role retired since the draft was saved is not approved as the overdue target.
+        if (await Recheck(c, CanConfigure) is { } denied) return denied;
+        // RAD-008-S3 (QA S3 #4: after the right is read again): a role retired since the draft was saved is not approved as the overdue target.
         if (draft.Kind == RemoteOperationPolicy.ConfigurationKind && draft.OverdueTargetRoleId is { } role && !await LiveRole(db, role, c.Ct))
             return PmsOutcome.Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["overdueTargetRoleId"] = ["unavailable"] });
-        if (await Recheck(c, CanConfigure) is { } denied) return denied;
         // The previous approved revision is superseded first (one ACTIVE per vessel), then the draft becomes ACTIVE (or RETIRED), in one transaction.
         if (previous != null)
         {
