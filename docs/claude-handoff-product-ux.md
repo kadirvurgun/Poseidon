@@ -24,7 +24,7 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
    - Yerel: build 0/0, pending yok, Domain 3673/3673, Persistence 419/419, API unit 1020/1020, script'ler 44/44, vitest 49/49 (+i18n/menü/yardım 105/105), tsc/eslint/i18n temiz. PG `RemoteOperationMonitorApiTests` DEFERRED → CI.
    - Varsayımlar: gecikme kaynağın saatine göre; bildirim yalnız uygulama içi ve kapatılamaz; müdahalenin önem derecesi yok → CRITICAL sayılır (yalnız yönlendirme); `OpenedBy` = olayı gönderen entegrasyon principal'i.
    - Bağımsız QA: blocker yok. M1 (bekleyen kayıp sorgusunda sınır, filtrelerden önce uygulanıyordu) ve M2 (yeni revizyon bekleyen kaybı düşürüyordu) düzeltildi. m3/m5/m6/m8 düzeltildi, m4 belgelendi. Açık: m7, nit #9/#11. Düzeltmeler yerelde: build 0/0, API unit 1020/1020, Domain RAD-008 33/33. Yeni PG vakası CI'da koşacak.
-   - Push: 67cfeb2f push edildi (CI 52692353016). QA düzeltme commit'i yalnız bu koşu bittikten sonra push edilir (koşu sürerken push yok). Bu oturum push edemediyse **sıradaki oturum önce push etsin**.
+   - **CI 52692353016 (67cfeb2f): 8/8 YEŞİL.** `RemoteOperationMonitorApiTests` PG vakası CI'da geçti. QA düzeltmeleri 377899fb ve bu not sonrasında push edildi. **Sıradaki oturum önce bu son koşuya baksın.** Yeni PG vakası `QA_S2_many_restored_losses...` ilk kez orada koşuyor; kırmızıysa CI protokolünü uygula.
    - Sıradaki iş: (a) **önce 67cfeb2f CI koşusuna bak** (PG testleri ilk kez orada koşar; kırmızıysa CI protokolü); (b) RAD-008-S3 (e-posta/push kanalı, bildirim hedefinin müşteri ayarı, UXF-05 servis taşıması); (c) RAD-007-S3 nit #5 ve SQL ön filtre; (d) S1/S2 kalan QA maddeleri (S1 #4/#6/#12; S2 #3/#4/#7).
 
 0000000. **30.12 03:40 oturumu — CI düzeltildi, RAD-008-S1 TAMAM (PRODUCT-UX-28):**

@@ -1,6 +1,6 @@
 # PRODUCT-UX-29 — RAD-008-S2 uzaktan operasyon: gecikmeli açılış, süre aşımı bildirimi, UXF-10 yükseltmesi
 
-Durum: AUTHORED_LOCALLY_VALIDATED (yerel hedefli testler geçti; PG testleri yerelde DEFERRED, CI'da koşacak). Canonical kabul değildir; pilot/uzman kapıları açık.
+Durum: S2 CI_VALIDATED (CI 52692353016, 67cfeb2f, 8/8 yeşil; PG `RemoteOperationMonitorApiTests` dahil). QA düzeltmeleri (377899fb) yerelde doğrulandı, CI'ları sonraki koşuda. Canonical kabul değildir; pilot/uzman kapıları açık.
 Kaynak: `docs/requirements/po-rad-20261210.md:16` (RAD-008), tasarım `docs/analysis/rad-008-remote-operations-20261230.md` §3 ("LINK_LOST > N dk", "Süre aşımında UXF-10 yükseltmesi"). S1: `docs/phases/PRODUCT-UX-28.md`. Canonical 121 iş / 970 SP sayımına girmez.
 Commit'ler: 67cfeb2f (S2), QA düzeltmeleri bu raporla aynı commit'te.
 
