@@ -1,7 +1,7 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-30 (08:40 zamanlanmış oturumu)
+Güncelleme: 2026-12-30 (13:40 zamanlanmış oturumu)
 in_progress: yok
 
 ## Görev
@@ -17,6 +17,26 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
 - Kota: `usage.json` `fiveHourPct` ≥95 → dur, bu dosyayı güncelle, commit/push. ≥90 → yeni alt-ajan yok. En fazla 3 alt-ajan.
 
 ## Sıradaki iş (sıra)
+
+000000000. **30.12 13:40 oturumu — RAD-008-S3 yazıldı (PRODUCT-UX-30):**
+   - Başlangıç: CI 52702819650 (34a3b6e8; S2 QA düzeltmeleri dahil) YEŞİL. local-identity dalında yeni commit yok, zaten birleşik. Docker kapalı, bu yüzden PG testleri yerelde DEFERRED.
+   - ac8175cf iki şey ekledi:
+     - **Yükseltme zinciri:** bekleme süresi dolan her kural ayrı bir adım; adım başına tek satır, `IX_RemoteInterventionNotices_OneStep`.
+     - **Süre aşımı bildirim hedefi:** profilde `OverdueTargetRoleId` (müşteri ayarı, dört gözle onaylanır). Rol taşıyan kimse yoksa `NO_RECIPIENT` olur; başka birine geri düşülmez.
+   - Aynı commit'te: migration `20261230105246_Rad008S3ChainAndOverdueTarget`, API alanları (`step`, `waitMinutes`, `targetRoles`), web (rol seçimi, numaralı adımlar), 17 dil.
+   - Bağımsız QA: blocker yok. Düzeltilenler b89cd8f3'te: #1 (yetkisiz okuyucuya yanlış "rol yok" uyarısı), #4, #5, #6, #7, #8. Belgelenenler: #2 (geri alma prosedürü) ve #3. Açık kalan: #9 nit.
+   - Yerel: build 0/0, pending yok, Domain 3675/3675, Persistence 421/421, API unit 1020/1020, script'ler 44/44, vitest 22/22 (+i18n vb. 102/102), tsc/eslint/i18n temiz. PG `S3_each_due_rule_...` DEFERRED, CI'da koşacak.
+   - **CI 52738075224 (ac8175cf) oturum sonunda hâlâ koşuyordu.** b89cd8f3 ve bu not, o koşu bitince push edildi (aşağıdaki son satıra bakın). **Sıradaki oturum önce bu iki koşuya baksın;** kırmızıysa CI protokolünü uygula. Yeni SQL (`Count` + `ruleIds.Contains`) Npgsql'de ilk kez CI'da çevriliyor.
+   - Varsayımlar:
+     - E-posta kanalı ve servis taşıması (UXF-05) bu pakette yok. İkisi de kimlik dalının alanında (`IdentityMailOutbox`, servis kimlik doğrulaması), bu yüzden S4'e kaldı.
+     - Rol hedefinde alıcı için `remoteops.read` + gemi kapsamı yeterli.
+     - Aynı kişiye iki adımdan tek gelen kutusu kaydı gider.
+   - Sıradaki iş:
+     - (a) CI sonuçları.
+     - (b) RAD-008-S4: e-posta/push kanalı ve servis taşıması. Kimlik dalı birleşmeden başlanmaz. Başlanamıyorsa (c)'ye geç.
+     - (c) RAD-007-S3 nit #5 ve SQL ön filtre.
+     - (d) S1/S2 kalan QA maddeleri: S1 #4/#6/#12; S2 #3/#4/#7.
+     - (e) Analiz bölüm 3 / PO RAD listesinde sıradaki aday.
 
 00000000. **30.12 08:40 oturumu — RAD-008-S2 yazıldı (PRODUCT-UX-29):**
    - Başlangıç: CI 52679616124 (9bed88dc, docs) YEŞİL; local-identity dalı zaten birleşik (yeni commit yok); Docker kapalı → PG testleri yerelde DEFERRED.
