@@ -1,7 +1,9 @@
 {
   "uat_qa_20261229": {
-    "state": "AUTHORED_LOCALLY_VERIFIED_CI_PENDING_NOT_ACCEPTED",
+    "state": "MERGED_DEPLOYED_UAT_NOT_ACCEPTED",
     "branch": "fix/uat-qa-20261229",
+    "merge": "main@62e2f130 (PR #94)",
+    "uat_deploy": "52641417960 success, tag uat-20261229-62e2f13",
     "base": "origin/main@72816e8e",
     "report": "docs/phases/UAT-QA-20261229.md",
     "scope": [
@@ -14,12 +16,12 @@
       "api_unit_targeted": "PASS_6_OF_6",
       "ef_pending_model_changes": "NONE",
       "tsc": "PASS_EXIT_0",
-      "eslint_all": "PASS_0_ERRORS",
+      "eslint_all": "PASS_0_WARNINGS",
       "vitest_full_post_merge": "PASS_6100_OF_6100",
-      "api_pg": "DEFERRED_TO_CI",
-      "playwright": "DEFERRED_TO_CI",
+      "api_pg": "PASS_CI_52616393285",
+      "playwright": "PASS_CI_52616393285",
       "independent_qa_backend": "REQUEST_CHANGES_ADDRESSED",
-      "required_ci": "PENDING"
+      "required_ci": "PASS_CI_52616393285_AND_MAIN_52629168890"
     },
     "accepted_tasks_added": 0,
     "accepted_story_points_added": 0
