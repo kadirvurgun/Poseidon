@@ -42,7 +42,7 @@ public sealed partial class DirectoryWorkspaceTests
 
         // The configured types only; an unsupported type names the file field and stages nothing.
         var empty = (await c.GetFromJsonAsync<RecordFileListDto>("/api/v1/" + files, Ct))!;
-        Assert.True(empty.CanWrite); Assert.Empty(empty.Items); Assert.False(empty.Truncated); Assert.Contains("application/pdf", empty.AllowedTypes);
+        Assert.True(empty.CanWrite); Assert.Empty(empty.Items); Assert.False(empty.Truncated); Assert.Equal(["image/png"], empty.AllowedTypes); // the test host configures no Files:AllowedTypes: the source default only
         await AssertCode(await Send(c, files, RecordStage("text/html", "FICTIONAL page.html")), HttpStatusCode.BadRequest, "file_type_or_size_invalid");
         await AssertCode(await Send(c, files, RecordStage(name: "bad/../name.png")), HttpStatusCode.BadRequest, "invalid_file_metadata");
         await AssertCode(await Send(c, files, RecordStage(), key: ""), HttpStatusCode.BadRequest, "invalid_idempotency_key");
