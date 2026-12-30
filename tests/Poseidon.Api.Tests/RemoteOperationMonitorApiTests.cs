@@ -17,8 +17,8 @@ public sealed partial class DirectoryWorkspaceTests
     private sealed class RemoteOpsClock(TimeSpan ahead) : TimeProvider { public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + ahead; }
     private static RemoteOperationMonitor RemoteOpsMonitor(IServiceProvider s, TimeSpan ahead) => new(s.GetRequiredService<DueNoticeDatabase>(), new RemoteOperationMonitorSettings { Enabled = false },
         s.GetRequiredService<FederationSettings>(), new RemoteOpsClock(ahead), s.GetRequiredService<ILogger<RemoteOperationMonitor>>());
-    private WebApplicationFactory<Program> QuietRemoteOpsHost() => Host().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?>
-        { ["RemoteOperations:Monitor:Enabled"] = "false" })));
+    // The shared host keeps the background loop off (DirectoryWorkspaceTests.Host).
+    private WebApplicationFactory<Program> QuietRemoteOpsHost() => Host();
 
     [Fact]
     [Trait("Category", "Integration")]
@@ -56,7 +56,7 @@ public sealed partial class DirectoryWorkspaceTests
         federation.Memberships[0] = federation.Memberships[0] with { RoleReferences = [shoreOps.ToString("D")] };
         await Token(client);
         var overview = await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct));
-        Assert.Equal(2, overview.PendingOpenings);
+        Assert.True(overview.PendingOpenings >= 2);
         Assert.Equal(at.AddMinutes(10), overview.Events.Single(e => e.Id == lost.Event.Id).OpensAt!.Value, TimeSpan.FromMilliseconds(1));
         Assert.All(overview.Events.Where(e => e.Source == back), e => Assert.Null(e.OpensAt));
 
@@ -73,7 +73,7 @@ public sealed partial class DirectoryWorkspaceTests
             opened = single.Id;
             Assert.Empty(await db.RemoteInterventionNotices.Where(n => n.InterventionId == opened).ToArrayAsync(Ct));
         }
-        Assert.Equal(0, (await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct))).PendingOpenings);
+        Assert.All((await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct))).Events.Where(e => e.Source == waiting), e => Assert.Null(e.OpensAt));
 
         // A company escalation rule for interventions (UXF-10) names the role of the person.
         var rule = new NotificationEscalationRule { TenantId = tenant, Id = Guid.NewGuid(), Name = "FICTIONAL intervention escalation " + Guid.NewGuid().ToString("N")[..6],
@@ -118,5 +118,57 @@ public sealed partial class DirectoryWorkspaceTests
             var row = await db.NotificationEscalationRules.SingleAsync(r => r.Id == rule.Id, Ct); row.Active = false; row.Revision++; row.UpdatedAt = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(Ct);
         }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    [Trait("Requirement", "RAD-008")]
+    public async Task QA_S2_many_restored_losses_and_a_new_revision_never_hide_a_waiting_loss()
+    {
+        await using var host = QuietRemoteOpsHost(); using var client = Client(host);
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), system = Guid.NewGuid(), tenant = seed.Tenants[0].Id;
+        await RemoteOpsDelayProfile(client, host.Services, a, b, 10);
+        var flapping = "FIC-ROC-" + Guid.NewGuid().ToString("N")[..6]; var real = "FIC-ROC-" + Guid.NewGuid().ToString("N")[..6];
+        var at = DateTimeOffset.UtcNow.AddMinutes(-3);
+        // QA S2 #1: more restored losses than the bound of one read, all older than the real one (FICTIONAL rows of a flapping link).
+        await using (var db = Db())
+        {
+            var now = DateTimeOffset.UtcNow;
+            for (var n = 0; n < RemoteOperationPolicy.MaxPending + 5; n++)
+            {
+                var lostAt = at.AddMinutes(-60).AddSeconds(n);
+                db.RemoteOperationEvents.Add(new() { TenantId = tenant, VesselId = SeedVessel.Id, Id = Guid.NewGuid(), Type = RemoteOperationPolicy.LinkLost, Origin = RemoteOperationPolicy.Integration,
+                    Source = flapping, ExternalId = $"flap-lost-{n}", SourceTime = lostAt, ReceivedAt = now, RecordedBy = system });
+                db.RemoteOperationEvents.Add(new() { TenantId = tenant, VesselId = SeedVessel.Id, Id = Guid.NewGuid(), Type = RemoteOperationPolicy.LinkRestored, Origin = RemoteOperationPolicy.Integration,
+                    Source = flapping, ExternalId = $"flap-back-{n}", SourceTime = lostAt.AddMilliseconds(500), ReceivedAt = now, RecordedBy = system });
+            }
+            await db.SaveChangesAsync(Ct);
+        }
+        RemoteOpsIngestor(host.Services, system); await Token(client);
+        var lost = await PmsOk<RemoteOperationEventOutcome>(await Send(client, $"{RemoteOps}/events/ingest", new RemoteOperationIngestCommand(real, "evt-real-1", RemoteOperationPolicy.LinkLost, at)));
+        Assert.Null(lost.Intervention);
+        // QA S2 #2: a new revision (now without a delay) is approved while the loss waits; the loss still waits and then opens.
+        await RemoteOpsDelayProfile(client, host.Services, b, a, 0);
+        RemoteOpsActor(host.Services, a, "Human", RemoteOpsPeople); await Token(client);
+        var overview = await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct));
+        // Other tests share the vessel: at least this loss waits, and no loss of the flapping link does.
+        Assert.True(overview.PendingOpenings >= 1);
+        Assert.NotNull(overview.Events.Single(e => e.Id == lost.Event.Id).OpensAt);
+        Assert.All(overview.Events.Where(e => e.Source == flapping), e => Assert.Null(e.OpensAt));
+        await RemoteOpsMonitor(host.Services, TimeSpan.Zero).RunTenantAsync(tenant, Ct);
+        await using (var db = Db())
+        {
+            Assert.Equal((Guid?)lost.Event.Id, (await db.InterventionRequests.AsNoTracking().SingleAsync(i => i.OpeningSource == real, Ct)).OpeningEventId);
+            Assert.False(await db.InterventionRequests.AnyAsync(i => i.OpeningSource == flapping, Ct));
+        }
+    }
+    private async Task RemoteOpsDelayProfile(HttpClient client, IServiceProvider services, Guid author, Guid approver, int delay)
+    {
+        RemoteOpsActor(services, author, "Human", RemoteOpsPeople); await Token(client);
+        var page = await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct));
+        var draft = (await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles", new RemoteOperationProfileDraftCommand(Guid.NewGuid(), "FICTIONAL-REMOTE-CLASS",
+            ["LINK_LOST"], 15, DraftVersion: page.Draft?.Version, OpenDelayMinutes: delay)))).Profile;
+        RemoteOpsActor(services, approver, "Human", RemoteOpsPeople); await Token(client);
+        await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles/{draft.Id}/approve", new RemoteOperationProfileApproveCommand(draft.Version)));
     }
 }

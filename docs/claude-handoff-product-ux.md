@@ -1,7 +1,7 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-30 (03:40 zamanlanmış oturumu)
+Güncelleme: 2026-12-30 (08:40 zamanlanmış oturumu)
 in_progress: yok
 
 ## Görev
@@ -17,6 +17,15 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
 - Kota: `usage.json` `fiveHourPct` ≥95 → dur, bu dosyayı güncelle, commit/push. ≥90 → yeni alt-ajan yok. En fazla 3 alt-ajan.
 
 ## Sıradaki iş (sıra)
+
+00000000. **30.12 08:40 oturumu — RAD-008-S2 yazıldı (PRODUCT-UX-29):**
+   - Başlangıç: CI 52679616124 (9bed88dc, docs) YEŞİL; local-identity dalı zaten birleşik (yeni commit yok); Docker kapalı → PG testleri yerelde DEFERRED.
+   - 67cfeb2f: profil `OpenDelayMinutes` (gecikmeli LINK_LOST açılışı), `RemoteOperationMonitor` (BackgroundService; gecikmeli açılış, süre aşımı uygulama içi bildirimi, UXF-10 kuralıyla `REMOTE_INTERVENTION`/`ANY` yükseltmesi, kimse yoksa NO_RECIPIENT), `RemoteInterventionNotices` tablosu + guard + audit, gelen kutusu maskesi, migration `20261230055210_Rad008S2MonitorAndNotices`, web (gecikme alanı, açılış rozeti, olaydan müdahale açma, "Kimlere bildirildi"), 17 dil. Rapor `docs/phases/PRODUCT-UX-29.md`.
+   - Yerel: build 0/0, pending yok, Domain 3673/3673, Persistence 419/419, API unit 1020/1020, script'ler 44/44, vitest 49/49 (+i18n/menü/yardım 105/105), tsc/eslint/i18n temiz. PG `RemoteOperationMonitorApiTests` DEFERRED → CI.
+   - Varsayımlar: gecikme kaynağın saatine göre; bildirim yalnız uygulama içi ve kapatılamaz; müdahalenin önem derecesi yok → CRITICAL sayılır (yalnız yönlendirme); `OpenedBy` = olayı gönderen entegrasyon principal'i.
+   - Bağımsız QA: blocker yok. M1 (bekleyen kayıp sorgusunda sınır, filtrelerden önce uygulanıyordu) ve M2 (yeni revizyon bekleyen kaybı düşürüyordu) düzeltildi. m3/m5/m6/m8 düzeltildi, m4 belgelendi. Açık: m7, nit #9/#11. Düzeltmeler yerelde: build 0/0, API unit 1020/1020, Domain RAD-008 33/33. Yeni PG vakası CI'da koşacak.
+   - Push: 67cfeb2f push edildi (CI 52692353016). QA düzeltme commit'i yalnız bu koşu bittikten sonra push edilir (koşu sürerken push yok). Bu oturum push edemediyse **sıradaki oturum önce push etsin**.
+   - Sıradaki iş: (a) **önce 67cfeb2f CI koşusuna bak** (PG testleri ilk kez orada koşar; kırmızıysa CI protokolü); (b) RAD-008-S3 (e-posta/push kanalı, bildirim hedefinin müşteri ayarı, UXF-05 servis taşıması); (c) RAD-007-S3 nit #5 ve SQL ön filtre; (d) S1/S2 kalan QA maddeleri (S1 #4/#6/#12; S2 #3/#4/#7).
 
 0000000. **30.12 03:40 oturumu — CI düzeltildi, RAD-008-S1 TAMAM (PRODUCT-UX-28):**
    - CI 52630431296 (181a23cf, yalnız docs) KIRMIZIYDI: `The_assigned_Tug_Master_gives_GO...` (`ReadinessEndToEndApiTests.cs:407/414`). Teşhis: iş penceresi UTC gece yarısını aşıyordu; `CrewEligibilityEvaluator.cs:155` MSMD'nin son takvim gününün sonuna kadar geçerli olmasını istiyor, testteki kurgusal `human.verify` yetkisi 1 gündü (`HumanReviewEndpoints.cs:544` geçerliliği buna kısıtlıyor). Ürün davranışı temkinli ve doğru; düzeltme test yardımcısında (`TugOwningCapacityTests.CapacityHuman` yetkisi 3 gün), 4a0542de. **CI 52649509426: 8/8 YEŞİL** (bu koşu gece yarısını aşmadı; senaryo CI'da bizzat sınanmadı, ama mantık kodla doğrulandı). Bu dalda 1. düzeltme denemesi.

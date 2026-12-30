@@ -141,28 +141,41 @@ public static class RemoteOperationEndpoints
     private static async Task<RemoteInterventionNotice[]> Notices(PoseidonDbContext db, Guid vessel, Guid[] interventions, CancellationToken ct) =>
         interventions.Length == 0 ? [] : await db.RemoteInterventionNotices.AsNoTracking().Where(n => n.VesselId == vessel && interventions.Contains(n.InterventionId)).ToArrayAsync(ct);
 
-    // RAD-008-S2: the LINK_LOST events of the ACTIVE rule that wait for its delay: received while this revision is active (an earlier rule does not
-    // decide them), opened nothing, became visible on nothing, were not restored by the same source since, and no intervention of that source covers
-    // them. The oldest first. Shared by the overview (OpensAt) and the monitor (which opens the due ones).
+    // RAD-008-S2: the LINK_LOST events that wait for the ACTIVE rule to open them: received while the LINK_LOST rule was in force without a break
+    // (QA S2 #2: a newer revision never drops a loss that waited under the previous one, also when it has no delay any more), opened nothing,
+    // became visible on nothing, were not restored by the same source since, and no intervention covers them. QA S2 #1: every condition is in SQL
+    // before the bound, so restored losses can never fill it and hide a later one. QA S2 #3: a person's intervention covers only the loss it was
+    // opened from; a rule's intervention of the same source covers while live and when it was opened or closed after the loss arrived.
+    // The oldest first. Shared by the overview (OpensAt) and the monitor (which opens the due ones).
     internal static async Task<(RemoteOperationEvent Event, DateTimeOffset OpensAt)[]> PendingLosses(PoseidonDbContext db, RemoteOperationProfile profile, int take, CancellationToken ct)
     {
-        if (!RemoteOperationPolicy.OpensLater(profile.OpenDelayMinutes, RemoteOperationPolicy.LinkLost) || !RemoteOperationPolicy.Split(profile.OpenOn).Contains(RemoteOperationPolicy.LinkLost)
-            || profile.ApprovedAt is not { } since) return [];
+        if (!RemoteOperationPolicy.Split(profile.OpenOn).Contains(RemoteOperationPolicy.LinkLost) || profile.ApprovedAt == null) return [];
         var vessel = profile.VesselId;
-        var losses = await db.RemoteOperationEvents.AsNoTracking().Where(e => e.VesselId == vessel && e.Type == RemoteOperationPolicy.LinkLost && e.Origin == RemoteOperationPolicy.Integration &&
-                e.InterventionId == null && e.ReceivedAt >= since && !db.InterventionRequests.Any(i => i.VesselId == vessel && i.OpeningEventId == e.Id))
+        var since = await LinkRuleSince(db, profile, ct);
+        string lost = RemoteOperationPolicy.LinkLost, restored = RemoteOperationPolicy.LinkRestored, rule = RemoteOperationPolicy.RuleTrigger; var live = RemoteOperationPolicy.Live;
+        var losses = await db.RemoteOperationEvents.AsNoTracking().Where(e => e.VesselId == vessel && e.Type == lost && e.Origin == RemoteOperationPolicy.Integration &&
+                e.InterventionId == null && e.ReceivedAt >= since && !db.InterventionRequests.Any(i => i.VesselId == vessel && i.OpeningEventId == e.Id) &&
+                !db.RemoteOperationEvents.Any(r => r.VesselId == vessel && r.Type == restored && r.Source == e.Source && r.SourceTime >= e.SourceTime) &&
+                !db.InterventionRequests.Any(i => i.VesselId == vessel && i.Trigger == rule && i.OpeningType == lost && i.OpeningSource == e.Source &&
+                    (live.Contains(i.State) || i.OpenedAt >= e.ReceivedAt || i.ClosedAt >= e.ReceivedAt)))
             .OrderBy(e => e.SourceTime).ThenBy(e => e.Id).Take(take).ToArrayAsync(ct);
-        if (losses.Length == 0) return [];
-        var sources = losses.Select(e => e.Source!).Distinct().ToArray(); var oldest = losses.Min(e => e.SourceTime); var earliest = losses.Min(e => e.ReceivedAt);
-        var restores = (await db.RemoteOperationEvents.AsNoTracking().Where(e => e.VesselId == vessel && e.Type == RemoteOperationPolicy.LinkRestored && sources.Contains(e.Source!) && e.SourceTime >= oldest)
-            .Select(e => new { e.Source, e.SourceTime }).ToArrayAsync(ct)).ToLookup(e => e.Source!, e => e.SourceTime);
-        var live = RemoteOperationPolicy.Live;
-        var covering = (await db.InterventionRequests.AsNoTracking().Where(i => i.VesselId == vessel && i.OpeningType == RemoteOperationPolicy.LinkLost && sources.Contains(i.OpeningSource!) &&
-                (live.Contains(i.State) || i.OpenedAt >= earliest || i.ClosedAt >= earliest))
-            .Select(i => new { i.OpeningSource, i.State, i.OpenedAt, i.ClosedAt }).ToArrayAsync(ct)).ToLookup(i => i.OpeningSource!);
-        return [.. losses.Where(e => !RemoteOperationPolicy.Restored(e.SourceTime, restores[e.Source!]) &&
-                !covering[e.Source!].Any(i => RemoteOperationPolicy.Covered(e.ReceivedAt, i.State, i.OpenedAt, i.ClosedAt)))
-            .Select(e => (e, RemoteOperationPolicy.OpensAt(e.SourceTime, profile.OpenDelayMinutes)))];
+        return [.. losses.Select(e => (e, RemoteOperationPolicy.OpensAt(e.SourceTime, profile.OpenDelayMinutes)))];
+    }
+
+    // When the LINK_LOST rule came into force without a break up to the ACTIVE revision: the earliest approval of the run of approved configurations
+    // that all open on LINK_LOST, ending at a retirement or a configuration without that rule.
+    private static async Task<DateTimeOffset> LinkRuleSince(PoseidonDbContext db, RemoteOperationProfile active, CancellationToken ct)
+    {
+        string[] approved = [RemoteOperationPolicy.Active, RemoteOperationPolicy.Superseded, RemoteOperationPolicy.Retired];
+        var history = await db.RemoteOperationProfiles.AsNoTracking().Where(p => p.VesselId == active.VesselId && approved.Contains(p.State) && p.ApprovedAt != null && p.ApprovedAt <= active.ApprovedAt)
+            .OrderByDescending(p => p.ApprovedAt).ThenByDescending(p => p.Revision).Select(p => new { p.Kind, p.OpenOn, p.ApprovedAt }).ToArrayAsync(ct);
+        var since = active.ApprovedAt!.Value;
+        foreach (var p in history)
+        {
+            if (p.Kind != RemoteOperationPolicy.ConfigurationKind || !RemoteOperationPolicy.Split(p.OpenOn).Contains(RemoteOperationPolicy.LinkLost)) break;
+            since = p.ApprovedAt!.Value;
+        }
+        return since;
     }
 
     private static async Task<IResult?> ReadGate(HttpContext h, PoseidonDbContext db, Guid vessel, Guid? id = null)

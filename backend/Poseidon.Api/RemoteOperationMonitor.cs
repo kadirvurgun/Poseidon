@@ -64,7 +64,8 @@ public sealed class RemoteOperationMonitor(DueNoticeDatabase database, RemoteOpe
     private async Task<RemoteOperationMonitorRun> OpenDelayedAsync(PoseidonDbContext db, RemoteOperationProfile[] profiles, CancellationToken ct)
     {
         int opened = 0, errored = 0;
-        foreach (var profile in profiles.Where(p => p.OpenDelayMinutes > 0))
+        // QA S2 #2: also a rule without a delay opens the losses that waited under an earlier revision.
+        foreach (var profile in profiles.Where(p => RemoteOperationPolicy.Split(p.OpenOn).Contains(RemoteOperationPolicy.LinkLost)))
         {
             var now = time.GetUtcNow();
             (RemoteOperationEvent Event, DateTimeOffset OpensAt)[] pending;
@@ -108,7 +109,12 @@ public sealed class RemoteOperationMonitor(DueNoticeDatabase database, RemoteOpe
     {
         if (budget <= 0) return RemoteOperationMonitorRun.None;
         var now = time.GetUtcNow(); var vessels = profiles.Select(p => p.VesselId).ToArray(); var live = RemoteOperationPolicy.Live;
-        var interventions = await db.InterventionRequests.AsNoTracking().Where(i => vessels.Contains(i.VesselId) && live.Contains(i.State)).OrderBy(i => i.DueAt).ThenBy(i => i.Id).Take(MaxPerRun * 2).ToArrayAsync(ct);
+        // QA S2 #8: interventions told on both counts are left out in SQL, so they cannot fill the bound and starve newer ones.
+        string raised = RemoteOperationPolicy.NoticeRaised, overdueKind = RemoteOperationPolicy.OverdueNotice, escalationKind = RemoteOperationPolicy.EscalationNotice;
+        var interventions = await db.InterventionRequests.AsNoTracking().Where(i => vessels.Contains(i.VesselId) && live.Contains(i.State) &&
+                !(db.RemoteInterventionNotices.Any(n => n.InterventionId == i.Id && n.Kind == overdueKind && n.State == raised) &&
+                  db.RemoteInterventionNotices.Any(n => n.InterventionId == i.Id && n.Kind == escalationKind && n.State == raised)))
+            .OrderBy(i => i.DueAt).ThenBy(i => i.Id).Take(MaxPerRun * 2).ToArrayAsync(ct);
         if (interventions.Length == 0) return RemoteOperationMonitorRun.None;
         var ids = interventions.Select(i => i.Id).ToArray();
         var known = (await db.RemoteInterventionNotices.AsNoTracking().Where(n => ids.Contains(n.InterventionId)).ToArrayAsync(ct)).ToDictionary(n => (n.InterventionId, n.Kind));
@@ -201,7 +207,7 @@ public sealed class RemoteOperationMonitor(DueNoticeDatabase database, RemoteOpe
             {
                 var keys = recipients.Select(r => Key(i.Id, kind, r)).ToArray();
                 var shown = (await db.InboxNotices.AsNoTracking().Where(n => keys.Contains(n.DedupeKey)).Select(n => n.DedupeKey).ToArrayAsync(ct)).ToHashSet(StringComparer.Ordinal);
-                // In the app only: the person who may act sees it in the inbox; it cannot be switched off and carries no text of the situation.
+                // In the inbox (QA S2 #6: the inbox also offers it as web push, which the person may switch off); it carries no text of the situation.
                 foreach (var person in recipients) if (!shown.Contains(Key(i.Id, kind, person)))
                     db.InboxNotices.Add(new() { TenantId = db.TenantId, Id = Guid.NewGuid(), RecipientId = person, Topic = RemoteOperationPolicy.TopicOf(kind), RecordKind = RemoteOperationPolicy.InterventionKind,
                         RecordId = i.Id, VesselId = i.VesselId, RecordState = i.State, Route = RemoteOperationPolicy.InterventionRoute(i.VesselId, i.Id), DedupeKey = Key(i.Id, kind, person),

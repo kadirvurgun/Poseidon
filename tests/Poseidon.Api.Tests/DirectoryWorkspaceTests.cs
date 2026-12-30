@@ -63,6 +63,8 @@ public sealed partial class DirectoryWorkspaceTests(OwnedPostgresFixture fixture
         b.UseEnvironment("Test");
         b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?>
         {
+            // RAD-008-S2 QA #5: the remote operation monitor never runs by itself in the shared test database; its tests drive it.
+            ["RemoteOperations:Monitor:Enabled"] = "false",
             ["CrewPositionPolicy:TimeZone"] = "UTC",
             ["CrewPositionPolicy:PeriodSemantics"] = "StartInclusiveEndExclusive",
             ["CrewPositionPolicy:Version"] = "synthetic-position-v1",

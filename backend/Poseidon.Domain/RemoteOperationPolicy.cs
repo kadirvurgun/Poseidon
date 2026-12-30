@@ -156,12 +156,14 @@ public static class RemoteOperationPolicy
     public static DateTimeOffset OpensAt(DateTimeOffset lostAt, int openDelayMinutes) => lostAt.AddMinutes(openDelayMinutes);
     // A restore of the same source at or after the loss (by the source's clock) ends the wait; an older restore does not.
     public static bool Restored(DateTimeOffset lostAt, IEnumerable<DateTimeOffset> restoredAt) => restoredAt.Any(r => r >= lostAt);
-    // An intervention of the same source covers a pending loss when it was live, or was opened or closed, at or after the moment the loss was received.
+    // A rule's intervention of the same source covers a pending loss when it was live, or was opened or closed, at or after the moment the loss was
+    // received (RemoteOperationEndpoints.PendingLosses applies the same condition in SQL). A person's intervention covers only the loss it was opened from.
     public static bool Covered(DateTimeOffset receivedAt, string state, DateTimeOffset openedAt, DateTimeOffset? closedAt) =>
         Live.Contains(state, StringComparer.Ordinal) || openedAt >= receivedAt || closedAt >= receivedAt;
 
     // RAD-008-S2 reminders (UXF-10 bridge). OVERDUE: the people who may act on the vessel are told once that the response time passed. ESCALATION: an
-    // in-force company escalation rule (NotificationEscalationRulePolicy.DecideIntervention) passes an unclaimed intervention on to its target once.
+    // in-force company escalation rule (NotificationEscalationRulePolicy.DecideIntervention) passes an unclaimed intervention on to its target once
+    // (QA S2 #4: one escalation step per intervention, the shortest due rule; a chain of several rules is not followed - S3 candidate).
     // Nobody to tell is recorded as NO_RECIPIENT and shown on the intervention; it is told as soon as somebody can be. Telling changes nothing of the intervention.
     public const string InterventionKind = "REMOTE_INTERVENTION";
     public const string OverdueNotice = "OVERDUE", EscalationNotice = "ESCALATION";
