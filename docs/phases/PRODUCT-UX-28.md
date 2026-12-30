@@ -1,6 +1,6 @@
 # PRODUCT-UX-28 — RAD-008-S1 uzaktan/yarı otonom operasyon: profil, olay günlüğü, müdahale kuyruğu
 
-Durum: AUTHORED_LOCALLY_VALIDATED. Bağımsız QA yapıldı (1 blocker, 4 major, minor m1/m2/m6 düzeltildi). PG integration testleri yerelde DEFERRED (Docker yok); CI'da koşacak.
+Durum: CI_VALIDATED (CI 52670301637, cee473b6, 8/8 yeşil; PG `RemoteOperationApiTests` dahil). Bağımsız QA yapıldı (1 blocker, 4 major, minor m1/m2/m6 düzeltildi). Canonical kabul değildir; pilot/uzman kapıları açık.
 Kaynak: `docs/requirements/po-rad-20261210.md:16` (RAD-008), tasarım `docs/analysis/rad-008-remote-operations-20261230.md` §3/§6. Canonical 121 iş / 970 SP sayımına girmez.
 Commit'ler: 6a2f66ec (backend), 6922d39c (QA düzeltmeleri), c881a26d (UI).
 
@@ -24,7 +24,7 @@ Commit'ler: 6a2f66ec (backend), 6922d39c (QA düzeltmeleri), c881a26d (UI).
 | Script'ler (endpoint_profiles, pre_pilot_security_gate, regression_inventory, s1_audit_contract, i18n_untranslated) | 44/44 |
 | vitest `RemoteOperationsWorkspace.test.tsx` | 14/14; etkilenen dosyalar 1582/1582 |
 | tsc / eslint / i18n | temiz |
-| PG `RemoteOperationApiTests` | DEFERRED (CI) |
+| PG `RemoteOperationApiTests` | yerelde DEFERRED; CI 52660224413'te geçti. Aynı koşuda audit kapsamı + menü sayısı hatası → cee473b6 ile düzeltildi, CI 52670301637 8/8 yeşil |
 
 ## Açık / sonraki
 - S2: UXF-10 süre aşımı yükseltmesi (şimdi yalnız `DueAt`/`Overdue` gösteriliyor); "LINK_LOST > N dk" gecikmeli açılış (S1 hemen açar); entegrasyon için oturum+CSRF dışı servis taşıması (UXF-05 bağlantısı); UI'da olaydan müdahale açma.
