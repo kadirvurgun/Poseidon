@@ -1,7 +1,7 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-29 23:30 (zamanlanmış oturum)
+Güncelleme: 2026-12-30 (03:40 zamanlanmış oturumu)
 in_progress: yok
 
 ## Görev
@@ -17,6 +17,12 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
 - Kota: `usage.json` `fiveHourPct` ≥95 → dur, bu dosyayı güncelle, commit/push. ≥90 → yeni alt-ajan yok. En fazla 3 alt-ajan.
 
 ## Sıradaki iş (sıra)
+
+0000000. **30.12 03:40 oturumu — CI düzeltildi, RAD-008-S1 TAMAM (PRODUCT-UX-28):**
+   - CI 52630431296 (181a23cf, yalnız docs) KIRMIZIYDI: `The_assigned_Tug_Master_gives_GO...` (`ReadinessEndToEndApiTests.cs:407/414`). Teşhis: iş penceresi UTC gece yarısını aşıyordu; `CrewEligibilityEvaluator.cs:155` MSMD'nin son takvim gününün sonuna kadar geçerli olmasını istiyor, testteki kurgusal `human.verify` yetkisi 1 gündü (`HumanReviewEndpoints.cs:544` geçerliliği buna kısıtlıyor). Ürün davranışı temkinli ve doğru; düzeltme test yardımcısında (`TugOwningCapacityTests.CapacityHuman` yetkisi 3 gün), 4a0542de. **CI 52649509426: 8/8 YEŞİL** (bu koşu gece yarısını aşmadı; senaryo CI'da bizzat sınanmadı, ama mantık kodla doğrulandı). Bu dalda 1. düzeltme denemesi.
+   - RAD-008-S1 yazıldı: 6a2f66ec (backend), bağımsız QA (1 blocker, 4 major, m1/m2/m6) → 6922d39c, UI c881a26d. Rapor `docs/phases/PRODUCT-UX-28.md`. Yerel: build 0/0, pending yok, Domain 3662/3662, Persistence 417/417, API unit 1020/1020, script'ler 44/44, vitest 14/14 (+etkilenen 1582/1582), tsc/eslint/i18n temiz. PG `RemoteOperationApiTests` DEFERRED → bu push'un CI koşusunda. **Sıradaki oturum önce bu koşuya baksın;** kırmızıysa CI protokolü.
+   - Varsayımlar: LINK_LOST hemen açar (N dk gecikme S2); UXF-10 yükseltmesi S2 (yalnız DueAt/Overdue); alım şimdilik oturum+CSRF taşımasıyla, yalnız insan olmayan principal; aynı kaynak/tür/konuda canlı müdahale varsa yeni açılmaz, bağlanır; HANDED_OVER son durum; kapatma dört gözle RETIREMENT taslağı.
+   - Sıradaki iş: (a) RAD-008-S2 (UXF-10 yükseltme, gecikmeli açılış kuralı, servis taşıması/UXF-05, UI'da olaydan müdahale açma); (b) RAD-007-S3 nit #5 ve SQL ön filtre; (c) S1/S2 kalan QA maddeleri (S1 #4/#6/#12; S2 #3/#4/#7).
 
 000000. **29.12 22:41 oturumu — RAD-007-S3 TAMAM (PRODUCT-UX-27):**
    - 12:42/17:41 oturumları S3 backend'ini yazmış, ama commit etmemiş ve handoff'u güncellememişti. Bu oturum işi tamamladı: migration `20261229194446_Rad007PhotoNameplateDrafts`, sözleşmeler (OpenAPI, endpoint profilleri, S1 kapsamı 802/755/790, audit sözlüğü), Domain/guard/PG testleri ve web paneli (`PhotoNameplatePanel`, ekipman ekranı, 17 dil).
