@@ -4,6 +4,8 @@ import { Button } from '../ui/button'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronsUpDown, Download, Ellipsis, ListFilter, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { DataTable } from './DataTable'
 import { Popover } from './Popover'
+import { AboutNote } from './AboutNote'
+import { afterFirstSentence, firstSentence } from './sentence'
 import { usePatternText } from './text'
 import { exportText, searchTexts, sortValue, textOf } from './grid-text'
 import './patterns.css'
@@ -301,6 +303,14 @@ function useFit(active: boolean, most: number, signature: string) {
 /** QA-038: a screen's empty text adds a note only when it says more than "no records" (e.g. "unknown, not zero"). */
 const genericEmpty = /^(henüz |hiç )?(kayıt|kayit) (yok|bulunamadı)\.?$|^yok\.?$|^no (records?|data|entries)( (yet|found))?\.?$|^nothing (recorded )?(yet|to show)\.?$/i
 const emptyNote = (node: ReactNode) => node !== undefined && node !== null && node !== false && node !== '' && !(typeof node === 'string' && genericEmpty.test(node.trim()))
+/** UAT-QA-031: a screen's empty text shows its first sentence; what follows (what the empty list does not prove or mean) is in a
+ *  closed About note in the same cell, so every list keeps the fact in sight and the standing explanation one press away. */
+function EmptyNote({ text, language }: { text: ReactNode; language?: Locale }) {
+  if (typeof text !== 'string') return emptyNote(text) ? <span className="entity-grid__empty-note">{text}</span> : null
+  const first = firstSentence(text.trim()), rest = afterFirstSentence(text.trim())
+  return <>{emptyNote(first) && <span className="entity-grid__empty-note">{first}</span>}
+    {rest && <AboutNote language={language}>{rest}</AboutNote>}</>
+}
 
 // ---- columns in sight ----------------------------------------------------------------------------------------------
 /** QA-027: the columns a grid shows before the reader chooses (the rest wait in the column chooser). */
@@ -330,10 +340,15 @@ function readColumnChoice(id: string): ColumnChoice {
   } catch { return {} }
 }
 
+/** The screen's line about the hidden columns; the chooser opens only from its button (an event, never during render). */
+function ColumnsNote({ note, hidden, openChooser }: { note: (hidden: readonly string[], openChooser: () => void) => ReactNode; hidden: readonly string[]; openChooser: () => void }) {
+  return <>{note(hidden, openChooser)}</>
+}
+
 // ---- component ----------------------------------------------------------------------------------------------------
 export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode = 'client', total, query: controlled, onQueryChange,
   commands = [], onOpen, selection = 'multi', loading = false, error, onRetry, emptyText, exportName, onExport, toolbar, scope, offlineNote, language,
-  openOnClick = false, activeKey, externalSearch = false, searchPlaceholder, searchable = true, footer }: {
+  openOnClick = false, activeKey, externalSearch = false, searchPlaceholder, searchable = true, footer, columnsNote }: {
   id: string
   /** Accessible name of the list (also used in export file names). */
   label: string
@@ -378,6 +393,9 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
   searchable?: boolean
   /** Replaces the range and pager line (a list that the screen pages itself). */
   footer?: ReactNode
+  /** QA-027 (m5): a line above the table about the columns waiting in the column chooser (their keys); openChooser opens that chooser.
+   *  Called only while at least one column is hidden, never on a phone (the stacked list shows every value). */
+  columnsNote?: (hidden: readonly string[], openChooser: () => void) => ReactNode
 }) {
   const t = usePatternText(language)
   // QA-012: a grid that owns its query keeps it for this tab, so coming back from a record restores search, filters, sort and page.
@@ -455,8 +473,15 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
     try { window.sessionStorage.setItem(columnChoiceKey(id), JSON.stringify(next)) } catch { /* this view only */ }
     return next
   })
+  const hiddenKeys = arranged.filter(isHidden).map(c => c.key)
   const chosen = arranged.filter(c => !isHidden(c)), fits = !stacked && chosen.some(c => c.keep), droppable = chosen.filter((c, i) => i > 0 && !c.keep)
   const [root, dropped] = useFit(fits, droppable.length, [language, showFilters, ...chosen.map(c => c.key), ...visible.map(rowKey)].join('|'))
+  const openChooser = () => {
+    const trigger = [...root.current?.querySelectorAll<HTMLButtonElement>('.data-table__options > .pattern-popover__trigger') ?? []].find(b => !b.closest('[hidden]'))
+    if (!trigger) return
+    if (trigger.getAttribute('aria-expanded') !== 'true') trigger.click()
+    trigger.focus()
+  }
   const moved = dropped ? droppable.slice(-dropped) : [], shown = chosen.filter(c => !moved.includes(c))
   const [expanded, setExpanded] = useState<readonly string[]>([])
   const cancel = () => {
@@ -572,6 +597,7 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
     {!stacked && confirmation}
     {error && <div className="entity-grid__error" role="alert"><span>{error}</span>{onRetry && <Button size="sm" variant="outline" onClick={onRetry}>{t('entity.retry')}</Button>}</div>}
     {offlineNote && <p className="entity-grid__offline" role="status">{offlineNote}</p>}
+    {columnsNote && !stacked && hiddenKeys.length > 0 && <div className="entity-grid__columns-note" data-testid="grid-columns-note"><ColumnsNote note={columnsNote} hidden={hiddenKeys} openChooser={openChooser}/></div>}
     <DataTable id={id} label={label} language={language} chips={stacked ? undefined : chips} filters={stacked ? phoneToolbar() : <>
       {searchBox}
       {sortSelect}
@@ -610,7 +636,7 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
               {/* QA-038: one empty state on every list: "Henüz kayıt yok" and the screen's own note when it says more. New stays the one
                   toolbar command (always in sight, also on a phone), so the empty row does not repeat it. */}
               <span role="status">{t('entity.empty')}</span>
-              {emptyNote(emptyText) && <span className="entity-grid__empty-note">{emptyText}</span>}
+              <EmptyNote text={emptyText} language={language}/>
             </>}
           </td></tr>
           : visible.map(row => { const key = rowKey(row), isSelected = selected.includes(key)

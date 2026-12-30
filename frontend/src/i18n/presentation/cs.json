@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "Zpět na seznam",
-    "invalidRecord": "Adresa tohoto záznamu není platná nebo záznam nelze zobrazit."
+    "invalidRecord": "Adresa tohoto záznamu není platná nebo záznam nelze zobrazit.",
+    "back": "Zpět"
   },
   "followUp": {
     "close": "Zavřít hlášení",

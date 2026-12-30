@@ -1,0 +1,7 @@
+/* QA-009 (UAT 30.12.2026): the fleet summary of an overview page opened without a vessel. Theme tokens only. */
+.fleet-summary { display: grid; gap: 8px; }
+.fleet-summary > h2 { margin: 0; font-size: var(--text-section); font-weight: 600; }
+.fleet-summary__intro { margin: 0; font-size: var(--text-help); color: var(--muted-foreground); }
+/* Unknown is a dashed neutral chip, never a green or accent "ready". */
+.fleet-summary__unknown { display: inline-flex; align-items: center; padding: 0 6px; border: 1px dashed var(--border); border-radius: var(--radius-field);
+  font-size: var(--text-help); color: var(--muted-foreground); white-space: nowrap; }

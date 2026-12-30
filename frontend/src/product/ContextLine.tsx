@@ -11,15 +11,17 @@ import { VesselPicker } from './VesselPicker'
 import './operation-grid.css'
 import './context-line.css'
 
-// PO 15.12.2026 ("what needs one line takes seven"): above a list stand the title row and this one line. The short form of a limit ("not a
-// decision") is always visible; the full wording is one press away and stays in the page for assistive technology and for print.
+// PO 15.12.2026 ("what needs one line takes seven"): above a list stand the title row and this one line. The full wording is one press away
+// and stays in the page for assistive technology and for print.
+// UAT-QA-031 (30.12.2026): what a page does not decide or prove is a standing explanation, not a warning. It is no longer in the visible
+// line: callers put it in the details, which open as the "About" note of the page. The line keeps facts and real states only.
 export function ContextLine({ children, details, language }: { children: ReactNode; details?: ReactNode; language: Locale }) {
   return <div className="context-line" data-slot="context-line"><div className="context-line__facts">{children}</div>
-    {details && <details className="context-line__details"><summary>{patternText('context.details', undefined, language)}</summary><div>{details}</div></details>}</div>
+    {details && <details className="context-line__details"><summary>{patternText('aboutNote', undefined, language)}</summary><div>{details}</div></details>}</div>
 }
 export const shortNotice = (kind: 'readOnly' | 'declared', language: Locale) => patternText('context.' + kind, undefined, language)
-/** The first sentence of a notice; the whole notice belongs in the details of the same line. */
-export const firstSentence = (text: string) => /^.+?(?:[.!?](?=\s|$)|[。！？।])/su.exec(text)?.[0] ?? text
+// The first sentence of a notice and what follows it (UAT-QA-031); shared with the grids, so they live with the patterns.
+export { firstSentence, afterFirstSentence } from '../components/patterns/sentence'
 
 /** The vessel of a page as a filter of its list: every vessel, or one. */
 // QA-008: the same searchable vessel picker as every list (VesselPicker.tsx).

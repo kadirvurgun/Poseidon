@@ -524,4 +524,13 @@ describe('UAT 29.12.2026 list behaviour', () => {
     expect(document.querySelector('.entity-grid__empty-note')).toHaveTextContent('Durum bilinmiyor; sıfır değildir.')
     expect(screen.queryByRole('button', { name: /Yeni/ })).toBeNull()
   })
+  it('UAT-QA-031: an empty text shows its first sentence and keeps what follows in a closed About note of the empty cell', () => {
+    render(<EntityGrid id="empty-about" label="Sertifikalar" columns={columns} rows={[]} rowKey={s => s.id} rowLabel={s => s.name}
+      emptyText="Bu sayfada yetkili sertifika satırı yok. Tam veya uyumlu envanter varsayılmaz."/>)
+    const cell = document.querySelector('.entity-grid__empty') as HTMLElement
+    expect(cell.querySelector('.entity-grid__empty-note')).toHaveTextContent(/^Bu sayfada yetkili sertifika satırı yok\.$/)
+    const about = cell.querySelector('details[data-slot="about-note"]') as HTMLDetailsElement
+    expect(about).not.toBeNull(); expect(about.open).toBe(false)
+    expect(about).toHaveTextContent('Tam veya uyumlu envanter varsayılmaz.')
+  })
 })

@@ -44,6 +44,8 @@ public static class FileReconciliation
             x => x.State == "Abandoned" ? 1 : 0, x => x.CreatedAt, x => x.State, (x, s) => x.State = s, x => x.StorageReference, x => (x.TenantId, x.Id), remove, owns, batch, ct);
         removed += await Owner(db, db.SafetyEventFiles, x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff,
             x => x.State == "Abandoned" ? 1 : 0, x => x.CreatedAt, x => x.State, (x, s) => x.State = s, x => x.StorageReference, x => (x.TenantId, x.Id), remove, owns, batch, ct);
+        removed += await Owner(db, db.RecordFiles, x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff,
+            x => x.State == "Abandoned" ? 1 : 0, x => x.CreatedAt, x => x.State, (x, s) => x.State = s, x => x.StorageReference, x => (x.TenantId, x.Id), remove, owns, batch, ct);
         removed += await Owner(db, db.PersonCredentialFiles, x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff,
             x => x.State == "Abandoned" ? 1 : 0, x => x.CreatedAt, x => x.State, (x, s) => x.State = s, x => x.StorageReference, x => (x.TenantId, x.Id), remove, owns, batch, ct);
         removed += await Owner(db, db.CrewCredentialDraftFiles, x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff,

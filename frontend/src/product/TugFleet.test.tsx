@@ -72,8 +72,9 @@ it('opens New on the only tug the server allows to write, and asks when several 
   render(<TugJobGrid id="tug-jobs" language="en" onOpen={vi.fn()} onNew={onNew}/>)
   await screen.findByText('RMK-2026-0001')
   await userEvent.click(screen.getByRole('button', { name: /new/i }))
-  const dialog = screen.getByRole('dialog')
-  await userEvent.click(within(dialog).getByRole('option', { name: 'FICT-TUG-B · FICTIONAL TUG B' }))
+  // QA-007: no vessel to take: the new record form opens with an empty, required vessel field.
+  await userEvent.click(within(screen.getByRole('form', { name: 'New record' })).getByRole('button', { name: /^Vessel ?\(required\)/ }))
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('option', { name: 'FICT-TUG-B · FICTIONAL TUG B' }))
   expect(onNew).toHaveBeenCalledWith(tugB)
 })
 
@@ -81,8 +82,9 @@ it('lists the tugs for a page whose record is the tug and opens one', async () =
   body = page([])
   const open = vi.fn()
   render(<TugVesselGrid id="tug-daily-log" language="en" onOpen={open}/>)
-  const grid = await screen.findByRole('table')
-  await userEvent.dblClick(await within(grid).findByText('FICT-TUG-B · FICTIONAL TUG B'))
+  // QA-009: the fleet summary of the tugs; the state of the page stays unknown until a tug is opened.
+  await userEvent.dblClick(await screen.findByText('FICT-TUG-B · FICTIONAL TUG B'))
+  expect(screen.getByRole('heading', { name: 'Fleet summary' })).toBeTruthy()
   expect(open).toHaveBeenCalledWith(tugB)
 })
 

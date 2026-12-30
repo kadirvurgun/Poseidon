@@ -111,6 +111,17 @@ public static class DailyOperationsPolicy
         }
         error = ""; return true;
     }
+    // UAT QA-023 (30.12.2026): the schema keys whose own value is refused, for a form that marks them. A key outside the editable schema
+    // is never echoed (it is caller input); then nothing is named and the request stays one plain refusal. Each key is judged alone by
+    // the same rules as TryNormalize, so the two can never differ.
+    public static string[] RefusedFields(string kind, IReadOnlyDictionary<string, DailyValue>? input, Func<string, string, bool>? resolvable = null)
+    {
+        if (input == null || !Kinds.Contains(kind)) return [];
+        var editable = Schema(kind).Where(f => !f.ReadOnly).Select(f => f.Key).ToArray();
+        if (input.Keys.Any(key => !editable.Contains(key))) return [];
+        return [.. editable.Where(key => input.TryGetValue(key, out var value) && value != null &&
+            !TryNormalize(kind, new Dictionary<string, DailyValue> { [key] = value }, out _, out _, resolvable))];
+    }
     // Lexical decimal text is retained exactly. No binary conversion, rounding,
     // guessed units, operational limits, or implied zero for a missing reading.
     private static bool ExactDecimal(string text) {

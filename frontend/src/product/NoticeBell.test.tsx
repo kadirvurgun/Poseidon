@@ -40,7 +40,7 @@ describe('NoticeBell', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Notifications' })
     expect(within(dialog).getByText('Returned to you')).toBeVisible()
     expect(within(dialog).getByText('Work permit')).toBeVisible()
-    expect(within(dialog).getByText(/reading a notice approves or completes nothing/i)).toBeVisible()
+    expect(within(dialog).getByText(/reading a notice approves or completes nothing/i)).toBeInTheDocument() // UAT-QA-031: About note
     await user.click(within(dialog).getByRole('button', { name: /Returned to you/ }))
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith(`/app/ptw-center?vessel=${vessel}&permit=${record}`))
     const post = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!

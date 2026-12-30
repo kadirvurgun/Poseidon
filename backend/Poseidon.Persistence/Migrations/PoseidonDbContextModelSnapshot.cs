@@ -21487,6 +21487,113 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.RecordFile", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CertificateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Checksum")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<long>("Length")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Mime")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("OwnerKind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("ProviderETag")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ProviderVersion")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<string>("RetentionReference")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("ScannedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ScannerReference")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("StorageReference")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UploadedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid?>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "CertificateId", "CreatedAt");
+
+                    b.HasIndex("TenantId", "InvoiceId", "CreatedAt");
+
+                    b.HasIndex("TenantId", "State", "CreatedAt");
+
+                    b.HasIndex("TenantId", "UploadedBy", "Key")
+                        .IsUnique();
+
+                    b.ToTable("RecordFiles", "assurance", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecordFile", "\"State\" IN ('Pending','Receiving','CleanTransport','Abandoned','Withdrawn') AND \"OwnerKind\" IN ('CERTIFICATE','INVOICE') AND \"Length\" > 0 AND (\"OwnerKind\" = 'CERTIFICATE') = (\"CertificateId\" IS NOT NULL) AND (\"OwnerKind\" = 'INVOICE') = (\"InvoiceId\" IS NOT NULL) AND (\"OwnerKind\" = 'INVOICE' OR \"VesselId\" IS NOT NULL) AND (\"State\" IN ('CleanTransport','Withdrawn')) = (\"ScannedAt\" IS NOT NULL) AND (\"ScannedAt\" IS NULL) = (\"ScannerReference\" IS NULL) AND (\"ScannedAt\" IS NULL) = (\"RetentionReference\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.RecoveryCode", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -39592,6 +39699,21 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "VesselId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecordFile", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.VesselCertificate", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CertificateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_RecordFiles_Certificate");
+
+                    b.HasOne("Poseidon.Persistence.Invoice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_RecordFiles_Invoice");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.RecoveryCode", b =>

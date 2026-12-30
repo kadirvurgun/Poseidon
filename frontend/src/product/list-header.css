@@ -4,6 +4,7 @@
 .enterprise-shell .list-header .enterprise-page-header .enterprise-heading-actions { flex: 0 0 auto; flex-wrap: nowrap; width: auto; margin-inline-start: auto; }
 .list-header__context { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: var(--muted-foreground); }
 .list-header__context :is(p, span) { margin: 0; }
+.list-header__context > .about-note { margin: 0; }
 .list-header__context [data-slot="button"] { height: auto; min-height: 24px; padding: 0; font-size: 13px; }
 /* Filters of a screen inside the toolbar of its grid. */
 /* The same filters without their grid (a refused or failed read). */

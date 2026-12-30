@@ -3,7 +3,7 @@ import { localizedText, localizedTuple } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
-import { RecordForm, RecordFormActions, patternText, useFailureCount } from '../components/patterns';
+import { AboutNote, RecordForm, RecordFormActions, patternText, useFailureCount } from '../components/patterns';
 import { certificateMetadataLabels, declarationLabels } from './certificate-metadata';
 import { renewalFields } from './certificate-copy';
 import { CertificateMetadataForm } from './CertificateMetadataForm';
@@ -56,7 +56,7 @@ export function CertificateEditorView({ editor, source, vessel, language, editab
     {conflict && !failure && <p role="alert">{localizedText(en, "pairs.m_36006b5c85e6ed83")}</p>}
     {!editable && !frozen && <p>{localizedText(en, "pairs.m_ef3c6006e9676baa")}</p>}
     {editor.kind === 'certificate' ? <>
-      <RecordForm columns title={localizedText(en, "pairs.m_ea03b2507d92ca14")} label={localizedText(en, "pairs.m_6d941c403a741aff")} language={language} status={status} errors={problems} errorAttempt={failures}
+      <RecordForm columns newRecord={!editor.record} title={localizedText(en, "pairs.m_ea03b2507d92ca14")} label={localizedText(en, "pairs.m_6d941c403a741aff")} language={language} status={status} errors={problems} errorAttempt={failures}
         aside={editor.record && <CertificateSummary row={changedCertificate ? { ...editor.record, currentRevision: false, canEdit: false } : editor.record} language={language}/>}>
       <form noValidate className="form-sheet" aria-label={localizedText(en, "pairs.m_6d941c403a741aff")} aria-busy={busy} onSubmit={event => { event.preventDefault(); onSave(); }}>
         <p className="form-section__description">{localizedText(en, "pairs.m_2b696768fd48ba86")}</p>
@@ -93,7 +93,8 @@ export function CertificateEditorView({ editor, source, vessel, language, editab
         <CertificateRenewalForm idPrefix="certificate-form" value={editor.content} vessel={vessel} owner={editor.owner} certificateId={editor.record?.certificateId ?? editor.certificate.id} ownerOptions={source.renewalCaps?.ownerOptions ?? []} disabled={!editable} language={language} errors={failure?.errors} onChange={onRenewal}/>
         {actions}
       </form></RecordForm>
-      <p>{localizedText(en, "pairs.m_7e4e96172f321199")}</p>
+      {/* UAT-QA-031: what a draft replacement link does not do is a standing explanation; the renewal steps below carry the decisions. */}
+      <AboutNote language={language}>{localizedText(en, "pairs.m_7e4e96172f321199")}</AboutNote>
       {editor.record ? <CertificateRenewalWorkflowPanel key={editor.owner + '/' + editor.record.id + '/' + editor.record.version} vessel={vessel} record={editor.record} enabled={!busy && !frozen && !denied && !conflict} unsaved={editor.dirty} language={language} onDirty={onWorkflowDirty ?? (() => undefined)} onApplied={receipt => onTransitioned?.(receipt)}/>
         : <Button disabled>{localizedText(en, "pairs.m_8cb7f72fb9fa00d9")}</Button>}
       {editor.record?.currentRevision && editor.record.canEdit && <CertificateRenewalOfflinePanel key={editor.owner + '/' + editor.record.id} vessel={vessel} renewal={editor.record.id} language={language}/>}

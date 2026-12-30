@@ -7,7 +7,7 @@ import { DefinitionPanel, patternText, RecordForm, RecordFormActions, RecordForm
 import { leaveThen } from './leave-guard';
 import { useLeaveGuard } from './use-leave-guard';
 import { ListGrid } from './ListGrid';
-import { ContextLine, firstSentence, PageActions } from './ContextLine';
+import { ContextLine, PageActions } from './ContextLine';
 import { formWanted } from './form-target';
 import { InspectionFleet } from './PeopleFleetGrids';
 import { EnterpriseActions, EnterpriseField, EnterprisePageHeader } from './EnterprisePatterns';
@@ -24,6 +24,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // S10 WP-A DEV-113 / T-ASS2-001 (route industry-assurance). SIRE 2.0 intake on a SYNTHETIC column schema (the licensed
 // OCIMF format is not present). Import is staged with a diff; a different human decides every changed item (no blind
@@ -121,7 +122,7 @@ export function IndustryAssuranceWorkspace() {
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="assurance-main"/>
     <main id="assurance-main" tabIndex={-1} aria-busy={loading || busy} data-testid="industry-assurance">
       <EnterprisePageHeader title={t.title} description={t.boundary} actions={<PageActions language={lang} onAll={route.vessel ? () => open('/app/industry-assurance') : undefined} disabled={offline || loading || busy} onRefresh={() => setReload(n => n + 1)}/>}/>
-      <ContextLine language={lang} details={<><p>{t.boundary}</p><p role="note">{t.syntheticSchema}</p></>}><span>{firstSentence(t.boundary)}</span>
+      <ContextLine language={lang} details={<><p>{t.boundary}</p><p role="note">{t.syntheticSchema}</p></>}>
         {page && <span data-applicability={page.applicability}>{t.applicability}: <Badge tone={page.applicability === 'APPLICABLE' ? 'neutral' : 'warning'}>{label(t, 'app_' + page.applicability)}</Badge>{' '}
           {page.applicability === 'NOT_APPLICABLE' ? t.notApplicableHelp : page.applicability === 'REVIEW_REQUIRED' ? t.reviewRequiredHelp : null}</span>}</ContextLine>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
@@ -172,7 +173,7 @@ function Overview({ page, t, language, active, busy, offline, onOpen, run }: { p
           { key: 'items', header: t.items, value: i => i.items, sortable: true, align: 'end' }, { key: 'openFindings', header: t.openFindings, value: i => i.openFindings, sortable: true, align: 'end' },
           { key: 'pending', header: t.pendingImport, value: i => i.pendingImport ? t.import_PENDING_REVIEW : null, cell: i => i.pendingImport ? <Badge tone="warning">{t.import_PENDING_REVIEW}</Badge> : '—' }]}
         panel={adding === 'import' ? <DefinitionPanel title={t.newImport} eyebrow={t.inspections} language={language} onClose={close}>
-          <RecordForm columns label={t.newImport} language={language} errors={imports.shown} errorAttempt={imports.attempt}><form className="form-sheet" noValidate aria-label={t.newImport} onSubmit={e => { e.preventDefault(); if (imports.pass()) void stage(); }}><RecordFormSection columns>
+          <RecordForm columns newRecord label={t.newImport} language={language} errors={imports.shown} errorAttempt={imports.attempt}><form className="form-sheet" noValidate aria-label={t.newImport} onSubmit={e => { e.preventDefault(); if (imports.pass()) void stage(); }}><RecordFormSection columns>
             <EnterpriseField required htmlFor={ids.mapping} label={t.mapping}>
             <select id={ids.mapping} {...imports.field(ids.mapping)} value={mapping} onChange={e => setMapping(e.target.value)}><option value="">{t.notSelected}</option>
               {page.mappings.map(m => <option key={m.id} value={m.id}>{m.key} v{m.version}</option>)}</select>{imports.error(ids.mapping)}</EnterpriseField>
@@ -189,7 +190,7 @@ function Overview({ page, t, language, active, busy, offline, onOpen, run }: { p
         columns={[{ key: 'key', header: t.mappingKey, value: m => `${m.key} v${m.version}`, cell: m => <><SystemValue value={m.key}/> v{m.version}</>, sortable: true }, { key: 'bindings', header: t.fields, value: m => m.bindings.map(b => b.field).join(', ') }]}
         panel={picked ? <DefinitionPanel key={picked.id} title={`${picked.key} v${picked.version}`} eyebrow={t.mappings} language={language} onClose={() => setShown(null)}><ul>{picked.bindings.map(b => <li key={b.field}>{b.header} = <SystemValue value={b.field}/></li>)}</ul></DefinitionPanel>
           : adding === 'mapping' ? <DefinitionPanel title={t.saveMapping} eyebrow={t.mappings} language={language} onClose={close}>
-            <RecordForm columns label={t.saveMapping} language={language} errors={maps.shown} errorAttempt={maps.attempt}><form className="form-sheet" noValidate aria-label={t.saveMapping} onSubmit={e => { e.preventDefault(); if (maps.pass()) void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}><RecordFormSection columns>
+            <RecordForm columns newRecord={false} label={t.saveMapping} language={language} errors={maps.shown} errorAttempt={maps.attempt}><form className="form-sheet" noValidate aria-label={t.saveMapping} onSubmit={e => { e.preventDefault(); if (maps.pass()) void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}><RecordFormSection columns>
               <EnterpriseField required htmlFor={ids.key} label={t.mappingKey}><input id={ids.key} {...maps.field(ids.key)} value={key} onChange={e => setKey(e.target.value)}/>{maps.error(ids.key)}</EnterpriseField>
               <EnterpriseField required size="full" htmlFor={ids.bindings} label={t.mappingBindings}>
               <textarea id={ids.bindings} {...maps.field(ids.bindings)} rows={4} value={bindings} placeholder={can.fields.map(f => `<header>=${f}`).join('\n')} onChange={e => setBindings(e.target.value)}/>{maps.error(ids.bindings)}</EnterpriseField></RecordFormSection>
@@ -243,7 +244,7 @@ function InspectionView({ inspection, page, t, busy, offline, vessel, run, enque
   return <section aria-labelledby="assurance-inspection" data-testid="assurance-inspection">
     <h2 id="assurance-inspection">{inspection.referenceNo} · <DateTimeText value={inspection.inspectionDate}/></h2>
     <p><Badge tone="warning">{label(t, 'app_' + inspection.applicability)}</Badge> · {t.provenance}: <SystemValue value={inspection.provenance}/> · r{inspection.revision}</p>
-    <p role="note">{inspection.notice}</p>
+    <AboutNote><p>{inspection.notice}</p></AboutNote>
     {inspection.imports.map(i => <ImportReview key={i.id} imp={i} vessel={vessel} canAccept={can.canAccept} t={t} busy={busy} offline={offline} run={run}/>)}
     <h3>{t.items}</h3>
     {inspection.items.length === 0 ? <p role="status" data-state="empty">{t.noItems}</p> :

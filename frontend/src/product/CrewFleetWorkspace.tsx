@@ -72,8 +72,7 @@ export function CrewFleetWorkspace({ view }: { view: CrewFleetView }) {
     <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="crew-fleet-main"/>
     <main id="crew-fleet-main" tabIndex={-1}>
       <EnterprisePageHeader title={title} description={view === 'roster' ? roster[language].privacy : compliance[language].introCertificates} actions={<PageActions language={language} onRefresh={() => setGeneration(n => n + 1)}/>}/>
-      <ContextLine language={language} details={view === 'roster' ? <p>{roster[language].privacy} {crewRosterNote(language)}</p> : <p>{compliance[language].introCertificates} {compliance[language].advisory}</p>}>
-        <span>{shortNotice('declared', language)}</span></ContextLine>
+      <ContextLine language={language} details={<><p>{shortNotice('declared', language)}</p>{view === 'roster' ? <p>{roster[language].privacy} {crewRosterNote(language)}</p> : <p>{compliance[language].introCertificates} {compliance[language].advisory}</p>}</>}>{null}</ContextLine>
       {view === 'roster' ? <RosterGrid key={generation} language={language} go={go}/> : <CertificateFleetGrid key={generation} language={language} go={go}/>}
     </main>
   </div>

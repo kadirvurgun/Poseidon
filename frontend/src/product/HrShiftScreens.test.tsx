@@ -291,7 +291,8 @@ it('writes a weekly pattern and shows the company rule and what is outside it', 
   card = roster({ blocker: 'hr_work_time_violation', workTimeRule: { id: vesselId, code: 'SYN-WT', name: 'FICTIONAL rule', revisionNo: 2 }, violations: [{ personId, person, kind: 'Rest', day: '2027-02-02', minutes: 600, limit: 660 }] })
   const user = userEvent.setup(); open(`shifts/${id}`)
   expect((await screen.findByRole('region', { name: 'Outside the company limits' })).textContent).toContain('10 hr (company limit: 11 hr)')
-  expect(screen.getByText(/no proof that the plan follows the law/).textContent).toContain('FICTIONAL rule')
+  expect(screen.getByText(/no proof that the plan follows the law/)).toBeInTheDocument() // UAT-QA-031: the disclaimer sits in the About note
+  expect(document.querySelector('[data-work-time-rule]')?.textContent).toContain('FICTIONAL rule')
   const f = within(await form('Add a weekly pattern'))
   await user.selectOptions(f.getByLabelText(/^Shift template/), templateId); await user.selectOptions(f.getByLabelText(/^Holidays/), 'true')
   await user.click(f.getByRole('checkbox', { name: 'Monday', hidden: true })); await user.click(f.getByRole('checkbox', { name: 'Wednesday', hidden: true }))

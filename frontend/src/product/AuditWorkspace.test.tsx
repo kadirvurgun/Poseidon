@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { AuditWorkspace } from './AuditWorkspace'
-import { changes, decodeAuditPage, decodeAuditRecord } from './audit-api'
+import { auditCursorPage, auditPageCursor, changes, decodeAuditPage, decodeAuditRecord } from './audit-api'
 import { locationPath, readLocation } from './workspace-location'
 import { changeAppLanguage } from '../i18n'
 
@@ -48,8 +48,65 @@ it('sorts every history column and hides the correlation id column by default', 
   const headers = screen.getAllByRole('columnheader').filter(h => !h.className.includes('entity-grid__'))
   expect(headers.length).toBeGreaterThanOrEqual(4)
   for (const header of headers) expect(header, header.textContent ?? '').toHaveAttribute('aria-sort')
-  // The sort works inside the page the server sent; the page says so, so it never reads as an ordering of the whole history.
-  expect(screen.getByText(/Sorting applies only to the records on this page/)).toBeVisible()
+  // QA-062 remainder (UAT 30.12.2026): the server sorts the whole history; the page no longer claims a sort within the page only.
+  expect(screen.queryByText(/Sorting applies only to the records on this page/)).toBeNull()
+})
+
+// QA-062 remainder: a header asks the server for that order (sort/dir in the address, back to the first page); time keeps the address short.
+it('asks the server to sort the whole history by the chosen column', async () => {
+  const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => response(page)); vi.stubGlobal('fetch', fetch)
+  const navigate = vi.fn(), user = userEvent.setup()
+  render(<AuditWorkspace language="en" selected={null} query={`vesselId=${vessel}`} allowed onNavigate={navigate} />)
+  await screen.findByRole('table')
+  await user.click(within(screen.getByRole('columnheader', { name: /Action/ })).getByRole('button'))
+  const asked = new URLSearchParams(String(navigate.mock.calls.at(-1)?.[0]).split('?')[1])
+  expect(asked.get('sort')).toBe('action'); expect(asked.get('vesselId')).toBe(vessel); expect(asked.has('cursor')).toBe(false)
+  render(<AuditWorkspace language="en" selected={null} query="sort=actor&dir=asc" allowed onNavigate={vi.fn()} />)
+  await waitFor(() => expect(fetch.mock.calls.some(c => String(c[0]).includes('sort=actor&dir=asc'))).toBe(true))
+})
+
+// m3: the person order groups the rows of one account (not a name order), and the screen says so.
+it('says that the person order groups the records of one person', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => response(page)))
+  render(<AuditWorkspace language="en" selected={null} query="sort=actor" allowed onNavigate={vi.fn()} />)
+  expect(await screen.findByText(/Grouped by person: the records of one person come together; the groups are not in name order/)).toBeVisible()
+})
+
+// m4: an upper-case account id in the address is the same person: it is sent and compared lower-case, so the page opens.
+it('accepts an upper-case person id in the address', async () => {
+  const person = '10000000-0000-0000-0000-0000000000aa'
+  const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url: string) =>
+    response(url.includes('audit/people') ? { items: [], incomplete: false } : { ...page, items: [{ ...record, actorReference: person }] })); vi.stubGlobal('fetch', fetch)
+  render(<AuditWorkspace language="en" selected={null} query={`actorId=${person.toUpperCase()}`} allowed onNavigate={vi.fn()} />)
+  expect(await screen.findByRole('table')).toBeVisible()
+  expect(fetch.mock.calls.some(c => String(c[0]).includes(`actorId=${person}`))).toBe(true)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+// m4: a page chosen by number counts its position in the current page size; a page deeper than the server cap is a clear refusal.
+it('counts the page position in the current page size and explains a page beyond the cap', async () => {
+  expect(auditPageCursor('638000000000000000~p0', 3, 50)).toBe('638000000000000000~p100')
+  expect(auditPageCursor('638000000000000000~p0', 3, 10)).toBe('638000000000000000~p20')
+  expect(auditCursorPage('638000000000000000~p100', 50)).toBe(3)
+  expect(auditPageCursor(null, 2, 25)).toBeNull()
+  vi.stubGlobal('fetch', vi.fn(async () => response({ code: 'audit_page_too_deep' }, 400)))
+  render(<AuditWorkspace language="en" selected={null} query="sort=action&cursor=638000000000000000~p10025" allowed onNavigate={vi.fn()} />)
+  expect(await screen.findByText(/at most 10,000 records can be skipped/)).toBeVisible()
+})
+
+// QA-062 remainder: the person filter finds people by part of the name (server name rights) and sends the chosen account id.
+it('filters by a person chosen from the name search', async () => {
+  const person = '10000000-0000-0000-0000-0000000000aa'
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('audit/people') ? { items: [{ accountId: person, displayName: 'Ayşe Kaptan' }], incomplete: false } : url.includes('?') ? page : record)))
+  const navigate = vi.fn(), user = userEvent.setup()
+  render(<AuditWorkspace language="en" selected={null} allowed onNavigate={navigate} />)
+  await screen.findByRole('table')
+  await user.type(screen.getByRole('searchbox', { name: 'Search by name (at least 2 characters)' }), 'Ay')
+  const picker = screen.getByRole('combobox', { name: 'Person' })
+  await waitFor(() => expect(within(picker).getByRole('option', { name: 'Ayşe Kaptan' })).toBeInTheDocument())
+  await user.selectOptions(picker, person)
+  await user.click(screen.getByRole('button', { name: 'Apply filters' }))
+  expect(navigate).toHaveBeenCalledWith(`/app/audit?actorId=${person}`)
 })
 
 // UAT2 T37: an unknown token withholds that one record (never shown, never opened), not the whole history.
@@ -245,14 +302,15 @@ it('PO6-D: sorts, filters and pages the history without the support-only correla
   // userEvent.setup() puts its own clipboard in place, so the stub comes after it.
   const user = userEvent.setup()
   const writeText = vi.fn(async () => undefined); Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-  render(<AuditWorkspace language="en" selected={null} allowed onNavigate={vi.fn()} />)
+  const navigate = vi.fn()
+  render(<AuditWorkspace language="en" selected={null} allowed onNavigate={navigate} />)
   await waitFor(() => expect(document.querySelectorAll('tr[data-row-key]')).toHaveLength(25))
   expect(document.querySelectorAll('.entity-grid__sort').length).toBeGreaterThanOrEqual(4)
-  expect(document.querySelector('.entity-grid__filter-toggle')).not.toBeNull()
   const pager = screen.getByRole('navigation', { name: 'Pages' })
   expect(pager).toHaveTextContent('Page 1 of 2')
   expect(screen.queryByText('c'.repeat(32))).toBeNull()
   expect(writeText).not.toHaveBeenCalled()
+  // The next page is a server page under the cutoff of the first read (QA-062: pages stay one consistent list for every sort).
   await user.click(within(pager).getByRole('button', { name: 'Next' }))
-  expect(document.querySelectorAll('tr[data-row-key]')).toHaveLength(5)
+  expect(navigate).toHaveBeenCalledWith(`/app/audit?cursor=${'1'.repeat(18)}%7Ep25`)
 })

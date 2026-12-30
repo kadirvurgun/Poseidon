@@ -52,7 +52,7 @@ it('lists the crew of every vessel with the vessel, keeps a withheld name withhe
   render(<CrewFleetWorkspace view="roster"/>)
   expect(await gridRow('SYNTHETIC ONE')).toHaveTextContent('FICT-A · FICTIONAL A'); expect(await gridRow('FICT-B')).toHaveTextContent('Withheld')
   expect(requests.filter(u => u.includes('crew-roster/fleet')).every(u => !u.includes('vesselId'))).toBe(true)
-  expect(screen.getByText('Declared records · not a decision')).toBeVisible(); expect(screen.getByRole('button', { name: 'Refresh' })).toBeVisible()
+  expect(screen.getByText('Declared records · not a decision').closest('details')).toHaveTextContent('About'); expect(screen.getByRole('button', { name: 'Refresh' })).toBeVisible()
   expect(await rowActions(await gridRow('SYNTHETIC ONE'))).toEqual(['View', 'Edit']); await userEvent.keyboard('{Escape}')
   expect(await rowActions(await gridRow('FICT-B'))).toEqual(['View'])
 })
@@ -74,7 +74,8 @@ it('opens a cyber control, its form or a new one on its vessel, and asks for the
   await userEvent.click(screen.getByRole('button', { name: 'New' })); expect(go).toHaveBeenLastCalledWith(`/app/cyber-control?vessel=${shipA}#control-new`)
   shown.unmount(); replies['cyber-controls/fleet'] = page([], { fleet: fleet(true) }); render(<CyberControlFleet language="en" go={go}/>)
   await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()); await userEvent.click(screen.getByRole('button', { name: 'New' }))
-  await userEvent.click(within(screen.getByTestId('new-record-vessel-picker')).getByRole('option', { name: /FICTIONAL B/ })); expect(go).toHaveBeenLastCalledWith(`/app/cyber-control?vessel=${shipB}#control-new`)
+  await userEvent.click(within(screen.getByRole('form', { name: 'New record' })).getByRole('button', { name: /^Vessel ?\(required\)/ }))
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('option', { name: /FICTIONAL B/ })); expect(go).toHaveBeenLastCalledWith(`/app/cyber-control?vessel=${shipB}#control-new`)
 })
 
 it('lists cyber cases, inspections and controlled documents with their vessel; nothing can be removed there', async () => {

@@ -3,6 +3,7 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { AboutNote } from '../components/patterns';
 import { ListHeader } from './ListHeader';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns';
@@ -72,7 +73,7 @@ export function TugOperationsWorkspace() {
     <main id="tug-operations-main" tabIndex={-1}>
       {route.screen === 'tug-operation-history' ? <ListHeader language={lang} title={titles[route.screen]} description={label(t, 'boundary_' + route.screen)} onRefresh={() => setReload(n => n + 1)} refreshDisabled={offline} context={<><span role="note">{t.noSilentDeletion}</span>
         {route.vessel && <Button type="button" variant="link" onClick={() => navigateTo(tugOperationsHref(route.screen, ''))}>{operationCopy(lang).backToAll}</Button>}</>}/>
-        : <ListHeader language={lang} title={titles[route.screen]} context={<span role="note">{label(t, 'boundary_' + route.screen)}</span>}/>}
+        : <ListHeader language={lang} title={titles[route.screen]} context={<AboutNote language={lang}><p>{label(t, 'boundary_' + route.screen)}</p></AboutNote>}/>}
       {offline && <p role="alert">{route.screen === 'tug-operations-offline' ? t.offlineQueue : t.offline}</p>}
       {route.invalid ? <p role="alert">{t.notFound}</p> : route.screen === 'tug-operation-history' ? <HistoryPanel key={reload} vessel={route.vessel} job={route.job} t={t} offline={offline} language={lang}/>
         : !route.vessel ? <TugVesselGrid id={route.screen} language={lang} onOpen={v => navigateTo(tugOperationsHref(route.screen, v))}/>

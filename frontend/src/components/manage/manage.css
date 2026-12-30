@@ -29,6 +29,8 @@ table[data-compact] th[scope="row"] :is(button, a) { white-space: normal; overfl
 .detail-drawer { position: static; display: flex; flex-direction: column; min-width: 0; scroll-margin-block-start: 72px;
   background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius-panel, var(--radius-card)); }
 .detail-drawer__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 18px 0; font-size: 13px; color: var(--muted-foreground); }
+.detail-drawer__crumbs .back-link { margin: 0; }
+.detail-drawer__crumbs .back-link > button { min-block-size: 0; padding: 2px 0; }
 .detail-drawer__trail { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0; }
 .detail-drawer__trail li + li::before { content: "›"; margin-inline-end: 6px; }
 .detail-drawer__trail li[aria-current] { color: var(--foreground); overflow-wrap: anywhere; }

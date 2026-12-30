@@ -19,6 +19,8 @@ import { presentTitle } from '../lib/synthetic-text';
 import { ListGrid } from './ListGrid';
 import { ContextLine, PageActions, shortNotice } from './ContextLine';
 import { navigateTo } from './app-navigation';
+import { FleetSummary } from './FleetSummary';
+import { VesselPicker, type PickerVessel } from './VesselPicker';
 
 // DEV-032 / T-S3-007 (18.01 Backlog row:33): requirement -> control -> evidence -> verification ->
 // decision states and timestamps with a source-grounded drill-down. Presentation only: the server
@@ -74,17 +76,20 @@ export function AuditReadyWorkspace() {
     }, []);
     const user = identity?.user ?? null;
     const allowed = !!user?.authenticated && !!user.canRead;
-    const picker = <VesselPicker key={`${user?.tenantId}:${user?.actorId}:${attempt}`} vessel={route.vessel} online={online} t={t} onSelect={id => go(auditReadyHref(id))}/>;
+    const picker = <VesselScope key={`${user?.tenantId}:${user?.actorId}:${attempt}`} vessel={route.vessel} online={online} t={t} language={language} onSelect={id => go(auditReadyHref(id))}/>;
     return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user} vessel={route.vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href); }} title={t.title} mainId="audit-ready-main"/>
     <main id="audit-ready-main" tabIndex={-1} data-testid="audit-ready"><EnterprisePageHeader title={t.title} description={t.description} actions={<PageActions language={language} disabled={!online} onRefresh={() => retry(n => n + 1)}/>}/>
       {!online && <p role="status" data-state="offline">{t.offline}</p>}
       {route.invalid ? <p role="alert">{t.invalidRoute}</p> : !identity ? (online ? <p role="status">{t.loading}</p> : null) : identity.error ? <p role="alert">{t.sessionError}</p> : !allowed ? <p role="alert">{t.denied}</p> : <>
-        {!route.vessel && picker}
-        {route.vessel ? <ChainList key={`${user?.tenantId}:${user?.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} picker={picker} anchor={route.anchor} online={online} t={t} language={language} csrf={user?.csrfToken ?? null} onOpen={chain => go(auditReadyHref(route.vessel, chain))}/> : <p role="status">{t.noVessel}</p>}
+        {route.vessel ? <ChainList key={`${user?.tenantId}:${user?.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} picker={picker} anchor={route.anchor} online={online} t={t} language={language} csrf={user?.csrfToken ?? null} onOpen={chain => go(auditReadyHref(route.vessel, chain))}/> 
+          // QA-009 (UAT 30.12.2026): opened with no vessel (none in the address, none in the top bar) the page shows the fleet summary of
+          // the readable vessels, not a vessel choice. No chain is read without a vessel, so each vessel's state stays unknown.
+          : online && <FleetSummary id="audit-ready" language={language} open={id => go(auditReadyHref(id))}/>}
       </>}
     </main></div>;
 }
-function VesselPicker({ vessel, online, t, onSelect }: { vessel: string; online: boolean; t: Copy; onSelect: (id: string) => void }) {
+// QA-008: the vessel of the chain list is the shared searchable picker of every list (VesselPicker.tsx), not a plain select.
+function VesselScope({ vessel, online, t, language, onSelect }: { vessel: string; online: boolean; t: Copy; language: AppLocale; onSelect: (id: string) => void }) {
     const [rows, setRows] = useState<api.Vessel[] | null>(null);
     useEffect(() => {
         if (!online) return;
@@ -92,12 +97,10 @@ function VesselPicker({ vessel, online, t, onSelect }: { vessel: string; online:
         api.vessels(0, '', c.signal).then(v => decodeTodayVessels(v, 0)).then(v => { if (active) setRows(v.items); }).catch(() => { if (active) setRows([]); });
         return () => { active = false; c.abort(); };
     }, [online]);
-    const id = useId();
-    return <div className="operation-grid__vessel"><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel} disabled={!online} onChange={e => { if (e.target.value) onSelect(e.target.value); }}>
-        <option value="">{t.chooseVessel}</option>
-        {vessel && !rows?.some(r => r.id.toLowerCase() === vessel) && <option value={vessel}>{vessel}</option>}
-        {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {presentTitle(r.name)}</option>)}
-    </select></div>;
+    const vessels: PickerVessel[] = (rows ?? []).map(r => ({ id: r.id.toLowerCase(), code: r.code, name: presentTitle(r.name), kind: r.kind, status: r.status }));
+    // A vessel of the address the list did not return stays named by its identifier (the server still decides what is read).
+    if (vessel && !vessels.some(v => v.id === vessel)) vessels.unshift({ id: vessel, code: vessel, name: '' });
+    return <VesselPicker id="audit-ready-vessel" language={language} label={t.vessel} choose={t.chooseVessel} vessels={vessels} value={vessel || null} onChange={id => { if (id && online) onSelect(id); }}/>;
 }
 const chainKey = (chain: AuditReadyChain) => `${chain.evidenceId}/${chain.controlId}`;
 type Loaded<T> = { data?: T; error?: number; loadedAt?: string };
@@ -119,7 +122,7 @@ function ChainList({ picker, vessel, anchor, online, t, language, csrf, onOpen }
     const selected = anchor && data.items.find(c => c.evidenceId.toLowerCase() === anchor.evidenceId && c.controlId.toLowerCase() === anchor.controlId);
     return <>
       <section aria-label={t.chainsTitle}>
-        <ContextLine language={language} details={<p>{t.description}</p>}><span>{shortNotice('readOnly', language)}</span></ContextLine>
+        <ContextLine language={language} details={<><p>{shortNotice('readOnly', language)}</p><p>{t.description}</p></>}>{null}</ContextLine>
         {/* A chain is a record of appointments and revisions: it is viewed, never edited or removed here. */}
         <ListGrid id="audit-ready-chains-list" label={t.chainsTitle} language={language} rows={data.items} rowKey={chainKey} rowLabel={chain => `${t.evidence} ${chain.evidenceId} → ${t.control} ${chain.controlId}`} activeKey={selected ? chainKey(selected) : null} emptyText={<span data-state="empty">{t.chainsEmpty}</span>}
           scope={picker} onOpen={onOpen} openOnClick columns={[

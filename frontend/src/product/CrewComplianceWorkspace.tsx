@@ -29,6 +29,7 @@ import { CrewCertificateOfflinePanel, type OfflineCertificateLabels } from './Cr
 import { TrainingTypeLink, TrainingTypeSelect, trainingTypeSelectCopy, useTrainingTypeOptions } from './TrainingTypeSelect';
 import type { TrainingTypeRef } from './training-types-api';
 import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel';
+import { AboutNote } from '../components/patterns/AboutNote'
 
 const own = localizedCopy('CrewCompliance_tsx_copy');
 // The words of this screen win; everything else comes from the shared crew words.
@@ -103,7 +104,7 @@ function Verification({ t, vessel, assignment, id, onChanged }: { t: Copy; vesse
     const form = useDecisionForm({ authority, state, rationale }, [!authority && openField('cc-verify-authority', t.authority), !state && openField('cc-verify-state', t.assertionState),
         !rationale.trim() && openField('cc-verify-rationale', t.rationale)]);
     return <Loading t={t} view={view}>{v => <div className="crew-compliance-detail">
-        <p>{t.assertionNote}</p>
+        <AboutNote><p>{t.assertionNote}</p></AboutNote>
         {v.blockers.length > 0 && <ul aria-label={t.blockers}>{v.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
         {v.history.length > 0 && <table><caption>{t.history}</caption><tbody>{v.history.map(a => <tr key={a.id}><td>#{a.sequence}</td><td>{a.state}</td><td>{a.duty}</td>
             <td><DateTimeText value={a.savedAt} day/></td><td>{a.current ? t.current : t.notCurrent}</td></tr>)}</tbody></table>}
@@ -194,7 +195,7 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
         const linkSelect = (field: 'competenceLinkId' | 'familiarizationLinkId', type: string) => draft && <label>{label(t, 'f_', field)}<select value={draft[field]} onChange={e => set({ [field]: e.target.value })}><option value="">—</option>
             {v.items.filter(r => r.requirementType === type && r.id !== draft.id && (r.status === 'ACTIVE' && r.positionId === draft.positionId || r.id === draft[field])).map(r => <option key={r.id} value={r.id}>{r.reference}</option>)}</select></label>;
         return <>
-        <p>{t.trainingNote}</p>
+        <AboutNote><p>{t.trainingNote}</p></AboutNote>
         {v.items.length > 0 && <PositionMatrix t={t} items={v.items}/>}
         {v.items.length === 0 ? <p>{t.empty}</p> : <div className="matrix-sticky" tabIndex={0} role="region" aria-label={t.titleMatrix}><div className="form-table"><table className="crew-compliance-table"><thead><tr><th>{t.colPosition}</th><th>{t.colRequirement}</th><th>{t.reference}</th>
             <th>{t.colMandatory}</th><th>{t.f_requiredLevel}</th><th>{t.colValidity}</th><th>{t.f_renewalRule}</th><th>{t.colScope}</th><th>{t.f_owner}</th><th>{t.f_effectiveFrom} – {t.f_effectiveTo}</th><th>{t.status}</th><th/></tr></thead>
@@ -366,7 +367,7 @@ export function CrewCompetencePanel({ vessel, assignment, language }: { vessel: 
     const command = useCommand(() => view.reload());
     const [record, setRecord] = useState<RecordDraft | null>(null);
     const [signing, setSigning] = useState<Signing | null>(null);
-    return <section className="crew-compliance-panel" aria-label={t.competenceTitle}><h2>{t.competenceTitle}</h2><p>{t.trainingNote}</p>
+    return <section className="crew-compliance-panel" aria-label={t.competenceTitle}><h2>{t.competenceTitle}</h2><AboutNote><p>{t.trainingNote}</p></AboutNote>
         <Loading t={t} view={view}>{v => <>
             <p><Badge tone={eligibilityTone(v.evaluation.state)}>{label(t, 'state_', v.evaluation.state)}</Badge></p>
             <Reasons t={t} result={v.evaluation}/>
@@ -409,7 +410,7 @@ export function CrewComplianceWorkspace({ view, vessel }: { view: CrewCompliance
             {view !== 'certificates' && <nav className="crew-enterprise-breadcrumbs" aria-label={t.breadcrumbs}><a href={`/app/crew-roster/${vessel}`}>{t.roster}</a></nav>}
             <EnterprisePageHeader title={title} description={<>{intro}<span className="enterprise-heading-badge"><Badge tone="warning">{t.advisory}</Badge></span></>}
                 actions={view === 'certificates' ? <PageActions language={language} onAll={() => navigateTo('/app/crew-certificates')} onRefresh={() => setGeneration(n => n + 1)}/> : undefined}/>
-            {view === 'certificates' && <><ContextLine language={language} details={<p>{intro} {t.advisory}</p>}><span>{shortNotice('declared', language)}</span></ContextLine><Certificates key={generation} t={t} vessel={vessel} language={language}/></>}
+            {view === 'certificates' && <><ContextLine language={language} details={<><p>{shortNotice('declared', language)}</p><p>{intro} {t.advisory}</p></>}>{null}</ContextLine><Certificates key={generation} t={t} vessel={vessel} language={language}/></>}
             {view === 'matrix' && <Matrix t={t} vessel={vessel}/>}
             {view === 'safe-manning' && <SafeManning t={t} vessel={vessel}/>}
         </main>
@@ -427,6 +428,6 @@ function PositionMatrix({ t, items }: { t: Copy; items: readonly Requirement[] }
         const n = active.filter(r => r.positionId === row.id && r.requirementType === column.id).length;
         return n === 0 ? { state: 'none' } : { state: 'value', text: String(n) };
     };
-    return <section aria-label={k.positionMatrix}><h3>{k.positionMatrix}</h3><p className="matrix-note">{k.positionMatrixNote}</p>
+    return <section aria-label={k.positionMatrix}><h3>{k.positionMatrix}</h3><AboutNote><p>{k.positionMatrixNote}</p></AboutNote>
         <MatrixGrid data-testid="position-matrix" caption={k.positionMatrix} corner={t.colPosition} rows={rows} columns={columns} cell={cell} legend={['none']}/></section>;
 }

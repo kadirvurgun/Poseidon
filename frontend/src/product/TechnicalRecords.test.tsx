@@ -160,7 +160,8 @@ describe('DEV-103 service and engineer report', () => {
     })
     render(<ServiceReportWorkspace/>)
     const grid = await screen.findByRole('table')
-    expect(screen.getByText(/A verified report is a person's record\. It closes no defect and no work order\./)).toBeVisible()
+    // QA-031: the standing explanation is in the closed About note.
+    expect(screen.getByText(/A verified report is a person's record\. It closes no defect and no work order\./).closest('details')).not.toHaveAttribute('open')
     expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('button', { name: /^(Yeni|New)$/ }))
     expect(await screen.findByRole('button', { name: 'Save draft' })).toBeInTheDocument()

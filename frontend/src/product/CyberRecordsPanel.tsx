@@ -70,7 +70,7 @@ export function CyberRecordsPanel({ sections, vessel, language, onNavigate, page
 // What stands above a list: one line, its full wording one press away, and the company rule that is missing.
 function Above({ ctx, short, full, rules = [], truncated }: { ctx: View; short?: ReactNode; full: ReactNode; rules?: readonly (readonly [RuleKind, RuleRef | null])[]; truncated: boolean }) {
   const { v, page, language } = ctx
-  return <><ContextLine language={language} details={<>{page?.full}<p>{full}</p><p>{v.noSecrets}</p><DefinedRules rules={rules} language={language} go={ctx.go}/></>}>{page && (page.line ?? <span>{shortNotice('declared', language)}</span>)}{short}{truncated && <span role="note">{v.truncated}</span>}</ContextLine>
+  return <><ContextLine language={language} details={<>{!page?.line && <p>{shortNotice('declared', language)}</p>}{page?.full}<p>{full}</p><p>{v.noSecrets}</p><DefinedRules rules={rules} language={language} go={ctx.go}/></>}>{page?.line}{short}{truncated && <span role="note">{v.truncated}</span>}</ContextLine>
     <MissingRules rules={rules} language={language} go={ctx.go}/></>
 }
 const note = (value: string | null, v: Copy) => value === null ? v.notRecorded : <bdi className="voyage-text">{value}</bdi>
@@ -129,7 +129,7 @@ function Assets({ ctx }: { ctx: View }) {
   if (!data) return <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/>
   const company = (a: CyberAsset) => data.companies.find(c => c.id === a.companyId)?.label
   return <>
-    <Above ctx={ctx} short={<span>{firstSentence(v.assetNote)}</span>} full={v.assetNote} truncated={data.truncated}/>
+    <Above ctx={ctx} full={v.assetNote} truncated={data.truncated}/>
     <HrRecordList id={vessel ? 'cyber-assets' : 'cyber-company-assets'} label={v.f_assetIds} language={ctx.language} scope={ctx.page?.filter} rows={data.items} reload={reload} emptyText={v.nothing} rowLabel={a => `${a.content.code} · ${a.content.name}`}
       columns={[...(vessel ? [] : [{ key: 'company', header: v.f_companyId, value: (a: CyberAsset) => company(a) ?? null, sortable: true }]), { key: 'code', header: v.f_code, value: a => a.content.code, sortable: true }, { key: 'name', header: v.f_name, value: a => a.content.name, sortable: true },
         { key: 'criticality', header: v.f_criticality, value: a => word(v, a.content.criticality), sortable: true }, { key: 'itOt', header: v.f_itOt, value: a => word(v, a.content.itOt) }, stateColumn(ctx, data.items)]}
@@ -186,7 +186,7 @@ function Required({ ctx, list }: { ctx: View; list: RequiredList | null }) {
 function RestoreTests({ ctx }: { ctx: View }) {
   const { v, vessel, reload } = ctx, list = useHrData(`restore:${vessel}:${reload}`, signal => cyberApi.restoreTests(vessel, signal)), data = list.data
   return <section aria-label={v.restoreTests} data-own="cyber_restore_tests"><h3>{v.restoreTests}</h3>
-    {!data ? <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/> : <><Above ctx={{ ...ctx, page: undefined }} short={<span>{firstSentence(v.restoreNote)}</span>} full={v.restoreNote} truncated={data.truncated}/>
+    {!data ? <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/> : <><Above ctx={{ ...ctx, page: undefined }} full={v.restoreNote} truncated={data.truncated}/>
       {/* A recorded test is evidence: it is viewed and checked by another person, never edited or removed. */}
       <HrRecordList id="cyber-restore-tests" label={v.restoreTests} language={ctx.language} rows={data.items} reload={reload} emptyText={v.nothing} rowLabel={x => `${systemName(data.assets, x.assetId)} · ${showInstant(ctx.language, x.content.completedAt, v)}`}
         columns={[{ key: 'asset', header: v.f_assetId, value: x => systemName(data.assets, x.assetId), sortable: true }, { key: 'completedAt', header: v.f_completedAt, value: x => x.content.completedAt, cell: x => showInstant(ctx.language, x.content.completedAt, v), sortable: true },

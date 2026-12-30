@@ -52,6 +52,17 @@ public sealed class SecureFileSettings
         ScanSeconds is > 0 and <= 300 && ClamdPort is > 0 and <= 65535 && CapabilitySeconds is > 0 and <= 300 &&
         Reference(RetentionReference) && Reference(ScannerReference) && AllowedTypes.Length > 0 && AllowedTypes.All(DocumentBinaryPolicy.Supported) &&
         AbandonAfterHours is >= 1 and <= 720 && ReconcileMinutes is >= 0 and <= 1440 && MaxOpenUploadsPerActor is >= 1 and <= 1000;
+    // QA-055 (m8): a configured file type is stored in a 32-character column (Persistence RecordFile.MimeMaxLength, the same length in every
+    // secure file table). A longer one is a configuration error reported at startup, not a later failed save. Other unsupported types keep
+    // their documented effect: the file service is unavailable (Ready above).
+    internal static SecureFileSettings Validated(SecureFileSettings settings)
+    {
+        var tooLong = settings.ConfiguredTypes.Where(t => t == null || t.Length is 0 or > Poseidon.Persistence.RecordFile.MimeMaxLength).ToArray();
+        if (tooLong.Length > 0)
+            throw new InvalidOperationException($"SecureFiles:AllowedTypes holds {tooLong.Length} type(s) that are empty or longer than {Poseidon.Persistence.RecordFile.MimeMaxLength} characters; " +
+                "use image/png, image/jpeg or application/pdf.");
+        return settings;
+    }
     private static bool Reference(string? value) => value is { Length: > 0 and <= 64 } && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
 }
 

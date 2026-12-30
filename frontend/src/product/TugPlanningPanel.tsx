@@ -13,6 +13,7 @@ import { openField, useFormRules, useSavedSteps } from './form-rules';
 import { planningApi, type Plan, type PlanAttempt, type PlanChange, type PlanHistory, type PlanningEvidence, type PlanningOptions } from './tug-planning-api';
 import { DateTimeText } from '../components/DateTimeText';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { AboutNote } from '../components/patterns/AboutNote';
 const words = localizedCopy("TugPlanningPanel_tsx_words");
 const statuses: Record<string, [
     string,
@@ -198,7 +199,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     const locked = busy || !!attempt, editable = options?.canWrite && notice !== 'denial';
     if (loading)
         return <section aria-label={t.title}><h3>{t.title}</h3><p role="status">{localizedText(language, "pairs.m_e504ac8d13b9bc0c")}</p></section>;
-    return <section aria-label={t.title}><h3>{t.title}</h3><p>{t.boundary}</p>
+    return <section aria-label={t.title}><h3>{t.title}</h3><AboutNote><p>{t.boundary}</p></AboutNote>
     {notice && <p role="alert">{notice === 'business' ? businessProblemMessage(refusal, language) : t[notice as keyof typeof t] ?? t.unavailable}</p>}{dirty && <p role="status">{t.dirty}</p>}
     {plan ? <p>r{plan.revision} · {plan.sourceVersion} · {plan.policyVersion} · <DateTimeText value={plan.savedAt}/></p> : !['denial', 'unavailable'].includes(notice) && <p>{t.noPlan}</p>}
     <ul aria-label={localizedText(language, "pairs.m_e58e0c09570a1012")}>{plan?.inputs.assignedTugs.map(id => <li key={id}>{names.tug(id)}</li>)}</ul>

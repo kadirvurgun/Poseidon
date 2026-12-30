@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { BackButton } from '../components/BackLink'
 import { formatInstant } from '../lib/datetime'
 import type { Locale } from '../i18n'
 import { Badge } from '../components/ui/badge'
@@ -18,6 +19,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { EntityGrid, FormActionBar, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { seedText } from '../lib/seed-text'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // 54.01 tenant configuration: the rules the sources leave to the company. config.draft enters a version, config.approve of another person approves it.
 // The page shows the approved version first; the server decides who may do what.
@@ -92,7 +94,7 @@ export function CompanyRulesPanel({ language, user, offline }: { language: Local
   ] : []
   const shown = mode.page === 'view' ? list?.items.find(r => r.id === mode.id) : undefined
   return <section className="hr-workspace company-rules" aria-label={c.title} data-testid="company-rules" data-page={mode.page}>
-    <h2>{c.title}</h2>{mode.page === 'list' && <p role="note">{c.note}</p>}
+    <h2>{c.title}</h2>{mode.page === 'list' && <AboutNote language={language}><p>{c.note}</p></AboutNote>}
     <HrNotice t={t} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {!list || !ctx ? <HrState t={c.p} loading={data.loading} error={data.error} retry={refresh}/>
       : mode.page === 'list' ? <EntityGrid id="company-rules" label={c.title} language={language} columns={columns} rows={rows} rowKey={r => r.key} rowLabel={r => `${r.name} ${r.title ?? ''}`.trim()}
@@ -102,7 +104,7 @@ export function CompanyRulesPanel({ language, user, offline }: { language: Local
       : mode.page === 'view' ? shown ? <RuleDetail key={shown.id + shown.version} rule={shown} ctx={ctx} withdraw={mode.withdraw === true} back={back}
             edit={() => go({ page: 'edit', kind: shown.kind })} canEdit={shown.state === 'DRAFT' ? shown.canEdit : shown.state === 'APPROVED' && (list.canDraft && !draftOf(shown.kind) || !!draftOf(shown.kind)?.canEdit)}
             discard={() => void discard(shown)} draftId={shown.state === 'APPROVED' ? draftOf(shown.kind)?.id : undefined} openDraft={id => go({ page: 'view', id })}/>
-          : <><p role="status">{c.p.notFound}</p><Button type="button" variant="outline" onClick={back}>{c.ux_back}</Button></>
+          : <><p role="status">{c.p.notFound}</p><BackButton onClick={back}/></>
       : mode.page === 'edit' ? <RuleForm key={'edit:' + mode.kind} kind={mode.kind} ctx={ctx} back={back}/>
       : <NewRule key={'new:' + (mode.kind ?? '')} initial={mode.kind} ctx={ctx} back={back}/>}
   </section>
@@ -115,7 +117,7 @@ function RuleDetail({ rule: r, ctx, withdraw, back, edit, canEdit, discard, draf
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { if (withdraw) box.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus() }, [withdraw])
   return <article className="parameter-cards" data-testid="company-rule-detail" aria-label={c.ux_detailTitle}>
-    <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={back}>{c.ux_back}</Button></EnterpriseActions>
+    <BackButton onClick={back}/>
     <h3>{ruleWord(c, 'kind_' + r.kind)} <Badge tone={statusTone(status)} data-status={status}>{statusText(c, status)}</Badge></h3>
     <p role="note" data-state={status}>{status === 'DRAFT' ? c.ux_draftNote : status === 'WAITING' ? c.ux_waitingNote : status === 'EFFECTIVE' ? c.ux_effectiveNote : c.ux_historyNote}</p>
     {draftId && <p role="note"><Button type="button" variant="outline" size="sm" onClick={() => openDraft(draftId)}>{c.ux_openDraft}</Button></p>}
@@ -135,7 +137,7 @@ function RuleDetail({ rule: r, ctx, withdraw, back, edit, canEdit, discard, draf
 function RuleForm({ kind, ctx, back }: { kind: RuleKind; ctx: Ctx; back: () => void }) {
   const { c, list } = ctx, draft = list.items.find(r => r.kind === kind && r.state === 'DRAFT'), approved = list.items.find(r => r.kind === kind && r.state === 'APPROVED'), name = ruleWord(c, 'kind_' + kind)
   return <section aria-label={fill(c.ux_editTitle, { name })} data-testid="company-rule-form">
-    <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={back}>{c.ux_back}</Button></EnterpriseActions>
+    <BackButton onClick={back}/>
     <h3>{fill(c.ux_editTitle, { name })}</h3>
     <p role="note">{c.ux_formHelp}</p>
     {!draft && approved && <p role="note" data-state="new-revision">{fill(c.ux_draftFromEffective, { n: approved.revision })}</p>}
@@ -152,7 +154,7 @@ function NewRule({ initial, ctx, back }: { initial: RuleKind | null; ctx: Ctx; b
   const approved = kind ? list.items.find(r => r.kind === kind && r.state === 'APPROVED') : undefined
   const kinds = [...ruleKinds].sort((a, b) => ruleWord(c, 'kind_' + a).localeCompare(ruleWord(c, 'kind_' + b), ctx.language))
   return <section aria-label={c.ux_newTitle} data-testid="company-rule-new">
-    <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={back}>{c.ux_back}</Button></EnterpriseActions>
+    <BackButton onClick={back}/>
     <h3>{c.ux_newTitle}</h3>
     <EnterpriseField label={c.ux_chooseKind} htmlFor="company-rule-kind"><select id="company-rule-kind" value={kind} aria-describedby="company-rule-kind-hint" onChange={e => setKind(e.target.value as RuleKind | '')}>
       <option value="">{c.p.choose}</option>{kinds.map(k => <option key={k} value={k} disabled={open(k)}>{ruleWord(c, 'kind_' + k)}{open(k) ? ` (${c.ux_kindHasDraft})` : ''}</option>)}</select>

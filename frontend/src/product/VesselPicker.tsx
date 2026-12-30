@@ -44,7 +44,7 @@ export function VesselPickerPanel({ language, vessels, title, value = null, allL
     <div className="vessel-picker__head">
       <label className="vessel-picker__filter"><Search aria-hidden="true"/><span className="sr-only">{c.filterVessels}</span>
         <input ref={input} type="search" value={filter} placeholder={c.filterVessels} aria-controls={`${id}-list`} maxLength={100}
-          onKeyDown={event => { if (event.key === 'ArrowDown' && rows.length) { event.preventDefault(); focusAt(0) } if (event.key === 'Enter' && shown.length === 1) { event.preventDefault(); onPick(shown[0].id) } }}
+          onKeyDown={event => { if (event.key === 'ArrowDown' && rows.length) { event.preventDefault(); focusAt(0) } if (event.key === 'Enter') { event.preventDefault(); if (shown.length === 1) onPick(shown[0].id) } }}
           onChange={event => setFilter(event.target.value)}/></label>
       <Button size="icon-sm" variant="ghost" className="vessel-picker__close" aria-label={localizedText(language, 'pairs.m_be2dff8608e83639')} title={localizedText(language, 'pairs.m_be2dff8608e83639')} onClick={onCancel}><X aria-hidden="true"/></Button>
     </div>
@@ -66,9 +66,13 @@ export function VesselPickerPanel({ language, vessels, title, value = null, allL
 }
 
 /** The vessel filter of a list: a button naming the chosen vessel (or every vessel) that opens the panel. */
-export function VesselPicker({ id, language, vessels, value, onChange, label, allLabel }: {
+export function VesselPicker({ id, language, vessels, value, onChange, label, allLabel, choose, required, errorId, hintId }: {
   id?: string; language: Locale; vessels: readonly PickerVessel[]; value: string | null; onChange: (vessel: string | null) => void
   label?: string; allLabel?: string
+  /** QA-007: the vessel field of a form: no "every vessel" row; this text stands on the button while no vessel is chosen. */
+  choose?: string
+  /** The word for a required field ("required"); set when the field is required. */
+  required?: string; errorId?: string | null; hintId?: string
 }) {
   const c = operationCopy(language), own = useId(), buttonId = id ?? own
   const [open, setOpen] = useState(false)
@@ -84,11 +88,12 @@ export function VesselPicker({ id, language, vessels, value, onChange, label, al
   const close = () => { setOpen(false); button.current?.focus() }
   const Icon = picked?.kind === 'Tug' ? Anchor : Ship
   return <div ref={box} className="operation-grid__vessel vessel-picker-field" data-open={open || undefined}>
-    <label htmlFor={buttonId}>{name}</label>
-    <button ref={button} id={buttonId} type="button" className="vessel-picker-field__button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(v => !v)}>
-      <Icon aria-hidden="true"/><span>{picked ? pickerVesselLabel(picked, language) : all}</span><ChevronDown aria-hidden="true"/>
+    <label htmlFor={buttonId}>{name}{required && <span className="form-field__required"> ({required})</span>}</label>
+    <button ref={button} id={buttonId} type="button" className="vessel-picker-field__button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(v => !v)}
+      aria-invalid={errorId ? true : undefined} aria-describedby={[errorId, hintId].filter(Boolean).join(' ') || undefined}>
+      <Icon aria-hidden="true"/><span>{picked ? pickerVesselLabel(picked, language) : choose ?? all}</span><ChevronDown aria-hidden="true"/>
     </button>
-    {open && <div className="vessel-picker-popover"><VesselPickerPanel language={language} vessels={vessels} title={name} value={value} allLabel={all}
+    {open && <div className="vessel-picker-popover"><VesselPickerPanel language={language} vessels={vessels} title={name} value={value} allLabel={choose === undefined ? all : undefined}
       onCancel={close} onPick={vessel => { close(); if (vessel !== value) onChange(vessel) }}/></div>}
   </div>
 }

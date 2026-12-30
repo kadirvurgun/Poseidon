@@ -176,7 +176,7 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
         : !loaded ? <StateMessage kind="loading" title={t.loading}/>
         : !permit && !(screen === 'ptw-application' && vessel) ? !loaded.page ? <StateMessage kind="loading" title={t.loading}/> : <Register t={t} language={language} route={route} page={loaded.page} go={go} offline={offline}/>
         : !permit ? !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
-            : <ApplicationForm key="new" t={t} options={loaded.options} record={null} disabled={disabled || !loaded.options.canWrite} draftDisabled={draftDisabled || !loaded.options.canWrite} offline={offline} issue={issue} send={send} vessel={vessel} go={go}/>
+            : <ApplicationForm key={`new:${vessel}`} t={t} options={loaded.options} record={null} disabled={disabled || !loaded.options.canWrite} draftDisabled={draftDisabled || !loaded.options.canWrite} offline={offline} issue={issue} send={send} vessel={vessel} go={go}/>
         : !shown || !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
         : screen === 'ptw-center' ? <PermitRecordView t={t} language={language} route={route} record={shown} options={loaded.options} disabled={disabled} send={send} go={go}/>
         : <PermitScreenView key={queued?.commandId ?? 'server'} t={t} language={language} screen={screen} record={shown} options={loaded.options} disabled={disabled} draftDisabled={draftDisabled} offline={offline} issue={issue} send={send} go={go}/>}

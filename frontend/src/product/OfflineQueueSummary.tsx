@@ -6,6 +6,7 @@ import { timestamp } from './date-validation';
 import './offline-enterprise.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { AboutNote } from '../components/patterns/AboutNote'
 export type QueueCapture = {
     commandId: string;
     revision: number;
@@ -49,7 +50,7 @@ export function OfflineQueueSummary({ captures, language }: {
     const conflicts = captures.filter(row => row.outcome?.result === 'MaterialConflict').length;
     const committed = captures.filter(row => row.outcome?.result === 'Committed').length;
     return <section className="offline-queue-summary" aria-label={localizedText(en, "pairs.m_827dd2ecdf1b62b3")}>
-    <p>{localizedText(en, "pairs.m_9adb1052564fc370")}</p>
+    <AboutNote><p>{localizedText(en, "pairs.m_9adb1052564fc370")}</p></AboutNote>
     <dl><div><dt>{localizedText(en, "pairs.m_5b15a308b84c4ad7")}</dt><dd>{captures.length}</dd></div><div><dt>{localizedText(en, "pairs.m_e2f96a34d108961d")}</dt><dd>{pending}</dd></div><div><dt>{localizedText(en, "pairs.m_b73b66dff22639d0")}</dt><dd>{conflicts}</dd></div><div><dt>{localizedText(en, "pairs.m_c76cbc1d54915e94")}</dt><dd>{committed}</dd></div></dl>
   </section>;
 }

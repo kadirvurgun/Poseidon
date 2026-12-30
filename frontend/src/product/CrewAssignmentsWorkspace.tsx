@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BackButton } from '../components/BackLink'
 import { formHref } from './form-target'
 import { ListGrid } from './ListGrid'
 import { localizedText } from '../i18n/messages'
@@ -59,8 +60,8 @@ export function CrewAssignmentsWorkspace() {
   return <div className="product-shell enterprise-shell hr-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="assignments-main"/>
     <main id="assignments-main" tabIndex={-1} aria-busy={head.loading || busy} data-testid="crew-assignments">
+      {route.view !== 'list' && <BackButton disabled={busy} onClick={() => move(base)}/>}
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.assignmentBoundary} actions={<EnterpriseActions>
-        {route.view !== 'list' && <Button variant="outline" disabled={busy} onClick={() => move(base)}>{t.back}</Button>}
         <RefreshButton disabled={offline || busy} onClick={refresh} label={t.refresh}/></EnterpriseActions>}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       <HrNotice t={t} cmd={cmd} offline={offline} reload={refresh}/>

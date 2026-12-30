@@ -12,6 +12,7 @@ import type { Ctx } from './PeopleWorkspace'
 import { presentTitle } from '../lib/synthetic-text'
 import { Button } from '../components/ui/button'
 import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // OPEN-HR: the settings page of people-workspace. A setting is the company's own rule: one person writes it, another one approves it.
 export const ruleCopy = localizedCopy('HrRule_tsx_copy')
@@ -92,7 +93,7 @@ export function RuleScreens({ ctx: shared }: { ctx: Ctx }) {
           onSubmit={v => void run(hrCommand('POST', 'rule-sets', { legalEntityId: company, kind, code: v.code, revisionOfId: null, name: v.name, effectiveFrom: v.effectiveFrom, ...add.body(v) }))}><p>{t.independent}</p></HrForm>}</>}
     </DefinitionPanel>
     : data && chosen && <RuleDetail key={`${chosen.id}:${chosen.version}`} ctx={ctx} choices={data.choices} row={chosen} onClose={close}/>
-  return <section aria-label={t.settings}><h2>{t.settings}</h2><p>{t.settingsHint}</p>
+  return <section aria-label={t.settings}><h2>{t.settings}</h2><AboutNote><p>{t.settingsHint}</p></AboutNote>
     <HrState t={t} loading={loading} error={error} retry={refresh}/>
     {data && <DefinitionGrid id="hr-rule-sets" label={t.settings} language={language} rows={rows} total={items.length} rowKey={x => x.id} selected={chosen?.id ?? null}
       onSelect={key => { setCreating(false); setSelected(key) }} titleHeader={word(t, 'f_name')} rowTitle={x => <bdi>{x.name}</bdi>} rowMeta={x => x.code}

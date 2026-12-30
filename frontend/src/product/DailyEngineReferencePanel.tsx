@@ -5,6 +5,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
+import { AboutNote, afterFirstSentence, firstSentence } from '../components/patterns';
 import { ApiError, session as readSession, type Session } from './api';
 import { isGuid } from './identifiers';
 import type { DailyRecord } from './daily-operations-api';
@@ -73,7 +74,7 @@ export function DailyEngineReferencePanel({ owner, session, record, language, en
     };
     const stateLabel = (state: string) => state === 'LINKED_CURRENT' ? t.current : state === 'LINKED_SUPERSEDED' ? t.superseded : t.unknown;
     const kindLabel = (k: EngineReferenceKind) => k === 'WorkOrder' ? t.workOrder : t.defect;
-    return <section className="daily-review-panel" aria-label={t.title}><h3>{t.title}</h3><p>{t.boundary}</p>
+    return <section className="daily-review-panel" aria-label={t.title}><h3>{t.title}</h3>{/* UAT-QA-031: what a link does stays; that it is lineage only is in the About note. */}<p>{firstSentence(t.boundary)}</p><AboutNote language={language}>{afterFirstSentence(t.boundary)}</AboutNote>
       {!online ? <p role="status">{t.offline}</p> : !mayRead || current?.other ? <p role="status">{t.hidden}</p> : !current ? <p role="status">{t.loading}</p> : current.failed || !data ? <p role="alert">{t.loadError}</p> : <>
         {notice && <p role="status">{t.saved}</p>}
         {stale && <p role="alert">{t.stale}</p>}

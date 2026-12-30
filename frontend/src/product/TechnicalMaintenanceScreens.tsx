@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
+import { NewRecordVesselField } from './NewRecordVessel'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { RecordFacts, type GridCommand } from '../components/patterns'
@@ -182,7 +183,7 @@ export function MeasurementsScreen({ vessel, x, go, counters, id = null, create,
       parentCode: p.parentPointId ? codes.get(p.parentPointId) ?? null : null, point: p })), selected = rows.find(r => r.id === id), columns = pointColumns(x, counters, go)
     const title = (text: ReactNode, actions?: ReactNode) => <RecordHead language={x.language} nav={{ back, go }} title={text} actions={actions}/>
     const form = (equipment: string) => <MeasurementPointsPanel key={equipment} vessel={vessel} asset={equipment} language={x.language}/>
-    if (create) return <>{title(x.p.recordReading)}{!page.canWrite ? <p role="alert">{x.t.forbidden}</p> : <Panel title={x.p.recordReading}><label className="pms-field"><span>{x.s.chooseEquipment}</span><select value={asset} onChange={e => setAsset(e.target.value)}><option value="">—</option>
+    if (create) return <>{title(x.p.recordReading)}{!page.canWrite ? <p role="alert">{x.t.forbidden}</p> : <Panel title={x.p.recordReading}>{/* QA-007: the vessel is the first field of a new reading opened by New of the grid. */}<NewRecordVesselField language={x.language}/><label className="pms-field"><span>{x.s.chooseEquipment}</span><select value={asset} onChange={e => setAsset(e.target.value)}><option value="">—</option>
       {assets.map(a => <option key={a.id} value={a.id}>{name(a.code, a.name) || a.id}</option>)}</select></label>{isGuid(asset) && form(asset)}</Panel>}</>
     if (id !== null && !selected) return <>{title(x.p.titlePoints)}<p role="alert">{recordCopy[x.language].notFound}</p></>
     if (selected) return <>{title(name(selected.point.code, name(selected.assetCode, selected.assetName)))}<Panel title={companyCopy[x.language].details}><Facts x={x} rows={columns.map(([heading, cell]) => [heading, cell(selected)] as const)}/></Panel>

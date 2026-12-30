@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { BackButton } from '../components/BackLink'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
@@ -12,6 +13,7 @@ import { maxBatch, rosterStates, shiftApi, workCategories, type Attendance, type
   type ShiftTemplate } from './hr-shift-api'
 import { Changes, companyName, Facts, HrForm, HrState, options, PersonName, showTime, sourceFields, useHrData, value, vesselName, wall, word, type Field } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // SCREENS-HR-SHIFT: the shift section of people-workspace (52.01, paragraph:459-529, 547-582). 13.05 gives it no own screen.
 // A plan never proves attendance, an attendance never changes the plan, and neither is a crew work/rest record.
@@ -41,7 +43,7 @@ export function ShiftScreens({ ctx: shared, route }: { ctx: Ctx; route: ShiftRou
   return <>
     <nav aria-label={t.shifts}><EnterpriseActions align="start">{tabs.filter(x => x[3]).map(([key, href, label]) =>
       <Button key={key} variant="outline" aria-current={tab === key ? 'page' : undefined} onClick={() => go(href)}>{label}</Button>)}</EnterpriseActions></nav>
-    <p>{t.shiftBoundary}</p>
+    <AboutNote><p>{t.shiftBoundary}</p></AboutNote>
     {!allowed ? <p role="alert" data-state="forbidden">{t.forbidden}</p> : route.page === 'mine' ? <MyShiftPage ctx={ctx}/> : route.page === 'rosters' ? <Rosters ctx={ctx}/> : route.page === 'templates' ? <Templates ctx={ctx}/>
       : route.page === 'roster' ? <RosterCard key={id} ctx={ctx} id={id}/> : <AttendanceList key={id} ctx={ctx} id={id}/>}
   </>
@@ -158,7 +160,8 @@ function RosterCard({ ctx, id }: { ctx: ShiftCtx; id: string }) {
     <HrForm key={action} t={t} id={`roster-${action}`} label={word(t, 'a_' + action)} submit={word(t, 'a_' + action)} disabled={disabled} fields={hint ? [] : [reasonCodeField(t)]}
       onSubmit={v => void run(hrCommand('POST', `shift-rosters/${id}/${route}`, { expectedVersion: r.version, action, reasonCode: v.reasonCode ?? null }))}>{hint && <p>{hint}</p>}</HrForm>
   return <article aria-label={t.roster}>
-    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(base)}>{t.back}</Button>
+    <BackButton onClick={() => go(base)}/>
+    <EnterpriseActions align="start">
       {can.attendanceRead && ['Published', 'Superseded'].includes(r.state) && <Button variant="outline" onClick={() => go(`${base}/${id}/attendance`)}>{t.attendance}</Button>}</EnterpriseActions>
     <h2>{dayText(language, r.periodFrom)} – {dayText(language, r.periodTo)} <ShiftBadge t={t} state={r.state}/></h2>
     <Facts items={[[t.f_legalEntityId, companyName(ws, r.legalEntityId)], [t.f_departmentId, unit(t, r)], [t.versionNo, r.revisionNo], [t.f_zoneId, <bdi key="z" dir="ltr">{r.zoneId}</bdi>],

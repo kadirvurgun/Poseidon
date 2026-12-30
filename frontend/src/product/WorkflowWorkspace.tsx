@@ -25,6 +25,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { navigateTo } from './app-navigation';
 import { ReturnedNotice } from '../components/ReturnedNotice'
 import { presentationText } from '../i18n/presentation'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // workflow-engine; 13.02 paragraph:111 and 54.03 Rev4. The decisions that the modules take today, the records that wait for them, and written
 // definitions with the life draft, review by another person, publication, new version, retirement. The settings, the runs and the tasks are in
@@ -121,7 +122,7 @@ function Surface({ route: { tab, id, invalid }, editing, language, onLanguage, g
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={href => go(href)} title={x.title} mainId="workflow-main"/>
     <main id="workflow-main" tabIndex={-1} className="risk-workspace" data-testid="workflow-engine">
       <EnterprisePageHeader eyebrow={x.eyebrow} title={x.title} description={wg.intro}/>
-      <p className="risk-note" role="note"><small>{wg.ruleNote}</small></p>
+      <AboutNote><p>{wg.ruleNote}</p></AboutNote>
       <nav aria-label={x.title}><EnterpriseActions align="start">{([['pending', wg.tab_pending], ['definitions', wg.tab_definitions], ['tasks', w.tasksTab], ['runs', w.runsTab], ['settings', w.settingsTab]] as const).map(([key, text]) =>
         <Button key={key} variant="outline" aria-current={key === section && (!id || key === 'definitions') ? 'page' : undefined}
           onClick={() => go(`/app/workflow-engine${key !== 'pending' ? `?tab=${key}` : ''}`)}>{text}</Button>)}</EnterpriseActions></nav>

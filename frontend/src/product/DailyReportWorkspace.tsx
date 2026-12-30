@@ -1,5 +1,5 @@
 import { localizedLabel } from "../i18n/messages";
-import { presentationText } from '../i18n/presentation';
+import { BackButton } from '../components/BackLink';
 import { localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -37,6 +37,7 @@ import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { PersonRef } from './person-directory';
+import { AboutNote } from '../components/patterns/AboutNote';
 type GuardChannel = 'ordinary' | 'review' | 'offline';
 type View = {
     scope: string;
@@ -247,8 +248,8 @@ function DailySurface({ route, language, onLanguage, onNavigate, onDirty, onSavi
     const source = route.vessel && caps && <aside className="daily-source-context" aria-label={localizedText(en, "pairs.m_1ab9187b92eafad0")}><Badge tone="warning">{localizedText(en, "pairs.m_8cd13ab22deeb528")}</Badge><details><summary>{localizedText(en, "pairs.m_2d6920533a6da322")}</summary><p>{localizedText(en, "pairs.m_96d4eca0cab041d2")}: {route.vessel}</p><SystemValue value={caps.sourceVersion}/></details><p>{localizedText(en, "pairs.m_53adfca49bb92a5f")}</p></aside>;
     const named = [...(editor ? [editor.fields] : []), ...(current?.history?.items ?? []).map(row => row.fields)];
     return <ReferenceNames vessel={route.vessel} kind={route.kind} records={named}><div className="product-shell enterprise-shell daily-workspace"><EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="daily-main"/><main id="daily-main" tabIndex={-1}>{!route.invalid && !editor && !route.id ? <ListHeader language={language} title={title} description={localizedText(en, "pairs.m_1e12cc437c24c67e")} onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}
-      context={<><span role="note">{listCopy[language].declared}</span>{route.vessel && <Button variant="link" onClick={() => onNavigate(dailyLocationPath({ kind: route.kind, vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button>}</>}/>
-      : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_26797930a628b217")} title={title} description={localizedText(en, "pairs.m_1e12cc437c24c67e")} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy || !!frozen || panelState.reviewSaving || panelState.offlineSaving} onClick={() => onNavigate(rootHref)}>{presentationText('address.backToList', undefined, language)}</Button> : undefined}/>}
+      context={<><AboutNote language={language}><p>{listCopy[language].declared}</p></AboutNote>{route.vessel && <Button variant="link" onClick={() => onNavigate(dailyLocationPath({ kind: route.kind, vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button>}</>}/>
+      : <>{!reading && editor && <BackButton disabled={busy || !!frozen || panelState.reviewSaving || panelState.offlineSaving} onClick={() => onNavigate(rootHref)}/>}<EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_26797930a628b217")} title={title} description={localizedText(en, "pairs.m_1e12cc437c24c67e")} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")}/></>}
     {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_03e90f107dc563d9")}</p> : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_0e156d6bb5cf86f9")}</p> : !current ? <p role="status">{localizedText(en, "pairs.m_9031ce38ef38996d")}</p> : current.failed !== undefined ? <div role="alert"><p>{localizedText(en, "pairs.m_858b9c21c0889966")}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_efd357812eeb9551")}</Button></div> : !route.vessel ? grid(null) : caps && <>
       {editor && source}
       {(notice || savedNotice) && !editor?.dirty && !ownerChanged && <p role="status">{localizedText(en, "pairs.m_80ad60f37d64adc3")}</p>}

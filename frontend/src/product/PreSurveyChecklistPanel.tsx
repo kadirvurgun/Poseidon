@@ -14,6 +14,7 @@ import { CertificateDocumentPicker } from './CertificateDocumentPicker'
 import { answers, rejectReasons, surveyApi, VerificationRejected, toInput, type Answer, type ItemInput, type PortCallOption, type PreSurveyCapabilities, type PreSurveyChecklist, type PreSurveyPlan, type RejectReason } from './survey-api'
 import { SystemValue } from '../components/CodeLabel'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // DEV-104 pre-survey checklist editor and human verification. The server decides every gate
 // (owner eligibility, NOT_APPLICABLE authority, evidence, verifier != answerer, Human-only,
@@ -119,7 +120,7 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
 
   const ownerLabel = (roleId: string) => roleId.slice(0, 8)
   return <section className="survey-checklist" aria-label={t.checklistTitle} aria-busy={busy}>
-    <p className="certificate-field-hint">{t.qualification}</p>
+    <AboutNote><p>{t.qualification}</p></AboutNote>
     <RecordFacts groups={[{ items: [
       { key: 'readiness', label: t.readiness, value: <><ReadinessBadge state={record.readiness.state} t={t}/> · {record.readiness.verified}/{record.readiness.total}</> },
       { key: 'window', label: t.window, value: <><WindowBadge state={record.window.state} t={t}/> <DateTimeText value={record.window.start}/> → <DateTimeText value={record.window.end}/></> },

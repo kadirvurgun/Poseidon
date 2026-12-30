@@ -5585,7 +5585,10 @@
       "colNotes": "Poznámky",
       "reason_SOURCE_WITHHELD": "Nemáte oprávnenie zobraziť záznamy tohto zoznamu.",
       "reason_SOURCE_UNREADABLE": "Zdrojové záznamy sa nepodarilo načítať.",
-      "reason_QUERY_LIMIT_EXCEEDED": "Zoznam prekročil limit načítania; zúžte ho výberom plavidla."
+      "reason_QUERY_LIMIT_EXCEEDED": "Zoznam prekročil limit načítania; zúžte ho výberom plavidla.",
+      "colOwner": "Zodpovedná osoba",
+      "ownerYou": "Vy",
+      "inboxIncomplete": "Niektoré zoznamy sa nepodarilo načítať, preto tento zoznam nemusí byť úplný. Odznak v ponuke preto namiesto čísla ukazuje ?."
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Nevidíte všetky remorkéry tejto zákazky, preto nemôžete požiadať o uzavretie ani rozhodnúť. Urobí to osoba, ktorá vidí všetky.",
@@ -9023,7 +9026,15 @@
       "entity_hr_shift_roster": "Rozpis zmien",
       "actor_Withheld": "Zadržané (nahlasovateľ sa nezobrazuje)",
       "openRecord": "Otvoriť záznam",
-      "applyFilters": "Použiť filtre"
+      "applyFilters": "Použiť filtre",
+      "personFilter": "Osoba",
+      "personSearch": "Hľadať podľa mena (aspoň 2 znaky)",
+      "personAll": "Všetky osoby",
+      "personChosen": "Vybraná osoba",
+      "personNone": "Nenašla sa žiadna osoba, ktorej meno smiete vidieť.",
+      "personMore": "Výsledkov je viac; zadajte dlhšiu časť mena.",
+      "actorGrouped": "Zoskupené podľa osoby: záznamy jednej osoby sú spolu; skupiny nie sú zoradené podľa mena. Záznamy so skrytou osobou tvoria jednu skupinu.",
+      "pageTooDeep": "Táto stránka je v zozname príliš ďaleko (možno preskočiť najviac 10 000 záznamov). Zúžte zoznam podľa obdobia, osoby alebo typu záznamu."
     },
     "RouteStates_copy": {
       "notFoundTitle": "Stránka sa nenašla",
@@ -10339,7 +10350,10 @@
       "pause_owner_unavailable": "Vlastník nemá aktívny účet",
       "pause_owner_permission_lost": "Vlastník stratil právo k zdroju",
       "pause_owner_email_unverified": "Vlastník nemá overený e-mail",
-      "pause_repeated_failures": "Opakované zlyhania"
+      "pause_repeated_failures": "Opakované zlyhania",
+      "arHiddenModulesHigh": "Skryté moduly: {{count}}; {{high}} z nich majú inú úroveň ako Žiadna: {{names}}.",
+      "arHiddenModulesNone": "Skryté moduly: {{count}}; žiadny z nich nemá inú úroveň ako Žiadna.",
+      "arShowModules": "Vybrať stĺpce"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Moje úlohy",
@@ -17157,6 +17171,54 @@
       "st_OBSERVED": "Pozorované",
       "st_NO_MMSI": "MMSI nie je zapísané",
       "st_NO_OBSERVATION": "Bez pozorovania"
+    },
+    "NewRecordVessel_tsx_copy": {
+      "startTitle": "Nový záznam",
+      "choose": "Vyberte plavidlo",
+      "startHint": "Ostatné polia formulára sa otvoria s oprávneniami a zoznamami vybraného plavidla.",
+      "required": "Vyberte plavidlo záznamu.",
+      "continue": "Pokračovať",
+      "changeHint": "Zmena plavidla znova otvorí formulár s oprávneniami a zoznamami vybraného plavidla.",
+      "discard": "Formulár sa znova otvorí pre iné plavidlo. Zadané hodnoty nie sú uložené a budú zahodené."
+    },
+    "FleetSummary_tsx_copy": {
+      "title": "Prehľad flotily",
+      "intro": "V hornej lište nie je vybraté plavidlo. Každé plavidlo, ktoré môžete čítať, je jeden riadok; otvorenie riadku otvorí túto stránku pre dané plavidlo a nastaví ho v hornej lište.",
+      "state": "Stav na tejto stránke",
+      "unknown": "Neznáme · načíta sa po otvorení plavidla",
+      "noVessels": "Neexistuje plavidlo, ktoré môžete čítať.",
+      "loadError": "Zoznam plavidiel sa nepodarilo načítať.",
+      "kind": "Typ"
+    },
+    "FilesSection_tsx_copy": {
+      "title": "Súbory",
+      "loading": "Načítavajú sa súbory…",
+      "denied": "Na súbory tohto záznamu nemáte oprávnenie.",
+      "readFailed": "Súbory sa nepodarilo načítať.",
+      "retry": "Skúsiť znova",
+      "empty": "K tomuto záznamu zatiaľ nie sú pripojené žiadne súbory.",
+      "abandoned": "nahrávanie nedokončené",
+      "unfinished": "nahráva sa alebo sa kontroluje",
+      "open": "Otvoriť",
+      "withdraw": "Odobrať",
+      "withdrawQuestion": "Odobrať tento súbor zo záznamu? Zostane v auditnej stope.",
+      "withdrawConfirm": "Áno, odobrať",
+      "cancel": "Zrušiť",
+      "unavailable": "Úložisko súborov teraz nie je dostupné; zobraziť možno len existujúce súbory.",
+      "working": "Nahráva sa…",
+      "add": "Pridať súbor",
+      "rules": "Prijímané typy: {{types}}, najviac {{size}}.",
+      "note": "Pripojený súbor nie je overením dokumentu; polia odkazov na dôkazy zostávajú.",
+      "typeOrSize": "Tento súbor nemožno prijať. Nahrajte len {{types}} do {{size}}.",
+      "pdfEncrypted": "PDF je chránené a nemožno ho skontrolovať; nahrajte nechránenú kópiu.",
+      "limit": "Záznam dosiahol limit súborov alebo je otvorených príliš veľa nahrávaní.",
+      "uploadFailed": "Súbor sa nepodarilo nahrať; skúste to znova.",
+      "uploaded": "Súbor bol nahraný a skontrolovaný.",
+      "openFailed": "Súbor sa nepodarilo otvoriť.",
+      "withdrawn": "Súbor bol zo záznamu odobratý.",
+      "changed": "Súbor sa medzitým zmenil; zoznam bol obnovený.",
+      "withdrawFailed": "Súbor sa nepodarilo odobrať.",
+      "truncated": "Tento záznam má viac súborov alebo nedokončených nahratí, ako je tu uvedené; zobrazuje sa prvých 50 súborov a vašich posledných 10 pokusov o nahratie."
     }
   },
   "pairs": {

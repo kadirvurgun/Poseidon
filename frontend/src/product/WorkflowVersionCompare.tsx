@@ -6,6 +6,7 @@ import { utc } from './safety-screens-view'
 import { word } from './technical-screens-view'
 import type { Content, Definition, Edge, Node, ProcessLink } from './workflow-api'
 import { conditionText, nodeById, nodeName, stepName, wayName, type WorkflowCopy } from './workflow-view'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // UAT-WF-02 / design page 023 ("Sürümleri karşılaştır"; 54.03 Rev4 §11 paragraph 387 "Diff"): two versions of one definition side by side.
 // Read-only; the comparison changes nothing and decides nothing.
@@ -64,6 +65,6 @@ export function VersionCompare({ record: d, x }: { record: Definition; x: Workfl
 export function ProcessLinks({ processes, x }: { processes: readonly ProcessLink[]; x: WorkflowCopy }) {
   const { w } = x
   if (!processes.length) return <p className="risk-note">{w.processesNone}</p>
-  return <div data-testid="workflow-processes"><p className="risk-note">{w.processesNote}</p><ul>{processes.map(p => <li key={p.processId} data-process={p.processId} data-state={p.state}>
+  return <div data-testid="workflow-processes"><AboutNote><p>{w.processesNote}</p></AboutNote><ul>{processes.map(p => <li key={p.processId} data-process={p.processId} data-state={p.state}>
     <strong>{p.processId}</strong> · {p.title} · <span className="risk-badge risk-badge-unknown">{w.processReview}</span>{p.sourceStatus === 'PROPOSED' && <> · <span className="risk-badge risk-badge-muted">{w.processProposed}</span></>}<br/><small>{p.sourceRef}</small></li>)}</ul></div>
 }

@@ -18,6 +18,8 @@ public static class SecurityEventCodes
         "CrewProfileRead", "CrewProfileSave", "CrewRead", "CrewSave",
         "DirectoryWrite", "EquipmentRead", "EquipmentSave", "EquipmentStatusChange", "FileAccessIssue",
         "FileDetail", "FileDownload", "FileList", "FileRequest",
+        // UAT QA-055: documents of a vessel certificate or an invoice (RecordFileEndpoints).
+        "RecordFileRead", "RecordFileCommand",
         "HumanReview", "HumanReviewCommand", "HumanReviewReplay", "HumanTraceRead",
         "ImportRead", "ImportReport", "ImportSave", "Login",
         "Logout", "MaintenanceObservation", "MaintenanceObservationCapture", "MaintenanceObservationRead",

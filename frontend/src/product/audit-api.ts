@@ -251,16 +251,50 @@ export function decodeAuditPage(v: unknown, limit: number): AuditPage {
 }
 export const auditPage = async (query: string, signal: AbortSignal) => {
   const filters = new URLSearchParams(query)
-  const allowed = ['vesselId', 'resourceId', 'entityType', 'action', 'from', 'to', 'cursor']
+  const allowed = ['vesselId', 'resourceId', 'entityType', 'action', 'from', 'to', 'cursor', 'actorId', 'sort', 'dir', 'limit']
   if (query.length > 1024 || Array.from(filters.keys()).some(k => !allowed.includes(k) || filters.getAll(k).length !== 1)) return invalid()
+  // QA-062 remainder: the server sorts all matching records by one whitelisted key; a person filter is an account id.
+  if (filters.has('sort') && !auditSorts.includes(filters.get('sort') as AuditSort) || filters.has('dir') && !['asc', 'desc'].includes(filters.get('dir')!) ||
+    filters.has('actorId') && !isGuid(filters.get('actorId')) || filters.has('limit') && !['10', '25', '50', '100'].includes(filters.get('limit')!)) return invalid()
+  const limit = Number(filters.get('limit') ?? 25); filters.delete('limit')
+  // An account id arrives lowercase from the server; a pasted or linked uppercase id is the same person, so it is sent and compared lowercase.
+  if (filters.has('actorId')) filters.set('actorId', filters.get('actorId')!.toLowerCase())
+  const rest = filters.toString()
   // QA-062: the server applies the date range (inclusive UTC days); a row outside it is a contract breach, as for the other filters.
   const from = filters.get('from'), to = filters.get('to')
   if ([from, to].some(d => d !== null && !/^\d{4}-\d{2}-\d{2}$/.test(d))) return invalid()
-  const page = decodeAuditPage(await request<unknown>(`audit?limit=25${query ? `&${query}` : ''}`, signal), 25)
-  if (!filters.has('cursor') && page.items.length + page.withheld !== Math.min(25, page.total)) return invalid()
+  const page = decodeAuditPage(await request<unknown>(`audit?limit=${limit}${rest ? `&${rest}` : ''}`, signal), limit)
+  if (!filters.has('cursor') && page.items.length + page.withheld !== Math.min(limit, page.total)) return invalid()
   if (page.items.some(row => ['vesselId', 'resourceId', 'entityType', 'action'].some(k => filters.has(k) && row[k as keyof AuditRecord] !== filters.get(k)))) return invalid()
+  // A person's rows name that person; the server never returns a withheld row (anonymous report) for a person filter.
+  if (filters.has('actorId') && page.items.some(row => row.actorDisplay === 'Withheld' || row.actorReference !== filters.get('actorId'))) return invalid()
   if (page.items.some(row => (from !== null && new Date(row.occurredAt).toISOString().slice(0, 10) < from) || (to !== null && new Date(row.occurredAt).toISOString().slice(0, 10) > to))) return invalid()
   return page
+}
+export const auditSorts = ['time', 'actor', 'action', 'entityType'] as const
+export type AuditSort = typeof auditSorts[number]
+/** The deepest position the server pages to (AuditHistoryEndpoints.MaxOffset); a deeper page is refused, narrow the filter instead. */
+export const auditMaxOffset = 10000
+/** The cursor of a page chosen by number: the cutoff of the first read and the position (GET /api/v1/audit pages under one cutoff).
+ *  The size is the page size the cursor is read with (the current limit), never an assumed default. */
+export function auditPageCursor(cursor: string | null, page: number, size: number): string | null {
+  const cutoff = cursor?.split('~')[0]
+  return page <= 1 || !cutoff || !/^\d{1,19}$/.test(cutoff) ? null : `${cutoff}~p${(page - 1) * size}`
+}
+/** The page number of an offset cursor (1 for the first page or a keyset cursor). */
+export function auditCursorPage(cursor: string | null, size: number): number {
+  const m = cursor ? /^\d{1,19}~p(\d{1,6})$/.exec(cursor) : null
+  return m ? Math.floor(Number(m[1]) / size) + 1 : 1
+}
+export type AuditPerson = { accountId: string; displayName: string }
+/** QA-062: people to filter the history by, found by part of their name under the reader's own name rights (at least 2 characters). */
+export const auditPeople = async (q: string, signal: AbortSignal): Promise<{ items: AuditPerson[]; incomplete: boolean }> => {
+  const needle = q.trim()
+  if (needle.length < 2 || needle.length > 100) return { items: [], incomplete: false }
+  const v = await request<unknown>(`audit/people?q=${encodeURIComponent(needle)}`, signal)
+  if (!object(v) || !keys(v, ['items', 'incomplete']) || !Array.isArray(v.items) || v.items.length > 20 || typeof v.incomplete !== 'boolean' ||
+    !v.items.every(p => object(p) && keys(p, ['accountId', 'displayName']) && isGuid(p.accountId) && typeof p.displayName === 'string' && p.displayName.length > 0 && p.displayName.length <= 400)) return invalid()
+  return { items: v.items as AuditPerson[], incomplete: v.incomplete }
 }
 export const auditDetail = async (id: string, signal: AbortSignal) => {
   if (!isGuid(id)) return invalid()

@@ -1,4 +1,5 @@
 import { localizedText } from '../i18n/messages'
+import { FleetSummary } from './FleetSummary'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { Badge } from '../components/ui/badge'
@@ -69,8 +70,8 @@ function CommandCenterSurface({ vessel, invalid, language, onLanguage, onNavigat
         : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p>
             <Button variant="outline" onClick={() => setAttempt(n => n + 1)}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : !vessel ? <section className="technical-panel"><p>{t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{t.noVessels}</p> :
-            <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => onNavigate('/app/pms-command-center/' + v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+        // QA-009: no vessel in the top bar: the fleet summary, one row per readable vessel; a row opens the page for that vessel.
+        : !vessel ? <FleetSummary id="pms-command-center" language={language} open={v => onNavigate('/app/pms-command-center/' + v)}/>
         : center && <>
             <section className="technical-panel" aria-label={t.readiness}>
               <div className="technical-status"><strong>{t.readiness}:</strong>

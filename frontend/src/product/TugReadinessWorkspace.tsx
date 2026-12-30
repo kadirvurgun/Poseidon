@@ -4,7 +4,7 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { DefinitionFacts, DefinitionPanel, RecordFormActions, type GridColumn } from '../components/patterns';
+import { AboutNote, DefinitionFacts, DefinitionPanel, RecordFormActions, type GridColumn } from '../components/patterns';
 import { codeLabel } from '../lib/code-label';
 import { ListGrid } from './ListGrid';
 import { ListHeader } from './ListHeader';
@@ -144,7 +144,7 @@ export function TugReadinessWorkspace() {
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) navigateTo(href); }} title={titles[route.screen]} mainId="tug-readiness-main"/>
     <main id="tug-readiness-main" tabIndex={-1} aria-busy={loading || busy}>
       <ListHeader language={lang} title={titles[route.screen]} description={listing ? `${t.boundary} ${tugFleetCopy(lang).entered}` : undefined} note={listing ? 'tug' : undefined} onRefresh={listing ? () => setReload(n => n + 1) : undefined} refreshDisabled={loading || busy || offline}
-        context={!listing ? <span role="note">{t.boundary}</span> : route.vessel && <Button type="button" variant="link" onClick={() => move(tugReadinessHref(route.screen, ''))}>{operationCopy(lang).backToAll}</Button>}/>
+        context={!listing ? <AboutNote language={lang}><p>{t.boundary}</p></AboutNote> : route.vessel && <Button type="button" variant="link" onClick={() => move(tugReadinessHref(route.screen, ''))}>{operationCopy(lang).backToAll}</Button>}/>
       {offline && <p role="alert">{t.offline}</p>}
       {route.vessel && !listing && <nav aria-label={t.title}>{tugReadinessScreens.map(s => <a key={s} aria-current={route.screen === s ? 'page' : undefined}
         href={tugReadinessHref(s, route.vessel, { job: s === 'tug-assignment' ? route.job : undefined, assignment: s === 'tug-readiness' || s === 'tug-crew-readiness' ? route.assignment : undefined })}

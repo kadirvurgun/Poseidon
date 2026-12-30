@@ -1368,8 +1368,9 @@
     "failed": "No se pudo copiar. Seleccione el código y cópielo manualmente."
   },
   "address": {
-    "backToList": "Volver a la lista",
-    "invalidRecord": "La dirección de este registro no es válida o el registro no se puede mostrar."
+    "backToList": "Atrás a la lista",
+    "invalidRecord": "La dirección de este registro no es válida o el registro no se puede mostrar.",
+    "back": "Atrás"
   },
   "followUp": {
     "close": "Cerrar el informe",

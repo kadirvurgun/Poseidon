@@ -4,6 +4,7 @@ import { Badge, type BadgeTone } from '../ui/badge'
 import { StateMessage } from '../ui/state-message'
 import { cardsCopy } from './cards-copy'
 import './cards.css'
+import { AboutNote } from '../patterns/AboutNote'
 
 // DESIGN-WAVE3-20261206 (Bugun.dc.html "Sırada"): the records that follow, grouped into tabs. Each row carries a short
 // record-kind tile (with its full name for assistive technology), a title, a line of context and a status chip.
@@ -29,7 +30,7 @@ export function TaskQueue({ title, tabs, emptyNote, headingLevel = 2, tabsLabel,
   }
   const items = active?.items ?? []
   const body = items.length === 0
-    ? <StateMessage kind="empty" title={c.queueEmpty}>{emptyNote ?? c.queueEmptyNote}</StateMessage>
+    ? <StateMessage kind="empty" title={c.queueEmpty}>{emptyNote ?? <AboutNote><p>{c.queueEmptyNote}</p></AboutNote>}</StateMessage>
     : <ul className="task-queue-list">{items.map(item => {
       const content = <>
         <span className="task-queue-kind" title={item.kindLabel}><span aria-hidden="true">{item.kind}</span><span className="sr-only">{item.kindLabel}</span></span>{" "}

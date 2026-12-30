@@ -14,3 +14,4 @@ export { DefinitionGrid, DefinitionPanel, DefinitionFacts, FourEyesNote, FormFie
   type DefinitionColumn, type DefinitionCategory } from './DefinitionGrid'
 export { Popover } from './Popover'
 export { AboutNote } from './AboutNote'
+export { firstSentence, afterFirstSentence } from './sentence'

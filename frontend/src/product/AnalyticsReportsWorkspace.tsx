@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { BackLink } from '../components/BackLink'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { analyticsApi, defaultPeriod, readReportRoute, reportHref, type ReportFilter, type ReportLibrary, type ReportResult, type ReportRow, type StandardReport } from './analytics-api'
@@ -15,6 +16,7 @@ import { decodeEnterpriseNavigation, type EnterpriseDestination } from './enterp
 import { screenLabel } from './EnterpriseChrome'
 import { menuPlace, menuViews } from './menu-v2'
 import { localizeCsvHeader } from '../lib/csv-header'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // SCREENS-REPORTS, 55.01 RPT 01 (library) and RPT 04 (parameters and table view) for the fixed standard reports.
 type Dashboard = { key: string; href: string; name: string; place: string; kind: 'role' | 'analysis' }
@@ -57,7 +59,7 @@ export function AnalyticsReportsWorkspace() {
         options={[{ value: 'library', label: t.tabStandard }, { value: 'dashboards', label: t.tabDashboards }]}/>
       {view === 'dashboards' ? <Dashboards key="dashboards" destinations={dashboards ?? []} t={t} onNavigate={navigate}/> : <Library key="library" items={library.items} t={t} onNavigate={navigate}/>}
     </> : <>
-      <Button variant="link" onClick={() => navigate('/app/analytics-reports')}>{t.backToReports}</Button>
+      <BackLink href="/app/analytics-reports" go={navigate}/>
       <h2>{report.id} · {word(t, 'report_', report.id)}</h2>
       <TechnicalDetails><dl className="technical-facts"><div><dt>{t.owner}</dt><dd>{report.datasetState === 'ACTIVE' ? report.ownerModule : t.unknown}</dd></div>
         <div><dt>{t.source}</dt><dd><code>{report.source}</code></dd></div></dl></TechnicalDetails>
@@ -101,7 +103,7 @@ function Dashboards({ destinations, t, onNavigate }: { destinations: readonly En
     { key: 'kind', header: t.dashboardKind, value: kindText, sortable: true,
       filter: { kind: 'select', options: [{ value: t.kindRole, label: t.kindRole }, { value: t.kindAnalysis, label: t.kindAnalysis }] } },
   ]
-  return <div data-testid="dashboard-catalog"><p className="technical-note">{t.dashboardsNote}</p>
+  return <div data-testid="dashboard-catalog"><AboutNote><p>{t.dashboardsNote}</p></AboutNote>
     <EntityGrid id="dashboard-catalog" label={t.tabDashboards} columns={columns} rows={rows} rowKey={d => d.key} rowLabel={d => d.name} query={query} onQueryChange={setQuery}
       commands={[{ key: 'open', kind: 'view', label: t.openDashboard, run: rows => onNavigate(rows[0].href) }]} onOpen={d => onNavigate(d.href)}
       emptyText={t.noDashboards} exportName="poseidon-dashboards" language={language}/></div>

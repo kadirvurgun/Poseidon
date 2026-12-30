@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { NewRecordVesselField } from './NewRecordVessel'
 import { type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { DateTimeText } from '../components/DateTimeText'
@@ -43,9 +44,9 @@ function RfqList({ go }: { go: Go }) {
 // A request for quotation always belongs to one approved requisition.
 type NewProps = { data: Rfqs; session: Session | null; go: Go; setDirty: (dirty: boolean) => void }
 function NewRfq(props: NewProps) {
-  const { c } = usePurchasingLanguage(), [start] = useState(() => new URLSearchParams(window.location.search)), params = start.get('vessel') ? 'vesselId=' + start.get('vessel') : '', [chosen, setChosen] = useState<Choice | null>(null)
+  const { c, language } = usePurchasingLanguage(), [start] = useState(() => new URLSearchParams(window.location.search)), params = start.get('vessel') ? 'vesselId=' + start.get('vessel') : '', [chosen, setChosen] = useState<Choice | null>(null)
   useLinkedChoice('requisitions', start.get('requisition'), '', items => setChosen(items[0] ?? null))
-  return <><PageTop title={c.t_rfqs} back={base} c={c} go={props.go}/><section className="vessel-registry__section purchasing-form"><Picker id="rq-requisition" label={c.requisition} kind="requisitions" params={params} value={chosen} required onChange={setChosen}/>
+  return <><PageTop title={c.t_rfqs} back={base} c={c} go={props.go}/><section className="vessel-registry__section purchasing-form">{/* QA-007: the vessel is the first field of a new RFQ (before its source is picked). */}<NewRecordVesselField language={language}/><Picker id="rq-requisition" label={c.requisition} kind="requisitions" params={params} value={chosen} required onChange={setChosen}/>
     <p className="vessel-registry__hint">{c.i_requisitions} <Link href="/app/purchase-requisitions" go={props.go}>{c.t_requisitions}</Link></p></section>{chosen && <FromRequisition key={chosen.id} id={chosen.id} {...props}/>}</>
 }
 function FromRequisition({ id, ...props }: NewProps & { id: string }) {
@@ -62,7 +63,7 @@ function RfqForm({ data, row, requisition, session, go, reload, setDirty }: { da
   const choices = (requisition?.lines ?? row?.lines ?? []).map(l => ({ no: l.lineNo, text: ('itemName' in l && l.itemName ? `${l.itemCode} · ${l.itemName}` : l.description) ?? '—', quantity: l.quantity, unit: l.unit }))
   const [lines, setLines] = useState<number[]>(() => choices.map(l => l.no)), [suppliers, setSuppliers] = useState<Choice[]>(() => row?.suppliers.map(s => choice(s.id, s.code, s.name)) ?? []), [due, setDue] = useState(row?.dueOn ?? ''), [currency, setCurrency] = useState(row?.comparisonCurrency ?? ''), [notes, setNotes] = useState(row?.notes ?? '')
   const vessel = requisition?.vesselId ?? row!.vesselId, fixed = row !== null && row.state !== 'DRAFT'; if (row && !row.canEdit) return <p role="alert">{forbiddenText(language)}</p>
-  return <CheckedForm language={language} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/rfqs/${id}`, vessel), { expectedVersion: row?.version ?? 0, requisitionId: requisition?.id ?? row!.requisitionId, lines: [...lines].sort((a, b) => a - b), suppliers: suppliers.map(s => s.id), dueOn: due || null, comparisonCurrency: currency || null, notes: textOrNull(notes) },
+  return <CheckedForm language={language} newRecord={false} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/rfqs/${id}`, vessel), { expectedVersion: row?.version ?? 0, requisitionId: requisition?.id ?? row!.requisitionId, lines: [...lines].sort((a, b) => a - b), suppliers: suppliers.map(s => s.id), dueOn: due || null, comparisonCurrency: currency || null, notes: textOrNull(notes) },
     () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
     <CommandNote command={command} c={c} language={language}/>
     <fieldset className="purchasing-form__line" disabled={fixed}><legend>{c.lines}</legend>{choices.map(l => <Check key={l.no} label={`${l.no}. ${l.text} · ${l.quantity ?? ''} ${l.unit ?? ''}`} checked={lines.includes(l.no)} onChange={on => { setLines(all => on ? [...all, l.no] : all.filter(x => x !== l.no)); setDirty(true) }}/>)}</fieldset>

@@ -8,6 +8,7 @@ import { HrForm, HrState, showTime, useHrData, type Field } from './hr-shared'
 import { credentialTypeApi, typeOptions, type CredentialType } from './credential-type-api'
 import { credentialApi, expiryKinds, openCredentialFile, sendCredentialFile, showDay, type CredentialDetail, type CredentialFile, type PersonCredential } from './person-credential-api'
 import type { Ctx } from './PeopleWorkspace'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // STCW-01 (53.01 §11-12, §17 "Personel sertifikaları"; PO-20261219-02 "Kişi kartı › Belgeler"): every personnel document is entered once on the
 // person and read by all assignments. Time state comes first on the badge ("Kritik · doğrulanmadı"); colour is never the only signal.
@@ -78,7 +79,7 @@ export function PersonCredentials({ ctx, person }: { ctx: Ctx; person: string })
       onSubmit={v => void run(hrCommand('POST', `people/${person}/credentials`, { expectedVersion: null, ...body(v) }), recordHref(person))}><p>{c.draftHint}</p></HrForm>}
     {history.length > 0 && <details><summary>{fill(c.historyTitle, { count: history.length })}</summary><ul className="hr-list">{history.map(x =>
       <li key={x.id}>{x.typeCode ?? '—'} · <bdi>{x.number ?? '—'}</bdi> · {say(c, 'state_' + x.state)} · {showDay(language, x.expiryDate)}</li>)}</ul></details>}
-    <p className="form-section__description">{c.boundary}</p>
+    <AboutNote><p>{c.boundary}</p></AboutNote>
   </section>
 }
 

@@ -55,7 +55,10 @@ test.describe('Today vessel selector reflow', () => {
             await page.goto('/app/today');
             await expect(page.locator('html')).toHaveAttribute('dir', scenario.locale === 'ar' ? 'rtl' : 'ltr');
             // PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar"): the vessels of Today are rows of the standard grid, not cards.
-            const rows = page.locator('tr[data-row-key]');
+            // QA-009 (UAT 30.12.2026): with no vessel Bugün shows the fleet summary (each state unknown), not a vessel pick list.
+            await expect(page.getByTestId('fleet-summary')).toBeVisible();
+            await expect(page.locator('[data-grid-id="today-vessels"]')).toHaveCount(0);
+            const rows = page.getByTestId('fleet-summary').locator('tr[data-row-key]');
             await expect(rows).toHaveCount(vessels.length);
             // The page itself never scrolls sideways: a long identity stays inside the grid frame.
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

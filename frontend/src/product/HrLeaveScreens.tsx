@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BackButton } from '../components/BackLink'
 import { localizedCopy } from '../i18n/messages'
 import { DefinitionPanel, useGridQueryState, type GridColumn } from '../components/patterns'
 import { formHref } from './form-target'
@@ -16,6 +17,8 @@ import type { ruleCopy } from './HrRuleScreens'
 import type { Ctx } from './PeopleWorkspace'
 import { PersonRef } from './person-directory'
 import { localizedText } from './bilingual-display'
+import { AboutNote } from '../components/patterns/AboutNote'
+import { afterFirstSentence, firstSentence } from './ContextLine'
 
 // SCREENS-HR-LEAVE: the leave section of people-workspace (52.01 HR09, paragraph:345-401, 1454-1545). 13.05 gives it no own screen.
 // A leave plan never proves an absence and an absence never changes the plan; the two are separate records on separate pages.
@@ -57,7 +60,7 @@ export function LeaveScreens({ ctx: shared, route }: { ctx: Ctx; route: LeaveRou
   return <>
     <nav aria-label={t.leave}><EnterpriseActions align="start">{tabs.filter(x => x[3]).map(([key, href, label]) =>
       <Button key={key} variant="outline" aria-current={tab === key ? 'page' : undefined} onClick={() => go(href)}>{label}</Button>)}</EnterpriseActions></nav>
-    <p>{t.boundary}</p>
+    <AboutNote><p>{t.boundary}</p></AboutNote>
     {!allowed ? <p role="alert" data-state="forbidden">{t.forbidden}</p>
       : route.page === 'requests' ? <Requests ctx={ctx}/> : route.page === 'new' ? <NewRequest key={id} ctx={ctx} id={id}/>
       : route.page === 'request' ? <RequestCard key={id} ctx={ctx} id={id}/> : route.page === 'types' ? <Types ctx={ctx}/>
@@ -170,7 +173,8 @@ function RequestCard({ ctx, id }: { ctx: LeaveCtx; id: string }) {
   // The reader may decide in general, but not on a record they prepared themselves.
   const ownRecord = r.state === 'Submitted' && can.approve && !r.allowedActions.includes('Approve') || r.state === 'CancelRequested' && can.cancelApprove && !r.allowedActions.includes('RefuseCancel')
   return <article aria-label={t.request}>
-    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(base)}>{t.back}</Button>
+    <BackButton onClick={() => go(base)}/>
+    <EnterpriseActions align="start">
       <Button variant="outline" onClick={() => go(`${base}/balance/${r.employmentId}`)}>{t.balances}</Button>
       {can.absenceRead && can.absenceCapture && ['Approved', 'CancelRequested'].includes(r.state) && r.phase !== 'Upcoming' &&
         <Button variant="outline" disabled={disabled} onClick={() => go(`${base}/absences/new/${r.employmentId}`)}>{t.newAbsence}</Button>}</EnterpriseActions>
@@ -178,7 +182,7 @@ function RequestCard({ ctx, id }: { ctx: LeaveCtx; id: string }) {
     <Facts items={[[t.f_legalEntityId, companyName(ws, r.legalEntityId)], [t.f_leaveTypeId, <bdi key="t">{r.leaveTypeCode} · {r.leaveTypeName}</bdi>], [t.f_fromAt, at(r.fromAt)], [t.f_toAt, at(r.toAt)],
       [t.f_declaredMinutes, r.declaredMinutes === null ? t.notRecorded : minutes(language, r.declaredMinutes)], [t.f_personInformed, r.personInformed ? t.yes : t.no],
       [t.phase, r.phase ? word(t, 'phase_' + r.phase) : t.none], [t.submittedAt, at(r.submittedAt)], [t.decidedAt, at(r.decidedAt)]]}/>
-    <p>{t.planOnly}</p>
+    <AboutNote><p>{t.planOnly}</p></AboutNote>
     {ownRecord && <p data-state="separation">{t.independent}</p>}
     {r.allowedActions.includes('Edit') && <HrForm key={`edit-${r.version}`} t={t} id="leave-edit" label={t.edit} submit={t.saveDraft} disabled={disabled} fields={planFields(t, r.zoneId, r)}
       onSubmit={v => void run(hrCommand('PUT', `leave-requests/${id}`, { expectedVersion: r.version, ...planBody(v) }))}/>}
@@ -245,7 +249,7 @@ function Balances({ ctx, id }: { ctx: LeaveCtx; id: string }) {
   const active = data.balances.items.filter(x => x.leaveTypeState === 'Active')
   return <article aria-label={t.balances}>
     {employmentRead && <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(`/app/people-workspace/employment/${id}`)}>{t.employment}</Button></EnterpriseActions>}
-    <h2>{t.balances}{data.employment && <> · <PersonName t={t} person={data.employment.person}/> · <bdi>{data.employment.employeeNo}</bdi></>}</h2><p>{t.balanceHint}</p>
+    <h2>{t.balances}{data.employment && <> · <PersonName t={t} person={data.employment.person}/> · <bdi>{data.employment.employeeNo}</bdi></>}</h2><AboutNote><p>{t.balanceHint}</p></AboutNote>
     {data.balances.items.length === 0 ? <p data-state="empty">{t.noLedgerTypes}</p> : data.balances.items.map(b => <section key={b.leaveTypeId} aria-label={b.leaveTypeName} data-balance-type={b.leaveTypeId}>
       <h3><bdi>{b.leaveTypeCode} · {b.leaveTypeName}</bdi></h3><BalanceFacts ctx={ctx} row={b}/>
       {b.entries.length > 0 && <ul className="hr-list" aria-label={t.entries}>{b.entries.map(e => <li key={e.id} data-entry={e.id}>
@@ -330,13 +334,14 @@ function AbsenceCard({ ctx, id }: { ctx: LeaveCtx; id: string }) {
       : hrCommand('POST', `absences/${id}/decision`, { expectedVersion: a.version, action, reasonCode: v.reasonCode ?? null }))}/>
   const ownRecord = ws.leave.absenceVerify && (a.state === 'Recorded' && !a.allowedActions.includes('Verify') || a.state === 'ReturnRecorded' && !a.allowedActions.includes('VerifyReturn'))
   return <article aria-label={t.absence}>
-    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(`${base}/absences`)}>{t.back}</Button>
+    <BackButton onClick={() => go(`${base}/absences`)}/>
+    <EnterpriseActions align="start">
       {a.leaveRequestId && ws.leave.read && <Button variant="outline" onClick={() => go(`${base}/${a.leaveRequestId}`)}>{t.request}</Button>}</EnterpriseActions>
     <h2>{t.absence} · <PersonName t={t} person={a.person}/> <LeaveBadge t={t} state={a.state}/></h2>
     <Facts items={[[t.f_legalEntityId, companyName(ws, a.legalEntityId)], [t.f_actualFrom, at(a.actualFrom)], [t.f_actualTo, a.actualTo ? at(a.actualTo) : t.noReturn],
       ...a.returnAt && !a.actualTo ? [[t.f_returnAt, at(a.returnAt)] as [string, string]] : [],
       [t.f_reasonCategory, value(t, a.reasonCategory)], [t.f_sourceKind, <span key="s">{value(t, a.sourceKind)} (<bdi>{a.sourceRef}</bdi>)</span>], [t.verifiedAt, at(a.verifiedAt)]]}/>
-    <p>{t.actualOnly}</p>
+    <AboutNote><p>{t.actualOnly}</p></AboutNote>
     {ownRecord && <p data-state="separation">{t.independent}</p>}
     {step('Verify', [])}{step('RecordReturn', [{ name: 'returnAt', kind: 'time', required: true }])}{step('VerifyReturn', [])}{step('RefuseReturn', [reasonCodeField(t)])}
     {step('Cancel', [reasonCodeField(t)])}{step('Annul', [reasonCodeField(t)])}
@@ -368,7 +373,7 @@ function AwayList({ ctx }: { ctx: LeaveCtx }) {
     {data && [0, 1, 2, 3, 4, 5, 6].map(n => { const current = addDays(day, n), rows = awayOn(data.items, current, zone)
       const title = new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(current + 'T00:00:00Z'))
       return <section key={current} aria-label={title} data-day={current}><h3>{title}</h3>
-        {rows.length === 0 ? <p data-state="empty">{t.nobody}</p> : <ul className="hr-list">{rows.map((x, i) => { const href = link(x), name = <PersonName t={t} person={x.person}/>
+        {rows.length === 0 ? <><p data-state="empty">{firstSentence(t.nobody)}</p><AboutNote><p>{afterFirstSentence(t.nobody)}</p></AboutNote></> : <ul className="hr-list">{rows.map((x, i) => { const href = link(x), name = <PersonName t={t} person={x.person}/>
           return <li key={`${x.kind}-${x.personId}-${x.from}-${i}`} data-kind={x.kind}>
             {href ? <Button type="button" variant="link" onClick={() => go(href)}>{name}</Button> : name} <strong>{x.kind === 'PlannedLeave' ? t.plan : t.actual}</strong> <LeaveBadge t={t} state={x.state}/>
             <p>{companyName(ws, x.legalEntityId)} · {showTime(language, x.from, zone, t)} – {x.to ? showTime(language, x.to, zone, t) : t.noReturn}</p></li> })}</ul>}</section> })}

@@ -75,6 +75,10 @@ public static partial class DailyOperationsEndpoints
     private static async Task<IResult> Fail(HttpContext h,int status,string code,string? field=null) {
         await Audit(h,code); return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);
     }
+    private static async Task<IResult> Refused(HttpContext h,string[] fields) {
+        await Audit(h,"validation_failed");
+        return Results.Json(new { code="validation_failed", errors=fields.ToDictionary(f=>f,_=>new[] {"validation_failed"},StringComparer.Ordinal) },statusCode:400);
+    }
     private static DailyOfflineDto Offline(HttpContext h,TrustedActor actor,string kind,Guid vessel) => DailyOfflineEndpoints.Capability(h,actor,kind,vessel);
     internal static DailyRecordDto Dto(DailyOperation row) => Dto(row.Id,row.VesselId,row.Kind,row.Revision,row.Version,row.FieldsJson,row.Provenance,row.SavedAt,row.Hash);
     private static DailyRecordDto Dto(DailyOperationRevision row) => Dto(row.RecordId,row.VesselId,row.Kind,row.Revision,checked((uint)row.RecordVersion),row.FieldsJson,row.Provenance,row.SavedAt,row.Hash);
@@ -143,8 +147,12 @@ public static partial class DailyOperationsEndpoints
             command=document.RootElement.Deserialize<DailyDraftCommand>(Json)??throw new JsonException();
             if(command.Id==Guid.Empty || routeId!=null && routeId!=command.Id || routeId==null && command.ExpectedVersion!=0 ||
                 command.ReasonCode is not ("INITIAL_AUTHORING" or "AUTHORING_CORRECTION")) throw new JsonException();
-            if (!DailyOperationsPolicy.TryNormalize(kind,command.Fields,out normalized,out var error,References(h).Resolvable))
-                return await Fail(h,400,error=="lookup_source_unavailable"?"linked_resource_unavailable":"invalid_request");
+            if (!DailyOperationsPolicy.TryNormalize(kind,command.Fields,out normalized,out var error,References(h).Resolvable)) {
+                if (error=="lookup_source_unavailable") return await Fail(h,400,"linked_resource_unavailable");
+                // UAT QA-023: the refused values are named by their schema key, so the report form marks those fields.
+                var refused=DailyOperationsPolicy.RefusedFields(kind,command.Fields,References(h).Resolvable);
+                return refused.Length==0 ? await Fail(h,400,"invalid_request") : await Refused(h,refused);
+            }
         } catch (Exception e) when (e is JsonException or InvalidDataException) { return await Fail(h,400,"invalid_request"); }
         var fieldsJson=JsonSerializer.Serialize(normalized);
         var fingerprint=RegisterStorage.Hash(JsonSerializer.Serialize(new {kind,vessel,routeId,command.Id,command.ExpectedVersion,command.ReasonCode,fieldsJson},Json));

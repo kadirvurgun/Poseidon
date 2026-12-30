@@ -1,4 +1,5 @@
 import { localizedLabel, localizedText } from "../i18n/messages";
+import { BackButton } from '../components/BackLink';
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -354,7 +355,7 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     <main id="defect-main" tabIndex={-1}>
       {toast.node}
       {listing ? <ListHeader language={language} title={heading} description={localizedText(en, "pairs.m_84ca8f84148764ed")} context={route.vessel ? <>{current?.vessel && <strong>{current.vessel.code} · {current.vessel.name}</strong>}<Button variant="link" onClick={() => onNavigate(defectLocationPath({ vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button></> : undefined} onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}/>
-        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_b8558d2f2b0907ac")} title={heading} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_84ca8f84148764ed"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy} onClick={() => frozen ? leave() : onNavigate(base)}>{presentationText('address.backToList', undefined, language)}</Button> : undefined}/>}
+        : <>{!reading && editor && <BackButton disabled={busy} onClick={() => frozen ? leave() : onNavigate(base)}/>}<EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_b8558d2f2b0907ac")} title={heading} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_84ca8f84148764ed"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")}/></>}
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_19a491edb1a111a0")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_6a398444bbca90b9")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_d55645954836eb66")}</p>

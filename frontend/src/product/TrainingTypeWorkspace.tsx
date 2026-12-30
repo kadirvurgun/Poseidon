@@ -13,6 +13,7 @@ import {
   deleteTrainingType, listTrainingTypes, saveTrainingType, setTrainingTypeStatus, trainingCategories, trainingTypeBody, trainingTypeRow,
   type TrainingCategory, type TrainingTypeDraft, type TrainingTypeRow,
 } from './training-types-api'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // MD-03 (docs/analysis/product-ux-gap-20261211.md §3): "Tanımlamalar › Eğitim tipleri", the tenant's typed training type catalog on
 // the UX-02 shell, modelled on MD-04 PartCatalogWorkspace: grid (search, category and status filters, sort, paging, New / View / Edit /
@@ -269,7 +270,7 @@ function TrainingTypeRecord({ id, edit, action, session, go, onDirty }: {
         {r.status === 'Inactive' && r.statusReason && <div><dt>{c.reason}</dt><dd>{r.statusReason}</dd></div>}
       </dl>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
-      <p className="vessel-registry__hint">{c.boundary}</p>
+      <AboutNote><p>{c.boundary}</p></AboutNote>
     </section>
     {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="tt-deactivate">
       <h2 id="tt-deactivate">{c.deactivate}</h2>

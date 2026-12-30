@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "Retour à la liste",
-    "invalidRecord": "L'adresse de cet enregistrement n'est pas valide ou l'enregistrement ne peut pas être affiché."
+    "invalidRecord": "L'adresse de cet enregistrement n'est pas valide ou l'enregistrement ne peut pas être affiché.",
+    "back": "Retour"
   },
   "followUp": {
     "close": "Fermer le rapport",

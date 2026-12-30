@@ -74,8 +74,8 @@ export function CrewEnterpriseRoster({ page, language, locked, rosterHref, onNav
     const footer = <><p className="crew-enterprise-result-count" role="status">{presentationLabel(language, 'crewRosterCount', { visible: new Intl.NumberFormat(language).format(rows.length), total: new Intl.NumberFormat(language).format(page.items.length) })}
         {page.matchCount != null && <> · {s.matches.replace('{{count}}', new Intl.NumberFormat(language).format(page.matchCount))}</>}{page.filterTruncated && <> · {s.truncated}</>}</p>{pages}</>;
     return <section className="crew-enterprise-roster" aria-label={said('4fef42ab5d172992')}>
-        <ContextLine language={language} details={<><p>{crewRosterNote(language)}</p><p>{said('d866166a42c4849e')}: {said('bc2f44ad20dd253a')}. {said('2664e6b67c520ea6')}: {said('dc384e3af775ef58')}.</p></>}>
-          <span>{shortNotice('declared', language)}</span>{figure('3ba2e2a37994fbb2', page.items.length)}{figure('d866166a42c4849e', declared)}{figure('2664e6b67c520ea6', review)}{figure('4201d757ecd5f136', page.items.filter(item => item.presenceState === 'Draft').length)}
+        <ContextLine language={language} details={<><p>{shortNotice('declared', language)}</p><p>{crewRosterNote(language)}</p><p>{said('d866166a42c4849e')}: {said('bc2f44ad20dd253a')}. {said('2664e6b67c520ea6')}: {said('dc384e3af775ef58')}.</p></>}>
+          {figure('3ba2e2a37994fbb2', page.items.length)}{figure('d866166a42c4849e', declared)}{figure('2664e6b67c520ea6', review)}{figure('4201d757ecd5f136', page.items.filter(item => item.presenceState === 'Draft').length)}
         </ContextLine>
         <ListGrid id="crew-roster" label={localizedText(language, "pairs.m_5fee12d42e0d584a")} language={language} rows={rows} rowKey={item => item.id} rowLabel={item => item.fullName ?? withheld} searchable={!onFilter}
           onOpen={item => onNavigate(profile(item))} create={create} toolbar={toolbar}

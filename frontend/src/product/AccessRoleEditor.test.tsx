@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { AccessMatrixWorkspace } from './AccessMatrixWorkspace'
+import { hiddenModuleSummary } from './AccessRoleEditor'
 import { decodeRoleCatalog, decodeRoleDetail, grantsBody, roleModules } from './access-roles-api'
 
 // UAT5-ACCESS: role × module editor. Synthetic values only; every decision is the server's (mocked here).
@@ -78,8 +79,8 @@ describe('role editor', () => {
     replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog()), [`access/roles/${roleId}`]: () => json(detail()) }
     render(<AccessMatrixWorkspace/>)
     const grid = await screen.findByTestId('role-access-grid')
-    // The name, the eleven modules and the row commands.
-    expect(within(grid).getAllByRole('columnheader')).toHaveLength(13)
+    // QA-027: the name, the first five modules and the row commands fit the page; the other six modules wait in the column chooser.
+    expect(within(grid).getAllByRole('columnheader')).toHaveLength(7)
     expect(screen.queryByTestId('role-detail')).toBeNull()
     expect(within(grid).getByRole('columnheader', { name: 'Safety – Permit to work' })).toBeInTheDocument()
     // QA-042: the flags of a role are plain words beside its code, not badges.
@@ -89,6 +90,28 @@ describe('role editor', () => {
     expect(screen.getByText(/System roles are fixed by the product and read-only/)).toBeInTheDocument()
     expect(within(screen.getByTestId('role-menu-preview')).getByText('Safety – Permit to work')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
+  })
+
+  // m5 (QA-027 follow-up): the modules in the column chooser are counted in sight, with those holding a level above None, so none is missed.
+  it('counts the hidden modules and names those with a level above None, and opens the column chooser', async () => {
+    expect(hiddenModuleSummary([{ levels: levels({ reports: 'View' }) as never }, { levels: levels() as never }], ['reports', 'settings', 'not-a-module']))
+      .toEqual({ count: 2, high: ['reports'] })
+    expect(hiddenModuleSummary([{ levels: levels() as never }], ['reports'])).toEqual({ count: 1, high: [] })
+    replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog()), [`access/roles/${roleId}`]: () => json(detail()) }
+    render(<AccessMatrixWorkspace/>)
+    const grid = await screen.findByTestId('role-access-grid')
+    const shown = within(grid).getAllByRole('columnheader').map(h => h.textContent)
+    const note = await screen.findByTestId('role-hidden-modules')
+    // The company role holds Reports: View; Reports is not among the columns in sight, so the line names it.
+    expect(shown.some(text => text?.includes('Reports'))).toBe(false)
+    expect(note).toHaveTextContent(/modules are hidden; 1 of them have a level other than None: Reports\./)
+    expect(note).toHaveAttribute('data-high', '1')
+    await userEvent.click(within(note).getByRole('button', { name: 'Choose columns' }))
+    const chooser = await screen.findByRole('group', { name: 'Columns' })
+    expect(within(chooser).getByRole('checkbox', { name: 'Reports' })).not.toBeChecked()
+    await userEvent.click(within(chooser).getByRole('checkbox', { name: 'Reports' }))
+    expect(within(grid).getByRole('columnheader', { name: 'Reports' })).toBeInTheDocument()
+    sessionStorage.clear()
   })
 
   it('lets another person publish the reviewed draft with its content hash', async () => {

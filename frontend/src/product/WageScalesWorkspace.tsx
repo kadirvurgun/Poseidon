@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { NewRecordVesselField } from './NewRecordVessel'
 import { type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { DateTimeText } from '../components/DateTimeText'
@@ -72,6 +73,8 @@ function ScaleForm({ data, row, from, vessel, session, go, reload, setDirty }: F
         lines: lines.map(l => ({ rank: l.rank.trim(), component: l.component, monthlyAmount: l.monthlyAmount.trim() })) } }, () => { setDirty(false); reload(); go(`${base}/${id}`) })
     }}>
       <CommandNote command={command} c={c} language={language}/>
+      {/* QA-007: the vessel is the first field of a new scale opened by New of the grid (never of a scale that is edited or revised). */}
+      <NewRecordVesselField language={language} newRecord={row || from ? false : undefined}/>
       <p className="vessel-registry__hint">{c.scaleNote}</p>
       <TextField id="ws-title" label={c.title} value={title} required onChange={change(setTitle)}/>
       <div className="purchasing-form__row"><SelectField id="ws-currency" label={c.currency} value={currency} empty={c.choose} required options={currencyOptions(data.currencies, language)} onChange={change(setCurrency)}/>

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { NewRecordVesselField } from './NewRecordVessel'
 import { type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { DateTimeInput } from '../components/DateTimeInput'
@@ -11,6 +12,7 @@ import { endCommand, Picker, SupplyGrid, useLinkedChoice, useSupplyPage } from '
 import { Check, CommandNote, dayText, decimalText, editText, Facts, forbiddenText, FormActions, HistoryPanel, Link, PageTop, Price, Quantity, ReadGate, refusalText, Section, SelectField, StateBadge, StepPanel, Table, TextField, textOrNull, usePurchasingLanguage, useSupplyCommand, useSupplyList, word } from './purchasing-view'
 import { CheckedForm } from './checked-form'
 import { openField } from './form-rules'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // NP-12 purchase order: made from chosen quotations, in one currency. Approval needs an approved limit of the company for the role, vessel and currency, and
 // another person than the ones who asked, chose and wrote. A receipt of catalog goods posts the stock movement.
@@ -45,9 +47,9 @@ function OrderList({ go }: { go: Go }) {
 // An order starts from the lines awarded to one supplier.
 type NewProps = { session: Session | null; go: Go; setDirty: (dirty: boolean) => void }
 function NewOrder(props: NewProps) {
-  const { c } = usePurchasingLanguage(), [start] = useState(() => new URLSearchParams(window.location.search)), params = start.get('vessel') ? 'vesselId=' + start.get('vessel') : '', [chosen, setChosen] = useState<Choice | null>(null)
+  const { c, language } = usePurchasingLanguage(), [start] = useState(() => new URLSearchParams(window.location.search)), params = start.get('vessel') ? 'vesselId=' + start.get('vessel') : '', [chosen, setChosen] = useState<Choice | null>(null)
   useLinkedChoice('awards', start.get('rfq'), '', items => setChosen(items.find(x => x.supplierId === start.get('supplier')) ?? (items.length === 1 ? items[0] : null)))
-  return <><PageTop title={c.t_orders} back={base} c={c} go={props.go}/><section className="vessel-registry__section purchasing-form"><Picker id="po-source" label={c.quote} kind="awards" params={params} value={chosen} required onChange={setChosen}/>
+  return <><PageTop title={c.t_orders} back={base} c={c} go={props.go}/><section className="vessel-registry__section purchasing-form">{/* QA-007: the vessel is the first field of a new order (before its source is picked). */}<NewRecordVesselField language={language}/><Picker id="po-source" label={c.quote} kind="awards" params={params} value={chosen} required onChange={setChosen}/>
     <p className="vessel-registry__hint">{c.i_orders} <Link href="/app/purchase-rfqs" go={props.go}>{c.t_rfqs}</Link></p></section>{chosen?.supplierId && <FromAward key={`${chosen.id}:${chosen.supplierId}`} id={chosen.id} supplier={chosen.supplierId} {...props}/>}</>
 }
 function FromAward({ id, supplier, ...props }: NewProps & { id: string; supplier: string }) {
@@ -69,7 +71,7 @@ function OrderForm({ row, source, session, go, reload, setDirty }: { row: Order 
   if (row && !row.canEdit) return <p role="alert">{forbiddenText(language)}</p>
   const line = (no: number, change: Partial<DraftLine>) => { setLines(all => all.map(l => l.no === no ? { ...l, ...change } : l)); setDirty(true) }, chosen = lines.filter(l => l.on)
   // UXF-10: Save stays open; with no line taken it names the first line instead of sending.
-  return <CheckedForm language={language} extra={[chosen.length === 0 && lines[0] && openField(`po-on-${lines[0].no}`, `${lines[0].no}. ${lines[0].text}`, 'required', language)]} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/orders/${id}`, row?.vesselId ?? source!.rfq.vesselId), { expectedVersion: row?.version ?? 0, rfqId: row?.rfqId ?? source!.rfq.id, supplierId: row?.supplier.id ?? source!.supplier, deliveryPlace: textOrNull(place), deliveryOn: on || null, terms: textOrNull(terms),
+  return <CheckedForm language={language} newRecord={false} extra={[chosen.length === 0 && lines[0] && openField(`po-on-${lines[0].no}`, `${lines[0].no}. ${lines[0].text}`, 'required', language)]} className="vessel-registry__section purchasing-form" onSubmit={e => { e.preventDefault(); void command.send('PUT', supplyPath(`purchasing/orders/${id}`, row?.vesselId ?? source!.rfq.vesselId), { expectedVersion: row?.version ?? 0, rfqId: row?.rfqId ?? source!.rfq.id, supplierId: row?.supplier.id ?? source!.supplier, deliveryPlace: textOrNull(place), deliveryOn: on || null, terms: textOrNull(terms),
     lines: chosen.map(l => ({ lineNo: l.no, quantity: l.quantity.trim(), requiresMaterialDeclaration: l.md, requiresConformityDeclaration: l.sdoc })) }, () => { setDirty(false); reload(); go(`${base}/${id}`) }) }}>
     <CommandNote command={command} c={c} language={language}/>
     {lines.map((l, i) => <fieldset key={l.no} className="purchasing-form__line"><legend>{l.no}. {l.text}</legend><Check id={`po-on-${l.no}`} label={`${c.unitPrice}: ${l.price} / ${l.unit}`} checked={l.on} onChange={v => line(l.no, { on: v })}/>
@@ -100,7 +102,7 @@ function OrderRecord({ data, row, cancel, session, go, reload }: { data: Orders;
 // What the approver decides on: everything that was ordered for the same requisition, not only this order.
 function OrderSum({ sum, go }: { sum: NonNullable<Order['sum']>; go: Go }) {
   const { language, c } = usePurchasingLanguage()
-  return <Section id="po-sum" title={c.sumTitle}><p className="vessel-registry__hint">{c.sumNote}</p><Table label={c.sumTitle} head={[c.number, c.status, c.total, sum.currency]}>{sum.orders.map(o => <tr key={o.id}><td><Link href={`${base}/${o.id}`} go={go}>{o.number}</Link></td><td><StateBadge c={c} code={o.state}/></td>
+  return <Section id="po-sum" title={c.sumTitle}><AboutNote><p>{c.sumNote}</p></AboutNote><Table label={c.sumTitle} head={[c.number, c.status, c.total, sum.currency]}>{sum.orders.map(o => <tr key={o.id}><td><Link href={`${base}/${o.id}`} go={go}>{o.number}</Link></td><td><StateBadge c={c} code={o.state}/></td>
       <td><Price value={o.total} currency={o.currency} language={language} c={c}/></td><td>{o.converted === null ? <span data-state="NO_RATE">{c.NO_RATE}</span> : <Price value={o.converted} currency={sum.currency} language={language} c={c}/>}</td></tr>)}
     <tr><td colSpan={3}><strong>{c.sumTitle}</strong></td><td>{sum.amount === null ? <strong data-state="UNKNOWN">{c.sumUnknown}</strong> : <strong><Price value={sum.amount} currency={sum.currency} language={language} c={c}/></strong>}</td></tr></Table></Section>
 }

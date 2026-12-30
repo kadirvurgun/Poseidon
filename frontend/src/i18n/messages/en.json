@@ -5585,7 +5585,10 @@
       "colNotes": "Notes",
       "reason_SOURCE_WITHHELD": "You do not have the right to see the records of this list.",
       "reason_SOURCE_UNREADABLE": "The source records could not be read.",
-      "reason_QUERY_LIMIT_EXCEEDED": "The list exceeded the reading limit; narrow it by selecting a vessel."
+      "reason_QUERY_LIMIT_EXCEEDED": "The list exceeded the reading limit; narrow it by selecting a vessel.",
+      "colOwner": "Owner",
+      "ownerYou": "You",
+      "inboxIncomplete": "Some lists could not be read, so this list may be incomplete. The menu badge therefore shows ? instead of a number."
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "You cannot see every tug of this job, so you cannot ask to close it or decide. A person who sees all of them does it.",
@@ -9023,7 +9026,15 @@
       "entity_hr_shift_roster": "Shift roster",
       "actor_Withheld": "Withheld (the reporter is not shown)",
       "openRecord": "Open record",
-      "applyFilters": "Apply filters"
+      "applyFilters": "Apply filters",
+      "personFilter": "Person",
+      "personSearch": "Search by name (at least 2 characters)",
+      "personAll": "All people",
+      "personChosen": "Selected person",
+      "personNone": "No person found whose name you may see.",
+      "personMore": "There are more matches; type more of the name.",
+      "actorGrouped": "Grouped by person: the records of one person come together; the groups are not in name order. Records whose person is withheld form one group.",
+      "pageTooDeep": "This page is too far into the list (at most 10,000 records can be skipped). Narrow the list by date range, person or record type."
     },
     "RouteStates_copy": {
       "notFoundTitle": "Page not found",
@@ -10339,7 +10350,10 @@
       "pause_owner_unavailable": "The owner has no active account",
       "pause_owner_permission_lost": "The owner lost the source right",
       "pause_owner_email_unverified": "The owner has no verified e-mail",
-      "pause_repeated_failures": "Repeated failures"
+      "pause_repeated_failures": "Repeated failures",
+      "arHiddenModulesHigh": "{{count}} modules are hidden; {{high}} of them have a level other than None: {{names}}.",
+      "arHiddenModulesNone": "{{count}} modules are hidden; none of them has a level other than None.",
+      "arShowModules": "Choose columns"
     },
     "DesignCards_tsx_copy": {
       "myWork": "My work",
@@ -17157,6 +17171,54 @@
       "st_OBSERVED": "Observed",
       "st_NO_MMSI": "No MMSI recorded",
       "st_NO_OBSERVATION": "No observation"
+    },
+    "NewRecordVessel_tsx_copy": {
+      "startTitle": "New record",
+      "choose": "Choose a vessel",
+      "startHint": "The other fields of the form open with the permissions and lists of the chosen vessel.",
+      "required": "Choose the vessel of the record.",
+      "continue": "Continue",
+      "changeHint": "Changing the vessel reopens the form with the permissions and lists of the chosen vessel.",
+      "discard": "The form reopens for the other vessel. The values you entered are not saved and will be discarded."
+    },
+    "FleetSummary_tsx_copy": {
+      "title": "Fleet summary",
+      "intro": "No vessel is selected in the top bar. Each vessel you can read is one row; opening a row opens this page for that vessel and sets it in the top bar.",
+      "state": "State on this page",
+      "unknown": "Unknown · read when the vessel is opened",
+      "noVessels": "There is no vessel you can read.",
+      "loadError": "The vessel list could not be read.",
+      "kind": "Type"
+    },
+    "FilesSection_tsx_copy": {
+      "title": "Files",
+      "loading": "Loading files…",
+      "denied": "You do not have permission for the files of this record.",
+      "readFailed": "The files could not be loaded.",
+      "retry": "Try again",
+      "empty": "No files are attached to this record yet.",
+      "abandoned": "upload not completed",
+      "unfinished": "uploading or being checked",
+      "open": "Open",
+      "withdraw": "Remove",
+      "withdrawQuestion": "Remove this file from the record? It stays in the audit trail.",
+      "withdrawConfirm": "Yes, remove",
+      "cancel": "Cancel",
+      "unavailable": "File storage is not available now; only existing files can be shown.",
+      "working": "Uploading…",
+      "add": "Add file",
+      "rules": "Accepted types: {{types}}, up to {{size}}.",
+      "note": "An attached file is not a verification of the document; the evidence reference fields stay as they are.",
+      "typeOrSize": "This file is not accepted. Upload only {{types}} up to {{size}}.",
+      "pdfEncrypted": "The PDF is protected and cannot be checked; upload an unprotected copy.",
+      "limit": "This record has reached its file limit or too many uploads are open.",
+      "uploadFailed": "The file could not be uploaded; try again.",
+      "uploaded": "The file was uploaded and checked.",
+      "openFailed": "The file could not be opened.",
+      "withdrawn": "The file was removed from the record.",
+      "changed": "The file changed meanwhile; the list was refreshed.",
+      "withdrawFailed": "The file could not be removed.",
+      "truncated": "This record has more files or unfinished uploads than listed here; the first 50 files and your last 10 upload attempts are shown."
     }
   },
   "pairs": {

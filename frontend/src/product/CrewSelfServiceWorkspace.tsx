@@ -16,6 +16,7 @@ import { openField, useFormRules } from './form-rules'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { useLeaveGuard } from './use-leave-guard'
 import './record-form.css'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // NP-06: "Profilim" shows the signed-in seafarer only the own records; "Personel self-servis incelemeleri" is where another person
 // verifies an uploaded certificate draft and HR answers a correction request. A draft never counts as a certificate until it was
@@ -192,7 +193,7 @@ function Drafts({ c, language, p, csrf, reload }: { c: SelfCopy; language: Local
   ]
   const close = () => setPanel(null)
   return <section className="technical-panel" aria-labelledby="self-drafts">
-    <EnterpriseSectionHeader headingId="self-drafts" title={c.drafts} description={c.draftHint}/>
+    <EnterpriseSectionHeader headingId="self-drafts" title={c.drafts}/><AboutNote><p>{c.draftHint}</p></AboutNote>
     {!p.canUploadFiles && <p className="technical-note">{c.uploadsClosed}</p>}
     {error && <p role="alert">{error}</p>}
     <ListGrid id="self-drafts-grid" label={c.drafts} language={language} rows={p.drafts} columns={columns} rowKey={d => d.id} rowLabel={d => d.certificateType} emptyText={c.noDrafts}

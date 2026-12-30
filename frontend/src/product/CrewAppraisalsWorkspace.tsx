@@ -21,11 +21,13 @@ import { leaveThen } from './leave-guard'
 import { useLeaveGuard } from './use-leave-guard'
 import { Facts, hrCopy, HrNotice, HrState, PersonName, useHrCommand, useHrData, type HrCopy } from './hr-shared'
 import { opener, RecordGrid, savedColumn } from './OperationRecordGrids'
+import { NewRecordVesselField } from './NewRecordVessel'
 import { RecordHead } from './OperationRecordView'
 import { recordHref, recordListHref, recordPageRoute, type RecordMode } from './operation-record-route'
 import { PersonRef, usePersonLabels } from './person-directory'
 import { Choice, DateInput, StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // NP-11 B: crew performance appraisals. The list shows who, when and in which state, never a rating. A row opens the appraisal; the server leaves the
 // content out for a reader who may only know that it exists. An acknowledgement is always named as "seen", not as agreement.
@@ -42,9 +44,9 @@ export function CrewAppraisalsWorkspace() {
     <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={c.title} mainId="crew-appraisals-main"/>
     <main id="crew-appraisals-main" tabIndex={-1} className="record-page" data-testid="crew-appraisals">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={c.title} description={c.intro}/>
-      <p role="note" className="technical-note">{c.boundary}</p>{offline && <p role="status" data-state="OFFLINE">{t.offline}</p>}
+      <AboutNote><p>{c.boundary}</p></AboutNote>{offline && <p role="status" data-state="OFFLINE">{t.offline}</p>}
       {route.invalid ? <StateMessage kind="not-found" title={t.notFound}/>
-        : route.record && route.vessel ? <AppraisalPage key={route.record} language={language} w={w} user={user} offline={offline} vessel={route.vessel} record={route.record} mode={route.mode} go={go}/>
+        : route.record && route.vessel ? <AppraisalPage key={`${route.vessel}:${route.record}`} language={language} w={w} user={user} offline={offline} vessel={route.vessel} record={route.record} mode={route.mode} go={go}/>
         : <AppraisalList language={language} w={w} vessel={route.vessel} go={go}/>}
     </main>
   </div>
@@ -108,6 +110,8 @@ function StartForm({ language, w, t, vessel, disabled, onSave, onCancel }: FormP
   const people = [...new Set(options.people.map(p => p.person.id))].map(id => options.people.filter(o => o.person.id === id))
   return <form className="entry-form" noValidate aria-label={w('title')} onSubmit={e => { e.preventDefault(); if (check.pass() && person && template && reason && from && to) onSave({ personId: person, templateId: template, reason, periodFrom: from, periodTo: to }) }}>
     {exit.guard}{check.summary}
+    {/* QA-007: the vessel is the first field of the new appraisal that New of the grid opened (record=new); this form starts only new ones. */}
+    <NewRecordVesselField language={language}/>
     {options.templates.length === 0 && <p role="note" data-state="NO_TEMPLATE">{w('noTemplate')}</p>}{people.length === 0 && <p role="note" data-state="NO_PEOPLE">{w('noPeople')}</p>}{options.truncated && <p role="note" data-state="truncated">{t.truncated}</p>}
     <Choice label={t.person} id={ids.person} {...check.field(ids.person)} value={person} onChange={setPerson} required empty={t.choose} options={people.map(rows => [rows[0].person.id, [rows[0].person.displayName ?? (rows[0].rank ? null : t.person), rows[0].rank, rows.map(r => `${r.from} – ${r.to ?? ''}`).join(', ')].filter(Boolean).join(' · ')])}/>{check.error(ids.person)}
     <Choice label={w('template')} id={ids.template} {...check.field(ids.template)} value={template} onChange={setTemplate} required empty={t.choose} options={options.templates.map(x => [x.id, `${x.title} · ${x.versionNo}${x.allRanks ? '' : ` (${x.ranks.join(', ')})`}`])}/>{check.error(ids.template)}

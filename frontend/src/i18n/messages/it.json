@@ -5585,7 +5585,10 @@
       "colNotes": "Note",
       "reason_SOURCE_WITHHELD": "Non hai l'autorizzazione per vedere i record di questo elenco.",
       "reason_SOURCE_UNREADABLE": "Non è stato possibile leggere i record di origine.",
-      "reason_QUERY_LIMIT_EXCEEDED": "L'elenco ha superato il limite di lettura; restringilo selezionando una nave."
+      "reason_QUERY_LIMIT_EXCEEDED": "L'elenco ha superato il limite di lettura; restringilo selezionando una nave.",
+      "colOwner": "Responsabile",
+      "ownerYou": "Lei",
+      "inboxIncomplete": "Alcuni elenchi non sono stati letti, quindi questo elenco può essere incompleto. Per questo il badge del menu mostra ? invece di un numero."
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Non vedete tutti i rimorchiatori di questo lavoro, quindi non potete chiedere la chiusura né decidere. Lo fa una persona che li vede tutti.",
@@ -9023,7 +9026,15 @@
       "entity_hr_shift_roster": "Turnazione",
       "actor_Withheld": "Trattenuto (il segnalante non è mostrato)",
       "openRecord": "Apri record",
-      "applyFilters": "Applica filtri"
+      "applyFilters": "Applica filtri",
+      "personFilter": "Persona",
+      "personSearch": "Cerca per nome (almeno 2 caratteri)",
+      "personAll": "Tutte le persone",
+      "personChosen": "Persona selezionata",
+      "personNone": "Nessuna persona trovata di cui puoi vedere il nome.",
+      "personMore": "Ci sono altri risultati; digita una parte più lunga del nome.",
+      "actorGrouped": "Raggruppato per persona: i record di una stessa persona sono insieme; i gruppi non sono in ordine di nome. I record con persona nascosta formano un unico gruppo.",
+      "pageTooDeep": "Questa pagina è troppo avanti nell'elenco (si possono saltare al massimo 10.000 record). Restringi l'elenco per intervallo di date, persona o tipo di record."
     },
     "RouteStates_copy": {
       "notFoundTitle": "Pagina non trovata",
@@ -10339,7 +10350,10 @@
       "pause_owner_unavailable": "Il proprietario non ha un account attivo",
       "pause_owner_permission_lost": "Il proprietario ha perso il diritto sulla fonte",
       "pause_owner_email_unverified": "Il proprietario non ha un'e-mail verificata",
-      "pause_repeated_failures": "Errori ripetuti"
+      "pause_repeated_failures": "Errori ripetuti",
+      "arHiddenModulesHigh": "{{count}} moduli sono nascosti; {{high}} di essi hanno un livello diverso da Nessuno: {{names}}.",
+      "arHiddenModulesNone": "{{count}} moduli sono nascosti; nessuno ha un livello diverso da Nessuno.",
+      "arShowModules": "Scegli colonne"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Le mie attività",
@@ -17157,6 +17171,54 @@
       "st_OBSERVED": "Osservata",
       "st_NO_MMSI": "Nessun MMSI registrato",
       "st_NO_OBSERVATION": "Nessuna osservazione"
+    },
+    "NewRecordVessel_tsx_copy": {
+      "startTitle": "Nuovo record",
+      "choose": "Scegli una nave",
+      "startHint": "Gli altri campi del modulo si aprono con i permessi e gli elenchi della nave scelta.",
+      "required": "Scegli la nave del record.",
+      "continue": "Continua",
+      "changeHint": "Cambiando nave il modulo si riapre con i permessi e gli elenchi della nave scelta.",
+      "discard": "Il modulo verrà riaperto per l'altra nave. I valori inseriti non sono salvati e verranno scartati."
+    },
+    "FleetSummary_tsx_copy": {
+      "title": "Riepilogo della flotta",
+      "intro": "Nessuna nave è selezionata nella barra superiore. Ogni nave che puoi leggere è una riga; aprire una riga apre questa pagina per quella nave e la imposta nella barra superiore.",
+      "state": "Stato in questa pagina",
+      "unknown": "Sconosciuto · letto all'apertura della nave",
+      "noVessels": "Non c'è nessuna nave che puoi leggere.",
+      "loadError": "Impossibile leggere l'elenco delle navi.",
+      "kind": "Tipo"
+    },
+    "FilesSection_tsx_copy": {
+      "title": "File",
+      "loading": "Caricamento dei file…",
+      "denied": "Non hai l'autorizzazione per i file di questo record.",
+      "readFailed": "Impossibile caricare i file.",
+      "retry": "Riprova",
+      "empty": "Nessun file è ancora allegato a questo record.",
+      "abandoned": "caricamento non completato",
+      "unfinished": "in caricamento o in verifica",
+      "open": "Apri",
+      "withdraw": "Rimuovi",
+      "withdrawQuestion": "Rimuovere questo file dal record? Resta nella traccia di audit.",
+      "withdrawConfirm": "Sì, rimuovi",
+      "cancel": "Annulla",
+      "unavailable": "L'archiviazione dei file non è disponibile ora; si possono mostrare solo i file esistenti.",
+      "working": "Caricamento…",
+      "add": "Aggiungi file",
+      "rules": "Tipi accettati: {{types}}, fino a {{size}}.",
+      "note": "Un file allegato non è una verifica del documento; i campi di riferimento delle evidenze restano invariati.",
+      "typeOrSize": "Questo file non è accettato. Carica solo {{types}} fino a {{size}}.",
+      "pdfEncrypted": "Il PDF è protetto e non può essere verificato; carica una copia non protetta.",
+      "limit": "Il record ha raggiunto il limite di file o ci sono troppi caricamenti aperti.",
+      "uploadFailed": "Impossibile caricare il file; riprova.",
+      "uploaded": "Il file è stato caricato e verificato.",
+      "openFailed": "Impossibile aprire il file.",
+      "withdrawn": "Il file è stato rimosso dal record.",
+      "changed": "Il file è cambiato nel frattempo; l'elenco è stato aggiornato.",
+      "withdrawFailed": "Impossibile rimuovere il file.",
+      "truncated": "Questo record ha più file o caricamenti incompleti di quelli elencati qui; sono mostrati i primi 50 file e i tuoi ultimi 10 tentativi di caricamento."
     }
   },
   "pairs": {

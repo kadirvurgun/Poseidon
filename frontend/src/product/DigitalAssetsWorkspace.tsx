@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useNewRecordOpen } from './new-record-vessel'
 import { FieldError, RecordFacts, RecordForm, RecordFormActions, RecordFormSection, usePatternText, type FieldSize, type GridColumn, type GridCommand, type RecordFact } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
@@ -16,6 +17,7 @@ import {
   connectionStates, contentOf, criticalities, deviceClasses, digitalAssetHistory, draftOf, emptyDraft, itOtClasses, listDigitalAssets, saveDigitalAsset, setDigitalAssetState, vesselEquipment,
   type DigitalAssetDraft, type DigitalAssetPage, type DigitalAssetRow,
 } from './digital-assets-api'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // RAD-005 (docs/requirements/po-rad-20261210.md, PO source L43-L46): "Dijital altyapı envanteri" – network devices, servers, workstations,
 // OT controllers, navigation, communication and satellite terminals of every vessel in scope, on the UX-02 shell with the OP-01 vessel
@@ -99,7 +101,7 @@ export function DigitalAssetsWorkspace() {
       {route.view === 'list' ? <>
         <EnterprisePageHeader eyebrow={c.eyebrow} title={c.title} description={<span>{c.intro}</span>}/>
         <DigitalAssetList go={go}/>
-        <p className="vessel-registry__hint">{c.boundary}</p>
+        <AboutNote><p>{c.boundary}</p></AboutNote>
       </> : route.view === 'new' ? <>
         <EnterprisePageHeader eyebrow={c.eyebrow} title={c.newTitle}/>
         <EntityBackLink href={base} label={c.backToList} go={go}/>
@@ -158,19 +160,21 @@ function NewDigitalAsset({ session, go, onDirty }: { session: api.Session | null
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
   const fleet = useFleet()
   const asked = new URLSearchParams(window.location.search).get('vessel')?.toLowerCase() ?? ''
-  const [vessel, setVessel] = useState(isGuid(asked) ? asked : '')
+  const [vessel, setVessel] = useState(isGuid(asked) ? asked : ''), handover = useNewRecordOpen()
   if (!fleet.data) return fleet.error ? <div role="alert"><p>{digitalAssetFailureText(c, fleet.error)}</p><Button variant="outline" size="sm" onClick={fleet.retry}>{pt('entity.retry')}</Button></div>
     : <p role="status">{c.loading}</p>
   const writable = newRecordVessels(fleet.data.vessels)
   if (writable.length === 0) return <p role="alert">{c.forbidden}</p>
   const chosen = writable.find(v => v.id === vessel)
+  // QA-007: opened by New of the grid, the vessel is the first field of the form itself (NewRecordVesselField); this choice is only for an
+  // address that names no vessel New opened.
   return <>
-    <div className="form-sheet form-sheet--card"><div className="form-grid"><EnterpriseField htmlFor="da-vessel" label={c.vessel} required>
+    {!(handover && chosen) && <div className="form-sheet form-sheet--card"><div className="form-grid"><EnterpriseField htmlFor="da-vessel" label={c.vessel} required>
       <select id="da-vessel" value={chosen?.id ?? ''} onChange={e => setVessel(e.target.value)}>
         <option value="">{c.chooseVessel}</option>
         {writable.map(v => <option key={v.id} value={v.id}>{operationVesselLabel(v, language)}</option>)}
       </select>
-    </EnterpriseField></div></div>
+    </EnterpriseField></div></div>}
     {chosen && session && <DigitalAssetForm key={chosen.id} vesselId={chosen.id} record={null} csrf={session.csrfToken} equipmentReadable={fleet.data.equipmentState === 'AVAILABLE'} dotted={fleet.data.dottedVersionsAllowed} onDirty={onDirty}
       onCancel={() => go(base)} onSaved={id => { onDirty(false); go(`${base}/${id}`) }}/>}
   </>
@@ -324,7 +328,7 @@ function DigitalAssetRecord({ id, edit, action, session, go, onDirty }: {
     <section aria-label={c.detailsTitle}><RecordFacts groups={facts}>
       {a.inventoryGaps.length > 0 && a.state !== 'RETIRED' && <StateMessage kind="warning" title={c.gapsTitle} data-testid="digital-asset-gaps">
         {a.inventoryGaps.map(g => (c as Record<string, string>)['gap_' + g] ?? g).join(', ')}</StateMessage>}
-      <p className="vessel-registry__hint">{c.boundary}</p>
+      <AboutNote><p>{c.boundary}</p></AboutNote>
     </RecordFacts></section>
     <InventoryRuleNote c={c} page={fleet.data} go={go}/>
     {showState && <section className="vessel-registry__section" aria-labelledby="da-state">

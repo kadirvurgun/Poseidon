@@ -34,7 +34,7 @@ export function nodeText(node: ReactNode): string {
 }
 
 export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, titleHeader, columns, selected, onSelect, categories, category, onCategory,
-  search, onSearch, searchPlaceholder, filters, toolbar, panel, empty, language, commands = [], exportName, footer }: {
+  search, onSearch, searchPlaceholder, filters, toolbar, panel, empty, language, commands = [], exportName, footer, columnsNote }: {
   id: string; label: string; rows: readonly T[]; rowKey: (row: T) => string
   /** The name shown in the first column; it is also the row's button text. */
   rowTitle: (row: T) => ReactNode; rowMeta?: (row: T) => ReactNode; titleHeader: ReactNode
@@ -48,6 +48,8 @@ export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, 
   exportName?: string | null
   /** Replaces the range and pager line (a list that the screen pages itself). */
   footer?: ReactNode
+  /** See EntityGrid.columnsNote: a line about the columns waiting in the column chooser. */
+  columnsNote?: (hidden: readonly string[], openChooser: () => void) => ReactNode
 }) {
   const t = usePatternText(language)
   // QA-012: the list query (search, filters, sort, page, rows per page) is kept for this tab, so leaving to a record or saving an edit
@@ -91,7 +93,7 @@ export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, 
     <EntityGrid id={id} label={label} language={language} columns={gridColumns} rows={rows} rowKey={rowKey} rowLabel={titleText} selection="none"
       query={external ? { ...query, q: search ?? '' } : query} onQueryChange={change} externalSearch={external} searchPlaceholder={searchPlaceholder ?? t('grid.searchPlaceholder')}
       commands={[{ key: 'view', kind: 'view', run: picked => onSelect(rowKey(picked[0])) }, ...commands]} onOpen={row => onSelect(rowKey(row))} openOnClick activeKey={selected}
-      toolbar={filters} scope={toolbar} emptyText={empty} exportName={exportName === null ? undefined : exportName ?? id} footer={footer}/>
+      toolbar={filters} scope={toolbar} emptyText={empty} exportName={exportName === null ? undefined : exportName ?? id} footer={footer} columnsNote={columnsNote}/>
   </div>
   return <DrawerLayout list={list} drawer={panel ?? null} listLabel={label}/>
 }

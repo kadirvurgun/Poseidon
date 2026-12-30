@@ -14,6 +14,7 @@ import { certificateListPath, certificateLocationPath, readCertificateLocation, 
 import { CertificateCenterView, CertificateScopeField } from './CertificateCenterView';
 import { CertificateGrid, RenewalGrid } from './CertificateFleet';
 import { CertificateFacts, CertificateRecordHead, RenewalFacts } from './CertificateRecordView';
+import { FilesSection } from './FilesSection';
 import { listStateNow, type RecordMode } from './operation-record-route';
 import { CertificateAssertionPanel } from './CertificateAssertionPanel';
 import type { CertificateVerification } from './certificate-assertion-contract';
@@ -345,11 +346,14 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
             : <RenewalGrid vessel={route.vessel} label={title} language={language} open={open} onVessel={vessel => onNavigate(certificateLocationPath({ page: 'renewal', vessel, id: null, offset: 0 }))}/>}</>
                             : ownerChanged ? <p role="alert">{localizedText(en, "pairs.m_cc118a6321875778")}</p>
                                 : viewing && route.vessel && current.certificate ? <><CertificateRecordHead route={route} source={current} language={language} onNavigate={onNavigate}/>
-          {route.page === 'center' ? <CertificateFacts record={current.certificate} language={language}/>
+          {route.page === 'center' ? <><CertificateFacts record={current.certificate} language={language}/>
+            {/* UAT QA-055: the documents of this vessel certificate (upload, open, withdraw by the certificate's own rights). */}
+            {current.certificate.scope === 'Vessel' && <FilesSection owner={{ kind: 'certificate', vessel: route.vessel, id: current.certificate.id }} language={language}/>}</>
             : current.renewal && owner && <RenewalFacts renewal={current.renewal} certificate={current.certificate} vessel={route.vessel} owner={owner} mode={route.mode} language={language} onDirty={humanDirty} onApplied={transitioned}/>}
           <CertificateWorkflowHistory source={current} language={language} offset={historyOffset} disabled={assertionDirty || assertionSaving} onOffset={setHistoryOffset}/></>
                                 : editor && route.vessel ? <><CertificateRecordHead route={route} source={current} language={language} onNavigate={onNavigate}/>
           <CertificateEditorView editor={editor} source={current} vessel={route.vessel} language={language} editable={editable} busy={busy} frozen={!!frozen} failure={failure} conflict={conflict} denied={denied} saved={saved} onCertificate={changeCertificate} onRenewal={changeRenewal} onSave={() => void save()} onCancel={readCurrent} onNavigate={onNavigate} onWorkflowDirty={humanDirty} onTransitioned={transitioned}/>
+          {route.page === 'center' && route.id && route.id !== 'new' && current.certificate?.scope === 'Vessel' && current.certificate.id === route.id && <FilesSection owner={{ kind: 'certificate', vessel: route.vessel, id: route.id }} language={language}/>}
           {route.id && route.id !== 'new' && <CertificateWorkflowHistory source={current} language={language} offset={historyOffset} disabled={busy || !!frozen || editor.dirty || extractionDirty || extractionSaving || assertionDirty || assertionSaving} onOffset={setHistoryOffset}/>}
         </>
                                     : <p role="alert">{localizedText(en, "pairs.m_87f379f88cd920b2")}</p>}

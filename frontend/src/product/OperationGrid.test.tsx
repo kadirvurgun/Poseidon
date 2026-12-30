@@ -37,7 +37,7 @@ describe('New on a grid of every vessel', () => {
     const view = grid(onNew)
     await user.click(newButton())
     expect(onNew).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog', { name: 'Which vessel is the new record for?' })).toBeVisible()
+    expect(screen.getByRole('form', { name: 'New record' })).toBeVisible()
     view.unmount()
     rememberVessel('30000000-0000-4000-8000-0000000000b1', actor, vessel(1).id, 'Ship')
     grid(onNew)
@@ -52,20 +52,35 @@ describe('New on a grid of every vessel', () => {
     expect(onNew).toHaveBeenCalledWith(vessel(1).id)
   })
 
-  it('without a working vessel offers only writable active vessels in a small searchable panel, not a box of cards', async () => {
+  it('without a working vessel opens the new record form with an empty required vessel field, never a box of cards', async () => {
     const onNew = vi.fn(), user = userEvent.setup()
     grid(onNew)
     await user.click(newButton())
-    const picker = screen.getByRole('dialog', { name: 'Which vessel is the new record for?' })
-    expect(picker.closest('.vessel-picker-anchor')).not.toBeNull()
-    expect(picker.querySelector('.vessel-picker__card')).toBeNull()
-    const options = within(picker).getAllByRole('option')
+    const form = screen.getByRole('form', { name: 'New record' })
+    expect(screen.queryByRole('grid')).toBeNull()
+    expect(form.querySelector('.vessel-picker__card')).toBeNull()
+    const field = within(form).getByRole('button', { name: /^Vessel ?\(required\)/ })
+    expect(field.textContent).toContain('Choose a vessel')
+    // Continue without a vessel picks nothing and names the field.
+    await user.click(within(form).getByRole('button', { name: 'Continue' }))
+    expect(onNew).not.toHaveBeenCalled()
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('! Choose the vessel of the record.')).toBeVisible()
+    await user.click(field)
+    const options = within(screen.getByRole('dialog', { name: 'Vessel' })).getAllByRole('option')
     expect(options.map(o => o.getAttribute('aria-label'))).toEqual(['FIC-101 · FICTIONAL Ship 1', 'FIC-102 · FICTIONAL Tug 2'])
     expect(options[1].textContent).toContain('FIC-102 · Tug')
-    expect(document.activeElement).toBe(within(picker).getByRole('searchbox', { name: 'Filter vessels and tugs' }))
     await user.click(options[1])
     expect(onNew).toHaveBeenCalledWith(vessel(2).id)
-    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('Cancel of the new record form goes back to the grid', async () => {
+    const onNew = vi.fn(), user = userEvent.setup()
+    grid(onNew)
+    await user.click(newButton())
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('form', { name: 'New record' })).toBeNull()
+    expect(onNew).not.toHaveBeenCalled()
   })
 
   it('searches the vessels and moves through them with the keyboard', async () => {

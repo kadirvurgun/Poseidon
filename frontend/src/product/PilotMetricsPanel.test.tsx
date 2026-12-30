@@ -32,7 +32,7 @@ it('shows a value only for VALUE and withholds suppressed, unknown and unavailab
   expect(within(container.querySelector('[data-metric="pilot.sync.conflicts"]') as HTMLElement).getByText('No observations')).toBeVisible()
   expect(within(container.querySelector('[data-metric="pilot.evidence.search_p95"]') as HTMLElement).getByText('Not available')).toBeVisible()
   expect(screen.queryByText(/^0$|^0 ms$|^0%$/)).not.toBeInTheDocument()
-  expect(screen.getByText(/declared and unverified, not an acceptance claim/)).toBeVisible()
+  expect(screen.getByText(/declared and unverified, not an acceptance claim/)).toBeInTheDocument() // UAT-QA-031: About note
 })
 
 it('switches the window, offers an opt-out and states when retention is unconfigured', async () => {

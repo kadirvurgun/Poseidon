@@ -70,7 +70,9 @@ it('DEV023-AC-05 shows an explicit unavailable state when no owning source is re
   vi.stubGlobal('fetch', vi.fn(async () => response({ ...page, coverage: coverage([]), cards: { ...page.cards, items: [] }, viewState: 'Unavailable' })))
   render(<TodayWorkspace id={vesselId} language="en" offline={false} onNavigate={vi.fn()} />)
   expect(await screen.findByText(/No owning source could be read/)).toHaveAttribute('data-view-state', 'Unavailable')
-  expect(screen.getByText(/No returned items/)).toHaveTextContent('does not mean all clear')
+  expect(screen.getByText(/No returned items/)).toHaveTextContent('No returned items on this page.')
+  // UAT-QA-031: the caveat of the empty page is in its closed About note, not in the visible line.
+  expect(screen.getByText('This does not mean all clear.').closest('[data-slot="about-note"]')).not.toBeNull()
   expect(screen.queryByRole('button', { name: 'Why?' })).not.toBeInTheDocument()
 })
 

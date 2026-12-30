@@ -14,6 +14,7 @@ import { englishWordingLabel, localizedText } from './bilingual-display'
 import { EquipmentTypeSelect, equipmentTypeSelectCopy, useEquipmentTypeOptions } from './EquipmentTypeSelect'
 import type { EquipmentTypeRow } from './equipment-types-api'
 import { deletePart, listParts, partBody, partRow, savePart, setPartStatus, type PartDraft, type PartRow } from './part-catalog-api'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // MD-04 (docs/analysis/product-ux-gap-20261211.md §3): "Tanımlamalar › Parça kataloğu", the tenant's part master data on the
 // UX-02 shell, modelled on MD-02 ClassificationWorkspace: grid (search, status filter, sort, paging, New / View / Edit / Delete /
@@ -282,7 +283,7 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
       { key: 'colNotes', label: c.colNotes, value: r.notes ?? '—', size: 'full' as const },
       ...(r.notesEn ? [{ key: 'notesEn', label: englishWordingLabel(language, c.colNotes), value: r.notesEn, size: 'full' as const }] : []),
       ...(r.status === 'Inactive' && r.statusReason ? [{ key: 'reason', label: c.reason, value: r.statusReason, size: 'full' as const }] : [])] }]}>
-      <p className="vessel-registry__hint">{c.boundary}</p>
+      <AboutNote><p>{c.boundary}</p></AboutNote>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
     </RecordFacts></section>
     {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="pc-deactivate">

@@ -9,6 +9,7 @@ import { shipOperationsLedgerApi, ticksToMinutes, type FuelLedger, type LedgerRe
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { SystemValue } from '../components/CodeLabel';
 import { DateTimeText } from '../components/DateTimeText';
+import { AboutNote } from '../components/patterns/AboutNote'
 const copy = localizedCopy('ShipOperationsLedgerPanel_tsx_copy');
 type Loaded = { scope: string; fuel?: FuelLedger; port?: PortTimeline; noon?: NoonSummaryPage | null; failed?: boolean };
 const tone = (state: LedgerReviewState) => state === 'REVIEW_REQUIRED' ? 'warning' as const : 'neutral' as const;
@@ -43,7 +44,7 @@ export function ShipOperationsLedgerPanel({ kind, vessel, language, onOpen }: { 
                     {(current.fuel ?? current.port)!.cancelled > 0 && <p role="note" data-state="cancelled">{t.cancelled.replace('{{count}}', String((current.fuel ?? current.port)!.cancelled))}</p>}
                     {(current.fuel ?? current.port)!.truncated && <p role="note">{t.truncated}</p>}
                     {(current.fuel ?? current.port)!.unplaced.length > 0 && <p role="note">{t.unplaced.replace('{{count}}', String((current.fuel ?? current.port)!.unplaced.length))}</p>}
-                    {current.fuel && <p role="note">{t.tankBasis}</p>}
+                    {current.fuel && <AboutNote><p>{t.tankBasis}</p></AboutNote>}
                     {current.fuel && (current.fuel.entries.length === 0 ? <p>{t.empty}</p> : <ol className="ship-operations-ledger">{current.fuel.entries.map(({ record, assessment }) => <li key={record.id}>
                         <p>{state(assessment.reviewState)} <DateTimeText value={known(record.fields, 'record_date')}/> · {known(record.fields, 'fuel_type')} · {known(record.fields, 'record_type') ?? t.notDeclared}</p>
                         <dl className="ship-operations-summary-grid">
@@ -62,5 +63,5 @@ export function ShipOperationsLedgerPanel({ kind, vessel, language, onOpen }: { 
                             : <ul>{current.noon.items.filter(item => item.state === 'MASTER_REVIEW_RECORDED').slice(0, 5).map(item => <li key={item.recordId}><Badge tone="neutral">{t.noonReviewed}</Badge> {item.fields.filter(field => ['report_date', 'fuel_summary', 'rob_summary'].includes(field.key)).map(field => field.value.state === 'Known' ? field.value.value : t.notDeclared).join(' · ')}</li>)}</ul>}
                     </section>}
                 </>;
-    return <section className="ship-operations-ledger-panel" aria-label={kind === 'Fuel' ? t.fuelTitle : t.portTitle}><h2>{kind === 'Fuel' ? t.fuelTitle : t.portTitle}</h2><p className="ship-operations-hint">{kind === 'Fuel' ? t.fuelIntro : t.portIntro}</p>{body}</section>;
+    return <section className="ship-operations-ledger-panel" aria-label={kind === 'Fuel' ? t.fuelTitle : t.portTitle}><h2>{kind === 'Fuel' ? t.fuelTitle : t.portTitle}</h2><AboutNote><p>{kind === 'Fuel' ? t.fuelIntro : t.portIntro}</p></AboutNote>{body}</section>;
 }

@@ -7,7 +7,7 @@ import { credentialTypeApi, parseCodes, parseDays, typeGroups, typeStates, type 
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { hrCommand } from './hr-api'
-import { HrForm, HrNotice, HrState, hrCopy, showTime, useHrCommand, useHrData, type Field } from './hr-shared'
+import { HrFieldErrors, HrForm, HrNotice, HrState, hrCopy, showTime, useHrCommand, useHrData, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
 import { ListGrid } from './ListGrid'
 import { DefinitionPanel, type GridColumn } from '../components/patterns'
@@ -73,7 +73,8 @@ export function CredentialTypeWorkspace() {
       <EnterprisePageHeader eyebrow={localizedText(lang, 'pairs.m_d3f1000000000009')} title={title} description={c.hint}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       <HrNotice t={t} cmd={cmd} offline={offline} reload={refresh}/>
-      {!data ? <HrState t={t} loading={list.loading} error={list.error} retry={refresh}/> : <>
+      {/* UAT QA-023 (30.12.2026): a refused type names its fields (code, name, validity, notice days…), marked on the open form; a duplicate code (409) marks the code field. */}
+      {!data ? <HrState t={t} loading={list.loading} error={list.error} retry={refresh}/> : <HrFieldErrors.Provider value={cmd.code === 'credential_type_code_duplicate' ? { ...cmd.errors, code: ['duplicate'] } : cmd.errors}>
         {/* PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Belge türü kataloğu"): the catalog is the standard grid. The state choice asks the
             server; search, sort and the other filters act on the listed types. View opens the type beside the list with its own steps (edit,
             publish by another person, retire, cancel), which the server allows per type. */}
@@ -91,7 +92,7 @@ export function CredentialTypeWorkspace() {
             <TypeCard c={c} t={t} x={current} disabled={disabled} lang={lang}
               save={v => void cmd.run(hrCommand('PUT', `credential-types/${current.id}`, { expectedVersion: current.version, ...body(v) }))} status={status}/></DefinitionPanel> : null}/>
         <p className="form-section__description">{fill(c.defaultTiers, { days: data.defaultNoticeDays.join(' / ') })} {c.boundary}</p>
-      </>}
+      </HrFieldErrors.Provider>}
     </main>
   </div>
 }

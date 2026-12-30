@@ -5,6 +5,8 @@ import { localizedCopy } from '../i18n/messages'
 import type { VesselStatus } from './directory-contract'
 import { activeVessel } from './vessel-context-store'
 import { VesselPicker, VesselPickerPanel } from './VesselPicker'
+import { openNewRecord } from './new-record-vessel'
+import { NewRecordStart } from './NewRecordVessel'
 import './operation-grid.css'
 
 // OP-01 (docs/analysis/product-ux-gap-20261211.md §2.2): an operation page opens on its records across every vessel the reader
@@ -59,7 +61,7 @@ export function OperationGrid<T extends OperationRow>({ id, label, language, row
   ], [c, vessels, columns, retired, language])
   const commands: GridCommand<T>[] = [
     ...(onNew ? [{ key: 'new', kind: 'new' as const, disabledReason: () => writable.length === 0 ? c.noWritable : null,
-      run: () => { const vessel = defaultNewVessel(writable); if (vessel) onNew(vessel); else setChoosing(true) } }] : []),
+      run: () => { const vessel = defaultNewVessel(writable); if (vessel) openNewRecord(writable, vessel, onNew); else setChoosing(true) } }] : []),
     { key: 'view', kind: 'view', run: picked => onOpen(picked[0]) },
     ...extraCommands,
   ]
@@ -72,13 +74,14 @@ export function OperationGrid<T extends OperationRow>({ id, label, language, row
   }
   const vesselChoice = vessels.length > 1 && <VesselPicker id={choice} language={language} vessels={vessels} value={filtered} onChange={pickVessel}/>
   return <>
-    {choosing && onNew && <NewRecordVesselPicker language={language} vessels={writable}
-      onCancel={() => setChoosing(false)} onPick={vesselId => { setChoosing(false); onNew(vesselId) }}/>}
+    {/* QA-007 (UAT 30.12.2026): no vessel can be taken without asking: the new record form opens with an empty, required vessel field. */}
+    {choosing && onNew ? <NewRecordStart language={language} vessels={writable} onCancel={() => setChoosing(false)}
+      onPick={vesselId => { setChoosing(false); openNewRecord(writable, vesselId, onNew) }}/> : <>
     {truncated && <p role="note" data-state="truncated">{c.truncated.replace('{{count}}', String(rows.length))}</p>}
     <EntityGrid id={id} label={label} mode="client" columns={all} rows={rows} rowKey={r => r.id} rowLabel={rowLabel}
       query={query} onQueryChange={setQuery} commands={commands} selection="single" onOpen={onOpen} exportName={id}
       emptyText={emptyText} loading={loading} error={error ?? null} onRetry={onRetry} language={language}
-      scope={vesselChoice || undefined} toolbar={toolbar}/>
+      scope={vesselChoice || undefined} toolbar={toolbar}/></>}
   </>
 }
 

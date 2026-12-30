@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackButton } from '../components/BackLink';
 import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
@@ -13,6 +14,7 @@ import { formatInstant } from '../lib/datetime';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { AboutNote } from '../components/patterns/AboutNote';
 
 const copy = localizedCopy('DataReconciliation_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
@@ -112,7 +114,7 @@ export function DataReconciliationWorkspace() {
       title={t.title} mainId="data-reconciliation-main"/>
     <main id="data-reconciliation-main" tabIndex={-1} aria-busy={loading || busy}>
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.eyebrow}</p><h1>{t.title}</h1></div></div>
-      <p className="tug-planning-boundary">{t.boundary}</p>
+      <AboutNote language={lang}><p>{t.boundary}</p></AboutNote>
       {offline && <p role="alert">{t.offline}</p>}
       {notice && <p role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}>{notice === 'business' ? businessProblemMessage(refusal, lang) : label(t, 'notice_' + notice)}</p>}
       {retained && notice === 'uncertain' && <EnterpriseActions layout="wrap" aria-label={t.retry}><Button onClick={() => void run(retained)} disabled={busy || offline}>{t.retry}</Button></EnterpriseActions>}
@@ -161,7 +163,7 @@ function ReportPanel({ view, t, lang, disabled, decision, setDecision, reason, s
   const valid = decision !== '' && authority !== '' && reason.trim().length >= 10 &&
     exceptions.every(x => x.reference.trim() !== '' && x.disposition.trim().length >= 3) && (decision !== 'ACCEPTED_WITH_EXCEPTIONS' || exceptions.length > 0);
   return <section aria-label={t.report}>
-    <EnterpriseActions layout="wrap" aria-label={t.back}><Button variant="outline" onClick={back} disabled={disabled}>{t.back}</Button></EnterpriseActions>
+    <BackButton onClick={back} disabled={disabled}/>
     <h2>{t.report} <StateBadge state={r.state} t={t}/></h2>
     {r.provenance === 'SyntheticUnverified' && <p role="note">{t.synthetic}</p>}
     {view.stale && <p role="alert" data-stale="true">{t.stale}</p>}

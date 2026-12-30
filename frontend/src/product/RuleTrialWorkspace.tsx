@@ -15,6 +15,7 @@ import { word } from './technical-screens-view'
 import './analytics.css'
 import './risk-workspace.css'
 import { DateTimeText } from '../components/DateTimeText'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // future-regulation-sandbox; 60.03. The existing simulation runs twice for one ship: today and on a later date. It reads the rules and the ship facts as
 // they are recorded today, so it is no forecast. The server stores no evaluation, and nothing on this page approves or activates a rule.
@@ -68,7 +69,7 @@ function Surface({ vessel, invalid, x, title, go, chrome }: { vessel: string | n
   return <div className="product-shell enterprise-shell">{chrome(loaded?.user ?? null)}
     <main id="trial-main" tabIndex={-1} className="risk-workspace" data-testid="future-regulation-sandbox">
       <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeTrial}</span>} actions={vessel ? <Button variant="outline" onClick={() => go('/app/future-regulation-sandbox')}>{x.changeVessel}</Button> : undefined}/>
-      <p className="risk-banner" role="note" data-state="TRIAL">{f.trialBasis}</p>
+      <AboutNote><p data-state="TRIAL">{f.trialBasis}</p></AboutNote>
       {offline && <RiskBanner issue="offline" t={t}/>}
       {why ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p> : failed ? <Failed status={failed.status} x={x} reload={reload}/> : !loaded ? <p role="status">{t.loading}</p>

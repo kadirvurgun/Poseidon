@@ -5,9 +5,12 @@ import { Button } from '../components/ui/button'
 import { formWanted, recordWanted } from './form-target'
 import { leaveThen } from './leave-guard'
 import { ListGrid } from './ListGrid'
+import { NewRecordScope } from './new-record-vessel'
 
 // UX-LIST-GRID: the records of a panel that is built from HrForm steps. View opens the record beside the list with its facts first; Edit, Retire and
 // the other row actions open the same panel with that one form open. Each form still needs its own reason and is sent by the panel itself.
+// QA-007: both open on the address of the list, so the record panel is marked an existing record and the new record panel a new one
+// (NewRecordScope): only the new record form can show the vessel field of New.
 export type RecordStep<T> = { key: string; kind: GridCommandKind; label?: string; hidden: (row: T) => boolean; form: (row: T) => string }
 /** The open record reads first; Edit (here or in the row menu) puts its form in the place of the facts until it is saved or left with Cancel. */
 export function EditableRecord({ form, label, editor, children }: { /** Id of the form, as the row menu names it. */ form: string; label: string; editor: ((close: () => void) => ReactNode) | false; children: ReactNode }) {
@@ -42,6 +45,6 @@ export function HrRecordList<T extends { id: string }>({ id, label, language, ro
   return <ListGrid id={id} label={label} language={language} rows={rows} columns={columns} rowKey={r => r.id} rowLabel={rowLabel} emptyText={<span data-state="empty">{emptyText}</span>}
     scope={scope} onOpen={r => leaveThen(() => show(r.id))} openOnClick activeKey={picked?.id ?? null} create={create && { label: create.label, run: () => leaveThen(() => show(null)) }}
     commands={steps.map(s => ({ key: s.key, kind: s.kind, label: s.label, selection: 'one' as const, hidden: s.hidden, run: (selected: readonly T[]) => leaveThen(() => show(selected[0].id, s.form(selected[0]))) }))}
-    panel={picked ? <DefinitionPanel key={`${picked.id}:${open!.turn}`} title={rowLabel(picked)} eyebrow={label} language={language} onClose={close}><div ref={body} data-record={picked.id}>{detail(picked)}</div></DefinitionPanel>
-      : adding && create ? <DefinitionPanel key={`new:${open!.turn}`} title={create.label} eyebrow={label} language={language} onClose={close}><div ref={body}>{typeof create.form === 'function' ? create.form(close) : create.form}</div></DefinitionPanel> : null}/>
+    panel={picked ? <DefinitionPanel key={`${picked.id}:${open!.turn}`} title={rowLabel(picked)} eyebrow={label} language={language} onClose={close}><div ref={body} data-record={picked.id}><NewRecordScope.Provider value={false}>{detail(picked)}</NewRecordScope.Provider></div></DefinitionPanel>
+      : adding && create ? <DefinitionPanel key={`new:${open!.turn}`} title={create.label} eyebrow={label} language={language} onClose={close}><div ref={body}><NewRecordScope.Provider value={true}>{typeof create.form === 'function' ? create.form(close) : create.form}</NewRecordScope.Provider></div></DefinitionPanel> : null}/>
 }

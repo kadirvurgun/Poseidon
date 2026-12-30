@@ -11,11 +11,13 @@ import { lensLabels } from './workspace-lens-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { DefinitionPanel, type GridColumn } from '../components/patterns'
 import { ListGrid } from './ListGrid'
-import { ContextLine, firstSentence, shortNotice } from './ContextLine'
+import { ContextLine, firstSentence, shortNotice, VesselFilter } from './ContextLine'
+import { FleetSummary } from './FleetSummary'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { planTopic as seedPlanTopic } from '../lib/seed-text'
 import { DiffColumns } from '../components/insights'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // SCREENS-COMPLIANCE-1: the 13.05 compliance, code library and change screens over one server read. A code library is the
 // same view filtered by its instrument. No state here is green: a verification is shown in words, never as "compliant".
@@ -63,6 +65,7 @@ export function RegulatoryScreensWorkspace() {
 // The menu keys pairs.m_7c1d2e9a4b6f3001-17 and 3101-04 in registry order, as in lensLabels.
 export const regulatoryTitles = Object.fromEntries(Object.keys(regulatoryScreens).map((key, index) => [key, 'pairs.m_7c1d2e9a4b6f' + (index < 23 ? 0x3001 + index : 0x3101 + index - 23).toString(16)])) as Record<keyof typeof regulatoryScreens, string>
 
+const vesselOnly: readonly string[] = ['REASONS', 'CONTROLS', 'GATES']
 function Screen(view: View) {
   const { data, t, c, language } = view, sections = regulatoryScreens[data.screenId].sections
   const vesselScreen = sections.some(s => ['SUMMARY', 'COVERAGE', 'REQUIREMENTS', 'IMPACT', 'REASONS', 'CONTROLS', 'GATES'].includes(s))
@@ -79,12 +82,19 @@ function Screen(view: View) {
   if (data.controls) lists.push({ id: 'controls', title: say(language, 'CONTROL'), body: own => <Controls page={data.controls!} {...own}/> })
   if (data.gates) lists.push({ id: 'gates', title: c.openSteps, note: c.gateNote, body: own => <Gates page={data.gates!} {...own}/> })
   if (data.rules) lists.push({ id: 'rules', title: c.kind_RULE, body: own => <Rules page={data.rules!} {...own}/> })
+  // QA-009 (UAT 30.12.2026): the pages read only for one vessel (reasons, controls, open steps) open on the top-bar vessel; with none
+  // they show the fleet summary of the readable vessels instead of a vessel choice. Nothing of these pages was read without a vessel,
+  // so the state of every vessel stays unknown; a row opens the page for that vessel.
+  if (!data.vesselId && a.state === 'VESSEL_NOT_SELECTED' && sections.every(s => vesselOnly.includes(s))) return <>
+    <ContextLine language={language} details={<><p>{shortNotice('readOnly', language)}</p><p>{c.notice}</p></>}><span>{t.asOf}: <DateTimeText value={data.asOf}/></span></ContextLine>
+    <FleetSummary id={data.screenId} language={language} vessels={data.vessels} truncated={data.truncated} open={id => view.onNavigate(regulatoryHref(view.route, { vessel: id }))}/>
+  </>
   return <>
-    <ContextLine language={language} details={<><p>{c.notice}</p>{lists[0]?.note && <p>{lists[0].note}</p>}</>}>
-      <span>{t.asOf}: <DateTimeText value={data.asOf}/></span><span>{shortNotice('readOnly', language)}</span>{lists[0]?.note && <span>{firstSentence(lists[0].note)}</span>}
+    <ContextLine language={language} details={<><p>{shortNotice('readOnly', language)}</p><p>{c.notice}</p>{lists[0]?.note && <p>{lists[0].note}</p>}</>}>
+      <span>{t.asOf}: <DateTimeText value={data.asOf}/></span>
       {vesselScreen && a.state !== 'VESSEL_NOT_SELECTED' && <span data-assessment={a.state}>{firstSentence(pick(c, 'assess_' + a.state) ?? a.state)}</span>}{data.truncated && <span role="status">{c.truncated}</span>}</ContextLine>
     {lists.length === 0 && filters}
-    {lists.map((list, n) => <section key={list.id} aria-label={list.title}>{n > 0 && <><h2 id={'regulatory-' + list.id}>{list.title}</h2>{list.note && <p className="technical-note">{list.note}</p>}</>}
+    {lists.map((list, n) => <section key={list.id} aria-label={list.title}>{n > 0 && <><h2 id={'regulatory-' + list.id}>{list.title}</h2>{list.note && <AboutNote><p>{list.note}</p></AboutNote>}</>}
       {list.body(n > 0 ? view : { ...view, filters })}</section>)}
     {sections.includes('RULES') && !data.rules && <p role="status">{c.rulesWithheld}</p>}
     {data.ruleRowsWithheld && <p role="status">{c.ruleRowsWithheld}</p>}
@@ -122,8 +132,8 @@ function Filters({ data, route, t, c, language, onNavigate, vesselScreen }: View
   const back = data.changes && route.source && <Button type="button" variant="outline" size="sm" onClick={() => onNavigate(regulatoryHref(route, { source: null }))}>{c.allSources}</Button>
   if (!vesselScreen && !searchable && !route.query && !route.family && !back) return null
   return <form className="list-toolbar" onSubmit={submit}>
-    {vesselScreen && <select id="regulatory-vessel" aria-label={t.vessel} value={route.vessel ?? ''} onChange={e => onNavigate(regulatoryHref(route, { vessel: e.target.value || null }))}>
-      <option value="">{c.noVessel}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select>}
+    {/* QA-008/QA-009: the shared searchable vessel picker of every list, not a plain select. */}
+    {vesselScreen && <VesselFilter id="regulatory-vessel" language={language} vessels={data.vessels} value={route.vessel} onChange={vessel => onNavigate(regulatoryHref(route, { vessel }))}/>}
     {rows && !family && <select id="regulatory-family" aria-label={c.family} value={route.family ?? ''} onChange={e => onNavigate(regulatoryHref(route, { family: e.target.value || null }))}>
       <option value="">{c.allFamilies}</option>{familyFilters.map(f => <option key={f} value={f}>{familyText(c, f)}</option>)}</select>}
     {searchable && <><input ref={input} id="regulatory-query" type="search" aria-label={say(language, 'search')} placeholder={say(language, 'search')} maxLength={100} value={query} onChange={e => setQuery(e.target.value)}/></>}
@@ -189,11 +199,11 @@ function CoverageTable({ rows, ...view }: View & { rows: Coverage[] }) {
     { key: 'applicability', header: say(language, 'APPLICABILITY'), value: applicability, sortable: true,
       cell: r => <span data-state={r.applicability?.length ? 'VALUE' : 'UNKNOWN'}>{applicability(r)}</span>, text: applicability },
   ]
-  return <section className="technical-panel" aria-labelledby="regulatory-coverage" data-testid="regulatory-coverage"><h2 id="regulatory-coverage">{c.planned}</h2><p className="technical-note">{c.planNote}</p>
+  return <section className="technical-panel" aria-labelledby="regulatory-coverage" data-testid="regulatory-coverage"><h2 id="regulatory-coverage">{c.planned}</h2><AboutNote><p>{c.planNote}</p></AboutNote>
     <ListGrid id="regulatory-coverage-grid" label={c.planned} language={language} rows={rows} columns={columns} rowKey={coverageKey} rowLabel={clauseText} emptyText={c.empty}
       exportName="regulatory-coverage" onOpen={r => setOpen(coverageKey(r))} openOnClick activeKey={open}
       panel={picked ? <DefinitionPanel key={open} title={clauseText(picked)} eyebrow={c.planned} language={language} onClose={() => setOpen(null)} testId="regulatory-coverage-record">
-        {!picked.planned.length ? <p>{c.noPlan}</p> : <><p className="technical-note">{c.planCellNote}</p><ul className="technical-list">{picked.planned.map(p => <li key={p.id} data-plan={p.id}>
+        {!picked.planned.length ? <p>{c.noPlan}</p> : <><AboutNote><p>{c.planCellNote}</p></AboutNote><ul className="technical-list">{picked.planned.map(p => <li key={p.id} data-plan={p.id}>
           <strong>{planTopic(language, p)}</strong>
           <dl className="command-facts"><div><dt>{c.planControl}</dt><dd lang="en">{p.control}</dd></div><div><dt>{c.planEvidence}</dt><dd lang="en">{p.evidence}</dd></div><div><dt>{c.planGate}</dt><dd lang="en">{p.gate}</dd></div></dl>
           <p className="technical-note"><SystemValue value={p.locator}/></p></li>)}</ul></>}
@@ -363,7 +373,7 @@ function SourceItem({ row: s, ...view }: View & { row: SourceRow }) {
 }
 
 function PlanSources({ rows, c, language }: View & { rows: PlanSource[] }) {
-  return <section className="technical-panel" aria-labelledby="regulatory-plan"><h2 id="regulatory-plan">{c.planSources}</h2><p className="technical-note">{c.planNote}</p>
+  return <section className="technical-panel" aria-labelledby="regulatory-plan"><h2 id="regulatory-plan">{c.planSources}</h2><AboutNote><p>{c.planNote}</p></AboutNote>
     <div className="analytics-table" tabIndex={0} role="region" aria-labelledby="regulatory-plan"><table>
       <thead><tr><th scope="col">{say(language, 'SOURCE')}</th><th scope="col">{say(language, 'instrument')}</th><th scope="col">{say(language, 'authority')}</th><th scope="col">{say(language, 'locator')}</th></tr></thead>
       <tbody>{rows.map(s => <tr key={s.code}><th scope="row">{s.code}</th><td>{s.instrument}</td><td>{s.owner}</td><td><span className="technical-text">{s.url}</span></td></tr>)}</tbody></table></div></section>

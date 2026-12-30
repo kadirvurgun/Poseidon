@@ -78,3 +78,42 @@ it('opens the new type form as its own page instead of folded areas under the li
   // The draft form and the candidate loader, both on the creation page.
   expect(page.querySelectorAll('form')).toHaveLength(2)
 })
+
+// UAT QA-023 (30.12.2026): a type the server refuses names its fields; the open form marks exactly those.
+it('marks the fields the server refused on the new type form', async () => {
+  const list = { items: [type], canCreate: true, canLoadCandidates: false, groups: ['Coc', 'Cop'], defaultNoticeDays: [90, 60, 30, 7, 0], candidateCount: 0 }
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => new Response(JSON.stringify(
+    url.includes('/session') ? { authenticated: true, canRead: true, actorId: '66666666-6666-4666-8666-666666666666', tenantId: '77777777-7777-4777-8777-777777777777', csrfToken: 'synthetic-only' }
+      : init?.method === 'POST' ? { code: 'validation_failed', errors: { noticeDays: ['validation_failed'] }, correlationId: 'c1' } : list),
+    { status: init?.method === 'POST' ? 400 : 200, headers: { 'Content-Type': 'application/json' } }))
+  vi.stubGlobal('fetch', fetch)
+  render(<CredentialTypeWorkspace/>)
+  await waitFor(() => expect(gridRows()).toHaveLength(1))
+  fireEvent.click(screen.getAllByRole('button', { name: /Yeni belge türü/ })[0])
+  await screen.findByTestId('credential-type-new')
+  fireEvent.change(document.getElementById('credential-type-new-code')!, { target: { value: 'STCW-VI-2-PSC' } })
+  fireEvent.change(document.getElementById('credential-type-new-name')!, { target: { value: 'FICTIONAL VI/2' } })
+  fireEvent.change(document.getElementById('credential-type-new-noticeDays')!, { target: { value: '90, 400' } })
+  fireEvent.submit(document.querySelector('#credential-type-new-box form')!)
+  await waitFor(() => expect(document.getElementById('credential-type-new-noticeDays')).toHaveAttribute('aria-invalid', 'true'))
+  expect(document.getElementById('credential-type-new-code')).toHaveAttribute('aria-invalid', 'false')
+})
+
+// UAT QA-023: a duplicate code (409 credential_type_code_duplicate) carries no field list; the form still marks the code.
+it('marks the code field when the server refuses a duplicate code', async () => {
+  const list = { items: [type], canCreate: true, canLoadCandidates: false, groups: ['Coc', 'Cop'], defaultNoticeDays: [90, 60, 30, 7, 0], candidateCount: 0 }
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => new Response(JSON.stringify(
+    url.includes('/session') ? { authenticated: true, canRead: true, actorId: '66666666-6666-4666-8666-666666666666', tenantId: '77777777-7777-4777-8777-777777777777', csrfToken: 'synthetic-only' }
+      : init?.method === 'POST' ? { code: 'credential_type_code_duplicate', correlationId: 'c1' } : list),
+    { status: init?.method === 'POST' ? 409 : 200, headers: { 'Content-Type': 'application/json' } }))
+  vi.stubGlobal('fetch', fetch)
+  render(<CredentialTypeWorkspace/>)
+  await waitFor(() => expect(gridRows()).toHaveLength(1))
+  fireEvent.click(screen.getAllByRole('button', { name: /Yeni belge türü/ })[0])
+  await screen.findByTestId('credential-type-new')
+  fireEvent.change(document.getElementById('credential-type-new-code')!, { target: { value: 'STCW-VI-2-PSC' } })
+  fireEvent.change(document.getElementById('credential-type-new-name')!, { target: { value: 'FICTIONAL VI/2' } })
+  fireEvent.submit(document.querySelector('#credential-type-new-box form')!)
+  await waitFor(() => expect(document.getElementById('credential-type-new-code')).toHaveAttribute('aria-invalid', 'true'))
+  expect(document.getElementById('credential-type-new-name')).toHaveAttribute('aria-invalid', 'false')
+})

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { DigitalAssetsWorkspace } from './DigitalAssetsWorkspace'
+import { clearNewRecord } from './new-record-vessel'
 import { contentOf, draftOf, emptyDraft, listDigitalAssets } from './digital-assets-api'
 import { menuPlace } from './menu-v2'
 
@@ -118,6 +119,18 @@ describe('digital asset page', () => {
     expect(calls[0].url).toContain(`/vessels/${shipA}/cyber-assets`)
     expect(calls[0].headers).toMatchObject({ 'X-CSRF-TOKEN': 'synthetic-only' }); expect(calls[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
     expect(calls[0].body).toMatchObject({ expectedVersion: null, content: { code: 'FIC-NET-1', deviceClass: 'NETWORK_DEVICE', softwareVersion: null, connectionState: null, lastVerifiedOn: null, criticality: 'UNKNOWN' } })
+  })
+
+  it('QA-007: New of the grid opens the form with the vessel as its first field and no second vessel choice', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', '/app/digital-assets')
+    render(<DigitalAssetsWorkspace/>)
+    await user.click(await waitFor(() => { const b = document.querySelector<HTMLElement>('[data-command="new"]'); if (!b) throw new Error('new'); return b }))
+    const vessel = await screen.findByTestId('new-record-vessel')
+    expect(vessel).toHaveTextContent('FIC-A'); expect(window.location.pathname).toBe('/app/digital-assets/new')
+    expect(screen.queryByLabelText('Vessel (required)')).toBeNull()
+    expect(vessel.compareDocumentPosition(await screen.findByLabelText('Code (required)')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    clearNewRecord()
   })
 
   it('names a refused network address and a retired vessel without echoing the text', async () => {

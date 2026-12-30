@@ -1368,8 +1368,9 @@
     "failed": "Kopyalanamadı. Kodu seçip elle kopyalayın."
   },
   "address": {
-    "backToList": "Listeye dön",
-    "invalidRecord": "Bu kayıt adresi geçerli değil veya kayıt gösterilemiyor."
+    "backToList": "Listeye geri dön",
+    "invalidRecord": "Bu kayıt adresi geçerli değil veya kayıt gösterilemiyor.",
+    "back": "Geri"
   },
   "followUp": {
     "close": "Bildirimi kapat",

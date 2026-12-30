@@ -45,7 +45,9 @@ it.each([401, 403, 404, 503])('handles API failure %s without source details and
 it('distinguishes an empty returned page from unavailable coverage', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ...data, cards: { ...data.cards, items: [] } })))
   render(<TodayWorkspace id={id} language="en" offline={false} onNavigate={vi.fn()} />)
-  expect(await screen.findByText(/No returned items/)).toHaveTextContent('does not mean all clear')
+  expect(await screen.findByText(/No returned items/)).toHaveTextContent('No returned items on this page.')
+  // UAT-QA-031: the caveat of the empty page is in its closed About note, not in the visible line.
+  expect(screen.getByText('This does not mean all clear.').closest('[data-slot="about-note"]')).not.toBeNull()
   expect(screen.getByText(/Permits: Unavailable/)).toBeVisible()
 })
 it('removes the earlier snapshot when Why observes revoked access', async () => {
@@ -114,17 +116,21 @@ it('aborts the previous vessel request and ignores a late response when the cont
   await act(async () => resolveOld(response(data)))
   expect(screen.queryByText(/Synthetic Tug/)).not.toBeInTheDocument()
 })
-it('pages the authorized vessel selector and navigates only to a selected Today context', async () => {
+// QA-009 (UAT 30.12.2026): without a vessel Bugün shows the fleet summary of the server page (each state unknown, never ready), not a pick list.
+it('pages the authorized fleet summary and navigates only to a selected Today context', async () => {
   const fetch = vi.fn(async (url: string) => response({ items: url.includes('offset=25') ? [] : vesselPage(25), offset: url.includes('offset=25') ? 25 : 0, limit: 25, hasMore: !url.includes('offset=25') }))
   vi.stubGlobal('fetch', fetch)
   const navigate = vi.fn(); const user = userEvent.setup()
   render(<TodayWorkspace id={null} language="en" offline={false} onNavigate={navigate} />)
-  await user.click(await screen.findByRole('button', { name: 'Open workspace T1 · Synthetic Tug' }))
+  const summary = await screen.findByTestId('fleet-summary')
+  const first = await screen.findByRole('row', { name: 'T1 · Synthetic Tug' })
+  expect(first.querySelector('[data-state="UNKNOWN"]')).not.toBeNull(); expect(summary.querySelector('[data-grid-id="today-vessels"]')).toBeNull()
+  await user.dblClick(within(first).getAllByRole('cell')[0])
   expect(navigate).toHaveBeenCalledWith(`/app/today/${id}`)
   await user.click(screen.getByRole('button', { name: 'Next vessels' }))
-  expect(await screen.findByText(/No returned items/)).toBeVisible()
+  expect(await screen.findByText('There is no vessel you can read.')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Previous vessels' }))
-  expect(await screen.findByRole('button', { name: 'Open workspace T1 · Synthetic Tug' })).toBeVisible()
+  expect(await screen.findByRole('row', { name: 'T1 · Synthetic Tug' })).toBeVisible()
 })
 it.each(['tr', 'ar'] as const)('keeps the full long vessel identity and keyboard action in the vessel grid in %s', async language => {
   await act(async () => { await changeAppLanguage(language, false) })
@@ -136,15 +142,9 @@ it.each(['tr', 'ar'] as const)('keeps the full long vessel identity and keyboard
   render(<TodayWorkspace id={null} language={language} offline={false} onNavigate={navigate} />)
   const identity = `${code} · ${name}`
   const row = await screen.findByRole('row', { name: identity })
-  expect(within(row).getByText(code, { exact: true })).toBeVisible()
-  expect(within(row).getByText(name, { exact: true })).toBeVisible()
-  expect(row.querySelector(`[title="${identity}"]`)).not.toBeNull()
-  const open = within(row).getAllByRole('button', { name: (accessible: string) => accessible.endsWith(' ' + identity) }).find(b => !b.hasAttribute('aria-label'))!
-  // WCAG 2.5.3 label-in-name: the accessible name is the visible label followed by the hidden vessel identity.
-  const visibleLabel = open.querySelector('span')?.firstChild?.textContent ?? ''
-  expect(visibleLabel.trim()).not.toBe('')
-  expect(open).toHaveAccessibleName(`${visibleLabel} ${identity}`)
-  open.focus(); await user.keyboard('{Enter}')
+  expect(row).toHaveTextContent(identity)
+  // The row of the fleet summary opens with Enter from the keyboard.
+  row.focus(); await user.keyboard('{Enter}')
   expect(navigate).toHaveBeenCalledExactlyOnceWith(`/app/today/${id}`)
   expect(within(row).queryByText('Ready', { exact: true })).not.toBeInTheDocument()
 })

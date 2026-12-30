@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { patternText } from '../components/patterns'
 import { AppraisalTemplatesWorkspace } from './AppraisalTemplatesWorkspace'
 import { CrewAppraisalsWorkspace } from './CrewAppraisalsWorkspace'
+import { clearNewRecord } from './new-record-vessel'
 import { standardBar } from '../test/form-action-bar'
 
 // NP-11 B. Mocked API only; synthetic ids and FICTIONAL names.
@@ -113,6 +114,15 @@ describe('crew appraisals', () => {
     await user.click(save)
     const summary = await find('.form-error-summary'); expect(summary).toHaveTextContent('Person'); expect(summary).toHaveTextContent('Period to'); expect(screen.getByLabelText('Person')).toHaveAttribute('aria-invalid', 'true')
     expect(sent).toHaveLength(0)
+  })
+  it('QA-007: New of the grid opens the new appraisal with the vessel as its first field; an open appraisal has none', async () => {
+    const user = userEvent.setup(); open('')
+    await user.click(await find('[data-command="new"]'))
+    const vessel = await screen.findByTestId('new-record-vessel')
+    expect(vessel).toHaveTextContent('SYN-1'); expect(window.location.search).toContain('record=new')
+    expect(vessel.compareDocumentPosition(await screen.findByLabelText('Person')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    clearNewRecord(); cleanup(); open(); await screen.findAllByText('Fictional Person')
+    expect(screen.queryByTestId('new-record-vessel')).toBeNull()
   })
 })
 

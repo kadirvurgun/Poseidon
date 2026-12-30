@@ -9,6 +9,7 @@ import type { Locale } from '../../i18n'
 import { identityAdminApi, type JobTitle } from '../identity-admin-api'
 import { identitySharedCopy } from '../identity-ui'
 import { CommandNotice, ReadState, identityAdminCopy, useCommand, useRead } from './admin-shared'
+import { AboutNote } from '../../components/patterns/AboutNote'
 
 // IDENTITY-LOCAL-01 "Ünvanlar": the tenant's job title catalog (shown on profiles). DEF-GRID-20261215: the standard definition
 // grid with New / View / Edit / Deactivate or Activate / Delete. A title that an account carries is retired, never deleted
@@ -74,7 +75,7 @@ export function TitlesTab({ language }: { language: Locale }) {
       </DefinitionPanel>
     : undefined
   return <div className="identity-section identity-section--grid" data-testid="identity-titles">
-    <p>{t.titlesIntro}</p>
+    <AboutNote><p>{t.titlesIntro}</p></AboutNote>
     <CommandNotice state={cmd} language={language} t={t} onReload={list.reload}/>
     <ReadState loading={list.loading && !list.value} error={list.error} language={language} onRetry={list.reload}/>
     {list.value && <DefinitionGrid id="identity-titles" label={t.tab_titles} language={language} rows={list.value.items} rowKey={x => x.id} rowTitle={x => x.name} titleHeader={t.name}

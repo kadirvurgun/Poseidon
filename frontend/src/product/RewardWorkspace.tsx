@@ -21,6 +21,7 @@ import './ideas-risk.css'
 import './hr-talent.css'
 import './reward.css'
 import { usePersonLabels } from './person-directory'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // REWARD-INCENTIVE-20261207 (PO UAT reward-and-incentive; 57.01 Rev3 §6 RW-S01..S07). The server decides who sees and who may act
 // (allowedActions); this page shows its answer. Points are not money, nothing here moves money, there is no ranking, an AI suggestion
@@ -367,7 +368,7 @@ function LedgerSide({ c, entry }: { c: Ctx; entry: LedgerEntry }) {
 function Awards(c: Ctx) {
   const { t, data } = c, chosen = data.awards.find(a => a.id === c.selected) ?? null
   return <section aria-label={t.tab_awards}>
-    <p className="ir-note">{t.awardsNote}</p>
+    <AboutNote><p>{t.awardsNote}</p></AboutNote>
     <ListGrid id="reward-awards" label={t.tab_awards} language={c.language} rows={data.awards} rowKey={a => a.id} rowLabel={a => `${a.catalogCode || t.notRecorded} ${who(c, a.recipientId)}`} activeKey={chosen?.id ?? null} emptyText={<>{t.noAwards} {t.noAwardsText}</>} onOpen={a => c.go(rewardHref('awards', a.id))} openOnClick
       columns={[{ key: 'item', header: t.catalogItem, value: a => a.catalogCode || t.notRecorded, sortable: true }, { key: 'recipient', header: t.recipient, value: a => who(c, a.recipientId), sortable: true }, { key: 'value', header: t.value, value: a => `${a.quantity} × ${money(a.unitValue, a.currency)}` },
         stateOf(c, data.awards), { key: 'delivery', header: t.delivery, value: a => a.deliveryState, text: a => word(t, 'del_', a.deliveryState), cell: a => <Status t={t} prefix="del_" code={a.deliveryState}/> }]}

@@ -139,7 +139,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<CrewProfileProtection>();
         services.AddSingleton(configuration.GetSection("MaintenanceObservations").Get<MaintenanceObservationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton(configuration.GetSection("CrewAssignmentPolicy").Get<CrewAssignmentPolicy>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
-        services.AddSingleton(configuration.GetSection("SecureFiles").Get<SecureFileSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
+        services.AddSingleton(SecureFileSettings.Validated(configuration.GetSection("SecureFiles").Get<SecureFileSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new()));
         services.AddSingleton<LocalFileObjects>();
         services.AddSingleton<FileObjects>();
         // SEC-HARDEN-FILES (F07-01): scheduled reconciliation of abandoned upload attempts and their bytes.
@@ -410,6 +410,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSafetyEvents();
             endpoints.MapSafetyInvestigations();
             endpoints.MapSafetyEventFiles();
+            endpoints.MapRecordFiles();
             endpoints.MapSafetyRecords();
             endpoints.MapTugWeather();
             ReadinessEasing.Map(endpoints);

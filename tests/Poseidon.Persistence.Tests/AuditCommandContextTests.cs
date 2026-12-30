@@ -104,6 +104,39 @@ public sealed class AuditCommandContextTests
         Assert.InRange(audit.ChangeSummary!.Length, 1, 2048);
     }
 
+    // QA-055 (m2): a certificate document and a vessel invoice's document are audited in their vessel's scope like their record; only the
+    // document of a shore invoice is a company row; a certificate document without a vessel is never given an invented tenant scope.
+    [Theory]
+    [InlineData(RecordFile.Certificate, true, "Vessel")]
+    [InlineData(RecordFile.Invoice, true, "Vessel")]
+    [InlineData(RecordFile.Invoice, false, "Tenant")]
+    [InlineData(RecordFile.Certificate, false, null)]
+    public void Record_documents_take_the_audit_scope_of_their_record(string owner, bool vessel, string? scope)
+    {
+        using var db = Context(new("synthetic-user", "User", "synthetic-request", Source: "WebCommand", RoleContext: Role,
+            Command: new("CertificateFileStage", "FILE_TRANSPORT")), true);
+        var vesselId = vessel ? Guid.NewGuid() : (Guid?)null;
+        db.RecordFiles.Add(new()
+        {
+            TenantId = db.TenantId, Id = Guid.NewGuid(), VesselId = vesselId, OwnerKind = owner,
+            CertificateId = owner == RecordFile.Certificate ? Guid.NewGuid() : null, InvoiceId = owner == RecordFile.Invoice ? Guid.NewGuid() : null,
+            Name = "FICTIONAL scan.png", Mime = "image/png", Length = 1, Checksum = new string('A', 64), UploadedBy = Guid.NewGuid(),
+            Key = Guid.NewGuid().ToString("D"), Fingerprint = new string('B', 64), CreatedAt = DateTimeOffset.UtcNow
+        });
+        if (scope == null)
+        {
+            Assert.Equal("Current command audit scope is unavailable.", Assert.Throws<InvalidOperationException>(() => db.SaveChanges()).Message);
+            Assert.Empty(db.ChangeTracker.Entries<AuditEvent>());
+            return;
+        }
+        db.SaveChanges();
+        var audit = Assert.Single(db.ChangeTracker.Entries<AuditEvent>()).Entity;
+        Assert.Equal(vesselId, audit.VesselId);
+        Assert.DoesNotContain("FICTIONAL scan", audit.ChangeSummary);
+        using var fields = JsonDocument.Parse(audit.ChangeSummary!);
+        Assert.Equal(scope, Field(fields, "ScopeKind"));
+    }
+
     [Fact]
     public void Person_owned_aggregates_do_not_guess_a_vessel_from_a_coincidentally_equal_identifier()
     {

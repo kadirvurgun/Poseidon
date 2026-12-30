@@ -9,6 +9,7 @@ import { PurchaseRfqWorkspace } from './PurchaseRfqWorkspace'
 import { StockLedgerWorkspace, StockLocationsWorkspace } from './StockWorkspace'
 import { SupplierMasterWorkspace } from './SupplierMasterWorkspace'
 import { choice } from './purchasing-list'
+import { clearNewRecord } from './new-record-vessel'
 import type { Choice, ExchangeRate, Limits, LimitSet, Offer, Order, Orders, Requisition, Requisitions, Rfq, Rfqs, StockBalance, StockBalances, StockLocation, StockLocations, Supplier, Suppliers, SupplyVessel } from './purchasing-api'
 
 // NP-12: the seven purchasing and stock pages against a mocked API. Synthetic ids and fictional names only.
@@ -73,6 +74,27 @@ describe('NP-12 pages open on a grid', () => {
     const grid = await within(await screen.findByRole('main')).findByRole('table')
     expect((await within(grid).findAllByText(text)).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /^New/ })).toBeTruthy()
+  })
+})
+
+// QA-007 (UAT 30.12.2026): New of a vessel list opens the create form with the vessel as its first field (before the requisition or the
+// award an RFQ or an order starts from); an existing record never shows it.
+describe('QA-007 new record vessel', () => {
+  afterEach(() => clearNewRecord())
+  it.each([
+    ['purchase-requisitions', <PurchaseRequisitionWorkspace key="r"/>, null], ['purchase-rfqs', <PurchaseRfqWorkspace key="q"/>, 'rq-requisition'],
+    ['purchase-orders', <PurchaseOrderWorkspace key="o"/>, 'po-source'], ['stock-locations', <StockLocationsWorkspace key="l"/>, null],
+  ])('%s', async (path, page, picker) => {
+    const user = userEvent.setup(); open(path); render(page)
+    await user.click(await screen.findByRole('button', { name: /^New/ }))
+    const field = await screen.findByTestId('new-record-vessel')
+    expect(screen.getAllByTestId('new-record-vessel')).toHaveLength(1)
+    expect(field).toHaveTextContent('SYN-1'); expect(window.location.search).toContain(`vessel=${ship}`)
+    if (picker) expect(field.compareDocumentPosition(document.getElementById(picker)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  it('an open record has no vessel field of New', async () => {
+    open('purchase-rfqs/' + rfqId); render(<PurchaseRfqWorkspace/>)
+    await screen.findAllByText('RFQ-1'); expect(screen.queryByTestId('new-record-vessel')).toBeNull()
   })
 })
 

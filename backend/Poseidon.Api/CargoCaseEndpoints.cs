@@ -190,6 +190,37 @@ public static partial class CargoCaseEndpoints
         CargoCasePolicy.IsDecimal(x.Measure, true) && Line(x.MeasureUnit, 32) && (x.Measure == null) == (x.MeasureUnit == null) &&
         (CargoCasePolicy.BulkPurposes.Contains(x.Purpose) || x is { Lot: null, Method: null, SampledAt: null, Measure: null });
 
+    // UAT QA-023 (30.12.2026): the fields of a refused cargo file, named as the form names them (the same rules as Valid). Only closed field
+    // names leave the server, never a typed value; a row list (temperatures, amounts, packages, documents, units) is named as a whole.
+    internal static string[] RefusedFields(CargoContent? c, DateTimeOffset now)
+    {
+        if (c == null) return [];
+        var bad = new List<string>();
+        void Check(bool ok, string field) { if (!ok) bad.Add(field); }
+        Check(CyberAccess.Key(c.Code), "code"); Check(Line(c.CargoName, 240, true), "cargoName"); Check(CargoCasePolicy.Forms.Contains(c.Form), "form");
+        Check(Line(c.DeclaredBy, 160, true), "declaredBy"); Check(VoyageAccess.Utc(c.DeclaredAt) && (c.DeclaredAt == null || c.DeclaredAt <= now), "declaredAt");
+        if (c.Details is { } d)
+        {
+            Check(CargoCasePolicy.UnShape(d.UnNumber), "unNumber"); Check(Line(d.ProperShippingName, 240), "properShippingName"); Check(Line(d.ClassCode, 32), "classCode");
+            Check(d.SubsidiaryRisks is { Length: <= 10 } r && r.All(x => Line(x, 32, true)) && r.Distinct().Count() == r.Length, "subsidiaryRisks");
+            Check(CargoCasePolicy.PackingGroups.Contains(d.PackingGroup), "packingGroup"); Check(CargoCasePolicy.Choices.Contains(d.MarinePollutant), "marinePollutant");
+            Check(Line(d.HazardCategory, 160), "hazardCategory"); Check(Line(d.PollutionCategory, 160), "pollutionCategory"); Check(Line(d.BulkSchedule, 160), "bulkSchedule");
+            Check(Line(d.GrainProfile, 160), "grainProfile"); Check(Line(d.ResponsibleRole, 160), "responsibleRole"); Check(Text(d.Remarks, 2000, false), "remarks");
+            Check(d.Temperatures is { Length: <= 10 } t && t.All(Valid), "temperatures");
+            Check(d.Amounts is { Length: <= 20 } a && a.All(x => x != null && CargoCasePolicy.Bases.Contains(x.Basis) && CargoCasePolicy.IsDecimal(x.Value, false) && Line(x.Unit, 32, true)), "amounts");
+            Check(d.Packages is { Length: <= 100 } p && p.All(x => x != null && Line(x.Type, 120, true) && x.Count is null or >= 0 and <= 1000000), "packages");
+            Check(d.Documents is { Length: <= 60 } docs && docs.All(x => Valid(x, now)), "documents");
+        }
+        else bad.Add("details");
+        if (c.Logistics is { } l)
+        {
+            Check(l.VoyageId != Guid.Empty, "voyageId"); Check(Line(l.ReportedStowage, 240), "reportedStowage");
+            Check(l.Units is { Length: <= 200 } u && u.All(Valid) && u.Select(x => x.Identifier.ToUpperInvariant()).Distinct().Count() == u.Length, "units");
+        }
+        else bad.Add("logistics");
+        return [.. bad];
+    }
+
     private static Task<IResult> Save(Guid vessel, HttpContext h, PoseidonDbContext db) =>
         Command<CargoCaseCommand>(h, db, WriteAction, "CargoCaseSave", vessel, a => Writes(a, vessel), new { }, c => c.Id != Guid.Empty && Valid(c.Content, Now(h)),
             async (actor, command) => {
@@ -209,7 +240,7 @@ public static partial class CargoCaseEndpoints
                 else head.Revision = checked(head.Revision + 1);
                 head.ContentRevision = head.Revision; head.Code = c.Code; head.Name = c.CargoName; head.Form = c.Form;
                 return await Commit(h, db, actor, head, CargoCasePolicy.Save, null, null, c);
-            }, maxBytes: MaxContentBytes, maxDepth: 6);
+            }, maxBytes: MaxContentBytes, maxDepth: 6, refusedFields: c => RefusedFields(c.Content, Now(h)));
 
     private static async Task<Applied> Commit(HttpContext h, PoseidonDbContext db, TrustedActor actor, CargoCase head, string action, string? cause = null, string? reason = null, CargoContent? content = null)
     {

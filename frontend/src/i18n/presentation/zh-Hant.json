@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "返回清單",
-    "invalidRecord": "此記錄位址無效，或無法顯示該記錄。"
+    "invalidRecord": "此記錄位址無效，或無法顯示該記錄。",
+    "back": "返回"
   },
   "followUp": {
     "close": "關閉報告",

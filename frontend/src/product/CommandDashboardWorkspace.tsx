@@ -49,6 +49,8 @@ import { TaskQueue, kindTile, type QueueItem } from '../components/cards/task-qu
 import { cardsCopy, monogram } from '../components/cards/cards-copy'
 import type { BadgeTone } from '../components/ui/badge'
 import { KpiStrip, insightsCopy, type KpiItem } from '../components/insights'
+import { inboxCount } from './workspace-badges'
+import { FleetSummary } from './FleetSummary'
 
 // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, the record screens of SCREENS-VOYAGE and SCREENS-CYBER, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
@@ -198,10 +200,10 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
   const cyber = cyberSections(data.screenId, data.vesselId).filter(key => data.sections.some(s => s.key === key))
   const cargo = data.sections.some(s => s.key === cargoSection(data.screenId)) ? cargoSection(data.screenId) : undefined
   const shipOwn = shipSections(data.screenId, data.vesselId, data.sections.map(s => s.key))
-  // DESIGN-WAVE3-20261206 (Bugun.dc.html "Filom"): the vessel choice is the caller's fleet list; the server returned these vessels.
-  // PO 23.12.2026: the choice is the standard grid (search, sort, type filter), not buttons of different widths.
-  const vesselChoice = <section className="technical-panel"><p>{c.chooseVessel}</p>
-    <VesselPicker vessels={data.vessels} t={t} c={c} language={language} onPick={id => onNavigate(`${path}?vessel=${id}`)}/></section>
+  // QA-009 (UAT 30.12.2026): without a vessel (none in the address and none in the top bar) the page shows the fleet summary of the
+  // vessels the server returned for this reader, not a "choose a vessel" list. Without a vessel the server reads no figure of this
+  // page, so every vessel's state stays unknown; a row opens the page for that vessel.
+  const vesselChoice = <FleetSummary id={data.screenId} language={language} vessels={data.vessels} open={id => onNavigate(`${path}?vessel=${id}`)}/>
   // UX-OPS-GRID: an operation page opens on its records; without the right to read them on every vessel it asks for one vessel.
   const recordPage = isRecordScreen(data.screenId), readable = !!own || !!cargo || shipOwn.length > 0
   const grid = recordPage && <ScreenGrid screen={data.screenId} path={path} vessel={data.vesselId} kind={record?.kind ?? null} language={language} go={onNavigate} fallback={data.vesselId ? undefined : vesselChoice}
@@ -209,7 +211,8 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
   // UX-PEOPLE-GRID: on these pages the list comes first. Above it stands one line with the calculation time and the short form of the limits.
   const lined = linedScreens.includes(data.screenId)
   const Fleet = data.vesselId ? null : data.screenId === 'cyber-control' ? CyberControlFleet : data.screenId === 'cyber-incident' ? CyberCaseFleet : null, declared = cyber.length > 0 || Fleet !== null
-  const page: PageContext = { line: <><span>{t.asOf}: <DateTimeText value={data.asOf}/></span><span>{shortNotice(declared ? 'declared' : 'readOnly', language)}</span></>, full: <p>{declared ? voyageCopy[language].notice : c.notice} {t.basis}.</p>,
+  // UAT-QA-031: the short limit of the page is in the About details of the line, with the full wording.
+  const page: PageContext = { line: <span>{t.asOf}: <DateTimeText value={data.asOf}/></span>, full: <><p>{shortNotice(declared ? 'declared' : 'readOnly', language)}</p><p>{declared ? voyageCopy[language].notice : c.notice} {t.basis}.</p></>,
     filter: scope !== 'TENANT' && <VesselFilter id="command-vessel" language={language} vessels={data.vessels} value={data.vesselId} onChange={id => onNavigate(id ? `${path}?vessel=${id}` : path)}/> }
   const fleet = Fleet && <><ContextLine language={language} details={page.full}>{page.line}</ContextLine><Fleet language={language} go={onNavigate} fallback={vesselChoice}/></>
   if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return fleet || grid || vesselChoice
@@ -228,9 +231,11 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
   const contextFacts = data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value !== null && f.value !== undefined ? presentText(f.value, language) : (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>
   const card = !!data.vesselId && vesselCardScreens.includes(data.screenId) && !own && !cyber.length && !cargo && !shipOwn.length
-  // QA-032 (UAT 29.12.2026): the own inbox is one work list; a section the server read in full with no entry (or one whose module collects
-  // nothing) adds an empty card, so it is left out there. A section that could not be read stays, so "unknown" is never hidden as "none".
-  const inboxEmpty = (s: CommandDashboard['sections'][number]) => data.screenId === 'mobile-task-center' && (s.state === 'NOT_COLLECTED' || (s.state === 'AVAILABLE' && !s.partial && s.rows.length === 0 && (s.total ?? 0) === 0))
+  // QA-032 (UAT 29.12.2026): the own inbox is one work list (task, vessel, due date, owner). Its entries stand in that list, so no section
+  // card repeats them, and a list whose module collects nothing or is not set up adds no empty card. Only a work list that could not be
+  // read keeps its card, so "unknown" is never hidden as "none".
+  const inbox = data.screenId === 'mobile-task-center', inboxTotal = inbox ? inboxCount(data) : null
+  const inboxEmpty = (s: CommandDashboard['sections'][number]) => inbox && !(s.kind !== 'RECORD' && (s.state === 'UNAVAILABLE' || s.state === 'VESSEL_REQUIRED'))
   const groups = (only: string) => sectionGroups.filter(group => !only || group === only).map(group => { const sections = data.sections.filter(s => !inboxEmpty(s) && s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && !(fleet && s.key === 'cyber_case') && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
       <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
         {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })
@@ -255,18 +260,21 @@ function CommandScreen({ data, t, c, language, onNavigate, record }: ViewProps &
     {dashboardScreens.includes(data.screenId) && <KpiStrip data-testid="dashboard-kpis" label={insightsCopy[language].keyFigures} items={dashboardFigures(data, t, c, language)}/>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
     {data.screenId === 'admin-dashboard' && <SettingsHub language={language} onNavigate={onNavigate}/>}
-    {data.screenId === 'regulatory-ai-governance' && <><MachineBoundaries f={followUp[language]}/>
+    {data.screenId === 'regulatory-ai-governance' && <><MachineBoundaries f={followUp[language]} language={language}/>
       <CopilotPanel key={data.screenId + data.vesselId} ask={false} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
     {data.screenId === 'customer-value' && <CustomerValuePanel language={language} onNavigate={onNavigate}/>}
     {/* Sefer merkezi: the voyages of every ship, or of the chosen one, come first; the work list and the sections follow. */}
     {data.screenId === 'operations-workspace' && <VoyageGrid key={data.vesselId} path="/app/voyage-live" vessel={data.vesselId} language={language} go={onNavigate} fallback={null}/>}
     {/* QA-032: "at least 0" says nothing; a partial count of zero reads as unknown. */}
-    {queued && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null || (data.openTasks.partial && data.openTasks.value === 0) ? t.unknown
+    {queued && !inbox && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null || (data.openTasks.partial && data.openTasks.value === 0) ? t.unknown
       : data.openTasks.partial ? fill(t.atLeast, { value: data.openTasks.value }) : data.openTasks.value}</strong></p>}
     {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
     {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
+      {/* QA-032: the inbox is always the one list with the standard empty state; its count is the menu badge (workspace-badges.ts inboxCount). */}
+      {inboxTotal?.state === 'UNKNOWN' && <p className="technical-note" data-testid="inbox-incomplete">{c.inboxIncomplete}</p>}
+      {inboxTotal?.state === 'KNOWN' && inboxTotal.count > data.queue.length && <p className="technical-note">{fill(c.moreRows, { total: inboxTotal.count, shown: data.queue.length })}</p>}
       {data.screenId === 'production-home' && data.queue.length ? <QueueBoard data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>
-        : data.queue.length ? <QueueGrid rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/> : <p role="status">{c.emptyList}</p>}</section>}
+        : data.queue.length || inbox ? <QueueGrid rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/> : <p role="status">{c.emptyList}</p>}</section>}
     {readable && data.vesselId && grid}
     {recordPage && shipOwn.length > 0 && data.vesselId && screenKinds(data.screenId).filter(k => isBook(k) && k === (record?.kind ?? screenKinds(data.screenId)[0])).map(k => <ShipBookPanel key={k} kind={k} vessel={data.vesselId!} language={language}/>)}
     {cargo && !recordPage && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
@@ -341,9 +349,10 @@ function QueueBoard({ data, c, language, onNavigate }: ViewProps) {
 }
 
 // 17.01 §32-33 and 60.03: the limits of machine assistance.
-function MachineBoundaries({ f }: { f: (typeof followUp)['en'] }) {
-  return <section className="technical-panel" aria-labelledby="machine-limits" data-testid="machine-limits"><h2 id="machine-limits">{f.limits}</h2>
-    <ul>{[f.limitOwn, f.limitSource, f.limitAct, f.limitHuman].map(text => <li key={text}>{text}</li>)}</ul></section>
+// UAT-QA-031: these limits are a standing explanation of the page, not a warning; they sit in its closed About note.
+function MachineBoundaries({ f, language }: { f: (typeof followUp)['en']; language: Locale }) {
+  return <AboutNote language={language}><section aria-labelledby="machine-limits" data-testid="machine-limits"><h2 id="machine-limits">{f.limits}</h2>
+    <ul>{[f.limitOwn, f.limitSource, f.limitAct, f.limitHuman].map(text => <li key={text}>{text}</li>)}</ul></section></AboutNote>
 }
 
 function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: CommandSection; folded: boolean }) {
@@ -356,7 +365,10 @@ function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: Co
       {s.coverage && <><p data-testid="coverage"><strong>{fill(c.coverageLine, { covered: s.coverage.covered, required: s.coverage.required })}</strong></p><RuleLine rule={s.coverage.rule} kind={s.coverage.rule.kind} language={language} go={view.onNavigate}/></>}
       {missing > 0 && <p className="technical-note">{fill(t.covNotCollected, { count: missing, total: s.expectedVessels })}</p>}
       {s.partial && <p className="technical-note">{t.partial}</p>}
-      {Object.hasOwn(sectionNotes, s.key) && <p className="technical-note">{c[sectionNotes[s.key]]}</p>}
+      {/* UAT-QA-031: what a list's values are not (declared, not current, not proof) is in the section's About note; the scope of a
+          word-matched list stays visible because it says which records are in it. */}
+      {Object.hasOwn(sectionNotes, s.key) && (sectionNotes[s.key] === 'note_certificate_words' ? <p className="technical-note">{c[sectionNotes[s.key]]}</p>
+        : <AboutNote language={language}>{c[sectionNotes[s.key]]}</AboutNote>)}
       {!s.rows.length ? <p role="status">{s.kind === 'RECORD' ? c.emptyRecords : c.emptyList}</p> : folded ? <details><summary>{c.showRows}</summary>{table}</details> : table}
       {s.total !== null && s.total > s.rows.length && <p className="technical-note">{fill(c.moreRows, { total: s.total, shown: s.rows.length })}</p>}
     </>}
@@ -466,10 +478,14 @@ function CommandSearch({ language, onNavigate }: Pick<ViewProps, 'language' | 'o
 // PO 23.12.2026 ("grid olmayan sayfalar"): the work queue of the command center, tug workspace, decision center and inbox is the standard
 // grid: search, sortable columns, column filters, paging and View. The server order (nearest due date first) is the starting order; a
 // sort the reader chooses is only a view. State words and colours stay those of the rows above: never green, OVERDUE and CRITICAL in red.
+// Inbox lists the server fills with work of the caller (CommandDashboardReader: own actions, documents to acknowledge, own draft or
+// returned reports, own workflow tasks, own offline conflicts). Any other list names no owner ("—").
+const ownWorkSections = new Set(['own_actions', 'own_documents', 'own_reports', 'own_workflow_tasks', 'offline_conflicts'])
 function QueueGrid({ rows, data, t, c, language, onNavigate }: ViewProps & { rows: CommandRow[] }) {
-  const vessels = new Map(data.vessels.map(v => [v.id, v])), vesselColumn = !data.vesselId && rows.some(r => r.vesselId !== null)
+  const ownerText = (r: CommandRow) => ownWorkSections.has(r.section) ? c.ownerYou : '—'
+  const vessels = new Map(data.vessels.map(v => [v.id, v])), vesselColumn = !data.vesselId && (data.screenId === 'mobile-task-center' || rows.some(r => r.vesselId !== null))
   const label = (r: CommandRow) => [r.reference, titleText(language, r)].filter(Boolean).join(' · ') || c.openRecord
-  const vesselName = (r: CommandRow) => { const v = r.vesselId ? vessels.get(r.vesselId) : undefined; return v ? `${v.code} · ${v.name}` : '' }
+  const vesselName = (r: CommandRow) => { const v = r.vesselId ? vessels.get(r.vesselId) : undefined; return v ? `${v.code} · ${v.name}` : data.screenId === 'mobile-task-center' ? '—' : '' }
   const stateWords = (r: CommandRow) => [rowStateText(language, r), r.severity ? severityText(language, r) : null, ...r.reasons.map(x => reasonText(language, x))].filter(Boolean).join(' · ')
   const columns: GridColumn<CommandRow>[] = [
     { key: 'record', header: c.colRecord, value: label, sortable: true, filter: { kind: 'text' }, keep: true,
@@ -483,6 +499,8 @@ function QueueGrid({ rows, data, t, c, language, onNavigate }: ViewProps & { row
           {r.reasons.includes('OVERDUE') && <Badge tone="danger">{reasonText(language, 'OVERDUE')}</Badge>}</div>
         {r.reasons.some(x => x !== 'OVERDUE') && <ul className="technical-note">{r.reasons.filter(x => x !== 'OVERDUE').map(x => <li key={x}>{reasonText(language, x)}</li>)}</ul>}</> },
     { key: 'due', header: c.colDue, value: r => r.dueDate, sortable: true, text: r => r.dueDate ?? t.val_NOT_RECORDED, cell: r => r.dueDate ? <DateTimeText value={r.dueDate}/> : t.val_NOT_RECORDED },
+    // QA-032: the inbox names who has the entry: the caller for the lists the server fills with the caller's own work, "—" otherwise.
+    ...(data.screenId === 'mobile-task-center' ? [{ key: 'owner', header: c.colOwner, value: ownerText, sortable: true, filter: occurring(rows, ownerText, w => w) } as GridColumn<CommandRow>] : []),
     { key: 'at', header: c.colAt, value: r => r.at, sortable: true, text: r => r.at ?? t.val_NOT_RECORDED, cell: r => r.at ? <DateTimeText value={r.at}/> : t.val_NOT_RECORDED },
   ]
   return <ListGrid id="command-queue-grid" label={c.queueTitle} language={language} rows={rows} columns={columns} rowKey={r => [r.section, r.sourceId, r.reference].join()} rowLabel={label}
@@ -490,16 +508,6 @@ function QueueGrid({ rows, data, t, c, language, onNavigate }: ViewProps & { row
 }
 
 // The vessel choice of a vessel screen: the vessels the server returned, as the standard grid. Opening a row selects that vessel.
-function VesselPicker({ vessels, t, c, language, onPick }: Pick<ViewProps, 't' | 'c' | 'language'> & { vessels: AnalyticsVessel[]; onPick: (id: string) => void }) {
-  const name = (v: AnalyticsVessel) => `${v.code} · ${v.name}`, kind = (k: string) => k === 'Tug' ? t.val_TUG : t.val_SHIP
-  const columns: GridColumn<AnalyticsVessel>[] = [
-    { key: 'vessel', header: t.vessel, value: name, sortable: true, filter: { kind: 'text' }, keep: true, cell: v => <Button variant="link" onClick={() => onPick(v.id)}>{name(v)}</Button> },
-    { key: 'kind', header: c.vesselKind, value: v => v.kind, text: v => kind(v.kind), cell: v => kind(v.kind), sortable: true, filter: occurring(vessels, v => v.kind, kind) },
-  ]
-  return <ListGrid id="command-vessel-choice" label={c.chooseVessel} language={language} rows={vessels} columns={columns} rowKey={v => v.id} rowLabel={name} onOpen={v => onPick(v.id)}
-    emptyText={t.noVessels}/>
-}
-
 // The fleet screen without a vessel: one row per vessel, one column per figure. A figure the server could not read or that has no record
 // is a dashed "unknown" chip, never a link in the accent colour (that read as a green "no data"); a vessel outside a figure's scope says so.
 function FleetGrid({ vessels, data, t, c, onNavigate }: Pick<ViewProps, 'data' | 't' | 'c' | 'onNavigate'> & { vessels: AnalyticsVessel[] }) {

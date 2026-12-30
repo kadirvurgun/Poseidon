@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GridQuery } from '../components/patterns'
 import { useAppLanguage, type Locale } from '../i18n'
 import * as api from './api'
 import { navigateTo } from './app-navigation'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import './entity-workspace.css'
+import { BackLink } from '../components/BackLink'
 import { leaveThen } from './leave-guard'
 import { useLeaveGuard } from './use-leave-guard'
 import { readEntityRoute, type EntityRoute } from './entity-route'
@@ -79,13 +80,16 @@ export function EntityWorkspace({ base, title, testId, className, notFound, chil
   return <div className={`product-shell enterprise-shell entity-workspace${className ? ' ' + className : ''}`}>
     <EnterpriseChrome session={session} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId={mainId}/>
     <main id={mainId} tabIndex={-1} data-testid={testId}>{guard}
-      {route === null ? <p role="alert">{notFound}</p> : children({ route, session, language, go, setDirty })}
+      {/* QA-007: the create form of another vessel (`new?vessel=`, the vessel field of New) is a form of its own: nothing typed for the
+          vessel that was left, nor the vessel itself, stays in it. */}
+      {route === null ? <p role="alert">{notFound}</p> : <Fragment key={route.view === 'new' ? `new${window.location.search}` : route.view}>{children({ route, session, language, go, setDirty })}</Fragment>}
     </main>
   </div>
 }
 
+/** QA-039: the shared "Geri" link (components/BackLink.tsx); `label` is the screen's own words for the list and names the link. */
 export function EntityBackLink({ href, label, go }: { href: string; label: string; go: (href: string) => void }) {
-  return <p className="entity-workspace__back"><a href={href} onClick={event => { event.preventDefault(); go(href) }}>← {label}</a></p>
+  return <BackLink href={href} go={go} name={label}/>
 }
 
 /**

@@ -26,6 +26,7 @@ import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // 13.05 management-review and management-governance; 63.04 §4-14. Two views of one company record: the first shows plan, meeting and minutes,
 // the second decisions and commitments. The server decides every state and every allowed step.
@@ -188,7 +189,7 @@ function Plan({ record, x, busy, go, open, onStep }: DetailProps) {
       <p className="risk-note"><Text status={plan.status} x={x}/> {t.revision} {plan.revision} · {who(plan.actorId)} · {utc(plan.savedAt)}</p>
       <Missing codes={plan.missing} x={x}/>
       <StepForm label={m.plan} actions={plan.actions} x={x} busy={busy} onSend={body => onStep({ target: 'PLAN', contentHash: plan.hash, ...body })}/></>}
-    <p className="risk-note">{m.noSafety}</p>
+    <AboutNote><p>{m.noSafety}</p></AboutNote>
     {record.canSavePlan && <EnterpriseActions><Button variant="outline" disabled={busy} onClick={() => open({ kind: 'plan' })}>{t.edit}: {m.plan}</Button></EnterpriseActions>}
   </section>
 }

@@ -5,6 +5,7 @@ import { ApiError } from './api';
 import { readCatalog, saveCatalog, type Catalog, type CatalogCommand } from './crew-catalog-api';
 import { DateTimeText } from '../components/DateTimeText';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { AboutNote } from '../components/patterns/AboutNote'
 // Mounted with the actual session/context key by the owning workspace. No persistence of proposal text.
 export function CrewCatalog({ vessel, language, csrf, onDirty, onChanged }: {
     vessel: string;
@@ -98,7 +99,7 @@ export function CrewCatalog({ vessel, language, csrf, onDirty, onChanged }: {
         }
     }
     return <section aria-label={localizedText(en, "pairs.m_2f23ca7b95b2cfde")}><h2>{localizedText(en, "pairs.m_2f23ca7b95b2cfde")}</h2>
-    <p>{localizedText(en, "pairs.m_4f3e7b0d74078461")}</p>
+    <AboutNote><p>{localizedText(en, "pairs.m_4f3e7b0d74078461")}</p></AboutNote>
     {!data && !error && <p role="status">{localizedText(en, "pairs.m_80835e539d338514")}</p>}
     {error > 0 && <p role="alert">{[401, 403, 404].includes(error) ? (localizedText(en, "pairs.m_2b0b32dbe0648f68")) : error === 409 && refusal ? businessProblemMessage(refusal, language) : (localizedText(en, "pairs.m_82a27fa52a81253b"))}</p>}
     {data && <><p>{localizedText(en, "pairs.m_bf38873d310ce8df")}: {data.activeRevision ?? (localizedText(en, "pairs.m_48bc5d350746563d"))}</p>

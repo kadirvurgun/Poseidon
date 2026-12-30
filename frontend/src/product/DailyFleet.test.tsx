@@ -75,7 +75,9 @@ it('opens New on the only writable vessel and asks when several are writable', a
   render(<DailyReportGrid kind="Noon" label="Noon reports" language="en" onOpen={vi.fn()} onNew={onNew} onEdit={() => {}} onCancel={vi.fn()}/>)
   await screen.findByText(formatDay('2026-11-20'))
   await userEvent.click(screen.getByRole('button', { name: /new/i }))
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('option', { name: 'FICT-B · FICTIONAL SHIP B' }))
+  // QA-007: several writable vessels and none chosen: the new form opens with an empty, required vessel field.
+  await userEvent.click(screen.getByRole('button', { name: /vessel/i }))
+  await userEvent.click(screen.getByRole('option', { name: 'FICT-B · FICTIONAL SHIP B' }))
   expect(onNew).toHaveBeenCalledWith(shipB)
 })
 

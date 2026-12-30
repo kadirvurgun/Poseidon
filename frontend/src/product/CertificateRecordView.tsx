@@ -3,7 +3,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { DateTimeText } from '../components/DateTimeText'
 import type { Locale } from '../i18n'
-import { RecordFacts, type FieldSize } from '../components/patterns'
+import { AboutNote, RecordFacts, type FieldSize } from '../components/patterns'
 import { isIsoDay } from '../lib/datetime'
 import { localizedCopy, localizedLabel, localizedText, localizedTuple } from '../i18n/messages'
 import { certificateListPath, certificateLocationPath, type CertificateLocation } from './certificate-location'
@@ -65,6 +65,7 @@ export function RenewalFacts({ renewal, certificate, vessel, owner, mode, langua
     </section>
     {mode !== 'remove' && steps}
     <CertificateSummary row={certificate} language={language}/>
-    <p>{label('pairs.m_7e4e96172f321199')}</p>
+    {/* UAT-QA-031: standing explanation of replacement links, in the record's About note. */}
+    <AboutNote language={language}>{label('pairs.m_7e4e96172f321199')}</AboutNote>
   </>
 }
