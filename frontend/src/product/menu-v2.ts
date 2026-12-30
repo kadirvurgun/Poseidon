@@ -72,6 +72,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['environment-downtime', 'operations', 'records', 'pairs.m_a2e000200000000b', 'ship', 'everyone'], // Çevre ve duruşlar
   // NP-05: a tug opens it too, to see why it is not rated.
   ['energy-emissions', 'operations', 'records', 'pairs.m_e505000000000001', null, 'everyone'], // Enerji ve emisyon
+  // RAD-008-S1: remote / semi-autonomous operation records and the intervention queue of a ship.
+  ['remote-operations-page', 'operations', 'records', 'pairs.m_a2d8000000000001', 'ship', 'everyone'], // Uzaktan operasyon
   ['tug-center', 'tug', null, 'pairs.m_a2e000200000000d', 'tug', 'everyone'], // Römorkör merkezi
   ['tug-jobs', 'tug', null, 'pairs.m_a2e000200000000e', 'tug', 'everyone'], // İşler
   ['tug-prep', 'tug', null, 'pairs.m_a2e000200000000f', 'tug', 'everyone'], // Hazırlık
@@ -395,6 +397,7 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   // NP-14 payroll and crew expenses.
   // NP-08 read-only API keys beside the integration profiles; NP-15 AIS positions as a view of the fleet overview.
   ['api-keys', 'integrations', 'tab'], ['ais-map', 'fleet-overview', 'tab'],
+  ['remote-operations', 'remote-operations-page', 'page'],
   ['payroll', 'payroll-page', 'page'], ['payroll-expenses', 'payroll-page', 'tab'], ['payroll-allotments', 'payroll-page', 'tab'], ['wage-scales', 'wage-scales-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],

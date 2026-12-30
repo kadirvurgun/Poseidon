@@ -294,6 +294,8 @@ const labels: Record<string, {
     // NP-08 API keys; NP-15 AIS positions and map.
     'api-keys': { tr: sourceText("tr", "pairs.m_a080000000000001"), en: sourceText("en", "pairs.m_a080000000000001"), icon: Upload, group: 'workspace' },
     'ais-map': { tr: sourceText("tr", "pairs.m_a150000000000001"), en: sourceText("en", "pairs.m_a150000000000001"), icon: Ship, group: 'operations' },
+    // RAD-008-S1: remote / semi-autonomous operation records and the intervention queue.
+    'remote-operations': { tr: sourceText("tr", "pairs.m_a2d8000000000001"), en: sourceText("en", "pairs.m_a2d8000000000001"), icon: Ship, group: 'operations' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },

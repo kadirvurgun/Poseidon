@@ -103,6 +103,8 @@ public static class WorkspaceEndpoints
         if (SafetyEventAccess.Any(actor)) destinations = [.. destinations, new("safety-events", "/app/safety-events")];
         // PS-VDR-AN-01: any vdr.* right (the same rights GET /api/v1/vdr/* check one by one).
         if (VdrEndpoints.Readable(actor)) destinations = [.. destinations, new("vdr", "/app/vdr")];
+        // RAD-008-S1: the same server predicate as GET /api/v1/remote-operations/{vessel} (remoteops.read).
+        if (RemoteOperationEndpoints.CanRead(actor)) destinations = [.. destinations, new("remote-operations", "/app/remote-operations")];
         // SCREENS-REMAINING-A: the channel page needs the report permission, the code page the equipment read of the register it searches.
         if (SafetyEventAccess.Reporter(actor)) destinations = [.. destinations, new("confidential-reporting", "/app/confidential-reporting")];
         if (TechnicalScreenEndpoints.CanReadAssets(actor)) destinations = [.. destinations, new("qr-asset-scan", "/app/qr-asset-scan")];

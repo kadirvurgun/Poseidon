@@ -82,6 +82,8 @@ const screens: Record<string, RouteEntry> = {
   // PS-VDR-AN-01: the VDR page owns its address (?tab=, ?device=, /<caseId>?vessel=).
   vdr: none,
   'api-keys': none, 'ais-map': q(),
+  // RAD-008-S1: the remote operations page owns its address (?vessel=, /<intervention>?vessel=&action=).
+  'remote-operations': none,
   // RAD-003-B: the cyber resilience center owns its address (/tests, grid query).
   'cyber-resilience': none,
   // RAD-012: the emission applicability page owns its address (grid query, /<vessel>).

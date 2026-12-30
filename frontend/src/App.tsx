@@ -120,6 +120,7 @@ import { CredentialTypeWorkspace } from './product/CredentialTypeWorkspace';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
 import { VdrWorkspace } from './product/VdrWorkspace';
+import { RemoteOperationsWorkspace } from './product/RemoteOperationsWorkspace';
 import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
 import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityWorkspace';
 import { AppraisalTemplatesWorkspace } from './product/AppraisalTemplatesWorkspace';
@@ -286,6 +287,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).
     ['DigitalAssetsWorkspace', path => /^\/app\/digital-assets(?:\/|$)/.test(path), () => <DigitalAssetsWorkspace />],
     ['VdrWorkspace', path => /^\/app\/vdr(?:\/|$)/.test(path), () => <VdrWorkspace />],
+    // RAD-008-S1: a vessel's remote operation profile, event log and intervention queue (?vessel=, /<intervention>?vessel=).
+    ['RemoteOperationsWorkspace', path => /^\/app\/remote-operations(?:\/|$)/.test(path), () => <RemoteOperationsWorkspace />],
     // RAD-003-B: the fleet cyber resilience center (overview, restore tests).
     ['CyberResilienceWorkspace', path => /^\/app\/cyber-resilience(?:\/|$)/.test(path), () => <CyberResilienceWorkspace />],
     // SET-01: first-time setup checklist (Altyapı).

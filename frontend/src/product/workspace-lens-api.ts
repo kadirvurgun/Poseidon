@@ -172,6 +172,7 @@ export const lensLabels: Record<string, readonly [
     vdr: [sourceText("tr", "pairs.m_7d4c000000000001"), sourceText("en", "pairs.m_7d4c000000000001")],
     'api-keys': [sourceText("tr", "pairs.m_a080000000000001"), sourceText("en", "pairs.m_a080000000000001")],
     'ais-map': [sourceText("tr", "pairs.m_a150000000000001"), sourceText("en", "pairs.m_a150000000000001")],
+    'remote-operations': [sourceText("tr", "pairs.m_a2d8000000000001"), sourceText("en", "pairs.m_a2d8000000000001")],
     'cyber-resilience': [sourceText("tr", "pairs.m_4ad0030000000001"), sourceText("en", "pairs.m_4ad0030000000001")],
     'psc-readiness-2026': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2701"), sourceText("en", "pairs.m_5c0a1d3e7b9f2701")],
     'statutory-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2702"), sourceText("en", "pairs.m_5c0a1d3e7b9f2702")],
