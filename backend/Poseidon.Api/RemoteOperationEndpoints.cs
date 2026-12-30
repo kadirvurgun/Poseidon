@@ -10,13 +10,18 @@ namespace Poseidon.Api;
 // Kind: CONFIGURATION (approved -> ACTIVE) or RETIREMENT (approved -> RETIRED, the feature is off again).
 public sealed record RemoteOperationProfileDto(Guid Id, Guid VesselId, long Revision, string State, string Kind, string AutonomyClass, string? RocName, string? RocIdentifier,
     string? RocContact, string[] OpenOn, string[] AlarmClasses, int ResponseMinutes, Guid DraftedBy, DateTimeOffset DraftedAt, Guid? ApprovedBy, DateTimeOffset? ApprovedAt,
-    uint Version, string Provenance, int OpenDelayMinutes);
+    uint Version, string Provenance, int OpenDelayMinutes, Guid? OverdueTargetRoleId = null);
+// RAD-008-S3: a role the overdue notice may go to (fixed role bundle or published operator role of the tenant). Name: the operator role's name; null for a bundle.
+public sealed record RemoteOperationRoleOption(Guid Id, string Code, string? Name);
 // InterventionId: the live intervention this event became visible on; OpenedInterventionId: the intervention this event opened.
 // OpensAt (RAD-008-S2): a LINK_LOST that waits for the delay of the ACTIVE rule opens an intervention at this time unless the source restores the link first.
 public sealed record RemoteOperationEventDto(Guid Id, Guid VesselId, string Type, string Origin, string? Source, string? ExternalId, string? SubjectCode, string? Note,
     DateTimeOffset SourceTime, DateTimeOffset ReceivedAt, Guid RecordedBy, Guid? InterventionId, Guid? OpenedInterventionId, DateTimeOffset? OpensAt = null);
 // RAD-008-S2: who was told about an intervention, as closed codes and a count (never names). NO_RECIPIENT: nobody could be told yet.
-public sealed record RemoteInterventionNoticeDto(string Kind, string State, string? TargetKind, int RecipientCount, DateTimeOffset RaisedAt, DateTimeOffset UpdatedAt);
+// RAD-008-S3: an ESCALATION row is one step of the chain; Step numbers them by the time they were raised (1 = first), WaitMinutes is the wait of the
+// step's rule now (null when the rule no longer exists or is not in force).
+public sealed record RemoteInterventionNoticeDto(string Kind, string State, string? TargetKind, int RecipientCount, DateTimeOffset RaisedAt, DateTimeOffset UpdatedAt,
+    int? Step = null, int? WaitMinutes = null);
 // Overdue: derived (OPEN or CLAIMED after DueAt). CanClaim/CanClose: the caller's rights on this intervention now (a person only).
 public sealed record RemoteOperationInterventionDto(Guid Id, Guid VesselId, string State, string Trigger, string? Summary, Guid? OpeningEventId, string? OpeningType,
     string? OpeningSource, string? OpeningSubject, Guid ProfileId, long ProfileRevision, Guid OpenedBy, DateTimeOffset OpenedAt, DateTimeOffset DueAt, bool Overdue,
@@ -25,7 +30,8 @@ public sealed record RemoteOperationInterventionDto(Guid Id, Guid VesselId, stri
 // State: NOT_CONFIGURED (no profile), PENDING_APPROVAL (a draft only) or ACTIVE. Without ACTIVE the feature is off and nothing is shown as normal.
 public sealed record RemoteOperationOverview(Guid VesselId, string State, RemoteOperationProfileDto? Active, RemoteOperationProfileDto? Draft,
     RemoteOperationEventDto[] Events, RemoteOperationInterventionDto[] Interventions, int OpenInterventions, int OverdueInterventions, int PendingOpenings,
-    bool CanWrite, bool CanConfigure, bool CanApprove, string[] EventTypes, string[] PersonEventTypes, string[] OpeningTypes, int MaxNote, DateTimeOffset Now);
+    bool CanWrite, bool CanConfigure, bool CanApprove, string[] EventTypes, string[] PersonEventTypes, string[] OpeningTypes, int MaxNote, DateTimeOffset Now,
+    RemoteOperationRoleOption[]? TargetRoles = null);
 public sealed record RemoteOperationProfileOutcome(RemoteOperationProfileDto Profile);
 public sealed record RemoteOperationEventOutcome(RemoteOperationEventDto Event, RemoteOperationInterventionDto? Intervention);
 public sealed record RemoteOperationInterventionOutcome(RemoteOperationInterventionDto Intervention, RemoteOperationEventDto[] Events);
@@ -34,7 +40,7 @@ public sealed record RemoteOperationInterventionOutcome(RemoteOperationIntervent
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RemoteOperationProfileDraftCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string AutonomyClass, [property: JsonRequired] string[] OpenOn,
     [property: JsonRequired] int ResponseMinutes, string[]? AlarmClasses = null, string? RocName = null, string? RocIdentifier = null, string? RocContact = null, uint? DraftVersion = null,
-    int OpenDelayMinutes = 0);
+    int OpenDelayMinutes = 0, Guid? OverdueTargetRoleId = null);
 // QA S1 m6: a retirement of the ACTIVE profile, approved by a second person like any draft. DraftVersion as for a draft.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RemoteOperationProfileRetireCommand([property: JsonRequired] Guid Id, uint? DraftVersion = null);
@@ -127,16 +133,42 @@ public static class RemoteOperationEndpoints
 
     internal static RemoteOperationProfileDto Dto(RemoteOperationProfile p) => new(p.Id, p.VesselId, p.Revision, p.State, p.Kind, p.AutonomyClass, p.RocName, p.RocIdentifier, p.RocContact,
         RemoteOperationPolicy.Split(p.OpenOn), RemoteOperationPolicy.Split(p.AlarmClasses), p.ResponseMinutes, p.DraftedBy, p.DraftedAt, p.ApprovedBy, p.ApprovedAt, p.Version, p.Provenance,
-        p.OpenDelayMinutes);
+        p.OpenDelayMinutes, p.OverdueTargetRoleId);
     internal static RemoteOperationEventDto Dto(RemoteOperationEvent e, Guid? opened, DateTimeOffset? opensAt = null) => new(e.Id, e.VesselId, e.Type, e.Origin, e.Source, e.ExternalId,
         e.SubjectCode, e.Note, e.SourceTime, e.ReceivedAt, e.RecordedBy, e.InterventionId, opened, opensAt);
-    internal static RemoteInterventionNoticeDto Dto(RemoteInterventionNotice n) => new(n.Kind, n.State, n.TargetKind, n.RecipientCount, n.RaisedAt, n.UpdatedAt);
-    internal static RemoteOperationInterventionDto Dto(InterventionRequest i, DateTimeOffset now, TrustedActor? a, bool human, IEnumerable<RemoteInterventionNotice>? notices = null) => new(i.Id, i.VesselId, i.State, i.Trigger, i.Summary,
+    internal static RemoteInterventionNoticeDto Dto(RemoteInterventionNotice n, int? step = null, int? wait = null) => new(n.Kind, n.State, n.TargetKind, n.RecipientCount, n.RaisedAt, n.UpdatedAt, step, wait);
+    // RAD-008-S3: the overdue notice first, then the steps of the chain in the order they were raised.
+    private static RemoteInterventionNoticeDto[] NoticeDtos(IEnumerable<RemoteInterventionNotice> notices, IReadOnlyDictionary<Guid, int> waits)
+    {
+        var rows = notices.OrderBy(n => Array.IndexOf(RemoteOperationPolicy.NoticeKinds, n.Kind)).ThenBy(n => n.RaisedAt).ThenBy(n => n.Id).ToArray();
+        var step = 0;
+        return [.. rows.Select(n => n.Kind == RemoteOperationPolicy.EscalationNotice
+            ? Dto(n, ++step, n.EscalationRuleId is { } r && waits.TryGetValue(r, out var w) ? w : null) : Dto(n))];
+    }
+    // The wait of the in-force escalation rules named by these notices (for the step label only).
+    private static async Task<Dictionary<Guid, int>> StepWaits(PoseidonDbContext db, IEnumerable<RemoteInterventionNotice> notices, CancellationToken ct)
+    {
+        var ids = notices.Where(n => n.EscalationRuleId != null).Select(n => n.EscalationRuleId!.Value).Distinct().ToArray();
+        return ids.Length == 0 ? [] : await db.NotificationEscalationRules.AsNoTracking().Where(r => ids.Contains(r.Id) && r.Active).ToDictionaryAsync(r => r.Id, r => r.WaitMinutes, ct);
+    }
+    // RAD-008-S3: the roles an overdue notice may go to now: the fixed role bundles and the published, not retired operator roles of the tenant.
+    internal static async Task<RemoteOperationRoleOption[]> TargetRoles(PoseidonDbContext db, CancellationToken ct)
+    {
+        var operatorRoles = await db.TenantRoles.AsNoTracking().Where(r => r.PublishedRevision != null && r.RetiredAt == null && r.Provenance == "Operator")
+            .OrderBy(r => r.Code).Take(TenantRolePolicy.MaximumRolesPerTenant).Select(r => new { r.Id, r.Code, r.Name }).ToArrayAsync(ct);
+        return [.. MembershipRoleBundles.All.Select(b => new RemoteOperationRoleOption(b.RoleId, b.Code, null)),
+            .. operatorRoles.Where(r => MembershipRoleBundles.All.All(b => b.RoleId != r.Id)).Select(r => new RemoteOperationRoleOption(r.Id, r.Code, r.Name))];
+    }
+    internal static async Task<bool> LiveRole(PoseidonDbContext db, Guid role, CancellationToken ct) =>
+        MembershipRoleBundles.All.Any(b => b.RoleId == role) ||
+        await db.TenantRoles.AsNoTracking().AnyAsync(r => r.Id == role && r.PublishedRevision != null && r.RetiredAt == null && r.Provenance == "Operator", ct);
+    internal static RemoteOperationInterventionDto Dto(InterventionRequest i, DateTimeOffset now, TrustedActor? a, bool human, IEnumerable<RemoteInterventionNotice>? notices = null,
+        IReadOnlyDictionary<Guid, int>? waits = null) => new(i.Id, i.VesselId, i.State, i.Trigger, i.Summary,
         i.OpeningEventId, i.OpeningType, i.OpeningSource, i.OpeningSubject, i.ProfileId, i.ProfileRevision, i.OpenedBy, i.OpenedAt, i.DueAt,
         RemoteOperationPolicy.Overdue(i.State, i.DueAt, now), i.ClaimedBy, i.ClaimedAt, i.ClosedBy, i.ClosedAt, i.Reason, i.ActionTaken, i.Recipient, i.Revision, i.Version,
         human && CanWrite(a, i.VesselId) && RemoteOperationPolicy.CanClaim(i.State) == null,
         human && CanWrite(a, i.VesselId) && a != null && RemoteOperationPolicy.CanClose(i.State, i.ClaimedBy, a.Id) == null,
-        [.. (notices ?? []).Where(n => n.InterventionId == i.Id).OrderBy(n => Array.IndexOf(RemoteOperationPolicy.NoticeKinds, n.Kind)).Select(Dto)]);
+        NoticeDtos((notices ?? []).Where(n => n.InterventionId == i.Id), waits ?? new Dictionary<Guid, int>()));
 
     private static async Task<RemoteInterventionNotice[]> Notices(PoseidonDbContext db, Guid vessel, Guid[] interventions, CancellationToken ct) =>
         interventions.Length == 0 ? [] : await db.RemoteInterventionNotices.AsNoTracking().Where(n => n.VesselId == vessel && interventions.Contains(n.InterventionId)).ToArrayAsync(ct);
@@ -215,11 +247,14 @@ public static class RemoteOperationEndpoints
         var pending = active == null ? [] : await PendingLosses(db, active, RemoteOperationPolicy.MaxPending, ct);
         var opensAt = pending.ToDictionary(x => x.Event.Id, x => x.OpensAt);
         var notices = await Notices(db, vessel, [.. interventions.Select(i => i.Id)], ct);
+        var waits = await StepWaits(db, notices, ct);
+        var configure = human && CanConfigure(a, vessel);
+        var roles = configure ? await TargetRoles(db, ct) : null;
         await PmsCommands.Audit(h, ReadAction, "Success", vessel);
         return Results.Json(new RemoteOperationOverview(vessel, RemoteOperationPolicy.OverviewState(active != null, draft != null), active == null ? null : Dto(active),
             draft == null ? null : Dto(draft), [.. events.Select(e => Dto(e, opened.TryGetValue(e.Id, out var o) ? o : null, opensAt.TryGetValue(e.Id, out var at) ? at : null))],
-            [.. interventions.Select(i => Dto(i, now, a, human, notices))], open, overdue, pending.Length, human && CanWrite(a, vessel), human && CanConfigure(a, vessel), human && CanConfigure(a, vessel) && draft != null && draft.DraftedBy != a.Id,
-            RemoteOperationPolicy.EventTypes, RemoteOperationPolicy.PersonTypes, RemoteOperationPolicy.OpeningTypes, RemoteOperationPolicy.MaxNote, now), PmsCommands.Json);
+            [.. interventions.Select(i => Dto(i, now, a, human, notices, waits))], open, overdue, pending.Length, human && CanWrite(a, vessel), configure, configure && draft != null && draft.DraftedBy != a.Id,
+            RemoteOperationPolicy.EventTypes, RemoteOperationPolicy.PersonTypes, RemoteOperationPolicy.OpeningTypes, RemoteOperationPolicy.MaxNote, now, roles), PmsCommands.Json);
     }
 
     private static async Task<IResult> Intervention(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
@@ -242,7 +277,7 @@ public static class RemoteOperationEndpoints
         var linked = opened ?? (e.InterventionId is { } link ? await db.InterventionRequests.AsNoTracking().SingleOrDefaultAsync(i => i.VesselId == vessel && i.Id == link, ct) : null);
         var human = CertificateRenewalEndpoints.Human(h, actor);
         var notices = linked == null ? [] : await Notices(db, vessel, [linked.Id], ct);
-        return new RemoteOperationEventOutcome(Dto(e, opened?.Id), linked == null ? null : Dto(linked, PmsCommands.Now(h), actor, human, notices));
+        return new RemoteOperationEventOutcome(Dto(e, opened?.Id), linked == null ? null : Dto(linked, PmsCommands.Now(h), actor, human, notices, await StepWaits(db, notices, ct)));
     }
 
     private static async Task<object?> InterventionOutcome(PoseidonDbContext db, TrustedActor actor, Guid vessel, Guid id, HttpContext h, CancellationToken ct)
@@ -252,7 +287,7 @@ public static class RemoteOperationEndpoints
         var events = await db.RemoteOperationEvents.AsNoTracking().Where(e => e.VesselId == vessel && (e.InterventionId == id || e.Id == i.OpeningEventId))
             .OrderBy(e => e.ReceivedAt).ThenBy(e => e.Id).Take(RemoteOperationPolicy.MaxInterventionEvents).ToArrayAsync(ct);
         var notices = await Notices(db, vessel, [i.Id], ct);
-        return new RemoteOperationInterventionOutcome(Dto(i, PmsCommands.Now(h), actor, CertificateRenewalEndpoints.Human(h, actor), notices),
+        return new RemoteOperationInterventionOutcome(Dto(i, PmsCommands.Now(h), actor, CertificateRenewalEndpoints.Human(h, actor), notices, await StepWaits(db, notices, ct)),
             [.. events.Select(e => Dto(e, e.Id == i.OpeningEventId ? i.Id : null))]);
     }
 
@@ -275,7 +310,9 @@ public static class RemoteOperationEndpoints
     {
         var cmd = c.Command; var db = c.Db;
         if (cmd.Id == Guid.Empty) return PmsOutcome.Fail(400, "invalid_request");
-        var errors = RemoteOperationPolicy.ValidateProfile(cmd.AutonomyClass, cmd.RocName, cmd.RocIdentifier, cmd.RocContact, cmd.OpenOn, cmd.AlarmClasses, cmd.ResponseMinutes, cmd.OpenDelayMinutes);
+        var errors = RemoteOperationPolicy.ValidateProfile(cmd.AutonomyClass, cmd.RocName, cmd.RocIdentifier, cmd.RocContact, cmd.OpenOn, cmd.AlarmClasses, cmd.ResponseMinutes, cmd.OpenDelayMinutes,
+            cmd.OverdueTargetRoleId);
+        if (errors.Count == 0 && cmd.OverdueTargetRoleId is { } role && !await LiveRole(db, role, c.Ct)) errors["overdueTargetRoleId"] = ["unavailable"];
         if (errors.Count > 0) return PmsOutcome.Invalid(errors);
         if (await NextRevision(c, cmd.Id, cmd.DraftVersion) is not { } revision) return PmsOutcome.Fail(409, "version_conflict");
         db.RemoteOperationProfiles.Add(new RemoteOperationProfile
@@ -284,7 +321,7 @@ public static class RemoteOperationEndpoints
             AutonomyClass = RemoteOperationPolicy.Text(cmd.AutonomyClass, RemoteOperationPolicy.MaxCode)!, RocName = RemoteOperationPolicy.Text(cmd.RocName, RemoteOperationPolicy.MaxText),
             RocIdentifier = RemoteOperationPolicy.Text(cmd.RocIdentifier, RemoteOperationPolicy.MaxText), RocContact = RemoteOperationPolicy.Text(cmd.RocContact, RemoteOperationPolicy.MaxContact),
             OpenOn = RemoteOperationPolicy.OpenOn(cmd.OpenOn)!, AlarmClasses = RemoteOperationPolicy.AlarmClasses(cmd.AlarmClasses)!, ResponseMinutes = cmd.ResponseMinutes,
-            OpenDelayMinutes = cmd.OpenDelayMinutes, DraftedBy = c.Actor.Id, DraftedAt = c.Now, Provenance = RemoteOperationPolicy.Provenance,
+            OpenDelayMinutes = cmd.OpenDelayMinutes, OverdueTargetRoleId = cmd.OverdueTargetRoleId, DraftedBy = c.Actor.Id, DraftedAt = c.Now, Provenance = RemoteOperationPolicy.Provenance,
         });
         await db.SaveChangesAsync(c.Ct);
         return PmsOutcome.Ok(cmd.Id, revision);
@@ -317,7 +354,7 @@ public static class RemoteOperationEndpoints
         {
             TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = cmd.Id, Revision = revision, State = RemoteOperationPolicy.Draft, Kind = RemoteOperationPolicy.RetirementKind,
             AutonomyClass = active.AutonomyClass, RocName = active.RocName, RocIdentifier = active.RocIdentifier, RocContact = active.RocContact, OpenOn = active.OpenOn,
-            AlarmClasses = active.AlarmClasses, ResponseMinutes = active.ResponseMinutes, OpenDelayMinutes = active.OpenDelayMinutes, DraftedBy = c.Actor.Id, DraftedAt = c.Now, Provenance = RemoteOperationPolicy.Provenance,
+            AlarmClasses = active.AlarmClasses, ResponseMinutes = active.ResponseMinutes, OpenDelayMinutes = active.OpenDelayMinutes, OverdueTargetRoleId = active.OverdueTargetRoleId, DraftedBy = c.Actor.Id, DraftedAt = c.Now, Provenance = RemoteOperationPolicy.Provenance,
         });
         await db.SaveChangesAsync(c.Ct);
         return PmsOutcome.Ok(cmd.Id, revision);
@@ -337,6 +374,9 @@ public static class RemoteOperationEndpoints
         var previous = await ActiveProfile(db, c.Vessel, c.Ct);
         // A retirement retires the active revision; without one there is nothing to switch off.
         if (draft.Kind == RemoteOperationPolicy.RetirementKind && previous == null) return PmsOutcome.Fail(422, RemoteOperationPolicy.NotConfiguredCode);
+        // RAD-008-S3: a role retired since the draft was saved is not approved as the overdue target.
+        if (draft.Kind == RemoteOperationPolicy.ConfigurationKind && draft.OverdueTargetRoleId is { } role && !await LiveRole(db, role, c.Ct))
+            return PmsOutcome.Invalid(new Dictionary<string, string[]>(StringComparer.Ordinal) { ["overdueTargetRoleId"] = ["unavailable"] });
         if (await Recheck(c, CanConfigure) is { } denied) return denied;
         // The previous approved revision is superseded first (one ACTIVE per vessel), then the draft becomes ACTIVE (or RETIRED), in one transaction.
         if (previous != null)

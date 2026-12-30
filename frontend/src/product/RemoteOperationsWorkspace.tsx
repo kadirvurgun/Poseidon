@@ -15,6 +15,7 @@ import { PersonRef } from './person-directory'
 import { useAttempt, useLoad } from './pms-hooks'
 import { businessProblemMessage } from './request-problem'
 import * as remote from './remote-operations-api'
+import { word as configWord, type ConfigCopy } from './ConfigShell'
 import './pms-panels.css'
 
 // RAD-008-S1 "Uzaktan operasyon" (docs/analysis/rad-008-remote-operations-20261230.md §2, §6): one vessel's remote operation profile, its
@@ -26,6 +27,9 @@ import './pms-panels.css'
 export const remoteCopy = localizedCopy('RemoteOperations_tsx_copy')
 type Copy = (typeof remoteCopy)[Locale]
 const base = '/app/remote-operations'
+// RAD-008-S3: the label of a role the overdue notice may go to (a fixed bundle in the user's language, an operator role by its name and code).
+const admin = localizedCopy('UserAdmin_tsx_copy')
+const roleText = (language: Locale, r: remote.RoleOption) => r.name ? `${r.name} (${r.code})` : configWord(admin[language] as unknown as ConfigCopy, 'bundle_', r.code)
 const word = (c: Copy, key: string) => typeof (c as Record<string, unknown>)[key] === 'string' ? (c as Record<string, string>)[key] : null
 const typeText = (c: Copy, type: string) => word(c, 'type_' + type) ?? type
 const stateText = (c: Copy, state: string) => word(c, 'st_' + state) ?? state
@@ -151,7 +155,8 @@ function OverviewView({ t, language, vessel, actor, go }: { t: Copy; language: L
   </>
 }
 
-function ProfileFacts({ t, p }: { t: Copy; p: remote.RemoteProfile }) {
+function ProfileFacts({ t, language, p, roles }: { t: Copy; language: Locale; p: remote.RemoteProfile; roles?: readonly remote.RoleOption[] | null }) {
+  const role = p.overdueTargetRoleId ? roles?.find(r => r.id === p.overdueTargetRoleId) : null
   return <dl className="pms-facts" data-testid={`profile-${p.state}`}>
     <Fact label={t.autonomyClass}>{p.autonomyClass} <Badge tone="warning">{t.declaredBadge}</Badge></Fact>
     <Fact label={t.rocName}>{blank(p.rocName)}</Fact>
@@ -161,6 +166,8 @@ function ProfileFacts({ t, p }: { t: Copy; p: remote.RemoteProfile }) {
     <Fact label={t.alarmClasses}>{p.alarmClasses.length ? p.alarmClasses.join(', ') : p.openOn.includes('ALARM_RAISED') ? t.alarmClassesAll : '—'}</Fact>
     <Fact label={t.responseMinutes}>{t.minutes.replace('{{n}}', String(p.responseMinutes))}</Fact>
     <Fact label={t.openDelay}>{p.openDelayMinutes > 0 ? t.minutes.replace('{{n}}', String(p.openDelayMinutes)) : p.openOn.includes('LINK_LOST') ? t.openDelayNone : '—'}</Fact>
+    <Fact label={t.overdueTarget}>{!p.overdueTargetRoleId ? t.overdueTargetActing : role ? roleText(language, role)
+      : <Badge tone="warning" data-testid="overdue-target-unknown">{t.overdueTargetUnknown}</Badge>}</Fact>
     <Fact label={t.revision}>{p.revision}</Fact>
     <Fact label={t.draftedBy}><PersonRef id={p.draftedBy}/> · <DateTimeText value={p.draftedAt}/></Fact>
     {p.approvedBy && <Fact label={t.approvedBy}><PersonRef id={p.approvedBy}/> · <DateTimeText value={p.approvedAt}/></Fact>}
@@ -175,10 +182,10 @@ function ProfileSection({ t, language, o, actor, busy, unknown, editing, onEdit,
   return <section className="pms-panel" aria-labelledby="remote-profile-title" data-testid="remote-profile">
     <h2 id="remote-profile-title">{t.profileTitle}</h2>
     <p className="pms-boundary">{t.profileHint}</p>
-    {o.active ? <><h3>{t.activeProfile}</h3><ProfileFacts t={t} p={o.active}/></> : <p data-testid="no-active-profile">{t.noActiveProfile}</p>}
+    {o.active ? <><h3>{t.activeProfile}</h3><ProfileFacts t={t} language={language} p={o.active} roles={o.targetRoles}/></> : <p data-testid="no-active-profile">{t.noActiveProfile}</p>}
     {o.draft && <article data-testid="remote-draft" data-kind={o.draft.kind}>
       <h3>{retirement ? t.retirementDraft : t.draftProfile} <Badge tone="warning" data-state="DRAFT">{retirement ? t.kind_RETIREMENT : t.st_DRAFT}</Badge></h3>
-      {retirement ? <p role="note" data-testid="retirement-note">{t.retirementNote}</p> : <ProfileFacts t={t} p={o.draft}/>}
+      {retirement ? <p role="note" data-testid="retirement-note">{t.retirementNote}</p> : <ProfileFacts t={t} language={language} p={o.draft} roles={o.targetRoles}/>}
       <p role="note" data-testid="four-eyes">{own ? t.ownDraft : t.fourEyes}</p>
       {o.canApprove && <EnterpriseActions align="start" aria-label={t.draftProfile}>
         <Button type="button" variant={retirement ? 'destructive' : 'default'} disabled={busy} onClick={() => onApprove(o.draft!)}>{unknown ? t.retry : retirement ? t.approveRetirement : t.approve}</Button></EnterpriseActions>}
@@ -192,16 +199,17 @@ function ProfileSection({ t, language, o, actor, busy, unknown, editing, onEdit,
         <EnterpriseActions align="start" aria-label={t.retire}>
           <Button type="button" variant="destructive" disabled={busy} onClick={() => { setConfirming(false); onRetire() }}>{unknown ? t.retry : t.retireSubmit}</Button>
           <Button type="button" variant="outline" onClick={() => setConfirming(false)}>{t.cancel}</Button></EnterpriseActions></div>}
-      {editing && <ProfileForm key={o.draft?.id ?? o.active?.id ?? 'new'} t={t} language={language} from={o.draft && !retirement ? o.draft : o.active} draft={o.draft} busy={busy} unknown={unknown} onSave={onSave}/>}
+      {editing && <ProfileForm key={o.draft?.id ?? o.active?.id ?? 'new'} t={t} language={language} from={o.draft && !retirement ? o.draft : o.active} draft={o.draft} roles={o.targetRoles ?? []} busy={busy} unknown={unknown} onSave={onSave}/>}
     </> : <p role="note" data-blocked="configure">{t.noConfigureRight}</p>}
   </section>
 }
-function ProfileForm({ t, from, draft, busy, unknown, onSave }: {
-  t: Copy; language: Locale; from: remote.RemoteProfile | null; draft: remote.RemoteProfile | null; busy: boolean; unknown: boolean; onSave: (body: remote.ProfileDraft) => void
+function ProfileForm({ t, language, from, draft, roles, busy, unknown, onSave }: {
+  t: Copy; language: Locale; from: remote.RemoteProfile | null; draft: remote.RemoteProfile | null; roles: readonly remote.RoleOption[]; busy: boolean; unknown: boolean
+  onSave: (body: remote.ProfileDraft) => void
 }) {
   const [f, setF] = useState(() => ({ autonomyClass: from?.autonomyClass ?? '', rocName: from?.rocName ?? '', rocIdentifier: from?.rocIdentifier ?? '', rocContact: from?.rocContact ?? '',
     openOn: [...(from?.openOn ?? [])] as string[], alarmClasses: (from?.alarmClasses ?? []).join(', '), responseMinutes: String(from?.responseMinutes ?? 15),
-    openDelayMinutes: String(from?.openDelayMinutes ?? 0) }))
+    openDelayMinutes: String(from?.openDelayMinutes ?? 0), overdueTargetRoleId: from?.overdueTargetRoleId ?? '' }))
   const [tried, setTried] = useState(false)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => { const v = e.target.value; setF(x => ({ ...x, [k]: v })) }
   const classes = f.alarmClasses.split(',').map(x => x.trim()).filter(Boolean), minutes = Number(f.responseMinutes), delay = f.openDelayMinutes.trim() === '' ? 0 : Number(f.openDelayMinutes)
@@ -212,13 +220,16 @@ function ProfileForm({ t, from, draft, busy, unknown, onSave }: {
   else if (classes.length && !f.openOn.includes('ALARM_RAISED')) errors.push(t.v_alarmRule)
   if (!Number.isInteger(delay) || delay < 0 || delay > remote.limits.maxDelay) errors.push(t.v_openDelay)
   else if (delay > 0 && !f.openOn.includes('LINK_LOST')) errors.push(t.v_openDelayRule)
+  // A role that is no longer offered (retired since) is not saved again silently: the person chooses again.
+  if (f.overdueTargetRoleId && !roles.some(r => r.id === f.overdueTargetRoleId)) errors.push(t.v_overdueTarget)
   if (f.rocName.trim().length > remote.limits.text || f.rocIdentifier.trim().length > remote.limits.text || f.rocContact.trim().length > remote.limits.contact) errors.push(t.v_text)
   const submit = (e: FormEvent) => {
     e.preventDefault(); setTried(true)
     if (errors.length) return
     const opt = (v: string) => v.trim() || null
     onSave({ id: crypto.randomUUID(), autonomyClass: f.autonomyClass.trim(), openOn: remote.openingTypes.filter(x => f.openOn.includes(x)), responseMinutes: minutes, alarmClasses: classes,
-      rocName: opt(f.rocName), rocIdentifier: opt(f.rocIdentifier), rocContact: opt(f.rocContact), draftVersion: draft?.version ?? null, openDelayMinutes: delay })
+      rocName: opt(f.rocName), rocIdentifier: opt(f.rocIdentifier), rocContact: opt(f.rocContact), draftVersion: draft?.version ?? null, openDelayMinutes: delay,
+      overdueTargetRoleId: f.overdueTargetRoleId || null })
   }
   return <form className="pms-form" onSubmit={submit} aria-label={t.profileForm} data-testid="profile-form">
     <fieldset disabled={busy}><legend>{t.profileForm}</legend>
@@ -232,6 +243,10 @@ function ProfileForm({ t, from, draft, busy, unknown, onSave }: {
       </fieldset>
       <Field label={t.openDelay} hint={t.openDelayHint}><input type="number" min={0} max={remote.limits.maxDelay} value={f.openDelayMinutes} onChange={set('openDelayMinutes')}/></Field>
       <Field label={t.alarmClasses} hint={t.alarmClassesHint}><input value={f.alarmClasses} onChange={set('alarmClasses')}/></Field>
+      <Field label={t.overdueTarget} hint={t.overdueTargetHint}><select value={f.overdueTargetRoleId} onChange={set('overdueTargetRoleId')} data-testid="overdue-target">
+        <option value="">{t.overdueTargetActing}</option>
+        {f.overdueTargetRoleId && !roles.some(r => r.id === f.overdueTargetRoleId) && <option value={f.overdueTargetRoleId}>{t.overdueTargetUnknown}</option>}
+        {roles.map(r => <option key={r.id} value={r.id}>{roleText(language, r)}</option>)}</select></Field>
       <Field label={t.responseMinutes} hint={t.responseMinutesHint}><input type="number" required min={remote.limits.minMinutes} max={remote.limits.maxMinutes} value={f.responseMinutes} onChange={set('responseMinutes')}/></Field>
     </fieldset>
     {tried && errors.length > 0 && <div role="alert" data-testid="profile-errors"><ul>{errors.map(x => <li key={x}>{x}</li>)}</ul></div>}
@@ -425,10 +440,11 @@ function NoticeList({ t, notices }: { t: Copy; notices: readonly remote.Interven
   return <section aria-labelledby="intervention-notices-title" data-testid="intervention-notices">
     <h2 id="intervention-notices-title">{t.noticesTitle}</h2>
     <p className="pms-boundary">{t.noticesHint}</p>
-    {notices.length === 0 ? <p>{t.noticesNone}</p> : <ul className="pms-list">{notices.map(n => <li key={n.kind} data-kind={n.kind} data-state={n.state}>
-      <strong>{word(t, 'notice_' + n.kind) ?? n.kind}</strong> <Badge tone={noticeTones[n.state] ?? 'unknown'} data-state={n.state}>{word(t, 'noticeState_' + n.state) ?? n.state}</Badge>
+    {notices.length === 0 ? <p>{t.noticesNone}</p> : <ul className="pms-list">{notices.map(n => <li key={`${n.kind}-${n.step ?? 0}`} data-kind={n.kind} data-state={n.state} data-step={n.step ?? undefined}>
+      {n.step != null && <span data-testid="notice-step">{t.noticeStep.replace('{{n}}', String(n.step))} · </span>}<strong>{word(t, 'notice_' + n.kind) ?? n.kind}</strong> <Badge tone={noticeTones[n.state] ?? 'unknown'} data-state={n.state}>{word(t, 'noticeState_' + n.state) ?? n.state}</Badge>
       {n.state === 'RAISED' && <> · {t.noticeRecipients.replace('{{n}}', String(n.recipientCount))}</>}
       {n.targetKind && <> · {word(t, 'target_' + n.targetKind) ?? n.targetKind}</>}
+      {n.waitMinutes != null && <> · {t.noticeWait.replace('{{n}}', String(n.waitMinutes))}</>}
       {' · '}<DateTimeText value={n.updatedAt}/>
     </li>)}</ul>}
   </section>

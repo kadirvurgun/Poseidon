@@ -145905,6 +145905,20 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "step": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "waitMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -146473,6 +146487,15 @@
           "now": {
             "type": "string",
             "format": "date-time"
+          },
+          "targetRoles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RemoteOperationRoleOption"
+            }
           }
         }
       },
@@ -146553,6 +146576,13 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "overdueTargetRoleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -146668,6 +146698,13 @@
           "openDelayMinutes": {
             "type": "integer",
             "format": "int32"
+          },
+          "overdueTargetRoleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -146701,6 +146738,29 @@
           }
         },
         "additionalProperties": false
+      },
+      "RemoteOperationRoleOption": {
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "RenewalCapabilitiesDto": {
         "required": [

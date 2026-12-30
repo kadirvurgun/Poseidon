@@ -110,7 +110,7 @@ public sealed class RemoteOperationStorageGuardTests
     }
 }
 
-// RAD-008-S2: an intervention notice is kept; only one nobody could receive is raised again (or names another rule), and nothing else of it changes.
+// RAD-008-S2/S3: an intervention notice is kept; only one nobody could receive is raised again, and nothing else of it changes (the rule of a step never).
 [Trait("Category", "Unit")]
 [Trait("Requirement", "RAD-008")]
 public sealed class RemoteInterventionNoticeGuardTests
@@ -133,10 +133,35 @@ public sealed class RemoteInterventionNoticeGuardTests
     private static void Allowed(Exception? e) => Assert.False(e is InvalidOperationException && e.Message.Contains(Guard, StringComparison.Ordinal), e?.Message);
 
     [Fact]
-    public void A_notice_nobody_received_is_raised_later_and_may_name_another_rule()
+    public void A_notice_nobody_received_is_raised_later()
     {
         Allowed(Save(Notice("NO_RECIPIENT"), n => { n.State = "RAISED"; n.RecipientCount = 3; n.UpdatedAt = At.AddMinutes(1); }));
-        Allowed(Save(Notice("NO_RECIPIENT", "ESCALATION"), n => { n.EscalationRuleId = Guid.NewGuid(); n.TargetKind = "PERSON"; n.UpdatedAt = At.AddMinutes(1); }));
+        Allowed(Save(Notice("NO_RECIPIENT", "ESCALATION"), n => { n.State = "RAISED"; n.RecipientCount = 1; n.UpdatedAt = At.AddMinutes(1); }));
+        // RAD-008-S3: an overdue notice nobody received may name the profile's role now.
+        Allowed(Save(Notice("NO_RECIPIENT"), n => { n.TargetKind = "ROLE"; n.UpdatedAt = At.AddMinutes(1); }));
+    }
+
+    // RAD-008-S3: one escalation row per step; the rule and target of a step never change.
+    [Fact]
+    public void A_step_of_the_chain_keeps_its_rule_and_target()
+    {
+        Refused(Save(Notice("NO_RECIPIENT", "ESCALATION"), n => { n.EscalationRuleId = Guid.NewGuid(); n.UpdatedAt = At.AddMinutes(1); }));
+        Refused(Save(Notice("NO_RECIPIENT", "ESCALATION"), n => { n.TargetKind = "PERSON"; n.UpdatedAt = At.AddMinutes(1); }));
+        Refused(Save(Notice("NO_RECIPIENT"), n => { n.EscalationRuleId = Guid.NewGuid(); n.UpdatedAt = At.AddMinutes(1); }));
+    }
+
+    [Fact]
+    public void Notice_keys_are_one_overdue_row_and_one_row_per_step()
+    {
+        using var db = Context();
+        var entity = db.Model.FindEntityType(typeof(RemoteInterventionNotice))!;
+        var overdue = entity.GetIndexes().Single(i => i.GetDatabaseName() == "IX_RemoteInterventionNotices_OneOverdue");
+        var step = entity.GetIndexes().Single(i => i.GetDatabaseName() == "IX_RemoteInterventionNotices_OneStep");
+        Assert.True(overdue.IsUnique && step.IsUnique);
+        Assert.Equal(["TenantId", "InterventionId"], overdue.Properties.Select(p => p.Name));
+        Assert.Equal(["TenantId", "InterventionId", "EscalationRuleId"], step.Properties.Select(p => p.Name));
+        Assert.Equal("\"Kind\" = 'OVERDUE'", overdue.GetFilter()); Assert.Equal("\"Kind\" = 'ESCALATION'", step.GetFilter());
+        Assert.DoesNotContain(entity.GetIndexes(), i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(["TenantId", "InterventionId", "Kind"]));
     }
 
     [Fact]

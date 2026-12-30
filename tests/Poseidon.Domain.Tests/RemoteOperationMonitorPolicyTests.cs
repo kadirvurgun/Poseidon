@@ -78,6 +78,34 @@ public sealed class RemoteOperationMonitorPolicyTests
             NotificationEscalationRulePolicy.DecideIntervention([vacant, later], RemoteOperationPolicy.Open, At, At.AddMinutes(20)));
     }
 
+    // RAD-008-S3: the chain - every due rule of the family is a step of its own, an unavailable target is still a step, a claim ends it.
+    [Fact]
+    public void Every_due_rule_of_the_family_is_a_step_of_the_chain_in_wait_order()
+    {
+        var first = Rule(RemoteOperationPolicy.InterventionKind, 10, name: "B"); var tie = Rule(NotificationEscalationRulePolicy.AnyKind, 10, name: "A");
+        var vacant = Rule(RemoteOperationPolicy.InterventionKind, 30, available: false); var late = Rule(RemoteOperationPolicy.InterventionKind, 120);
+        var other = Rule(DueNoticePolicy.VesselCertificate, 1); var off = Rule(RemoteOperationPolicy.InterventionKind, 5) with { Active = false };
+        EscalationRuleSnapshot[] rules = [late, vacant, first, tie, other, off];
+        Assert.Empty(NotificationEscalationRulePolicy.DueInterventionSteps(rules, RemoteOperationPolicy.Open, At, At.AddMinutes(9)));
+        Assert.Equal([tie.Id, first.Id], NotificationEscalationRulePolicy.DueInterventionSteps(rules, RemoteOperationPolicy.Open, At, At.AddMinutes(10)));
+        Assert.Equal([tie.Id, first.Id, vacant.Id], NotificationEscalationRulePolicy.DueInterventionSteps(rules, RemoteOperationPolicy.Open, At, At.AddMinutes(31)));
+        Assert.Equal([tie.Id, first.Id, vacant.Id, late.Id], NotificationEscalationRulePolicy.DueInterventionSteps(rules, RemoteOperationPolicy.Open, At, At.AddHours(2)));
+        Assert.DoesNotContain(other.Id, NotificationEscalationRulePolicy.DueInterventionSteps(rules, RemoteOperationPolicy.Open, At, At.AddDays(1)));
+        Assert.DoesNotContain(off.Id, NotificationEscalationRulePolicy.DueInterventionSteps(rules, RemoteOperationPolicy.Open, At, At.AddDays(1)));
+        foreach (var state in new[] { RemoteOperationPolicy.Claimed, RemoteOperationPolicy.Resolved, RemoteOperationPolicy.HandedOver })
+            Assert.Empty(NotificationEscalationRulePolicy.DueInterventionSteps(rules, state, At, At.AddDays(1)));
+    }
+
+    [Fact]
+    public void The_overdue_target_is_the_acting_people_or_a_named_role()
+    {
+        Assert.Null(RemoteOperationPolicy.OverdueTargetKind(null));
+        Assert.Equal(NotificationEscalationRulePolicy.RoleTarget, RemoteOperationPolicy.OverdueTargetKind(Guid.NewGuid()));
+        Assert.Equal(["invalid"], RemoteOperationPolicy.ValidateProfile("ROC_ASSISTED", null, null, null, [], [], 30, 0, Guid.Empty)["overdueTargetRoleId"]);
+        Assert.Empty(RemoteOperationPolicy.ValidateProfile("ROC_ASSISTED", null, null, null, [], [], 30, 0, Guid.NewGuid()));
+        Assert.Empty(RemoteOperationPolicy.ValidateProfile("ROC_ASSISTED", null, null, null, [], [], 30, 0, null));
+    }
+
     [Fact]
     public void Intervention_notices_are_closed_codes_of_the_inbox_and_of_the_escalation_rules()
     {

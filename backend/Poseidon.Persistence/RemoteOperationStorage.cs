@@ -24,6 +24,9 @@ public sealed class RemoteOperationProfile : ITenantEntity
     public int ResponseMinutes { get; set; }
     // RAD-008-S2: minutes a LINK_LOST must last (by the source's clock) before it opens an intervention; 0 = at once.
     public int OpenDelayMinutes { get; set; }
+    // RAD-008-S3: who is told that an intervention is overdue: null = the people who may act on the vessel; otherwise a role of the tenant (a fixed
+    // role bundle or a published operator role, checked when drafted and again at each notice; no FK because a bundle has no row).
+    public Guid? OverdueTargetRoleId { get; set; }
     public Guid DraftedBy { get; set; }
     public DateTimeOffset DraftedAt { get; set; }
     public Guid? ApprovedBy { get; set; }
@@ -81,7 +84,7 @@ public sealed class InterventionRequest : ITenantEntity
 }
 
 // RAD-008-S2: that the people who may act were told that an intervention is overdue (OVERDUE), or that a company escalation rule passed an unclaimed
-// one on (ESCALATION). One row per intervention and kind; NO_RECIPIENT (nobody could be told) becomes RAISED once somebody can be. It changes nothing
+// one on (ESCALATION). One OVERDUE row per intervention and (RAD-008-S3) one ESCALATION row per intervention and rule (a step of the chain); NO_RECIPIENT (nobody could be told) becomes RAISED once somebody can be. It changes nothing
 // of the intervention and is no proof that anybody read the notice.
 public sealed class RemoteInterventionNotice : ITenantEntity
 {
@@ -91,7 +94,8 @@ public sealed class RemoteInterventionNotice : ITenantEntity
     public Guid InterventionId { get; set; }
     public string Kind { get; set; } = "OVERDUE";
     public string State { get; set; } = "NO_RECIPIENT";
-    // ESCALATION only: the company rule chosen (no FK: a deleted rule stays as history) and its target kind (ROLE / PERSON), never a name.
+    // ESCALATION only: the company rule of this step (no FK: a deleted rule stays as history) and its target kind (ROLE / PERSON), never a name.
+    // OVERDUE: TargetKind null (the people who may act) or ROLE (the role of the profile, RAD-008-S3).
     public Guid? EscalationRuleId { get; set; }
     public string? TargetKind { get; set; }
     public int RecipientCount { get; set; }
@@ -111,6 +115,8 @@ internal static class RemoteOperationStorage
                 t.HasCheckConstraint("CK_RemoteOperationProfile_State", "\"State\" IN ('DRAFT','ACTIVE','SUPERSEDED','DISCARDED','RETIRED') AND \"Revision\" > 0 AND " +
                     "\"Provenance\" = 'UserDeclaredUnverified' AND \"ResponseMinutes\" BETWEEN 1 AND 1440 AND length(btrim(\"AutonomyClass\")) > 0");
                 // RAD-008-S2: the delay belongs to the LINK_LOST rule.
+                // RAD-008-S3: an overdue target role is a real id.
+                t.HasCheckConstraint("CK_RemoteOperationProfile_OverdueTarget", "\"OverdueTargetRoleId\" IS NULL OR \"OverdueTargetRoleId\" <> '00000000-0000-0000-0000-000000000000'");
                 t.HasCheckConstraint("CK_RemoteOperationProfile_Delay", "\"OpenDelayMinutes\" BETWEEN 0 AND 1440 AND (\"OpenDelayMinutes\" = 0 OR \"OpenOn\" LIKE '%LINK_LOST%')");
                 t.HasCheckConstraint("CK_RemoteOperationProfile_Rule", "\"OpenOn\" IN ('','LINK_LOST','ALARM_RAISED','LINK_LOST,ALARM_RAISED') AND " +
                     "(\"AlarmClasses\" = '' OR \"OpenOn\" LIKE '%ALARM_RAISED%')");
@@ -135,10 +141,13 @@ internal static class RemoteOperationStorage
             b.ToTable("RemoteInterventionNotices", "operations", t => {
                 t.HasCheckConstraint("CK_RemoteInterventionNotice_Shape", "\"Kind\" IN ('OVERDUE','ESCALATION') AND \"State\" IN ('RAISED','NO_RECIPIENT') AND \"RecipientCount\" >= 0 AND " +
                     "((\"State\" = 'RAISED') = (\"RecipientCount\" > 0)) AND \"UpdatedAt\" >= \"RaisedAt\" AND " +
-                    "((\"Kind\" = 'ESCALATION') = (\"EscalationRuleId\" IS NOT NULL AND \"TargetKind\" IN ('ROLE','PERSON'))) AND (\"Kind\" = 'ESCALATION' OR \"TargetKind\" IS NULL)");
+                    "((\"Kind\" = 'ESCALATION') = (\"EscalationRuleId\" IS NOT NULL)) AND (\"Kind\" <> 'ESCALATION' OR \"TargetKind\" IN ('ROLE','PERSON')) AND " +
+                    "(\"Kind\" = 'ESCALATION' OR \"TargetKind\" IS NULL OR \"TargetKind\" = 'ROLE')");
             });
             b.HasKey(x => new { x.TenantId, x.Id });
-            b.HasIndex(x => new { x.TenantId, x.InterventionId, x.Kind }).IsUnique();
+            // RAD-008-S3: one overdue notice per intervention, one escalation notice per intervention and rule (the steps of the chain).
+            b.HasIndex(x => new { x.TenantId, x.InterventionId }, "IX_RemoteInterventionNotices_OneOverdue").IsUnique().HasFilter("\"Kind\" = 'OVERDUE'");
+            b.HasIndex(x => new { x.TenantId, x.InterventionId, x.EscalationRuleId }, "IX_RemoteInterventionNotices_OneStep").IsUnique().HasFilter("\"Kind\" = 'ESCALATION'");
             b.Property(x => x.Kind).HasMaxLength(16); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.TargetKind).HasMaxLength(16);
             b.Property(x => x.Version).IsRowVersion();
             b.HasOne<InterventionRequest>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.InterventionId })
@@ -215,9 +224,11 @@ internal static class RemoteOperationStorage
         };
     }
 
-    // NO_RECIPIENT -> RAISED (somebody can be told now) or NO_RECIPIENT naming another rule; the intervention, vessel and kind never change.
+    // NO_RECIPIENT -> RAISED (somebody can be told now) or NO_RECIPIENT again; the intervention, vessel, kind and (RAD-008-S3) the rule of the step
+    // never change. An overdue notice may name the profile's role now instead of the acting people (TargetKind), while still nobody was told.
     internal static bool NoticeStep(EntityEntry e) => Poseidon.Domain.RemoteOperationPolicy.NoticeStep(Step(e).From, Step(e).To) &&
-        !Changed(e, "State", "EscalationRuleId", "TargetKind", "RecipientCount", "UpdatedAt");
+        !Changed(e, "State", "TargetKind", "RecipientCount", "UpdatedAt") &&
+        ((string)e.Property("Kind").CurrentValue! == "OVERDUE" || Equals(e.Property("TargetKind").OriginalValue, e.Property("TargetKind").CurrentValue));
 
     internal static void Guard(IReadOnlyCollection<EntityEntry> changes)
     {

@@ -141,6 +141,15 @@ public static class NotificationEscalationRulePolicy
     /// rank could silently skip a rule). This routes a notice only; it never claims, closes or classifies the situation.</summary>
     public static EscalationDecision DecideIntervention(IEnumerable<EscalationRuleSnapshot> rules, string state, DateTimeOffset openedAt, DateTimeOffset now) =>
         state != RemoteOperationPolicy.Open ? new(OutcomeNone, null) : Pick(rules, InterventionSourceKinds, RemoteOperationPolicy.InterventionKind, Critical, openedAt, now);
+
+    /// <summary>RAD-008-S3: the escalation chain of an OPEN intervention. Every covering in-force rule whose wait has elapsed since the opening is
+    /// one step of its own (shortest wait first, then name, then id), whatever its target: each step passes the intervention on to its own target
+    /// once, and a step whose target is unavailable stays visible as NO_RECIPIENT instead of being skipped. A claim (or a close) ends the chain.</summary>
+    public static Guid[] DueInterventionSteps(IEnumerable<EscalationRuleSnapshot> rules, string state, DateTimeOffset openedAt, DateTimeOffset now) =>
+        state != RemoteOperationPolicy.Open ? [] : [.. rules.Where(r => InterventionSourceKinds.Contains(r.SourceKind) &&
+                Covers(r.SourceKind, r.MinSeverity, r.Active, RemoteOperationPolicy.InterventionKind, Critical) &&
+                r.WaitMinutes is >= MinimumWaitMinutes and <= MaximumWaitMinutes && openedAt.AddMinutes(r.WaitMinutes) <= now)
+            .OrderBy(r => r.WaitMinutes).ThenBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.Id).Select(r => r.Id)];
 }
 
 /// <summary>What the engine knows about one tenant rule at evaluation time. TargetAvailable: the ROLE target is a fixed system bundle or a

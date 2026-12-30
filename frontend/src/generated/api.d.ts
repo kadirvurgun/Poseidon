@@ -40052,6 +40052,10 @@ export interface components {
             raisedAt: string;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: int32 */
+            step?: null | number;
+            /** Format: int32 */
+            waitMinutes?: null | number;
         };
         RemoteOperationEventCommand: {
             /** Format: uuid */
@@ -40195,6 +40199,7 @@ export interface components {
             maxNote: number;
             /** Format: date-time */
             now: string;
+            targetRoles?: null | components["schemas"]["RemoteOperationRoleOption"][];
         };
         RemoteOperationProfileApproveCommand: {
             /** Format: uint32 */
@@ -40218,6 +40223,8 @@ export interface components {
              * @default 0
              */
             openDelayMinutes: number;
+            /** Format: uuid */
+            overdueTargetRoleId?: null | string;
         };
         RemoteOperationProfileDto: {
             /** Format: uuid */
@@ -40249,6 +40256,8 @@ export interface components {
             provenance: string;
             /** Format: int32 */
             openDelayMinutes: number;
+            /** Format: uuid */
+            overdueTargetRoleId?: null | string;
         };
         RemoteOperationProfileOutcome: {
             profile: components["schemas"]["RemoteOperationProfileDto"];
@@ -40258,6 +40267,12 @@ export interface components {
             id: string;
             /** Format: uint32 */
             draftVersion?: null | number;
+        };
+        RemoteOperationRoleOption: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: null | string;
         };
         RenewalCapabilitiesDto: {
             /** Format: uuid */

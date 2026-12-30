@@ -86,7 +86,7 @@ public static class RemoteOperationPolicy
 
     // Field errors of a profile draft (empty = valid). The class and the ROC texts are the customer's words, stored as declared and never verified.
     public static Dictionary<string, string[]> ValidateProfile(string? autonomyClass, string? rocName, string? rocIdentifier, string? rocContact,
-        IReadOnlyCollection<string>? openOn, IReadOnlyCollection<string>? alarmClasses, int responseMinutes, int openDelayMinutes = 0)
+        IReadOnlyCollection<string>? openOn, IReadOnlyCollection<string>? alarmClasses, int responseMinutes, int openDelayMinutes = 0, Guid? overdueTargetRoleId = null)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         if (Text(autonomyClass, MaxCode) == null) errors["autonomyClass"] = [string.IsNullOrWhiteSpace(autonomyClass) ? "required" : "invalid"];
@@ -99,6 +99,8 @@ public static class RemoteOperationPolicy
         // RAD-008-S2: the delay belongs to the LINK_LOST rule only; without that rule it would wait for nothing.
         if (openDelayMinutes is < 0 or > MaxOpenDelayMinutes) errors["openDelayMinutes"] = ["out_of_range"];
         else if (openDelayMinutes > 0 && openOn != null && !openOn.Contains(LinkLost, StringComparer.Ordinal)) errors["openDelayMinutes"] = ["requires_link_rule"];
+        // RAD-008-S3: null = the people who may act on the vessel; a role is checked against the tenant's live roles by the server.
+        if (overdueTargetRoleId == Guid.Empty) errors["overdueTargetRoleId"] = ["invalid"];
         return errors;
     }
 
@@ -163,7 +165,9 @@ public static class RemoteOperationPolicy
 
     // RAD-008-S2 reminders (UXF-10 bridge). OVERDUE: the people who may act on the vessel are told once that the response time passed. ESCALATION: an
     // in-force company escalation rule (NotificationEscalationRulePolicy.DecideIntervention) passes an unclaimed intervention on to its target once
-    // (QA S2 #4: one escalation step per intervention, the shortest due rule; a chain of several rules is not followed - S3 candidate).
+    // (RAD-008-S3: every due rule is a step of its own, NotificationEscalationRulePolicy.DueInterventionSteps; one notice row per rule).
+    // The overdue notice goes to the people who may act on the vessel, or, when the ACTIVE profile names one (OverdueTargetRoleId, four eyes), to the
+    // holders of that role who may read the vessel (TargetKind ROLE); a role nobody can be reached through is NO_RECIPIENT, never a silent fallback.
     // Nobody to tell is recorded as NO_RECIPIENT and shown on the intervention; it is told as soon as somebody can be. Telling changes nothing of the intervention.
     public const string InterventionKind = "REMOTE_INTERVENTION";
     public const string OverdueNotice = "OVERDUE", EscalationNotice = "ESCALATION";
@@ -174,8 +178,10 @@ public static class RemoteOperationPolicy
     public static readonly string[] Topics = [OverdueTopic, EscalatedTopic];
     public static string TopicOf(string noticeKind) => noticeKind == EscalationNotice ? EscalatedTopic : OverdueTopic;
     public static bool NeedsOverdueNotice(string state, DateTimeOffset dueAt, DateTimeOffset now) => Overdue(state, dueAt, now);
-    // A notice row moves only from NO_RECIPIENT to RAISED (somebody can be told now) or names another rule while still nobody can be told.
+    // A notice row moves only from NO_RECIPIENT to RAISED (somebody can be told now) or stays NO_RECIPIENT; its rule never changes (one row per step).
     public static bool NoticeStep(string from, string to) => from == NoticeNoRecipient && to is NoticeRaised or NoticeNoRecipient;
+    // RAD-008-S3: the target kind of an overdue notice: null = the people who may act, ROLE = the role of the profile.
+    public static string? OverdueTargetKind(Guid? roleId) => roleId == null ? null : NotificationEscalationRulePolicy.RoleTarget;
     // The web route of the intervention page (RemoteOperationsWorkspace).
     public static string InterventionRoute(Guid vessel, Guid intervention) => $"/app/remote-operations/{intervention:D}?vessel={vessel:D}";
 }

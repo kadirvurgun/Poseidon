@@ -162,6 +162,94 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.False(await db.InterventionRequests.AnyAsync(i => i.OpeningSource == flapping, Ct));
         }
     }
+    // RAD-008-S3: every due company rule is one step of the chain (an unreachable step stays NO_RECIPIENT, a person named twice gets one inbox entry);
+    // the overdue notice goes to the role the approved profile names, never silently to somebody else.
+    [Fact]
+    [Trait("Category", "Integration")]
+    [Trait("Requirement", "RAD-008")]
+    public async Task S3_each_due_rule_is_a_step_of_the_chain_and_the_overdue_notice_goes_to_the_profile_role()
+    {
+        await using var host = QuietRemoteOpsHost(); using var client = Client(host);
+        Guid author = Guid.NewGuid(), approver = Guid.NewGuid(), system = Guid.NewGuid(), person = Guid.NewGuid(), tenant = seed.Tenants[0].Id;
+        var shoreOps = MembershipRoleBundles.Find("shore-ops")!.RoleId; var dpa = MembershipRoleBundles.Find("dpa-hseq")!.RoleId;
+        RemoteOpsActor(host.Services, author, "Human", RemoteOpsPeople); await Token(client);
+        var page = await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct));
+        Assert.Contains(page.TargetRoles!, r => r.Id == dpa && r.Code == "dpa-hseq");
+        // A role the tenant does not have is refused; the draft names a live one.
+        var refused = await Send(client, $"{RemoteOps}/profiles", new RemoteOperationProfileDraftCommand(Guid.NewGuid(), "FICTIONAL-REMOTE-CLASS", ["LINK_LOST"], 15,
+            DraftVersion: page.Draft?.Version, OverdueTargetRoleId: Guid.NewGuid()));
+        await PmsCode(refused, System.Net.HttpStatusCode.BadRequest, "validation_failed");
+        var draft = (await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles", new RemoteOperationProfileDraftCommand(Guid.NewGuid(), "FICTIONAL-REMOTE-CLASS",
+            ["LINK_LOST"], 15, DraftVersion: page.Draft?.Version, OverdueTargetRoleId: dpa)))).Profile;
+        Assert.Equal((Guid?)dpa, draft.OverdueTargetRoleId);
+        RemoteOpsActor(host.Services, approver, "Human", RemoteOpsPeople); await Token(client);
+        await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles/{draft.Id}/approve", new RemoteOperationProfileApproveCommand(draft.Version)));
+
+        var source = "FIC-ROC-" + Guid.NewGuid().ToString("N")[..6];
+        RemoteOpsIngestor(host.Services, system); await Token(client);
+        var opened = (await PmsOk<RemoteOperationEventOutcome>(await Send(client, $"{RemoteOps}/events/ingest",
+            new RemoteOperationIngestCommand(source, "evt-s3-lost", RemoteOperationPolicy.LinkLost, DateTimeOffset.UtcNow.AddMinutes(-1))))).Intervention!.Id;
+
+        // The person who may act holds shore-ops only, not the overdue role of the profile.
+        RemoteOpsActor(host.Services, person, "Human", RemoteOpsPeople);
+        var federation = host.Services.GetRequiredService<FederationSettings>();
+        federation.Memberships[0] = federation.Memberships[0] with { RoleReferences = [shoreOps.ToString("D")] };
+        await Token(client);
+        NotificationEscalationRule Rule(string name, int wait, Guid role) => new() { TenantId = tenant, Id = Guid.NewGuid(), Name = $"FICTIONAL {name} " + Guid.NewGuid().ToString("N")[..6],
+            SourceKind = RemoteOperationPolicy.InterventionKind, MinSeverity = NotificationEscalationRulePolicy.Info, WaitMinutes = wait, TargetKind = NotificationEscalationRulePolicy.RoleTarget,
+            TargetRoleId = role, Active = true, CreatedBy = "FICTIONAL", CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow };
+        // Step 1 and 3 reach the person; step 2 names a role nobody holds; step 4 is not due yet.
+        NotificationEscalationRule[] rules = [Rule("step one", 20, shoreOps), Rule("step two", 25, Guid.NewGuid()), Rule("step three", 30, shoreOps), Rule("not yet", 600, shoreOps)];
+        await using (var db = Db()) { db.NotificationEscalationRules.AddRange(rules); await db.SaveChangesAsync(Ct); }
+        try
+        {
+            var ahead = RemoteOpsMonitor(host.Services, TimeSpan.FromMinutes(40));
+            await Task.WhenAll(ahead.RunTenantAsync(tenant, Ct), ahead.RunTenantAsync(tenant, Ct)); await ahead.RunTenantAsync(tenant, Ct);
+            await using (var db = Db())
+            {
+                var notices = await db.RemoteInterventionNotices.AsNoTracking().Where(n => n.InterventionId == opened).ToArrayAsync(Ct);
+                var overdue = Assert.Single(notices, n => n.Kind == RemoteOperationPolicy.OverdueNotice);
+                Assert.Equal((RemoteOperationPolicy.NoticeNoRecipient, NotificationEscalationRulePolicy.RoleTarget, 0), (overdue.State, overdue.TargetKind, overdue.RecipientCount));
+                var steps = notices.Where(n => n.Kind == RemoteOperationPolicy.EscalationNotice).ToDictionary(n => n.EscalationRuleId!.Value);
+                Assert.Equal(3, steps.Count); Assert.DoesNotContain(rules[3].Id, steps.Keys);
+                Assert.Equal((RemoteOperationPolicy.NoticeRaised, 1), (steps[rules[0].Id].State, steps[rules[0].Id].RecipientCount));
+                Assert.Equal(RemoteOperationPolicy.NoticeNoRecipient, steps[rules[1].Id].State);
+                Assert.Equal((RemoteOperationPolicy.NoticeRaised, 1), (steps[rules[2].Id].State, steps[rules[2].Id].RecipientCount));
+                // Named by two steps, told once; nothing about the overdue role yet.
+                var inbox = await db.InboxNotices.AsNoTracking().Where(n => n.RecordId == opened && n.RecipientId == person).ToArrayAsync(Ct);
+                Assert.Equal([RemoteOperationPolicy.EscalatedTopic], inbox.Select(n => n.Topic).ToArray());
+            }
+            var view = (await PmsOk<RemoteOperationInterventionOutcome>(await client.GetAsync($"/api/v1/{RemoteOps}/interventions/{opened}", Ct))).Intervention;
+            Assert.Equal((RemoteOperationPolicy.Open, 1L), (view.State, view.Revision));
+            Assert.Equal(RemoteOperationPolicy.OverdueNotice, view.Notices[0].Kind);
+            Assert.Equal([1, 2, 3], view.Notices.Skip(1).Select(n => n.Step!.Value).ToArray());
+            Assert.Equal([20, 25, 30], view.Notices.Skip(1).Select(n => n.WaitMinutes!.Value).Order().ToArray());
+
+            // Nothing new to tell: a further run writes nothing for this intervention.
+            await RemoteOpsMonitor(host.Services, TimeSpan.FromMinutes(45)).RunTenantAsync(tenant, Ct);
+            await using (var db = Db()) Assert.Equal(4, await db.RemoteInterventionNotices.CountAsync(n => n.InterventionId == opened, Ct));
+
+            // The person now also holds the overdue role: the overdue notice reaches them, the unreachable step still waits.
+            federation.Memberships[0] = federation.Memberships[0] with { RoleReferences = [shoreOps.ToString("D"), dpa.ToString("D")] };
+            await RemoteOpsMonitor(host.Services, TimeSpan.FromMinutes(50)).RunTenantAsync(tenant, Ct);
+            await using (var db = Db())
+            {
+                var overdue = await db.RemoteInterventionNotices.AsNoTracking().SingleAsync(n => n.InterventionId == opened && n.Kind == RemoteOperationPolicy.OverdueNotice, Ct);
+                Assert.Equal((RemoteOperationPolicy.NoticeRaised, NotificationEscalationRulePolicy.RoleTarget, 1), (overdue.State, overdue.TargetKind, overdue.RecipientCount));
+                Assert.Equal(RemoteOperationPolicy.NoticeNoRecipient, (await db.RemoteInterventionNotices.AsNoTracking().SingleAsync(n => n.InterventionId == opened && n.EscalationRuleId == rules[1].Id, Ct)).State);
+                var topics = await db.InboxNotices.AsNoTracking().Where(n => n.RecordId == opened && n.RecipientId == person).Select(n => n.Topic).OrderBy(t => t).ToArrayAsync(Ct);
+                Assert.Equal([RemoteOperationPolicy.EscalatedTopic, RemoteOperationPolicy.OverdueTopic], topics);
+                var audit = await db.AuditEvents.Where(e => e.EntityType == "RemoteInterventionNotice" || e.EntityType == "RemoteOperationProfile").Select(e => e.ChangeSummary).ToArrayAsync(Ct);
+                Assert.DoesNotContain(audit, s => s != null && (s.Contains("FICTIONAL") || s.Contains(person.ToString()) || s.Contains(dpa.ToString())));
+            }
+        }
+        finally
+        {
+            await using var db = Db();
+            foreach (var row in await db.NotificationEscalationRules.Where(r => rules.Select(x => x.Id).Contains(r.Id)).ToArrayAsync(Ct)) { row.Active = false; row.Revision++; row.UpdatedAt = DateTimeOffset.UtcNow; }
+            await db.SaveChangesAsync(Ct);
+        }
+    }
     private async Task RemoteOpsDelayProfile(HttpClient client, IServiceProvider services, Guid author, Guid approver, int delay)
     {
         RemoteOpsActor(services, author, "Human", RemoteOpsPeople); await Token(client);

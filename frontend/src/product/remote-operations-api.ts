@@ -16,6 +16,7 @@ export type ProfileDraft = S['RemoteOperationProfileDraftCommand']
 export type EventCommand = S['RemoteOperationEventCommand']
 export type InterventionOpen = S['RemoteOperationInterventionOpenCommand']
 export type InterventionNotice = S['RemoteInterventionNoticeDto']
+export type RoleOption = S['RemoteOperationRoleOption']
 
 export const overviewStates = ['NOT_CONFIGURED', 'PENDING_APPROVAL', 'ACTIVE'] as const
 export const profileStates = ['DRAFT', 'ACTIVE', 'SUPERSEDED', 'DISCARDED', 'RETIRED'] as const
@@ -56,7 +57,8 @@ export function decodeProfile(v: unknown, vessel?: string): RemoteProfile {
   if (!object(v) || !isGuid(v.id) || !isGuid(v.vesselId) || (vessel && v.vesselId !== vessel) || !integer(v.revision) || !oneOf(v.state, profileStates) || !oneOf(v.kind, profileKinds) ||
     typeof v.autonomyClass !== 'string' || !text(v.rocName) || !text(v.rocIdentifier) || !text(v.rocContact) || !codes(v.openOn, openingTypes) || !codes(v.alarmClasses) ||
     !integer(v.responseMinutes) || !isGuid(v.draftedBy) || !time(v.draftedAt) || !optionalGuid(v.approvedBy) || !optionalTime(v.approvedAt) || !integer(v.version) ||
-    v.provenance !== remoteProvenance || !integer(v.openDelayMinutes) || (v.openDelayMinutes as number) < 0 || (v.openDelayMinutes as number) > limits.maxDelay) return invalid()
+    v.provenance !== remoteProvenance || !integer(v.openDelayMinutes) || (v.openDelayMinutes as number) < 0 || (v.openDelayMinutes as number) > limits.maxDelay ||
+    !(v.overdueTargetRoleId === undefined || optionalGuid(v.overdueTargetRoleId))) return invalid()
   // RAD-008-S2: the delay belongs to the LINK_LOST rule.
   if ((v.openDelayMinutes as number) > 0 && !(v.openOn as string[]).includes('LINK_LOST')) return invalid()
   // Only an approved revision (ACTIVE, SUPERSEDED by a later one, or RETIRED) names its approver; ACTIVE is a configuration, RETIRED a retirement.
@@ -78,9 +80,12 @@ export function decodeEvent(v: unknown, vessel?: string): RemoteEvent {
 }
 export function decodeNotice(v: unknown): InterventionNotice {
   if (!object(v) || !oneOf(v.kind, noticeKinds) || !oneOf(v.state, noticeStates) || !(v.targetKind === null || oneOf(v.targetKind, targetKinds)) || !integer(v.recipientCount) ||
-    (v.recipientCount as number) < 0 || !time(v.raisedAt) || !time(v.updatedAt)) return invalid()
-  // RAISED always reached somebody; NO_RECIPIENT nobody. Only an escalation names the kind of its target.
-  if ((v.state === 'RAISED') !== ((v.recipientCount as number) > 0) || (v.kind === 'ESCALATION') !== (v.targetKind !== null)) return invalid()
+    (v.recipientCount as number) < 0 || !time(v.raisedAt) || !time(v.updatedAt) || !(v.step == null || (integer(v.step) && (v.step as number) > 0)) ||
+    !(v.waitMinutes == null || integer(v.waitMinutes))) return invalid()
+  // RAISED always reached somebody; NO_RECIPIENT nobody. An escalation step names the kind of its target and its number; an overdue notice names
+  // the profile's role (ROLE) or nobody in particular (the people who may act) - RAD-008-S3.
+  if ((v.state === 'RAISED') !== ((v.recipientCount as number) > 0)) return invalid()
+  if (v.kind === 'ESCALATION' ? v.targetKind === null || v.step == null : (v.targetKind !== null && v.targetKind !== 'ROLE') || v.step != null) return invalid()
   return v as unknown as InterventionNotice
 }
 export function decodeIntervention(v: unknown, vessel?: string): Intervention {
@@ -90,7 +95,10 @@ export function decodeIntervention(v: unknown, vessel?: string): Intervention {
     !optionalGuid(v.claimedBy) || !optionalTime(v.claimedAt) || !optionalGuid(v.closedBy) || !optionalTime(v.closedAt) || !text(v.reason) || !text(v.actionTaken) ||
     !text(v.recipient) || !integer(v.revision) || !integer(v.version) || typeof v.canClaim !== 'boolean' || typeof v.canClose !== 'boolean' || !Array.isArray(v.notices)) return invalid()
   v.notices.forEach(decodeNotice)
-  if (new Set((v.notices as { kind: string }[]).map(n => n.kind)).size !== v.notices.length) return invalid()
+  // One overdue notice; the escalation steps numbered 1..n (RAD-008-S3 chain).
+  const notices = v.notices as { kind: string; step?: number | null }[]
+  const steps = notices.filter(n => n.kind === 'ESCALATION').map(n => n.step)
+  if (notices.filter(n => n.kind === 'OVERDUE').length > 1 || steps.some((step, i) => step !== i + 1)) return invalid()
   const closed = v.state === 'RESOLVED' || v.state === 'HANDED_OVER'
   // A closed intervention names the person and the reason; RESOLVED also the action taken, HANDED_OVER the recipient. Overdue is for a live one only.
   if (closed !== (v.closedBy !== null) || (closed && (v.reason === null || v.closedAt === null)) || (v.state === 'RESOLVED' && v.actionTaken === null) ||
@@ -103,7 +111,8 @@ export function decodeOverview(v: unknown, vessel: string): RemoteOverview {
     !Array.isArray(v.events) || !Array.isArray(v.interventions) || !integer(v.openInterventions) || !integer(v.overdueInterventions) || !integer(v.pendingOpenings) ||
     (v.pendingOpenings as number) < 0 || typeof v.canWrite !== 'boolean' ||
     typeof v.canConfigure !== 'boolean' || typeof v.canApprove !== 'boolean' || !codes(v.eventTypes, eventTypes) || !codes(v.personEventTypes, personEventTypes) ||
-    !codes(v.openingTypes, openingTypes) || !integer(v.maxNote) || (v.maxNote as number) < 1 || !time(v.now)) return invalid()
+    !codes(v.openingTypes, openingTypes) || !integer(v.maxNote) || (v.maxNote as number) < 1 || !time(v.now) ||
+    !(v.targetRoles == null || (Array.isArray(v.targetRoles) && v.targetRoles.every(r => object(r) && isGuid(r.id) && typeof r.code === 'string' && text(r.name))))) return invalid()
   if (v.active) { if (decodeProfile(v.active, vessel).state !== 'ACTIVE') invalid() }
   if (v.draft) { if (decodeProfile(v.draft, vessel).state !== 'DRAFT') invalid() }
   // The feature is ACTIVE only with an approved profile; a draft alone is PENDING_APPROVAL; nothing at all is NOT_CONFIGURED.

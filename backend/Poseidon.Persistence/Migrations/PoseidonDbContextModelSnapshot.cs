@@ -22830,14 +22830,19 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
-                    b.HasIndex("TenantId", "InterventionId", "Kind")
-                        .IsUnique();
-
                     b.HasIndex("TenantId", "VesselId", "InterventionId");
+
+                    b.HasIndex(new[] { "TenantId", "InterventionId" }, "IX_RemoteInterventionNotices_OneOverdue")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'OVERDUE'");
+
+                    b.HasIndex(new[] { "TenantId", "InterventionId", "EscalationRuleId" }, "IX_RemoteInterventionNotices_OneStep")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'ESCALATION'");
 
                     b.ToTable("RemoteInterventionNotices", "operations", t =>
                         {
-                            t.HasCheckConstraint("CK_RemoteInterventionNotice_Shape", "\"Kind\" IN ('OVERDUE','ESCALATION') AND \"State\" IN ('RAISED','NO_RECIPIENT') AND \"RecipientCount\" >= 0 AND ((\"State\" = 'RAISED') = (\"RecipientCount\" > 0)) AND \"UpdatedAt\" >= \"RaisedAt\" AND ((\"Kind\" = 'ESCALATION') = (\"EscalationRuleId\" IS NOT NULL AND \"TargetKind\" IN ('ROLE','PERSON'))) AND (\"Kind\" = 'ESCALATION' OR \"TargetKind\" IS NULL)");
+                            t.HasCheckConstraint("CK_RemoteInterventionNotice_Shape", "\"Kind\" IN ('OVERDUE','ESCALATION') AND \"State\" IN ('RAISED','NO_RECIPIENT') AND \"RecipientCount\" >= 0 AND ((\"State\" = 'RAISED') = (\"RecipientCount\" > 0)) AND \"UpdatedAt\" >= \"RaisedAt\" AND ((\"Kind\" = 'ESCALATION') = (\"EscalationRuleId\" IS NOT NULL)) AND (\"Kind\" <> 'ESCALATION' OR \"TargetKind\" IN ('ROLE','PERSON')) AND (\"Kind\" = 'ESCALATION' OR \"TargetKind\" IS NULL OR \"TargetKind\" = 'ROLE')");
                         });
                 });
 
@@ -22953,6 +22958,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<Guid?>("OverdueTargetRoleId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Provenance")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -23010,6 +23018,8 @@ namespace Poseidon.Persistence.Migrations
                             t.HasCheckConstraint("CK_RemoteOperationProfile_Delay", "\"OpenDelayMinutes\" BETWEEN 0 AND 1440 AND (\"OpenDelayMinutes\" = 0 OR \"OpenOn\" LIKE '%LINK_LOST%')");
 
                             t.HasCheckConstraint("CK_RemoteOperationProfile_Kind", "\"Kind\" IN ('CONFIGURATION','RETIREMENT') AND (\"Kind\" = 'RETIREMENT' OR \"State\" <> 'RETIRED') AND (\"Kind\" = 'CONFIGURATION' OR \"State\" NOT IN ('ACTIVE','SUPERSEDED'))");
+
+                            t.HasCheckConstraint("CK_RemoteOperationProfile_OverdueTarget", "\"OverdueTargetRoleId\" IS NULL OR \"OverdueTargetRoleId\" <> '00000000-0000-0000-0000-000000000000'");
 
                             t.HasCheckConstraint("CK_RemoteOperationProfile_Rule", "\"OpenOn\" IN ('','LINK_LOST','ALARM_RAISED','LINK_LOST,ALARM_RAISED') AND (\"AlarmClasses\" = '' OR \"OpenOn\" LIKE '%ALARM_RAISED%')");
 

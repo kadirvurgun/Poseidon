@@ -216,13 +216,13 @@ describe('RemoteOperationsWorkspace', () => {
     await userEvent.click(within(form).getByRole('checkbox', { name: /Link lost/ }))
     await userEvent.click(within(form).getByRole('button', { name: 'Save draft' }))
     await waitFor(() => expect(posts).toHaveLength(1))
-    expect(posts[0].body).toMatchObject({ openOn: ['LINK_LOST'], openDelayMinutes: 10 })
+    expect(posts[0].body).toMatchObject({ openOn: ['LINK_LOST'], openDelayMinutes: 10, overdueTargetRoleId: null })
   })
 
   it('RAD-008-S2: shows who was told as codes and a count, and "nobody could be told" as a warning, never success', async () => {
     interventionReply = () => json({ intervention: intervention({ notices: [
       { kind: 'OVERDUE', state: 'RAISED', targetKind: null, recipientCount: 2, raisedAt: at, updatedAt: at },
-      { kind: 'ESCALATION', state: 'NO_RECIPIENT', targetKind: 'ROLE', recipientCount: 0, raisedAt: at, updatedAt: at }] }), events: [lost] })
+      { kind: 'ESCALATION', state: 'NO_RECIPIENT', targetKind: 'ROLE', recipientCount: 0, raisedAt: at, updatedAt: at, step: 1 }] }), events: [lost] })
     const { container } = open(`/app/remote-operations/${interventionId}?vessel=${ship}`)
     const notices = await screen.findByTestId('intervention-notices')
     const overdue = within(notices).getByText('Overdue notice to the people who may act').closest('li')!
@@ -233,6 +233,59 @@ describe('RemoteOperationsWorkspace', () => {
     expect(container.querySelector('[data-tone="success"]')).toBeNull()
     // Telling changed nothing: the intervention is still open and claimable.
     expect(screen.getByTestId('intervention')).toHaveAttribute('data-state', 'OPEN')
+  })
+
+  it('RAD-008-S3: lists every step of the escalation chain with its number and wait, an unreachable step as a warning', async () => {
+    interventionReply = () => json({ intervention: intervention({ notices: [
+      { kind: 'OVERDUE', state: 'NO_RECIPIENT', targetKind: 'ROLE', recipientCount: 0, raisedAt: at, updatedAt: at },
+      { kind: 'ESCALATION', state: 'RAISED', targetKind: 'ROLE', recipientCount: 1, raisedAt: at, updatedAt: at, step: 1, waitMinutes: 20 },
+      { kind: 'ESCALATION', state: 'NO_RECIPIENT', targetKind: 'PERSON', recipientCount: 0, raisedAt: at, updatedAt: at, step: 2, waitMinutes: 25 },
+      { kind: 'ESCALATION', state: 'RAISED', targetKind: 'ROLE', recipientCount: 1, raisedAt: at, updatedAt: at, step: 3, waitMinutes: null }] }), events: [lost] })
+    const { container } = open(`/app/remote-operations/${interventionId}?vessel=${ship}`)
+    const notices = await screen.findByTestId('intervention-notices')
+    const steps = [...notices.querySelectorAll('li[data-kind="ESCALATION"]')]
+    expect(steps.map(li => li.getAttribute('data-step'))).toEqual(['1', '2', '3'])
+    expect(steps[0]).toHaveTextContent('Step 1'); expect(steps[0]).toHaveTextContent('after 20 min')
+    expect(within(steps[1] as HTMLElement).getByText('Nobody could be told')).toHaveAttribute('data-tone', 'warning')
+    expect(steps[2]).not.toHaveTextContent('after')
+    const overdue = notices.querySelector('li[data-kind="OVERDUE"]')!
+    expect(overdue).toHaveTextContent('Target: role'); expect(within(overdue as HTMLElement).getByText('Nobody could be told')).toHaveAttribute('data-tone', 'warning')
+    expect(container.querySelector('[data-tone="success"]')).toBeNull()
+  })
+
+  it('RAD-008-S3: refuses a chain whose steps are not numbered 1..n, a second overdue notice and an overdue notice naming a person', () => {
+    const step = (n: number) => ({ kind: 'ESCALATION', state: 'RAISED', targetKind: 'ROLE', recipientCount: 1, raisedAt: at, updatedAt: at, step: n })
+    const overdue = { kind: 'OVERDUE', state: 'RAISED', targetKind: null, recipientCount: 1, raisedAt: at, updatedAt: at }
+    expect(decodeIntervention(intervention({ notices: [overdue, step(1), step(2)] })).notices).toHaveLength(3)
+    expect(() => decodeIntervention(intervention({ notices: [step(2)] }))).toThrow()
+    expect(() => decodeIntervention(intervention({ notices: [step(1), step(1)] }))).toThrow()
+    expect(() => decodeIntervention(intervention({ notices: [{ ...step(1), step: null }] }))).toThrow()
+    expect(() => decodeIntervention(intervention({ notices: [overdue, overdue] }))).toThrow()
+    expect(() => decodeIntervention(intervention({ notices: [{ ...overdue, targetKind: 'PERSON' }] }))).toThrow()
+    expect(() => decodeIntervention(intervention({ notices: [{ ...overdue, step: 1 }] }))).toThrow()
+    expect(decodeIntervention(intervention({ notices: [{ ...overdue, targetKind: 'ROLE' }] })).notices).toHaveLength(1)
+  })
+
+  it('RAD-008-S3: the overdue notice target is a role of the list or the acting people, sent with the draft and shown on the profile', async () => {
+    const dpa = '88888888-8888-4888-8888-888888888881', ops = '88888888-8888-4888-8888-888888888882', gone = '88888888-8888-4888-8888-888888888883'
+    const roles = [{ id: dpa, code: 'dpa-hseq', name: null }, { id: ops, code: 'FIC_OPS', name: 'FICTIONAL shore desk' }]
+    overviewReply = () => json(overview({ state: 'ACTIVE', active: profile({ state: 'ACTIVE', approvedBy: me, approvedAt: at, overdueTargetRoleId: gone }), targetRoles: roles }))
+    postReply = () => json({ profile: profile({ overdueTargetRoleId: ops }) })
+    open(`/app/remote-operations?vessel=${ship}`)
+    // A role that is no longer offered is a warning, never a silent default.
+    expect(await screen.findByTestId('overdue-target-unknown')).toHaveAttribute('data-tone', 'warning')
+    await userEvent.click(await screen.findByRole('button', { name: 'New profile draft' }))
+    const form = await screen.findByTestId('profile-form')
+    const select = within(form).getByTestId('overdue-target') as HTMLSelectElement
+    expect(select.value).toBe(gone)
+    await userEvent.click(within(form).getByRole('button', { name: 'Save draft' }))
+    expect(within(form).getByTestId('profile-errors')).toHaveTextContent('Choose a role from the list for the overdue notice.')
+    expect(posts).toHaveLength(0)
+    expect([...select.options].map(o => o.textContent)).toContain('FICTIONAL shore desk (FIC_OPS)')
+    await userEvent.selectOptions(select, ops)
+    await userEvent.click(within(form).getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].body).toMatchObject({ overdueTargetRoleId: ops })
   })
 
   it('checks the note length from maxNote before sending a person event', async () => {
