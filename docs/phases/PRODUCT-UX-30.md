@@ -1,6 +1,6 @@
 # PRODUCT-UX-30 — RAD-008-S3 uzaktan operasyon: yükseltme zinciri ve süre aşımı bildirim hedefi (müşteri ayarı)
 
-Durum: S3 AUTHORED_LOCALLY_VALIDATED (ac8175cf). PG vakası CI'da koşacak. Canonical kabul değildir; pilot/uzman kapıları açık.
+Durum: S3 CI_VALIDATED (CI 52738075224, ac8175cf, 8/8 yeşil; PG `S3_each_due_rule_...` dahil). QA düzeltmeleri (b89cd8f3) yerelde doğrulandı; CI'ları sonraki koşuda. Canonical kabul değildir; pilot/uzman kapıları açık.
 Kaynak: `docs/requirements/po-rad-20261210.md:16` (RAD-008), tasarım `docs/analysis/rad-008-remote-operations-20261230.md` §3 ("Süre aşımında UXF-10 yükseltmesi"), §5.2 (açılış/süre kuralları müşteri ayarı). S2: `docs/phases/PRODUCT-UX-29.md` (S3 adayları). Canonical 121 iş / 970 SP sayımına girmez.
 
 ## Teslim edilen davranış
@@ -51,7 +51,7 @@ Düzeltme sonrası (yerel): build 0/0, pending yok, API unit 1020/1020, Domain R
 | Script'ler (i18n_untranslated, s1_audit_contract, endpoint_profiles, pre_pilot_security_gate, regression_inventory) | 44/44 |
 | vitest RemoteOperationsWorkspace | 21/21 (QA sonrası 22/22); i18n + NoticeBell + NotificationEscalationRules 102/102 |
 | tsc -b / eslint (değişen dosyalar) / i18n eksik anahtar | 0 / temiz / 0 |
-| PG `RemoteOperationMonitorApiTests` (yeni `S3_each_due_rule_...` dahil) | yerelde DEFERRED (Docker kapalı); CI'da koşacak |
+| PG `RemoteOperationMonitorApiTests` (yeni `S3_each_due_rule_...` dahil) | yerelde DEFERRED (Docker kapalı); CI 52738075224'te GEÇTİ |
 
 ## Açık / sonraki
 - S4 adayları: e-posta kanalı ve kişi bazlı kapatma tercihi; entegrasyon için oturum+CSRF dışı servis taşıması (UXF-05). İkisi de kimlik dalına bağlıdır.

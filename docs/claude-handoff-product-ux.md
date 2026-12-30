@@ -26,7 +26,7 @@ Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü �
    - Aynı commit'te: migration `20261230105246_Rad008S3ChainAndOverdueTarget`, API alanları (`step`, `waitMinutes`, `targetRoles`), web (rol seçimi, numaralı adımlar), 17 dil.
    - Bağımsız QA: blocker yok. Düzeltilenler b89cd8f3'te: #1 (yetkisiz okuyucuya yanlış "rol yok" uyarısı), #4, #5, #6, #7, #8. Belgelenenler: #2 (geri alma prosedürü) ve #3. Açık kalan: #9 nit.
    - Yerel: build 0/0, pending yok, Domain 3675/3675, Persistence 421/421, API unit 1020/1020, script'ler 44/44, vitest 22/22 (+i18n vb. 102/102), tsc/eslint/i18n temiz. PG `S3_each_due_rule_...` DEFERRED, CI'da koşacak.
-   - **CI 52738075224 (ac8175cf) oturum sonunda hâlâ koşuyordu.** b89cd8f3 ve bu not, o koşu bitince push edildi (aşağıdaki son satıra bakın). **Sıradaki oturum önce bu iki koşuya baksın;** kırmızıysa CI protokolünü uygula. Yeni SQL (`Count` + `ruleIds.Contains`) Npgsql'de ilk kez CI'da çevriliyor.
+   - **CI 52738075224 (ac8175cf): 8/8 YEŞİL.** PG `S3_each_due_rule_...` dahil; yeni SQL (`Count` + `ruleIds.Contains`) Npgsql'de çevrildi. b89cd8f3 (QA düzeltmeleri) ve bu not o koşudan sonra push edildi. **Sıradaki oturum önce bu son koşuya baksın;** kırmızıysa CI protokolünü uygula.
    - Varsayımlar:
      - E-posta kanalı ve servis taşıması (UXF-05) bu pakette yok. İkisi de kimlik dalının alanında (`IdentityMailOutbox`, servis kimlik doğrulaması), bu yüzden S4'e kaldı.
      - Rol hedefinde alıcı için `remoteops.read` + gemi kapsamı yeterli.
