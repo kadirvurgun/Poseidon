@@ -5585,7 +5585,10 @@
       "colNotes": "说明",
       "reason_SOURCE_WITHHELD": "您无权查看此列表中的记录。",
       "reason_SOURCE_UNREADABLE": "无法读取源记录。",
-      "reason_QUERY_LIMIT_EXCEEDED": "列表超出读取上限；请选择一艘船舶以缩小范围。"
+      "reason_QUERY_LIMIT_EXCEEDED": "列表超出读取上限；请选择一艘船舶以缩小范围。",
+      "colOwner": "负责人",
+      "ownerYou": "您",
+      "inboxIncomplete": "部分列表无法读取，因此此列表可能不完整。所以菜单徽标显示 ? 而不是数字。"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "您无法查看此作业的所有拖轮，因此不能申请关闭或作出决定。由能查看全部拖轮的人员办理。",
@@ -9023,7 +9026,15 @@
       "entity_hr_shift_roster": "排班表",
       "actor_Withheld": "已隐去（不显示报告人）",
       "openRecord": "打开记录",
-      "applyFilters": "应用筛选"
+      "applyFilters": "应用筛选",
+      "personFilter": "人员",
+      "personSearch": "按姓名搜索（至少 2 个字符）",
+      "personAll": "所有人员",
+      "personChosen": "所选人员",
+      "personNone": "未找到您有权查看姓名的人员。",
+      "personMore": "还有更多匹配项；请输入更多姓名字符。",
+      "actorGrouped": "按人员分组：同一人员的记录排在一起；各组不按姓名排序。人员被隐藏的记录归为一组。",
+      "pageTooDeep": "此页在列表中过于靠后（最多可跳过 10,000 条记录）。请按日期范围、人员或记录类型缩小列表。"
     },
     "RouteStates_copy": {
       "notFoundTitle": "未找到页面",
@@ -10339,7 +10350,10 @@
       "pause_owner_unavailable": "所有者没有有效账户",
       "pause_owner_permission_lost": "所有者失去了数据源权限",
       "pause_owner_email_unverified": "所有者没有已验证的电子邮箱",
-      "pause_repeated_failures": "连续失败"
+      "pause_repeated_failures": "连续失败",
+      "arHiddenModulesHigh": "{{count}} 个模块已隐藏；其中 {{high}} 个的级别不是“无”：{{names}}。",
+      "arHiddenModulesNone": "{{count}} 个模块已隐藏；其中没有级别不是“无”的模块。",
+      "arShowModules": "选择列"
     },
     "DesignCards_tsx_copy": {
       "myWork": "我的待办",
@@ -17157,6 +17171,54 @@
       "st_OBSERVED": "已观测",
       "st_NO_MMSI": "未登记 MMSI",
       "st_NO_OBSERVATION": "无观测"
+    },
+    "NewRecordVessel_tsx_copy": {
+      "startTitle": "新记录",
+      "choose": "选择船舶",
+      "startHint": "表单的其他字段将按所选船舶的权限和列表打开。",
+      "required": "请选择记录所属的船舶。",
+      "continue": "继续",
+      "changeHint": "更改船舶后，表单将按所选船舶的权限和列表重新打开。",
+      "discard": "表单将为另一艘船舶重新打开。您输入的值尚未保存，将被丢弃。"
+    },
+    "FleetSummary_tsx_copy": {
+      "title": "船队概览",
+      "intro": "顶部栏未选择船舶。您可读取的每艘船舶为一行；打开某行即为该船舶打开本页，并将其设为顶部栏船舶。",
+      "state": "本页状态",
+      "unknown": "未知 · 打开船舶时读取",
+      "noVessels": "没有您可读取的船舶。",
+      "loadError": "无法读取船舶列表。",
+      "kind": "类型"
+    },
+    "FilesSection_tsx_copy": {
+      "title": "文件",
+      "loading": "正在加载文件…",
+      "denied": "您无权访问此记录的文件。",
+      "readFailed": "无法加载文件。",
+      "retry": "重试",
+      "empty": "此记录尚未附加文件。",
+      "abandoned": "上传未完成",
+      "unfinished": "正在上传或检查",
+      "open": "打开",
+      "withdraw": "移除",
+      "withdrawQuestion": "从记录中移除此文件？它仍保留在审计记录中。",
+      "withdrawConfirm": "是，移除",
+      "cancel": "取消",
+      "unavailable": "文件存储当前不可用；只能显示现有文件。",
+      "working": "正在上传…",
+      "add": "添加文件",
+      "rules": "接受的类型：{{types}}，最大 {{size}}。",
+      "note": "附加的文件不代表文件已核实；证据引用字段保持不变。",
+      "typeOrSize": "不接受此文件。仅上传 {{types}}，最大 {{size}}。",
+      "pdfEncrypted": "PDF 受保护，无法检查；请上传未受保护的副本。",
+      "limit": "此记录已达到文件上限，或未完成的上传过多。",
+      "uploadFailed": "无法上传文件；请重试。",
+      "uploaded": "文件已上传并检查。",
+      "openFailed": "无法打开文件。",
+      "withdrawn": "文件已从记录中移除。",
+      "changed": "文件在此期间已更改；列表已刷新。",
+      "withdrawFailed": "无法移除文件。",
+      "truncated": "此记录的文件或未完成的上传多于此处列出的数量；此处显示前 50 个文件和您最近的 10 次上传尝试。"
     }
   },
   "pairs": {

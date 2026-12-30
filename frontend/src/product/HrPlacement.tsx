@@ -8,6 +8,7 @@ import { LeaveBadge, type LeaveCtx } from './HrLeaveScreens'
 import { Changes, HrForm, HrState, options, PersonName, showTime, useHrData, value, word, type Field } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
 import { presentTitle } from '../lib/synthetic-text'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // OPEN-HR: department, position and manager of a person, and the company's checklist (52.01, paragraph:206-211, 313-318). Used inside pages whose copy already holds the leave and contract words.
 type PlaceCtx = Omit<LeaveCtx, 't'> & { t: LeaveCtx['t'] & (typeof ruleCopy)['en'] & (typeof placementCopy)['en'] }
@@ -22,7 +23,7 @@ export function Placements({ ctx: shared, employment: e }: { ctx: Ctx; employmen
       writes ? hrApi.employments('legalEntityId', e.legalEntityId, signal) : null])
     return { places, departments: departments?.items.filter(x => x.state === 'Active') ?? [], colleagues: colleagues?.items.filter(x => x.state === 'Active' && x.id !== e.id) ?? [] }
   })
-  return <section aria-label={t.place}><h3>{t.place}</h3><p>{t.placeHint}</p>
+  return <section aria-label={t.place}><h3>{t.place}</h3><AboutNote><p>{t.placeHint}</p></AboutNote>
     {!data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <>
       {data.places.items.length === 0 ? <p data-state="empty">{t.noPlace}</p> : <ul className="hr-list">{data.places.items.map(x => <PlaceRow key={x.id} ctx={ctx} row={x} fields={placeFields(ctx, data, x)}/>)}</ul>}
       {data.places.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}

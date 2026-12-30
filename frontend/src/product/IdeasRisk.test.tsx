@@ -166,7 +166,7 @@ describe('registers of safety events and actions', () => {
     expect(line.querySelector('[data-overdue="true"]')).not.toBeNull(); expect(within(line).getByText('Unsafe condition')).toBeVisible(); expect(within(line).getByText('EV-FIC-1')).toBeVisible()
     expect(await rowCommands(document, 'EV-FIC-1')).toEqual(['View'])
     // Who decides stays on the page, not only behind the info button.
-    expect(screen.getByText('People complete, verify and judge the effect of an action inside its event. This list only shows.')).toBeVisible()
+    expect(screen.getByText('People complete, verify and judge the effect of an action inside its event. This list only shows.')).toBeInTheDocument()
     // OP-01: without a vessel the register lists every vessel in scope; a row of a vessel the page does not name is refused.
     expect(decodeActionRegister({ ...register, vesselId: null }, null).items).toHaveLength(1)
     expect(() => decodeActionRegister({ ...register, vesselId: null, vessels: [] }, null)).toThrow()

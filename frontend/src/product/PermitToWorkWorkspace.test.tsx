@@ -77,7 +77,9 @@ describe('contract and helpers', () => {
 describe('screens', () => {
   it('register lists permits with stage and authorization, and names the missing company rule', async () => {
     open('/app/ptw-center', permit())
-    expect(await screen.findByText('People decide every permit. This page grants no legal permit and activates none by itself.')).toBeVisible()
+    // UAT-QA-031: the standing explanation is in the list header's closed About note: in the document, not in sight until opened.
+    const about = await screen.findByText('People decide every permit. This page grants no legal permit and activates none by itself.')
+    expect(about.closest('details')).not.toBeNull(); expect(about.closest('details')).not.toHaveAttribute('open')
     expect(await screen.findByText('FICTIONAL-PTW-1')).toBeInTheDocument()
     expect(screen.getByText('FICTIONAL-V1 · Synthetic Ship', { selector: 'td *, td' })).toBeInTheDocument()
     expect(screen.getByText('The company has not approved gas limits yet.')).toBeInTheDocument()

@@ -427,6 +427,7 @@ public sealed class PoseidonDbContext(
     public DbSet<SafetyActionStep> SafetyActionSteps => Set<SafetyActionStep>();
     public DbSet<SafetyEventReceipt> SafetyEventReceipts => Set<SafetyEventReceipt>();
     public DbSet<SafetyEventFile> SafetyEventFiles => Set<SafetyEventFile>();
+    public DbSet<RecordFile> RecordFiles => Set<RecordFile>();
     public DbSet<SafetyRecord> SafetyRecords => Set<SafetyRecord>();
     public DbSet<SafetyRecordRevision> SafetyRecordRevisions => Set<SafetyRecordRevision>();
     public DbSet<TugWeatherRecord> TugWeatherRecords => Set<TugWeatherRecord>();
@@ -891,6 +892,8 @@ public sealed class PoseidonDbContext(
         model.Entity<VdrSetting>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VdrIntake>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         SafetyEventFileStorage.Configure(model);
+        RecordFileStorage.Configure(model);
+        model.Entity<RecordFile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         SafetyRecordStorage.Configure(model);
         SmsReviewStorage.Configure(model);
         EmissionStorage.Configure(model);
@@ -1744,6 +1747,7 @@ public sealed class PoseidonDbContext(
         TowageStorage.Guard(changes);
         SafetyEventStorage.Guard(changes);
         SafetyEventFileStorage.Guard(changes);
+        RecordFileStorage.Guard(changes);
         SafetyRecordStorage.Guard(changes);
         TugWeatherStorage.Guard(changes);
         SmsReviewStorage.Guard(changes);

@@ -11,6 +11,7 @@ import { factValue } from './RecordReferences';
 import type { ShipOpsHistory, ShipOpsPage, ShipOpsRecord } from './ship-operations-api';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { AboutNote } from '../components/patterns/AboutNote'
 // DEV-101: sof_state is server-owned per revision (DRAFT, or FINAL only from a recorded human finalization).
 // Show the recorded lifecycle state of this exact revision; anything else stays its fact state, never FINAL.
 export function sofStateLabel(fact: ShipOpsRecord['fields'][string] | undefined, en: boolean) {
@@ -30,7 +31,7 @@ export function ShipOpsRecordSummary({ value, language, compact = false, context
     <div className="ship-operations-status-line"><Badge tone="neutral">{localizedText(en, "pairs.m_c01bd20fcdef047d")}</Badge><Badge tone="warning">{localizedText(en, "pairs.m_6edb7d9a4aca3fd7")}</Badge><Badge tone="neutral">{value.currentRevision ? (localizedText(en, "pairs.m_1a3d3c3350a777f0")) : (localizedText(en, "pairs.m_ff547086f1eac9a3"))}</Badge></div>
     <p>r{value.revision} · <DateTimeText value={value.savedAt}/> · {value.provenance === 'SyntheticUnverified' ? (localizedText(en, "pairs.m_30fec0acc3d134b1")) : (localizedText(en, "pairs.m_f80308c1376523e6"))}</p>
     <dl className="ship-operations-summary-grid">{definitions.map(field => { const fact = value.fields[field.key]; return <div key={field.key}><dt>{localizedLabel(field, en)}{field.key.endsWith('_mt') ? ' (mt)' : ''}</dt><dd>{fact.state === 'Known' ? field.type === 'Code' ? shipOpsOptionLabel(fact.value!, en) : field.type === 'Instant' ? <DateTimeText value={fact.value}/> : factValue(field.key, fact.value) : shipOpsFactLabel(fact.state, en)}</dd></div>; })}</dl>
-    {!compact && <>{!contextOnly && <p>{localizedText(en, "pairs.m_8164fd4adb2de542")}</p>}
+    {!compact && <>{!contextOnly && <AboutNote><p>{localizedText(en, "pairs.m_8164fd4adb2de542")}</p></AboutNote>}
       <dl className="ship-operations-summary-grid">{shipOpsFields(value.kind).filter(field => field.readOnly && field.key !== 'vessel_id').map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd>{field.key === 'compliance_state' ? (localizedText(en, "pairs.m_6edb7d9a4aca3fd7")) : field.key === 'verification_state' ? (localizedText(en, "pairs.m_c74b3cb63ce89b56")) : sofStateLabel(value.fields[field.key], en)}</dd></div>)}</dl>
     </>}
     <details><summary>{localizedText(en, "pairs.m_1cf31dc53d715270")}</summary><p>{value.id} / {value.revision} / {value.version}</p><SystemValue value={value.hash}/><p><SystemValue value={value.sourceVersion}/></p><dl className="ship-operations-summary-grid">{mutableShipOpsFields(value.kind).map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd className="ship-operations-declared-text">{value.fields[field.key].state === 'Known' ? field.type === 'Code' ? shipOpsOptionLabel(value.fields[field.key].value!, en) : factValue(field.key, value.fields[field.key].value) : shipOpsFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl><ul>{value.blockers.map(code => <li key={code}>{shipOpsBlockerLabel(code, en)} · <SystemValue value={code}/></li>)}</ul></details>

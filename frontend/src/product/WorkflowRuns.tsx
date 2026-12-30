@@ -21,6 +21,7 @@ import { StepProgress, type ProgressStep } from '../components/patterns/StepProg
 import { FlowDiagram, useManageCopy } from '../components/manage'
 import type { Content, Node } from './workflow-api'
 import { presentationText } from '../i18n/presentation'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // 54.03 §7-9 and §12: the settings a company enters, the runs of a published text and the tasks of the reader. The decision on a record has no
 // control here; it is given on the page of its module.
@@ -62,7 +63,7 @@ export function SettingDetail({ record: s, x, busy, send, go, onEdit, problem }:
   return <DefinitionPanel title={settingName(s.kind, s.subjectType, x)} code={`${i.versionNo} ${s.versionNo}`} stage={definitionStage(s.state)} onClose={() => go(`${screen}?tab=settings`)} testId="workflow-setting">
     {problem && <div role="alert" className="risk-banner risk-banner-incomplete"><p>{problem}</p></div>}
     <p><State state={s.state} x={x}/> {i.versionNo} {s.versionNo}{s.provenance === 'SyntheticUnverified' && <> · <SystemValue value={s.provenance}/></>}</p>
-    <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(s.company.code, s.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{s.approvedVersionNo ?? x.t.notSet}</dd></dl><p className="risk-note">{w.companyRule}</p>
+    <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(s.company.code, s.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{s.approvedVersionNo ?? x.t.notSet}</dd></dl><AboutNote><p>{w.companyRule}</p></AboutNote>
     {s.calendar && <CalendarView calendar={s.calendar} record={s} x={x}/>}
     {s.approvers && <ApproversView approvers={s.approvers} people={s.people} x={x}/>}
     {s.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{s.missing.map(code => <li key={code} data-missing={code}>{missingText(code, [], x)}</li>)}</ul></>}
@@ -209,7 +210,7 @@ const taskState = (v: Task, x: WorkflowCopy) => v.state === 'OPEN' ? word(x.w, '
 
 export function Tasks({ view, x, go }: Pick<Props, 'x' | 'go'> & { view: MyTasks }) {
   const { w } = x
-  return <section className="risk-panel" aria-label={w.tasksTab}><h2>{w.tasksTab}</h2><p className="risk-note">{w.tasksNote}</p><p><small>{utc(view.asOf)}</small></p>{!view.items.length ? <p role="status">{w.noTasks}</p> : <ul className="risk-list">{view.items.map(v => <li key={v.id} data-phase={v.phase}>
+  return <section className="risk-panel" aria-label={w.tasksTab}><h2>{w.tasksTab}</h2><AboutNote><p>{w.tasksNote}</p></AboutNote><p><small>{utc(view.asOf)}</small></p>{!view.items.length ? <p role="status">{w.noTasks}</p> : <ul className="risk-list">{view.items.map(v => <li key={v.id} data-phase={v.phase}>
       <strong>{name(subjectName(v.subjectType, x), v.reference)}</strong> · {v.label ?? (v.step !== null ? stepName(v.step, x) : w.k_APPROVAL)} · {word(w, 'ph_', v.phase)}{v.role === 'ESCALATION' && <> · {w.escalatedToYou}</>}{v.role === 'DEPUTY' && <> · {w.deputyForYou}</>}<br/><small>{w.dueAt}: {utc(v.dueAt)}</small>
       {v.readable ? <EnterpriseActions><Button variant="outline" size="sm" onClick={() => go(runHref(v.instanceId))}>{w.openRun}</Button>{v.href && <Button variant="outline" size="sm" onClick={() => go(v.href!)}>{w.openRecord}</Button>}</EnterpriseActions> : <p className="risk-note">{w.hiddenRecord}</p>}</li>)}</ul>}
     {view.total > view.items.length && <p className="risk-note">{w.firstRows}</p>}</section>

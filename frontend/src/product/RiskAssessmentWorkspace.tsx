@@ -381,7 +381,8 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
     ...state.links.flatMap((l, i) => l.token && state.links.findIndex(x => x.kind === l.kind && linkRequest(x).id === linkRequest(l).id) === i ? [] : [{ fieldId: `risk-link-${i}`, label: `${t.links} ${i + 1}` }]),
   ].map(x => ({ ...x, message: patternText('field.required') })), check = useFormAttempt(open)
   const errorOf = (id: string) => ({ id: `${id}-error`, message: check.of(id) }), invalid = (id: string) => invalidProps(check.of(id), `${id}-error`)
-  return <RecordForm columns label={t.edit} className="risk-editor-frame" errors={check.shown} errorAttempt={check.attempt} policyNote aside={<RecordSummaryPanel title={patternText('checks')} items={checks}/>}>
+  // QA-007: the editor also opens in place (offline); only an assessment that has no record yet is a new one.
+  return <RecordForm columns newRecord={!state.record} label={t.edit} className="risk-editor-frame" errors={check.shown} errorAttempt={check.attempt} policyNote aside={<RecordSummaryPanel title={patternText('checks')} items={checks}/>}>
   <section className="risk-editor form-sheet" aria-label={t.edit}>{guard}
     {editor.queued && <StateMessage kind="info" data-testid="risk-editor-queued"
       title={riskOfflineCopy[language].editorFromQueue.replace('{{time}}', formatInstant(new Date(editor.queued.capturedAt), { locale: language }))}/>}

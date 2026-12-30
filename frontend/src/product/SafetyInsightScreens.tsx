@@ -14,6 +14,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { codeLabel } from '../lib/code-label'
 import { presentTitle } from '../lib/synthetic-text'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 const unread = (pairs: readonly (readonly [string, string])[], x: SafetyCopy) => { const gaps = pairs.filter(([, state]) => state !== 'AVAILABLE')
   return gaps.length > 0 && <div className="technical-banner" role="status"><ul>{gaps.map(([label, state]) => <li key={label} data-state={state}>{label}: {word(x.t, 'sst_', state)}</li>)}</ul></div> }
@@ -98,7 +99,7 @@ function FleetRead({ period, screen, x, go }: SafetyScreenProps & { period: { fr
   return <Read load={load} x={x}>{view => {
     if (view.state === 'UNKNOWN') return <Panel title={x.s.list}><Unavailable reason={view.reason} x={x}/></Panel>
     const learning = view.items.filter(e => e.investigationApproved), found = screen === 'fleet-risk-clusters' ? patterns(view.items) : []
-    return <><p className="technical-banner" role="status" data-state={view.metricState}>{x.o.metricNote}</p><p className="technical-note">{x.o.confidentialNote}</p>
+    return <><p className="technical-banner" role="status" data-state={view.metricState}>{x.o.metricNote}</p><AboutNote><p>{x.o.confidentialNote}</p></AboutNote>
       {screen === 'safety-performance' ? <Panel title={x.s.list}><Grid rows={view.items} id={e => e.eventId} columns={columns} search={e => name(e.vesselCode, name(e.eventNo, e.summary))} caption={x.s.list} x={x} tally={false}/></Panel>
         : screen === 'fleet-learning' ? (learning.length === 0 ? <Panel title={x.s.list}><p role="status">{x.o.noLearning}</p></Panel> : learning.map(e => <Panel key={e.eventId} title={name(e.eventNo, e.summary)}>
           <p>{name(e.vesselCode, e.vesselName)} · {category(e.category)} · {e.operationContext === null ? x.t.unknown : word(x.e, 'ctx_', e.operationContext)} · {event(e)}</p>
@@ -106,7 +107,7 @@ function FleetRead({ period, screen, x, go }: SafetyScreenProps & { period: { fr
           {e.uncertainties.length > 0 && <><h3>{x.e.uncertainties}</h3>{list(e.uncertainties)}</>}
           {e.barriers.length > 0 && <><h3>{x.e.barriers}</h3>{list(e.barriers.map(b => <>{presentTitle(b.name)} · {word(x.e, 'bp_', b.performance)}</>))}</>}
           <h3>{x.e.actionsHeading}</h3>{list(e.actions.map(a => <>{presentTitle(a.title)} · {word(x.e, 'as_', a.state)} · {x.e.effectiveness}: {effectName(a.effectiveness, x)}</>))}{!e.actions.length && <p>{x.e.noActions}</p>}<h3>{x.o.details}</h3><EventFacts event={e} x={x}/></Panel>))
-        : <><p className="technical-note">{x.o.patternNote}</p>{found.length === 0 ? <Panel title={x.s.list}><p role="status">{x.o.noPattern}</p></Panel> : found.map(g => <Panel key={g.kind + g.value} title={`${g.kind === 'CATEGORY' ? x.o.sameCategory : x.o.sameBarrier}: ${g.kind === 'CATEGORY' ? category(g.value) : g.value}`}>
+        : <><AboutNote><p>{x.o.patternNote}</p></AboutNote>{found.length === 0 ? <Panel title={x.s.list}><p role="status">{x.o.noPattern}</p></Panel> : found.map(g => <Panel key={g.kind + g.value} title={`${g.kind === 'CATEGORY' ? x.o.sameCategory : x.o.sameBarrier}: ${g.kind === 'CATEGORY' ? category(g.value) : g.value}`}>
           {list(g.events.map(e => <>{name(e.vesselCode, e.vesselName)} · {event(e)}<details><summary>{x.o.details}</summary><EventFacts event={e} x={x}/></details></>))}</Panel>)}</>}
       <Missing fields={view.notRecorded} x={x}/></>
   }}</Read>

@@ -13,6 +13,8 @@ import { technicalScreensApi } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Go } from './technical-screens-view'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
+import { AboutNote } from '../components/patterns/AboutNote'
+import { afterFirstSentence, firstSentence } from './ContextLine'
 
 // 61.03 Rev3 §36-38: steps that need a person other than the one who did the work, or a decision ashore.
 export const shoreSteps: readonly WorkStep[] = ['TRIAGE', 'INVESTIGATE', 'REVIEW_INVESTIGATION', 'CLOSE_EVENT', 'ADD_FOLLOW_UP', 'VERIFY_ACTION', 'REVIEW_EFFECTIVENESS', 'REVIEW_RISK', 'REVIEW_CHANGE', 'APPROVE_CHANGE', 'VERIFY_CHANGE', 'CLOSE_CHANGE', 'DECIDE_ROLLBACK']
@@ -82,7 +84,7 @@ export function SafetyInboxScreen({ vessel, x, go }: SafetyScreenProps & { vesse
     const at = new Map(work.fleet.map(v => [v.id, v]))
     return <section aria-label={x.s.list}><Gaps work={work} x={x} note={false}/>
       <WorkGrid id="safety-inbox" rows={work.items.filter(r => r.mine).map(r => ({ ...r, vesselCode: at.get(r.vesselId)!.code, vesselName: at.get(r.vesselId)!.name }))} x={x} go={go} details={false}
-        emptyText={<span data-state="NO_OWN_STEP">{x.o.noOwnStep}</span>}/></section>
+        emptyText={<><span data-state="NO_OWN_STEP">{firstSentence(x.o.noOwnStep)}</span><AboutNote><p>{afterFirstSentence(x.o.noOwnStep)}</p></AboutNote></>}/></section>
   }}</Read>
 }
 

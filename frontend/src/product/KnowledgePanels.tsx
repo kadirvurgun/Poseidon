@@ -22,6 +22,7 @@ import { ContextLine, type PageContext } from './ContextLine'
 import { occurring } from './ListGrid'
 import { useOnline } from './UatWorkspace'
 import './hr.css'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // OPEN-KNOWLEDGE: the panels of /app/safety-culture-pulse, /app/customer-value and /app/poseidon-copilot. Every number is a recorded or counted value with the
 // version of the company method. A value that is not there says so; nothing here is a score, a saving or a decision.
@@ -60,7 +61,7 @@ function Pulse({ p }: { p: Panel }) {
   const { v, language } = p, data = useHrData(`pulse:${p.reload}`, knowledgeApi.pulse), x = data.data
   if (!x) return <HrState t={v} loading={data.loading} error={data.error} retry={p.refresh}/>
   const label = (name: string) => ruleWord(v.rules, 'ar_' + name), shown = (s: Snapshot, n: number | null, unit = '') => s.state === 'UNAVAILABLE' || n === null ? <span data-state="unavailable">{v.notAvailable}</span> : n.toLocaleString(language) + unit
-  return <><p className="technical-note">{v.cultureNote}</p><Method p={p} kind="SAFETY_CULTURE_METHOD" rule={x.method?.rule ?? null}/>
+  return <><AboutNote><p>{v.cultureNote}</p></AboutNote><Method p={p} kind="SAFETY_CULTURE_METHOD" rule={x.method?.rule ?? null}/>
     {x.method && <><p className="technical-note">{v.rules.minimumGroup}: {x.method.minimumReporters}</p><ul>{x.method.rule.items.map(i => <li key={i.key}><strong>{label(i.area ?? '')}</strong>: <bdi>{seedText(i.text)}</bdi></li>)}</ul></>}
     {x.canRefresh && x.method && x.nextStart && x.nextEnd ? <p><Button type="button" disabled={p.disabled} onClick={() => void p.cmd.run(knowledgeCommand('safety-culture-pulse/refresh', { id: crypto.randomUUID(), ruleId: x.method!.rule.id }))}>
       {fill(v.calculate, { period: span(p.language, x.nextStart, x.nextEnd) })}</Button></p> : x.blocker === 'period_already_published' && <p className="technical-note">{v.noNext}</p>}

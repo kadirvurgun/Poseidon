@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { BackButton } from '../components/BackLink'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
@@ -74,8 +75,9 @@ export function PilotProgramWorkspace() {
   return <div className="product-shell enterprise-shell pilot-program-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="pilot-program-main"/>
     <main id="pilot-program-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="pilot-program">
+      {route.id && <BackButton disabled={cmd.busy} onClick={() => move('/app/pilot-program')}/>}
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
-        actions={<EnterpriseActions>{route.id && <Button variant="outline" disabled={cmd.busy} onClick={() => move('/app/pilot-program')}>{t.back}</Button>}
+        actions={<EnterpriseActions>
           <RefreshButton disabled={offline || cmd.busy} onClick={() => leaveThen(refresh)} label={n.refresh}/></EnterpriseActions>}/>
       {offline && <p role="alert" data-state="offline">{n.offline}</p>}
       <CommandNotice t={n} {...cmd} offline={offline} reload={refresh}/>

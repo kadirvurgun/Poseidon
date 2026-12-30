@@ -1,4 +1,5 @@
 import { localizedText } from '../i18n/messages'
+import { FleetSummary } from './FleetSummary'
 import { formatInstant } from '../lib/datetime';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -78,8 +79,8 @@ function CompareSurface({ route, language, onLanguage, onNavigate }: { route: Co
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.issue_forbidden : failed.status === 404 ? t.dcUnavailable : failed.status === 0 ? t.issue_offline : t.issue_error}</p>
           <Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : !route.vessel ? <section className="technical-panel"><p>{t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{t.noVessels}</p> :
-            <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => onNavigate('/app/document-compare/' + v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+        // QA-009: no vessel in the top bar: the fleet summary, one row per readable vessel; a row opens the page for that vessel.
+        : !route.vessel ? <FleetSummary id="document-compare" language={language} open={v => onNavigate('/app/document-compare/' + v)}/>
         : <div className="technical-layout">
             <section className="technical-panel" aria-label={t.dcDocuments}>{!loaded.list?.items.length ? <p role="status">{t.dcEmpty}</p> :
               <ul className="technical-list">{loaded.list.items.map(d => <li key={d.id} aria-current={d.id === route.document ? 'true' : undefined}>

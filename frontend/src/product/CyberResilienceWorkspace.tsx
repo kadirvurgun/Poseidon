@@ -6,7 +6,7 @@ import { StateMessage } from '../components/ui/state-message'
 import { DateTimeText } from '../components/DateTimeText'
 import type { GridColumn } from '../components/patterns'
 import { EnterprisePageHeader } from './EnterprisePatterns'
-import { ContextLine, DefinedRules, firstSentence, MissingRules, PageActions, shortNotice } from './ContextLine'
+import { ContextLine, DefinedRules, MissingRules, PageActions, shortNotice } from './ContextLine'
 import { formHref } from './form-target'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
@@ -104,7 +104,7 @@ export function CyberResilienceWorkspace() {
 function RequiredNote({ c, language, required, go }: { c: Copy; language: Locale; required: RequiredList | null; go: (href: string) => void }) {
   const rules = [['CYBER_REQUIRED_CONTROLS', required?.rule ?? null]] as const
   return <section aria-label={c.targetsTitle} data-testid="resilience-targets" data-configured={required !== null}>
-    <ContextLine language={language} details={<><p>{c.boundary}</p>{required === null ? <p role="note" data-state="NOT_CONFIGURED">{c.targetsMissing}</p> : <DefinedRules rules={rules} language={language} go={go}/>}</>}><span>{firstSentence(c.boundary)}</span><span>{shortNotice('declared', language)}</span>
+    <ContextLine language={language} details={<><p>{shortNotice('declared', language)}</p><p>{c.boundary}</p>{required === null ? <p role="note" data-state="NOT_CONFIGURED">{c.targetsMissing}</p> : <DefinedRules rules={rules} language={language} go={go}/>}</>}>
       {required !== null && <span role="note" data-state="CONFIGURED">{fill(c.targetsSet, { rto: required.recoveryMinutes, rpo: required.dataLossMinutes, months: required.periodMonths })}</span>}</ContextLine>
     <MissingRules rules={rules} language={language} go={go}/>
   </section>

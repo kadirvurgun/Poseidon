@@ -86,7 +86,7 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
         expect(screen.getByLabelText('GT')).toBeDisabled();
         expect(screen.getByLabelText('Flag — Data state')).toHaveValue('Missing');
         expect(screen.getByText(/Mandatory submission policy is unresolved/)).toBeVisible();
-        expect(screen.getByText(/does not authorize submission or operations/)).toBeVisible();
+        expect(screen.getByText(/does not authorize submission or operations/)).toBeInTheDocument(); // UAT-QA-031: About note
         expect(screen.getByRole('heading', { name: 'Version history' })).toBeVisible();
         // History has its own owner-authorized asynchronous read after the
         // profile is visible; wait for that response rather than its heading.

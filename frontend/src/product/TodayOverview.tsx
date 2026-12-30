@@ -12,6 +12,8 @@ export function todayCounterNote(state: TodayViewState, language: AppLocale): st
     const t = copy[language];
     return state === 'Ready' ? undefined : state === 'Empty' ? t.emptyCounters : t.partialCounters;
 }
+/** UAT-QA-031: "availability is not verification" explains the coverage counter; it is in the Today page's About note. */
+export const todayAvailabilityNote = (language: AppLocale) => localizedText(language === 'en', "pairs.m_4e269ec06d16bb2d");
 export function TodayOverview({ data, language }: {
     data: Today;
     language: AppLocale;
@@ -32,6 +34,6 @@ export function TodayOverview({ data, language }: {
     <ScopeMetric title={localizedText(en, "pairs.m_0fbc6d3d6400b38f")} value={data.cards.items.length} note={note} noteVisible={visible} icon={ClipboardList} tone={data.viewState !== 'Ready' ? 'unknown' : undefined}/>
     <ScopeMetric title={localizedText(en, "pairs.m_e33d51673162a1ab")} value={counts.attention} note={note} noteVisible={visible} icon={TriangleAlert} tone={tone(counts.attention)}/>
     <ScopeMetric title={localizedText(en, "pairs.m_8c4a941699614abb")} value={counts.review} note={note} noteVisible={visible} icon={CircleHelp} tone={tone(counts.review)}/>
-    <ScopeMetric title={localizedText(en, "pairs.m_20a864600d8d23eb")} value={`${counts.available} / ${data.coverage.length}`} note={localizedText(en, "pairs.m_4e269ec06d16bb2d")} icon={Layers3}/>
+    <ScopeMetric title={localizedText(en, "pairs.m_20a864600d8d23eb")} value={`${counts.available} / ${data.coverage.length}`} note={todayAvailabilityNote(language)} noteVisible={false} icon={Layers3}/>
   </section>;
 }

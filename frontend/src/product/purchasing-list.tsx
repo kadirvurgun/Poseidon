@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { EntityGrid, FormField, gridCsv, useGridQueryState, usePatternText, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
+import { EntityGrid, FormField, gridCsv, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from '../components/patterns'
 import type { Locale } from '../i18n'
 import * as api from './api'
-import { defaultNewVessel, NewRecordVesselPicker, newRecordVessels, operationCopy, operationVesselLabel, type OperationVessel } from './OperationGrid'
+import { defaultNewVessel, newRecordVessels, operationCopy, operationVesselLabel, type OperationVessel } from './OperationGrid'
+import { openNewRecord } from './new-record-vessel'
+import { NewRecordStart } from './NewRecordVessel'
 import { supplyApi, type Choice, type ChoiceKind, type SupplyStep } from './purchasing-api'
 import { ashore, failureText, refusalText, usePurchasingLanguage, word, type PurchasingCopy } from './purchasing-view'
 
@@ -50,18 +52,19 @@ export function SupplyGrid<R>({ id, label, source, columns, rowKey, rowLabel, ve
   id: string; label: string; source: Source<Page<R>>; columns: readonly GridColumn<R>[]; rowKey: (row: R) => string; rowLabel: (row: R) => string
   vessels?: readonly OperationVessel[]; vesselOf?: (row: R) => { vesselId: string; vesselCode: string; vesselName: string }; onOpen: (row: R) => void; onNew: ((vessel: string) => void) | null; commands?: readonly GridCommand<R>[]
 }) {
-  const { language, c } = usePurchasingLanguage(), words = operationCopy(language), pt = usePatternText(language), [choosing, setChoosing] = useState(false), [exportError, setExportError] = useState<unknown>(null), writable = newRecordVessels(vessels ?? [])
+  const { language, c } = usePurchasingLanguage(), words = operationCopy(language), [choosing, setChoosing] = useState(false), [exportError, setExportError] = useState<unknown>(null), writable = newRecordVessels(vessels ?? [])
   const all = useMemo<GridColumn<R>[]>(() => !vessels || !vesselOf ? [...columns] : [{ key: 'vessel', header: words.vessel, value: r => { const v = vesselOf(r); return `${v.vesselCode} · ${v.vesselName}` }, sortable: true,
     cell: r => { const v = vesselOf(r); return `${v.vesselCode} · ${v.vesselName}${vessels.find(x => x.id === v.vesselId)?.status === 'Retired' ? ` (${words.retired})` : ''}` },
     filter: { kind: 'select', options: vessels.map(v => ({ value: v.id, label: operationVesselLabel(v, language) })) } }, ...columns], [vessels, vesselOf, columns, words, language])
   const own: GridCommand<R>[] = [...(onNew ? [{ key: 'new', kind: 'new' as const, disabledReason: () => vessels && writable.length === 0 ? words.noWritable : null,
-    run: () => { const vessel = vessels ? defaultNewVessel(writable) : ''; if (vessel !== null) onNew(vessel); else setChoosing(true) } }] : []), { key: 'view', kind: 'view', run: picked => onOpen(picked[0]) }, ...commands]
+    run: () => { const vessel = vessels ? defaultNewVessel(writable) : ''; if (vessel === null) setChoosing(true); else if (vessel) openNewRecord(writable, vessel, onNew); else onNew(vessel) } }] : []), { key: 'view', kind: 'view', run: picked => onOpen(picked[0]) }, ...commands]
   const error = source.error ?? exportError
   return <>
-    {choosing && onNew && <NewRecordVesselPicker language={language} vessels={writable} cancelLabel={pt('entity.cancel')} onCancel={() => setChoosing(false)} onPick={v => { setChoosing(false); onNew(v) }}/>}
+    {/* QA-007 (UAT 30.12.2026): without a vessel to take, the new record form opens with an empty, required vessel field. */}
+    {choosing && onNew ? <NewRecordStart language={language} vessels={writable} onCancel={() => setChoosing(false)} onPick={v => { setChoosing(false); openNewRecord(writable, v, onNew) }}/> :
     <EntityGrid id={id} label={label} mode="server" columns={all} rows={source.data?.items ?? []} total={source.data?.total ?? 0} rowKey={rowKey} rowLabel={rowLabel} query={source.query} onQueryChange={source.setQuery} commands={own} selection="single" onOpen={onOpen}
       onExport={query => { setExportError(null); exportAll(id, source.load, query, all).catch(failure => setExportError(failure ?? new api.ApiError(0, 'network'))) }} emptyText={c.none}
-      loading={source.loading} error={error ? failureText(error, language) : null} onRetry={() => { setExportError(null); source.retry() }} language={language}/>
+      loading={source.loading} error={error ? failureText(error, language) : null} onRetry={() => { setExportError(null); source.retry() }} language={language}/>}
   </>
 }
 /** Cancel or Withdraw in the toolbar: the server decides for each record, and the reason is written on the record itself. */

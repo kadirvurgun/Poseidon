@@ -244,3 +244,15 @@ it('QA-026: the search filters while typing, with no Apply button: the address a
   await waitFor(() => expect(new URLSearchParams(window.location.search).get('q') ?? new URLSearchParams(window.location.search).get('query')).toBe('ism 7'), { timeout: 2000 })
   await waitFor(() => expect(fetcher.mock.calls.some(([url]) => String(url).includes('/regulatory-screens/') && /ism(\+|%20)7/.test(String(url)))).toBe(true))
 })
+
+// QA-009 (UAT 30.12.2026): the pages read only for one vessel open with no vessel on the fleet summary, never on a vessel choice;
+// nothing of the page was read, so each vessel's state stays unknown, and a row opens the page for that vessel.
+it.each(['why-engine', 'verification-gates', 'operational-control-library'] as const)('QA-009 %s without a vessel shows the fleet summary', async screenId => {
+  open(`/app/${screenId}`, body(screenId))
+  const summary = await screen.findByTestId('fleet-summary')
+  const rows = [...summary.querySelectorAll('tr[data-row-key]')]
+  expect(rows).toHaveLength(1); expect(rows[0]).toHaveTextContent('FIC-1 · FICTIONAL ship'); expect(rows[0].querySelector('[data-state="UNKNOWN"]')).not.toBeNull()
+  expect(screen.queryByTestId('regulatory-assessment')).toBeNull(); expect(document.querySelector('select#regulatory-vessel')).toBeNull()
+  fireEvent.doubleClick(within(rows[0] as HTMLElement).getAllByRole('cell')[0])
+  await waitFor(() => expect(window.location.search).toBe(`?vessel=${ship}`))
+})

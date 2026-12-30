@@ -11,6 +11,7 @@ import { workOrderBlockerLabel, workOrderOption } from './work-order-copy';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
+import { AboutNote } from '../components/patterns/AboutNote'
 export function WorkOrderSourceSummary({ value, language, beside = false }: {
     value: WorkOrderRecord;
     language: AppLocale;
@@ -21,7 +22,7 @@ export function WorkOrderSourceSummary({ value, language, beside = false }: {
     return <section className="work-order-source enterprise-summary-stack" aria-label={localizedText(en, "pairs.m_f43a0a4d8ccef23e")}><div className="work-order-status"><Badge tone="neutral">{localizedText(en, "pairs.m_6f7b0af9992cd6bf")}</Badge><Badge tone="warning">{localizedText(en, "pairs.m_6edb7d9a4aca3fd7")}</Badge><Badge tone="neutral">{value.currentRevision ? (localizedText(en, "pairs.m_1a3d3c3350a777f0")) : (localizedText(en, "pairs.m_ff547086f1eac9a3"))}</Badge></div><p>r{value.revision} · <DateTimeText value={value.savedAt}/></p>
     <p>{localizedText(en, "pairs.m_e81e83068386a55c")}{phase.state === 'Known' ? workOrderCodeLabel(phase.value!, en) + (localizedText(en, "pairs.m_6c12608d1399f4ac")) : workOrderFactLabel(phase.state, en)}</p>
     {!beside && <dl className="work-order-summary-grid">{workOrderFieldInfo().filter(field => ['equipment_id', 'job_id', 'work_order_type', 'priority', 'criticality', 'assigned_to', 'due_date'].includes(field.key)).map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd>{value.fields[field.key].state === 'Known' ? factValue(field.key, workOrderOption(field.key, value.fields[field.key].value!, language)) : workOrderFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl>}
-    <p className="work-order-hint">{localizedText(en, "pairs.m_d4ded3f8a1bec68c")}</p>
+    <AboutNote><p>{localizedText(en, "pairs.m_d4ded3f8a1bec68c")}</p></AboutNote>
     <details><summary>{localizedText(en, "pairs.m_acaca6ac79bc7f42")}</summary><p>{value.id} / {value.revision} / {value.version} · {value.provenance}</p><SystemValue value={value.hash}/><p><SystemValue value={value.sourceVersion}/></p><dl className="work-order-summary-grid">{workOrderFieldInfo().map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd>{value.fields[field.key].state === 'Known' ? factValue(field.key, workOrderOption(field.key, value.fields[field.key].value!, language)) : workOrderFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl>{value.plan && <p>{localizedText(en, "pairs.m_a7baebb651ea8368")}: {value.plan.id} / {value.plan.revision} / {value.plan.version}<br /><SystemValue value={value.plan.hash}/><br /><SystemValue value={value.plan.sourceVersion}/></p>}</details>
     <details><summary>{localizedText(en, "pairs.m_f3756323508b1048")}</summary><ul>{value.blockers.map(code => <li key={code}>{workOrderBlockerLabel(code, en)}</li>)}</ul></details>
   </section>;

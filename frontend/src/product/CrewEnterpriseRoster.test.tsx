@@ -38,10 +38,9 @@ describe('ENTERPRISE-CREW-WORKSPACE-01 authored UI behavior; execution deferred'
     expect(within(section).getByText('Incomplete drafts').parentElement).toHaveTextContent('1')
     expect(screen.getByText('Page 2')).toBeVisible()
     expect(screen.getByText('Onboard · unverified declaration')).toBeVisible()
-    // The short form always stands above the list; the full wording is one press away.
-    expect(screen.getByText('Declared records · not a decision')).toBeVisible()
-    const full = screen.getByText(/Declarations do not establish qualification or minimum manning/)
-    expect(full).not.toBeVisible(); await userEvent.click(screen.getByText('Details')); expect(full).toBeVisible()
+    // UAT-QA-031: the short form and the full wording are both in the closed About note above the list, not in the visible line.
+    const short = screen.getByText('Declared records · not a decision'), full = screen.getByText(/Declarations do not establish qualification or minimum manning/)
+    expect(short).not.toBeVisible(); expect(full).not.toBeVisible(); await userEvent.click(screen.getByText('About')); expect(short).toBeVisible(); expect(full).toBeVisible()
     expect(screen.queryByText(/ready|qualified eligible/i)).not.toBeInTheDocument()
   })
 

@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "Vissza a listához",
-    "invalidRecord": "Ennek a rekordnak a címe érvénytelen, vagy a rekord nem jeleníthető meg."
+    "invalidRecord": "Ennek a rekordnak a címe érvénytelen, vagy a rekord nem jeleníthető meg.",
+    "back": "Vissza"
   },
   "followUp": {
     "close": "Jelentés lezárása",

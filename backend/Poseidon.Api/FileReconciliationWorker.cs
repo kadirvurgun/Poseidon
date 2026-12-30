@@ -41,6 +41,7 @@ internal sealed class FileReconciliationWorker(IConfiguration configuration, IHo
             tenants = await scan.FileStages.IgnoreQueryFilters().Where(x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff).Select(x => x.TenantId)
                 .Union(scan.HrContractFiles.IgnoreQueryFilters().Where(x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff).Select(x => x.TenantId))
                 .Union(scan.SafetyEventFiles.IgnoreQueryFilters().Where(x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff).Select(x => x.TenantId))
+                .Union(scan.RecordFiles.IgnoreQueryFilters().Where(x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff).Select(x => x.TenantId))
                 .Union(scan.PersonCredentialFiles.IgnoreQueryFilters().Where(x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff).Select(x => x.TenantId))
                 .Union(scan.CrewCredentialDraftFiles.IgnoreQueryFilters().Where(x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned" && x.CreatedAt >= since) && x.CreatedAt < cutoff).Select(x => x.TenantId))
                 .OrderBy(x => x).Take(TenantsPerRun).ToArrayAsync(ct);

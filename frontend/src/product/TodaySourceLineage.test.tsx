@@ -46,7 +46,9 @@ it('DEV-023 shows explicit unavailable coverage and an honest empty page with no
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(data))))
   render(<TodayWorkspace id={vesselId} language="en" offline={false} onNavigate={vi.fn()} />)
   expect(await screen.findByText('Regulatory draft: Unavailable in this context')).toBeVisible()
-  expect(screen.getByText(/No returned items/)).toHaveTextContent('does not mean all clear')
+  expect(screen.getByText(/No returned items/)).toHaveTextContent('No returned items on this page.')
+  // UAT-QA-031: the caveat of the empty page is in its closed About note, not in the visible line.
+  expect(screen.getByText('This does not mean all clear.').closest('[data-slot="about-note"]')).not.toBeNull()
   expect(screen.queryByRole('button', { name: 'Why?' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Review draft' })).not.toBeInTheDocument()
 })

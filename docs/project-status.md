@@ -1,5 +1,8 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
+## UAT-QA-OPEN-20261230 — 28.12 UAT denetiminin açık kalan 10 maddesi; yerel doğrulandı, PR/CI bekliyor (30.12.2026)
+- Yeni formda gemi alanı (48 ekran), gemisiz filo özeti (34 ekran), alan bazlı retler, çekincelerin tek Hakkında notuna taşınması, rozet sayıları, tek Geri bağlantısı, rol başına tek ana sayfa, sertifika/fatura dosyaları (migration `UatRecordFiles`), işlem geçmişinde kişi filtresi + sunucu sıralaması, yetki matrisi taşması. Yerel: build 0 uyarı, Domain 3529, Persistence 415, API unit 1028, Python 861, vitest 6167/6167, tsc/eslint 0. PG entegrasyon CI'da. Ayrıntı: `docs/phases/UAT-QA-OPEN-20261230.md`.
+
 ## UAT-QA-20261229 — 28.12 UAT QA/UX denetiminin 63 bulgusu; CI yeşil, main'e birleşti, UAT'de, kabul edilmedi (30.12.2026)
 - KRİTİK arıza listesi ve olay kanıt dosyası hataları, sayfalar arası gemi bağlamı, Yeni'de gemi kartı, yerinde gemi filtresi, liste durumu, grid sütun/rozet/boş durum, Geist yazı tipi ve tip ölçeği, kullanıcı araması, tarih/saat girişleri, boş kayıt engeli, yönetim ekranları tam sayfa kayıt, römorkör iş no `RMK-YYYY-NNNN` (migration). Yerel: build 0, tsc 0, eslint 0, hedefli birim testleri geçti, vitest 6100/6100 (birleşme sonrası). CI 52616393285 (`f3cb9e80`) 8/8 yeşil (PG + Playwright dahil); PR #94 → main `62e2f130`, UAT deploy 52641417960 başarılı. Bağımsız backend QA bulguları düzeltildi. Açık kalanlar faz raporunda. Ayrıntı: `docs/phases/UAT-QA-20261229.md`.
 

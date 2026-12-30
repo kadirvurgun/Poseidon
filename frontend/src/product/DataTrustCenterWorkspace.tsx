@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { FleetSummary } from './FleetSummary'
 import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
@@ -12,6 +13,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { EntityGrid, defaultGridQuery, type GridColumn, type GridQuery } from '../components/patterns';
 import { navigateTo } from './app-navigation';
+import { AboutNote } from '../components/patterns/AboutNote';
 
 // S10 WP-A DEV-065 / T-S10-002 (route data-trust-center). Shows missing / stale / conflicting / unverified / orphan
 // signals with source, provenance and freshness. Presentation only: there is no green or "ready" state on this screen;
@@ -61,15 +63,14 @@ export function DataTrustCenterWorkspace() {
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="data-trust-main"/>
     <main id="data-trust-main" tabIndex={-1} aria-busy={loading} data-testid="data-trust">
       <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
-      <p className="tug-planning-boundary">{t.boundary}</p>
+      <AboutNote language={lang}><p>{t.boundary}</p></AboutNote>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {stale && !loading && page && <p role="status" data-state="stale">{t.stale} <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button></p>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 ? t.notFound : error === 400 ? t.invalidRoute : t.unavailable}</p>
         <Button type="button" variant="outline" disabled={offline} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
-      {!loading && !error && !route.vessel && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>
-        {vesselOptions.length === 0 ? <p role="status" data-state="empty">{t.noVessels}</p> :
-          <ul>{vesselOptions.map(v => <li key={v.id}><a href={routeHref(v.id)} onClick={e => { e.preventDefault(); go(v.id); }}>{v.code} · {v.name}</a></li>)}</ul>}</section>}
+      {/* QA-009: no vessel in the top bar: the fleet summary, one row per readable vessel; a row opens the page for that vessel. */}
+      {!loading && !error && !route.vessel && <FleetSummary id="data-trust-center" language={lang} vessels={vesselOptions} open={v => go(v)}/>}
       {!loading && !error && page && <TrustView page={page} t={t} onPage={offset => go(route.vessel, offset)}/>}
     </main></div>;
 }

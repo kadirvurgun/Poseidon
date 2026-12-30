@@ -1,4 +1,5 @@
 import { localizedCopy } from '../i18n/messages'
+import { NewRecordVesselField } from './NewRecordVessel'
 import { useAppLanguage, type Locale } from '../i18n'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
@@ -30,6 +31,7 @@ import { operationCopy } from './OperationGrid'
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // DEV-110 / T-SUP2-001 critical-spares + technical-requisition screens. The server projects stock,
 // decides low stock and computes the proposal; approval is a different human and only creates an
@@ -202,7 +204,7 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
           <Button type="button" disabled={!online || command.busy} onClick={() => void command.run(() => freezeSpare(vessel, s, { ...f, status: 'RETIRED' }, s.count))}>{command.pending ? t.retrySame : deactivateLabel(language)}</Button>
           <Button type="button" variant="outline" disabled={command.busy} onClick={() => { command.clear(); show(s.id) }}>{t.cancel}</Button></EnterpriseActions></div>}
         <ReadinessChangePanel vessel={s.vesselId} kind="CRITICAL_SPARE" id={s.id} version={s.version} language={language} onChanged={() => setReload(n => n + 1)}/>
-        <p className="work-order-hint">{t.qualification}</p>
+        <AboutNote><p>{t.qualification}</p></AboutNote>
         <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts([['preferred_supplier', f.preferredSupplier]])}><Panel title={t.part}><Facts x={x} rows={[[t.partNumber, <SystemValue key="n" value={f.partNumber}/>], [t.name, f.name], ...columns.slice(1, 11).map(([heading, cell]) => [heading, cell(s)] as const),
           [x.s.counted, s.count && <>{s.count.quantity} {f.unit} · <DateTimeText value={s.count.countedAt}/></>], [d.batchNo, s.count?.batchNo], [d.expiresOn, s.count?.expiresOn], [x.s.f_REORDER, f.reorderPoint ?? t.unconfigured], [d.partCode, f.partCode], [x.s.f_MANUFACTURER, f.manufacturer], [x.location, f.location],
           [d.compatibility, f.compatibility?.map(a => equipmentName(sources, a, language)).join(', ')], [x.s.f_HAZMAT, codeName('hz_', f.hazardState, language)], [d.shelfLifeDays, f.shelfLifeDays === null ? null : String(f.shelfLifeDays)], [d.supplier, f.preferredSupplier && factValue('preferred_supplier', f.preferredSupplier)],
@@ -217,7 +219,7 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
     <Grid rows={data.items} id={s => s.id} columns={columns} search={s => [s.definition.partNumber, s.definition.name, s.definition.partCode, s.definition.manufacturer, equipmentName(sources, s.definition.assetId, language)].filter(Boolean).join(' ')} caption={t.sparesTab} x={x} exportName="critical-spares" url={!!go}
       rowLabel={s => `${s.definition.partNumber} · ${s.definition.name}`} onOpen={s => show(s.id, undefined, listStateNow(vessel))} create={data.canWrite ? { run: () => move({ id: null, create: true, list: listStateNow(vessel) }) } : null}
       commands={[...spareSteps(language, (s, mode) => show(s.id, mode, listStateNow(vessel))), { key: 'propose', kind: 'custom', selection: 'one', label: t.propose, hidden: s => !proposes(s), disabledReason: () => command.busy || !online ? t.offline : null, run: ([s]) => propose(s) }]}/>
-    <p className="work-order-hint">{t.qualification}</p><p className="work-order-hint">{d.erpFields}</p>
+    <AboutNote><p>{t.qualification}</p></AboutNote><p className="work-order-hint">{d.erpFields}</p>
   </section>
 }
 
@@ -239,6 +241,8 @@ export function SpareForm({ vessel, sources, record, t, busy, retrying, onSave, 
     !(definition.minQuantity && definition.maxQuantity && Number(definition.maxQuantity) < Number(definition.minQuantity)) && number(definition.reorderPoint ?? '') && ordered && (definition.shelfLifeDays === null || definition.shelfLifeDays <= 36500)
   const submit = () => onSave(definition, mode ? (count ? { quantity: count, countedAt: mode === 'CORRECT' && last ? last.countedAt : new Date().toISOString(), batchNo: batchNo.trim() || null, expiresOn: expiresOn || null, expected: null } : null) : record?.count ?? null)
   return <form className="critical-spares__form" aria-label={record ? t.edit : t.newSpare} onSubmit={e => { e.preventDefault(); if (valid) submit() }}>
+    {/* QA-007: the vessel is the first field of a new spare opened by New of a grid. */}
+    <NewRecordVesselField newRecord={record ? false : undefined}/>
     <label>{t.partNumber}<input value={definition.partNumber} maxLength={64} required onChange={e => set({ partNumber: e.target.value })}/></label>
     <label>{t.name}<input value={definition.name} maxLength={200} required onChange={e => set({ name: e.target.value })}/></label>
     <label>{t.unit}<input value={definition.unit} maxLength={32} required onChange={e => set({ unit: e.target.value })}/></label>

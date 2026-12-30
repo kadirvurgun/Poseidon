@@ -17,7 +17,7 @@ describe('APP-FOUNDATION-01 technical connection', () => {
         vi.stubGlobal('fetch', fetchMock);
         render(<App />);
         expect(await screen.findByRole('heading', { name: 'API bağlantısı kuruldu' })).toBeVisible();
-        expect(screen.getByText(/emniyet kararının onaylandığını göstermez/)).toBeVisible();
+        expect(screen.getByText(/emniyet kararının onaylandığını göstermez/)).toBeInTheDocument(); // UAT-QA-031: in the closed About note
         expect(fetchMock).toHaveBeenCalledWith('/api/v1/system/status', expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }));
     });
     it.each([

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react'
 import { useAppLanguage } from '../../i18n'
 import { presentationText } from '../../i18n/presentation'
+import { BackButton } from '../BackLink'
 import './manage.css'
 
 /**
@@ -23,7 +24,8 @@ export function DetailDrawer({ title, eyebrow, onClose, children, focusOnOpen = 
   return <aside ref={root} className="detail-drawer" data-mode="page" aria-labelledby={id} data-testid={props['data-testid']}
     onKeyDown={event => { if (event.key === 'Escape' && onClose) { event.stopPropagation(); onClose() } }}>
     {(onClose || listLabel) && <nav className="detail-drawer__crumbs" aria-label={typeof listLabel === 'string' ? listLabel : undefined}>
-      {onClose && <button type="button" className="detail-drawer__back" onClick={onClose}><span aria-hidden="true">← </span>{back}</button>}
+      {/* QA-039: the shared "Geri" link at the left (its name still says "back to the list"). */}
+      {onClose && <BackButton onClick={onClose} name={back}/>}
       {listLabel && <ol className="detail-drawer__trail">
         <li>{onClose ? <button type="button" className="detail-drawer__crumb" tabIndex={-1} onClick={onClose}>{listLabel}</button> : listLabel}</li>
         <li aria-current="page">{title}</li>

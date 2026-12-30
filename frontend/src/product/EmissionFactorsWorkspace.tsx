@@ -18,6 +18,7 @@ import { PersonRef } from './person-directory'
 import { StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
 import { CheckedForm } from './checked-form'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // NP-05 Definitions: the emission factor sets of the company. A set is drafted (also from the proposal with its source citations) and approved by a
 // second person; the approved set of a kind is the only one any figure uses, and a new approved version replaces it. Nothing here is approved by
@@ -46,7 +47,7 @@ export function EmissionFactorsWorkspace() {
     <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={c.title} mainId="emission-factors-main"/>
     <main id="emission-factors-main" tabIndex={-1} className="record-page" data-testid="emission-factors">
       <EnterprisePageHeader eyebrow={c.eyebrow} title={c.title} description={c.intro}/>
-      <p role="note" className="technical-note">{c.boundary}</p>{offline && <p role="status" data-state="OFFLINE">{t.offline}</p>}
+      <AboutNote language={language}><p>{c.boundary}</p></AboutNote>{offline && <p role="status" data-state="OFFLINE">{t.offline}</p>}
       {route.invalid ? <StateMessage kind="not-found" title={t.notFound}/>
         : route.set || route.create ? <SetPage key={route.set ?? route.create} language={language} w={w} offline={offline} route={route} go={go} csrf={user}/>
         : <SetList language={language} w={w} go={go}/>}

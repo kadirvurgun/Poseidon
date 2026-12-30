@@ -7,6 +7,7 @@ import type { PersonFileOwner } from './file-api';
 import { Button } from '../components/ui/button';
 import { VesselFiles } from './VesselFiles';
 import { CrewPhotoSelection } from './CrewPhotoSelection';
+import { AboutNote } from '../components/patterns/AboutNote'
 type Props = {
     vessel: string;
     assignment: string;
@@ -72,7 +73,7 @@ export function CrewPersonalFiles(props: Props) {
         SeamanBook: localizedText(en, "pairs.m_f3e6b930fb3e208c"), CertificateDocument: localizedText(en, "pairs.m_72a1820bda4a96f7") })[value];
     return <section aria-label={localizedText(en, "pairs.m_5dba1c00d950f6f6")}>
     <h2>{localizedText(en, "pairs.m_5dba1c00d950f6f6")}</h2>
-    <p>{localizedText(en, "pairs.m_0a796092e1663f24")}</p>
+    <AboutNote><p>{localizedText(en, "pairs.m_0a796092e1663f24")}</p></AboutNote>
     {error && <p role="alert">{localizedText(en, "pairs.m_a916644ed662af49")}</p>}
     <button disabled={dirty || busy || photoDirty} onClick={() => { setOwner(null); reload(n => n + 1); }}>{localizedText(en, "pairs.m_91288c402383fb98")}</button>
     {source && <>

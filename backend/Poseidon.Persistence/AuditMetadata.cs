@@ -110,6 +110,10 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation or Supplier or ExchangeRate or PurchaseLimitSet or StockLocation { VesselId: null } or StockLevel { VesselId: null } or StockMovement { VesselId: null } => "Tenant",
             // NP-13: office budgets and invoices, payments of office invoices, finance settings and the supplier portal belong to the company.
             Budget or BudgetLine or Invoice or InvoiceLine or Payment or FinanceEvent or FinanceSettingSet or SupplierPortalLink => "Tenant",
+            // QA-055: a record document with a vessel (every certificate document, a vessel invoice's document) is scoped "Vessel" above, like its
+            // VesselCertificate or Invoice row; only the document of a shore invoice belongs to the office. A certificate document without a vessel
+            // stays Unresolved and is refused (the table forbids it too).
+            RecordFile { VesselId: null, OwnerKind: RecordFile.Invoice } => "Tenant",
             // NP-14: company wage scales and their history; an allotment instruction and its history are about one person.
             WageScale or WageScaleLine or PayrollEvent { VesselId: null, AllotmentId: null } => "Tenant",
             Allotment or PayrollEvent { AllotmentId: not null } => "TenantPerson",
@@ -2039,6 +2043,10 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             SafetyEventFile f => new(f.VesselId, f.Purpose == SafetyEventFile.Report ? f.Id : f.EventId, "SafetyEventFile", null, null, Fields(
                 Field("State", BeforeState("State", SafetyEventFile.States), Closed(f.State, SafetyEventFile.States)), Field("Purpose", null, Closed(f.Purpose, SafetyEventFile.Purposes)),
                 Field("Caption", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            // QA-055: a document of a certificate or an invoice is audited against its own id; the owner is a closed kind, the name is withheld.
+            RecordFile rf => new(rf.VesselId, rf.Id, "RecordFile", null, null, Fields(
+                Field("State", BeforeState("State", RecordFile.States), Closed(rf.State, RecordFile.States)), Field("OwnerKind", null, Closed(rf.OwnerKind, RecordFile.OwnerKinds)),
+                Field("Name", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             SafetyEventReceipt c => new(c.VesselId, c.ResourceId, "SafetyEventReceipt", null, c.Revision, Fields(
                 Field("Action", null, Closed(c.Action, SafetyEventStorage.ReceiptActions)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             SafetyEventOfflineEnrollment o => new(o.VesselId, o.Id, "SafetyEventOfflineEnrollment", null, null,

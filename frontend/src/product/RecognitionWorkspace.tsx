@@ -19,6 +19,7 @@ import { RiskField, RiskReason, reasonValid } from './RiskWorkspaceParts'
 import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // recognition-review; 57.01 with RECOGNITION_ONLY. People nominate, another person decides. No points, money, ranking or machine assessment, and no
 // number of nominations: in a small crew a number alone can point to a person. The server decides who may see a nomination.
@@ -67,7 +68,7 @@ export function RecognitionWorkspace() {
     <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recognition-main"/>
     <main id="recognition-main" tabIndex={-1} className="risk-workspace" data-testid="recognition-review">
       <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeRecog}</span>}/>
-      <p className="risk-banner" role="note" data-state="CONFIDENTIAL">{f.confidential}</p>
+      <AboutNote><p data-state="CONFIDENTIAL">{f.confidential}</p></AboutNote>
       <CommandStatus command={command} offline={offline} x={x} reload={reload}/>
       {invalid ? <p role="alert">{x.t.invalidRoute}</p> : failed ? <Failed status={failed.status} x={x} reload={reload}/> : !data ? <p role="status">{t.loading}</p>
         : form?.kind === 'program' ? <ProgramForm record={form.record} data={data} x={x} busy={busy} onCancel={() => setForm(null)} send={send}/>

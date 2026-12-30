@@ -3,6 +3,8 @@ import { FormErrorSummary, type FormErrorItem } from '../components/a11y/FormErr
 import { fixFieldsText, usePatternText } from '../components/patterns'
 import type { Locale } from '../i18n'
 import { openField } from './form-rules'
+import { NewRecordVesselField } from './NewRecordVessel'
+import { RecordFormLeadScope } from '../components/patterns/record-form-lead'
 
 // UXF-10 (DESIGN-06 rule of useFormAttempt for the NP record forms): Save stays open and is closed only while the command is sent. Pressing
 // Save with an open field sends nothing; the error summary on top of the form names each field and links to it (and takes the focus once
@@ -48,8 +50,12 @@ const same = (a: readonly FormErrorItem[], b: readonly FormErrorItem[]) => a.len
  * A record form with the useFormAttempt rule. "onSubmit" runs only when nothing is open; "extra" adds the screen's own open points
  * (each names the id of the control it belongs to). Use it in place of a form element; its buttons keep "disabled" only while sending.
  */
-export function CheckedForm({ onSubmit, extra, language, children, ...props }: Omit<ComponentProps<'form'>, 'onSubmit' | 'noValidate' | 'ref'> & {
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void; extra?: readonly (FormErrorItem | false | null | undefined | 0 | '')[]; language?: Locale }) {
+export function CheckedForm({ onSubmit, extra, language, children, newRecord, ...props }: Omit<ComponentProps<'form'>, 'onSubmit' | 'noValidate' | 'ref'> & {
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void; extra?: readonly (FormErrorItem | false | null | undefined | 0 | '')[]; language?: Locale
+  /** QA-007: true for a new record form a screen opens in place, false for an existing record; unset, the address New opened decides. */
+  newRecord?: boolean }) {
+  // Inside a RecordForm the record form offers the vessel field (once, at its top).
+  const inRecordForm = useContext(RecordFormLeadScope) !== null
   const form = useRef<HTMLFormElement>(null), t = usePatternText(language), marked = useRef<string[]>([])
   const [state, setState] = useState({ attempt: 0, open: false }), [controls, setControls] = useState<readonly FormErrorItem[]>([])
   const own = (extra ?? []).filter((x): x is FormErrorItem => !!x)
@@ -82,6 +88,8 @@ export function CheckedForm({ onSubmit, extra, language, children, ...props }: O
   }
   return <form ref={form} noValidate {...props} onSubmit={submit}>
     <FormErrorSummary title={fixFieldsText(t, shown.length)} errors={shown} attempt={state.attempt}/>
+    {/* QA-007: a new record opened by New of a grid has its vessel as the first field (nothing for any other form). */}
+    {!inRecordForm && <NewRecordVesselField language={language} newRecord={newRecord}/>}
     <Shown.Provider value={shown}>{children}</Shown.Provider>
   </form>
 }

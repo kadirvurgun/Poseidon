@@ -134,6 +134,7 @@ import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { CompaniesWorkspace } from './product/CompaniesWorkspace';
 import { PlatformAdminWorkspace } from './identity/PlatformAdminWorkspace';
+import { AboutNote } from './components/patterns/AboutNote'
 type Connection = 'loading' | 'available' | 'error';
 const content = localizedCopy("App_tsx_content");
 export function App() {
@@ -391,7 +392,7 @@ export function ExistingApp() {
             <div className="endpoint"><span>{t.endpoint}</span><code>/api/v1/system/status</code></div>
             <Button className="primary-button" type="button" onClick={retry} disabled={connection === 'loading'} data-testid="connection-retry">{connection === 'loading' ? t.loading : connection === 'error' ? t.retry : t.check}<span aria-hidden="true">↻</span></Button>
           </section>
-          <div className="context-grid"><section className="scope-note" aria-labelledby="scope-title"><span className="info-mark" aria-hidden="true">i</span><div><h2 id="scope-title">{t.technical}</h2><p>{t.scope}</p></div></section><section className="contract" aria-labelledby="contract-title"><h2 id="contract-title">{t.protocol}</h2><p>{t.expected}</p><code>poseidon <span>/</span> available</code></section></div>
+          <div className="context-grid"><section className="scope-note" aria-labelledby="scope-title"><span className="info-mark" aria-hidden="true">i</span><div><h2 id="scope-title">{t.technical}</h2><AboutNote><p>{t.scope}</p></AboutNote></div></section><section className="contract" aria-labelledby="contract-title"><h2 id="contract-title">{t.protocol}</h2><p>{t.expected}</p><code>poseidon <span>/</span> available</code></section></div>
           <div className="phase-note"><span aria-hidden="true">↳</span><p><strong>{t.phase}.</strong> {t.phaseDetail}</p></div>
         </main>
         <footer><span>{t.footer}</span><span className="footer-marker" aria-hidden="true"><bdi dir="ltr">01</bdi> / {presentationLabel(language, 'foundationCaption')}</span></footer>

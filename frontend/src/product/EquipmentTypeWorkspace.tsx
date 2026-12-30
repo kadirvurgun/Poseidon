@@ -14,6 +14,7 @@ import {
   deleteEquipmentType, equipmentTypeBody, equipmentTypeRow, listEquipmentTypes, saveEquipmentType, setEquipmentTypeStatus,
   type EquipmentTypeDraft, type EquipmentTypeRow,
 } from './equipment-types-api'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // MD-03 (docs/analysis/product-ux-gap-20261211.md §3): "Tanımlamalar › Ekipman tipleri", the tenant's typed equipment type catalog on
 // the UX-02 shell, modelled on TrainingTypeWorkspace: grid (search, status filter, sort, paging, New / View / Edit / Delete /
@@ -254,7 +255,7 @@ function EquipmentTypeRecord({ id, edit, action, session, go, onDirty }: {
       ...(r.descriptionEn ? [{ key: 'descriptionEn', label: englishWordingLabel(language, c.colDescription), value: r.descriptionEn, size: 'full' as const }] : []),
       ...(r.status === 'Inactive' && r.statusReason ? [{ key: 'reason', label: c.reason, value: r.statusReason, size: 'full' as const }] : [])] }]}>
       {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
-      <p className="vessel-registry__hint">{c.boundary}</p>
+      <AboutNote><p>{c.boundary}</p></AboutNote>
     </RecordFacts></section>
     {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="eqt-deactivate">
       <h2 id="eqt-deactivate">{c.deactivate}</h2>

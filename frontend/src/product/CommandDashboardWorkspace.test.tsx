@@ -78,10 +78,11 @@ it('every screen is a menu destination with a title', () => {
   expect(enterpriseDestinationKeys).toEqual(expect.arrayContaining(ids))
 })
 
-it('a vessel screen asks for a vessel and selects none', async () => {
+// QA-009: a role home that needs a vessel (Kaptan panosu) opened with no vessel shows the fleet summary and selects none.
+it('a vessel screen without a vessel shows the fleet summary and selects none', async () => {
   open('/app/master-dashboard', dashboard('master-dashboard', { vesselId: null, vessels, sections: [] }))
-  expect(await screen.findByRole('button', { name: 'FIC-1 · FICTIONAL ship' })).toBeVisible()
-  expect(screen.getByRole('button', { name: 'FIC-2 · FICTIONAL tug' })).toBeVisible()
+  expect(await screen.findByRole('row', { name: 'FIC-1 · FICTIONAL ship' })).toBeVisible()
+  expect(screen.getByRole('row', { name: 'FIC-2 · FICTIONAL tug' })).toBeVisible()
   expect(document.querySelector('[data-section]')).toBeNull()
 })
 
@@ -264,16 +265,33 @@ it.each(['command-center', 'tug-workspace', 'decision-center', 'mobile-task-cent
   expect(names).toEqual(['FIC-EV-1 · FICTIONAL action', 'FIC-EV-2 · FICTIONAL second'])
 })
 
-// QA-032 (UAT 29.12.2026): the inbox leaves out empty, fully read sections and never says "at least 0"; an unreadable section stays.
-it('keeps the inbox to its work list without empty cards', async () => {
+// QA-032 (UAT 29.12.2026): the inbox is one list (task, vessel, due date, owner) with the standard empty state and never says "at least 0";
+// no section card repeats its entries and only a work list that could not be read keeps its card.
+it('keeps the inbox to its one work list without empty cards', async () => {
   const empty = section({ key: 'safety_actions', total: 0, rows: [] }), notCollected = section({ key: 'crew_documents', state: 'NOT_COLLECTED', total: null, rows: [], reason: 'SOURCE_NOT_COLLECTED' })
   const unread = section({ key: 'open_defects', state: 'UNAVAILABLE', total: null, rows: [], reason: 'SOURCE_UNAVAILABLE' })
   open('/app/mobile-task-center', dashboard('mobile-task-center', { vesselId: null, vessels, sections: [empty, notCollected, unread], queue: [], openTasks: { value: 0, partial: true } }))
-  const count = await screen.findByTestId('command-open-tasks')
-  expect(count).not.toHaveTextContent(/at least 0/i)
+  const queue = await screen.findByTestId('command-queue')
+  expect(screen.queryByTestId('command-open-tasks')).toBeNull()
+  expect(document.body).not.toHaveTextContent(/at least/i)
+  expect(queue.querySelector('.entity-grid__empty [role="status"]')).not.toBeNull()
+  expect(within(queue).getByTestId('inbox-incomplete')).toBeVisible()
   expect(document.querySelector('[data-section="open_defects"]')).not.toBeNull()
   expect(document.querySelector('[data-section="safety_actions"]')).toBeNull()
   expect(document.querySelector('[data-section="crew_documents"]')).toBeNull()
+})
+
+it('lists every inbox entry once with its vessel, due date and owner', async () => {
+  const actions = section({ key: 'own_actions', group: 'OWN', kind: 'TASK', total: 1, rows: [row({ section: 'own_actions' })] })
+  const reports = section({ key: 'own_reports', group: 'OWN', kind: 'TASK', total: 1, rows: [row({ section: 'own_reports', sourceId: ship, reference: 'FIC-EV-2', vesselId: null, reasons: [] })] })
+  open('/app/mobile-task-center', dashboard('mobile-task-center', { vesselId: null, vessels, sections: [actions, reports], queue: [...actions.rows, ...reports.rows], openTasks: { value: 2, partial: false } }))
+  const queue = await screen.findByTestId('command-queue')
+  for (const name of ['Vessel', 'Due', 'Owner']) expect(within(queue).getByRole('button', { name: new RegExp('^' + name) })).toBeInTheDocument()
+  const first = within(queue).getByRole('button', { name: 'FIC-EV-1 · FICTIONAL action' }).closest('tr')!, second = within(queue).getByRole('button', { name: 'FIC-EV-2 · FICTIONAL action' }).closest('tr')!
+  expect(first).toHaveTextContent('FIC-1 · FICTIONAL ship'); expect(first).toHaveTextContent('You')
+  expect(second).toHaveTextContent('—'); expect(second).toHaveTextContent(/Your draft.*You/)
+  expect(document.querySelector('[data-section="own_actions"]')).toBeNull()
+  expect(screen.queryByTestId('inbox-incomplete')).toBeNull()
 })
 
 it('names the inbox page like its menu entry', async () => {
@@ -282,13 +300,12 @@ it('names the inbox page like its menu entry', async () => {
   expect(commandTitles['mobile-task-center']).toBe('pairs.m_a2e0002000000002')
 })
 
-it('offers the vessel choice of a vessel screen as a grid that opens the chosen vessel', async () => {
+it('offers the fleet summary of a vessel screen as a grid that opens the chosen vessel', async () => {
   open('/app/my-vessel', dashboard('my-vessel', { vesselId: null, vessels, sections: [] }))
-  const open1 = await screen.findByRole('button', { name: 'FIC-1 · FICTIONAL ship' })
-  const grid = open1.closest('[data-slot="entity-grid"]') as HTMLElement
+  const row1 = await screen.findByRole('row', { name: 'FIC-1 · FICTIONAL ship' })
+  const grid = row1.closest('[data-slot="entity-grid"]') as HTMLElement
   expect(grid).not.toBeNull(); expect(within(grid).getByRole('searchbox')).toBeInTheDocument()
-  expect(within(grid).getByRole('button', { name: /^Vessel type/ })).toBeInTheDocument()
-  open1.click()
+  fireEvent.keyDown(row1, { key: 'Enter' })
   await waitFor(() => expect(window.location.search).toBe('?vessel=' + ship))
 })
 
@@ -328,10 +345,26 @@ it('shows the PSC preparation lists on the grid without raw codes and without a 
   expect(withheld).toHaveTextContent('You do not have the right to see the records of this list'); expect(withheld).not.toHaveTextContent('SOURCE_WITHHELD')
 })
 
-it('opens the statutory page on the vessel grid', async () => {
+it('opens the statutory page without a vessel on the fleet summary', async () => {
   open('/app/statutory-readiness', dashboard('statutory-readiness', { vesselId: null, vessels, sections: [] }))
-  const tug1 = await screen.findByRole('button', { name: 'FIC-2 · FICTIONAL tug' }); expect(tug1.closest('[data-grid-id="command-vessel-choice"]')).not.toBeNull()
+  const summary = await screen.findByTestId('fleet-summary'); expect(summary.querySelector('[data-grid-id="statutory-readiness-fleet"]')).not.toBeNull()
+  expect(summary).toHaveTextContent('FIC-2 · FICTIONAL tug'); expect(document.querySelector('[data-grid-id="command-vessel-choice"]')).toBeNull()
 })
+
+// QA-009 (UAT 30.12.2026): an overview or readiness page opened with no vessel shows the fleet summary, not a "choose a vessel" list.
+// Without a vessel the server reads no figure of these pages, so each vessel's state stays unknown (never ready); a row opens the vessel.
+it.each(['my-vessel', 'vessel-dashboard', 'safety-digital-twin', 'dangerous-goods-response', 'seafarer-welfare', 'psc-readiness-2026', 'evidence-quality', 'auditor-mode', 'cyber-readiness'] as const)(
+  'QA-009 %s without a vessel shows the fleet summary with an unknown state per vessel', async id => {
+    open(`/app/${id}`, dashboard(id, { vesselId: null, vessels, sections: [], indicators: [], queue: [] }))
+    const summary = await screen.findByTestId('fleet-summary')
+    const rows = [...summary.querySelectorAll('tr[data-row-key]')]
+    expect(rows).toHaveLength(2)
+    for (const r of rows) expect(r.querySelector('[data-state="UNKNOWN"]')).not.toBeNull()
+    expect(summary).toHaveTextContent('FIC-1 · FICTIONAL ship'); expect(summary.textContent).not.toMatch(/\bready\b/i)
+    expect(document.querySelector('[data-grid-id="command-vessel-choice"]')).toBeNull()
+    fireEvent.doubleClick(within(rows.find(r => r.textContent?.includes('FIC-1'))! as HTMLElement).getAllByRole('cell')[0])
+    await waitFor(() => expect(window.location.search).toBe(`?vessel=${ship}`))
+  })
 
 it('lists the survey certificates of one vessel on the grid', async () => {
   open(`/app/statutory-readiness?vessel=${ship}`, dashboard('statutory-readiness', { sections: [section({ key: 'survey_certificates', group: 'ASSURANCE', kind: 'RECORD', rows: [certificateRow({ section: 'survey_certificates' })] })] }))
@@ -368,7 +401,7 @@ it('names the ballast record book in the address and opens the vessel grid when 
   expect(readCommandRoute(`/app/bwm-compliance?vessel=${ship}&kind=BWM_CONTEXT`)).toMatchObject({ invalid: false, record: { kind: 'BWM_CONTEXT' } })
   expect(readCommandRoute(`/app/loadline-control?vessel=${ship}&kind=LOADLINE`).invalid).toBe(true)
   open('/app/loadline-control', dashboard('loadline-control', { vesselId: null, vessels, sections: [] }))
-  expect((await screen.findByRole('button', { name: 'FIC-1 · FICTIONAL ship' })).closest('[data-grid-id="command-vessel-choice"]')).not.toBeNull()
+  expect(await screen.findByTestId('fleet-summary')).toHaveTextContent('FIC-1 · FICTIONAL ship')
 })
 
 // PO6-D (PO UAT 23.12.2026 "Grid olmayan sayfalar · Personel ve denetim, Ayarlar"): the inspection history, the audit and finding review,

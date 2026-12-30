@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EnterpriseField, RefreshButton } from './EnterprisePatterns'
 import { useFormRules } from './form-rules'
-import { patternText, RecordFormSection } from '../components/patterns'
+import { AboutNote, patternText, RecordFormSection } from '../components/patterns'
 import { releaseLeaveGuards } from './leave-guard'
 import { useLeaveGuard } from './use-leave-guard'
 import { Badge } from '../components/ui/badge'
@@ -16,7 +16,7 @@ import { answerBody, openAnswers, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswe
 import { bases, bulkPurposes, cargoApi, cargoCommand, causes, choices, controlKinds, forms, identifierKinds, packingGroups, purposes, qualities, responsePurposes, temperatureKinds, temperatureUnits,
   type CargoCase, type CargoList, type CargoView, type Details, type Logistics, type Observation, type Option, type Review } from './cargo-records-api'
 import { Confirm, Missing, planningCopy, RecordState, say, showInstant, type Ctx } from './crew-planning-shared'
-import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
+import { Facts, HrFieldErrors, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
 import { RecordHead } from './OperationRecordView'
 import type { RecordNav } from './operation-record-route'
@@ -68,8 +68,9 @@ export function CargoRecordsPanel({ screen, vessel, language, onNavigate, nav }:
   return <div className="hr-workspace record-plain" data-testid="cargo-records">
     <HrNotice focus t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
-    <section className="technical-panel" aria-label={title} data-own={own[screen].section}>{nav ? <FileRecord ctx={ctx} screen={screen} nav={nav}/> : <><h2>{title}</h2>
-      <p><RefreshButton size="sm" onClick={refresh} label={v.refresh}/></p><Response ctx={ctx}/></>}</section>
+    {/* UAT QA-023 (30.12.2026): the fields the server refused on the last save are marked on the form that sent them. */}
+    <HrFieldErrors.Provider value={cmd.errors}><section className="technical-panel" aria-label={title} data-own={own[screen].section}>{nav ? <FileRecord ctx={ctx} screen={screen} nav={nav}/> : <><h2>{title}</h2>
+      <p><RefreshButton size="sm" onClick={refresh} label={v.refresh}/></p><Response ctx={ctx}/></>}</section></HrFieldErrors.Provider>
   </div>
 }
 
@@ -176,7 +177,7 @@ function Checks({ ctx, item: x, view, list }: { ctx: View; item: CargoCase; view
         <ReviewForm ctx={ctx} id={'class-' + x.id} label={v.a_REVIEW_CLASSIFICATION} results={x.classification === null ? ['INCONCLUSIVE', 'REJECTED'] : ['REJECTED']} path={`/${x.id}/classification-review`} version={x.version}/>
         {(x.classification === null || outdated) && (positive && r.confirmClassification ? <AcceptForm ctx={ctx} id={'confirm-' + x.id} label={v.a_CONFIRM} rule={rule} area="CLASSIFICATION" result="VERIFIED" path={`/${x.id}/classification-review`} version={x.version}/>
           : <p className="technical-note" data-state="no-positive">{rule === null ? v.noPositive : !positive ? v.why_CARGO_FORM_NOT_COVERED : v.notNamed}</p>)}</>)}</section>
-    <section aria-label={v.observations}><h3>{v.observations}</h3><p className="technical-note">{v.observationNote}</p>
+    <section aria-label={v.observations}><h3>{v.observations}</h3>{/* UAT-QA-031: what an observation is (not a passed check) is a standing explanation. */}<AboutNote language={language}>{v.observationNote}</AboutNote>
       {view.observations.length === 0 ? <p data-state="empty">{v.nothing}</p> : <ul className="hr-list">{view.observations.map(o => {
         const current = submitted && o.versionNo === x.versionNo && o.correctedBy === null, accepted = o.review !== null && good(o.review.result)
         return <li key={o.id} data-observation={o.id}><strong>{say(v, 'k_' + o.kind)}</strong> · {say(v, 'o_' + o.outcome)} · {showInstant(language, o.observedAt, v)} · {o.actorIsYou ? v.you : v.otherPerson}<br/><bdi>{o.description}</bdi>

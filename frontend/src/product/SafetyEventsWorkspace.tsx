@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BackButton } from '../components/BackLink';
 import { localizedCopy, localizedText } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
@@ -339,7 +340,7 @@ export function EventDetail({ t, vessel, event, busy, run, back, at }: { t: Copy
     {at ? <RecordHead language={lang} nav={at} title={event.eventNo} badges={<Tone value={event.state} t={t} prefix="s_"/>} edit={event.can.edit && !editing ? () => at.open('edit') : null}
       remove={event.can.withdraw && at.mode !== 'remove' ? { label: t.withdraw, run: () => at.open('remove') } : null}
       actions={event.can.submit && !editing && <>{saved.note}<Button type="button" size="sm" {...saved.step(busy, () => void run(safetyApi.submit(vessel, event)))}>{t.submit}</Button></>}/>
-      : <><p><Button type="button" variant="ghost" onClick={() => leaveThen(back)}>{t.back}</Button></p><h2>{event.eventNo} <Tone value={event.state} t={t} prefix="s_"/></h2></>}
+      : <><BackButton onClick={() => leaveThen(back)}/><h2>{event.eventNo} <Tone value={event.state} t={t} prefix="s_"/></h2></>}
     {withdrawing && at && <section aria-label={t.withdraw} className="form-sheet form-sheet--card"><RecordFormSection columns><Reason id="se-withdraw" labelText={t.withdrawReason} value={reason} onChange={setReason}/></RecordFormSection>
       <RecordFormActions start={<Button type="button" variant="outline" disabled={busy} onClick={() => at.open('view')}>{patternText('entity.cancel')}</Button>}
         submit={<>{saved.note}<Button type="button" variant="destructive" {...saved.step(busy || !ok(reason), () => void run(safetyApi.withdraw(vessel, event, reason)))}>{t.withdraw}</Button></>}/></section>}

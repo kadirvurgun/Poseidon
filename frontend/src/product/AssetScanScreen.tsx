@@ -5,6 +5,7 @@ import { MeasurementPointsPanel } from './PmsPanels'
 import { snapshot, type Asset } from './technical-api'
 import { Facts, Missing, name, Panel, Read, word, type Copy, type Go } from './technical-screens-view'
 import { SystemValue } from '../components/CodeLabel'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // 13.05 qr-asset-scan, 63.03 paragraph:111-135. The product has no signed label store, so a label is read as the equipment code that the
 // register already holds. A match finds a record; it is no proof of the item, the person or the place. Nothing scanned is stored or sent.
@@ -70,7 +71,7 @@ export function AssetScanScreen({ vessel, x, go }: { vessel: string; x: Copy; go
           [x.status, asset.status], [x.s.provenance, <SystemValue key="p" value={asset.provenance}/>]]}/>
         <p><Button variant="link" onClick={() => go(`/app/equipment-component-profile/${vessel}?id=${asset.id}`)}>{x.s.scanOpenCard}</Button>{' '}
           <Button variant="link" onClick={() => go(`/app/work-order-center/${vessel}`)}>{x.workOrder}</Button>{' '}<Button variant="link" onClick={() => go(`/app/defects/${vessel}`)}>{x.findings}</Button></p>
-        <p>{x.s.scanOpenWork}</p></Panel>
+        <AboutNote><p>{x.s.scanOpenWork}</p></AboutNote></Panel>
         <MeasurementPointsPanel key={asset.id} vessel={vessel} asset={asset.id} language={x.language}/></div>}
       <Missing fields={['SIGNED_LABEL', 'SCAN_RECORD', 'PHYSICAL_IDENTITY', 'OFFLINE_SCAN']} x={x}/>
     </>

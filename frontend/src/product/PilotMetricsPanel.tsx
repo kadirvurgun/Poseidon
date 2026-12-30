@@ -4,6 +4,7 @@ import type { Locale as AppLocale } from '../i18n'
 import { Card } from '../components/ui/card'
 import { ApiError } from './api'
 import { loadPilotCapabilities, loadPilotSummary, pilotTelemetryOptedOut, setPilotTelemetryOptOut, type PilotCapabilities, type PilotMetric, type PilotSummary } from './pilot-telemetry'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // S11 WP-B DEV-072 "Pilot Metrics" (18.01 Backlog row 73). Read-only observation panel. A value is
 // shown ONLY for state VALUE; suppressed, unknown and unavailable metrics never render as zero or green.
@@ -54,7 +55,7 @@ export function PilotMetricsPanel({ language }: { language: AppLocale }) {
         : m.reasons.includes('RETENTION_UNCONFIGURED') ? localizedText(language, 'pairs.m_09483c324f9a07f6') : localizedText(language, 'pairs.m_9b65549adf9f7a6e')
   return <section aria-label={title} className="pilot-metrics">
     <h2>{title}</h2>
-    <p>{localizedText(language, 'pairs.m_a58de4c61f6aaa0e')}</p>
+    <AboutNote language={language}><p>{localizedText(language, 'pairs.m_a58de4c61f6aaa0e')}</p></AboutNote>
     {!online ? <p role="status">{localizedText(language, 'pairs.m_909aee4a8e414ae0')}</p>
       : !caps ? <p role="status">{localizedText(language, 'pairs.m_9adc5ee5e5721a00')}</p>
         : caps.error !== undefined ? <p role="alert">{[401, 403].includes(caps.error) ? localizedText(language, 'pairs.m_927893496f0b3625') : localizedText(language, 'pairs.m_2a84c38675e0a79c')}</p>

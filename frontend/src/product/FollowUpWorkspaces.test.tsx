@@ -80,7 +80,8 @@ describe('recommendation-inbox', () => {
   it('follows a report recommendation only with an area and a priority that a person chose, and copies no text', async () => {
     const sent = show(detail(), inbox(), () => json(detail({}, { origin: 'SERVICE_REPORT', title: null, source: source() })), `/app/recommendation-inbox/${vessel}`), user = userEvent.setup()
     const item = (await screen.findByText('FICTIONAL replace the seal')).closest('li')!
-    expect(screen.getByRole('note')).toHaveTextContent('Following up approves nothing and starts no work. No AI model is approved.')
+    // UAT-QA-031: the standing statement is in the About note of the page, not a visible note or warning.
+    expect(document.querySelector('[data-slot="about-note"]')).toHaveTextContent('Following up approves nothing and starts no work. No AI model is approved.')
     await user.click(within(item).getByRole('button', { name: /Follow up/ })); expect(within(item).getByRole('button', { name: 'Follow up' })).toBeDisabled()
     await user.selectOptions(within(item).getByLabelText('Area'), 'TECHNICAL'); await user.selectOptions(within(item).getByLabelText('Priority'), 'HIGH'); await user.click(within(item).getByRole('button', { name: 'Follow up' }))
     expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ method: 'POST', path: `recommendation-reviews?vesselId=${vessel}`, body: { origin: 'SERVICE_REPORT', sourceId: id(11), sourceRevision: 3, title: null, text: null, domain: 'TECHNICAL', priority: 'HIGH' } }); expect(sent[0].key).toBeTruthy()

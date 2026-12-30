@@ -16,6 +16,7 @@ import { openField, useFormRules } from './form-rules'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { useLeaveGuard } from './use-leave-guard'
 import './record-form.css'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // NP-09: optional starter matrices and hazard templates. Each is a POSEIDON proposal with its sources; copying it creates only a DRAFT
 // of the company, which another person reviews and publishes in the risk method or template library. Nothing here is approved.
@@ -75,7 +76,7 @@ function Starters({ c, language, csrf, go }: { c: Copy; language: Locale; csrf: 
   ]
   const close = () => setPanel(null)
   return <div className="risk-starters" data-testid="risk-starters-body">
-    <p role="note" className="technical-note">{c.proposalNote}</p>
+    <AboutNote><p>{c.proposalNote}</p></AboutNote>
     {done && <p role="status">{fill(c.copied, { code: done.targetCode ?? '' })}</p>}
     <ListGrid id="risk-starters-grid" label={c.title} language={language} rows={list.items} columns={columns} rowKey={s => s.code} rowLabel={s => seedText(s.title, language)}
       activeKey={open?.code ?? null} onOpen={s => setPanel({ code: s.code, copying: false })} commands={commands}

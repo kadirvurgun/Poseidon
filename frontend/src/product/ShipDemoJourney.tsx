@@ -15,6 +15,8 @@ import { s10Copy } from './CertificateRenewalOfflinePanel'
 import './product.css'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
+import { FleetSummary } from './FleetSummary'
+import { VesselPicker, type PickerVessel } from './VesselPicker'
 
 // S10 WP-C DEV-120 (18.01 sheet:Backlog/row:121) ship buyer demo: Departure -> Noon/Daily -> Fuel/BDN -> SOF ->
 // Downtime -> Readiness. A guided, read-only walk over the EXISTING screens; it never offers a second entry form.
@@ -88,6 +90,10 @@ export function ShipDemoJourney() {
     api.vessels(0, '', c.signal).then(rows => decodeTodayVessels(rows, 0)).then(rows => { if (active) setVessels(rows) }).catch(() => { if (active) setVessels('error') })
     return () => { active = false; c.abort() }
   }, [session, online])
+  const choose = (id: string) => { setVessel(id); history.replaceState(null, '', shipDemoPath(id || null)) }
+  // QA-008: the shared searchable vessel picker; a vessel of the address the list did not return stays named by its identifier.
+  const options: PickerVessel[] = vessels && vessels !== 'error' ? vessels.items.filter(row => isGuid(row.id)).map(row => ({ id: row.id, code: row.code, name: presentTitle(row.name), kind: row.kind, status: row.status })) : []
+  if (vessel && !options.some(v => v.id === vessel)) options.unshift({ id: vessel, code: vessel, name: '' })
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={session} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href) }} title={t.title} mainId="ship-demo-main"/>
     <main id="ship-demo-main" tabIndex={-1}>
@@ -99,14 +105,12 @@ export function ShipDemoJourney() {
         : !user ? <p role="status">{t.loading}</p>
         : !user.authenticated || !user.canRead ? <p role="alert">{t.forbidden}</p>
         : <>
-          <EnterpriseToolbar><label>{t.vessel}<select value={vessel} onChange={event => { const id = event.target.value; setVessel(id); history.replaceState(null, '', shipDemoPath(id || null)) }}>
-            <option value="">{t.chooseVessel}</option>
-            {vessel && vessels && vessels !== 'error' && !vessels.items.some(row => row.id === vessel) && <option value={vessel}>{vessel}</option>}
-            {vessels && vessels !== 'error' && vessels.items.filter(row => isGuid(row.id)).map(row => <option key={row.id} value={row.id}>{row.code} · {presentTitle(row.name)}</option>)}
-          </select></label></EnterpriseToolbar>
+          <EnterpriseToolbar><VesselPicker id="ship-demo-vessel" language={language} label={t.vessel} choose={t.chooseVessel} vessels={options} value={vessel || null} onChange={id => choose(id ?? '')}/></EnterpriseToolbar>
           {vessels === 'error' && <p role="alert">{t.error}</p>}
           {vessels && vessels !== 'error' && vessels.items.length === 0 && <p role="status">{t.empty}</p>}
-          {!vessel ? <p role="status">{t.selectVessel}</p> : <>
+          {/* QA-009 (UAT 30.12.2026): with no vessel the walk shows the fleet summary of the readable vessels instead of a vessel choice; nothing
+              is read without a vessel, so each state stays unknown, and a row opens the walk for that vessel. */}
+          {!vessel ? vessels && vessels !== 'error' ? <FleetSummary id="ship-demo" language={language} vessels={options} truncated={vessels.hasMore} open={choose}/> : <p role="status">{t.selectVessel}</p> : <>
             <ol className="ship-demo__steps" aria-label={t.stepsLabel}>
               {shipDemoSteps.map((step, index) => <li key={step} data-step={step}>
                 <h2>{index + 1}. {t.steps[step].title}</h2>

@@ -31,6 +31,23 @@ public sealed class UatQaFunctionalFixTests
         Assert.Equal(pdfOnly.AllowedTypes, pdfOnly.Snapshot().AllowedTypes);
     }
 
+    // QA-055 (m8): a configured file type longer than the stored type column (32) is a startup error, not a later failed save.
+    [Fact]
+    [Trait("Requirement", "QA-055")]
+    public void A_configured_file_type_longer_than_the_stored_column_is_refused_at_startup()
+    {
+        var ok = new SecureFileSettings { ConfiguredTypes = ["image/png", "image/jpeg", "application/pdf"] };
+        Assert.Same(ok, SecureFileSettings.Validated(ok));
+        Assert.Equal(["image/png"], SecureFileSettings.Validated(new SecureFileSettings()).AllowedTypes);
+        var exactly = new SecureFileSettings { ConfiguredTypes = [new string('a', Poseidon.Persistence.RecordFile.MimeMaxLength)] };
+        Assert.Same(exactly, SecureFileSettings.Validated(exactly)); // unsupported but storable: the file service is unavailable, not a startup error
+        var tooLong = new SecureFileSettings { ConfiguredTypes = ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"] };
+        var error = Assert.Throws<InvalidOperationException>(() => SecureFileSettings.Validated(tooLong));
+        Assert.Contains("SecureFiles:AllowedTypes", error.Message);
+        Assert.Contains("32", error.Message);
+        Assert.Throws<InvalidOperationException>(() => SecureFileSettings.Validated(new SecureFileSettings { ConfiguredTypes = [""] }));
+    }
+
     // QA-003: the user search matches a person's name (case and accents ignored), never an id prefix.
     [Theory]
     [Trait("Requirement", "QA-003")]
@@ -51,5 +68,20 @@ public sealed class UatQaFunctionalFixTests
         Assert.Equal(["plannedArrivalAt"], VoyageEndpoints.RefusedFields(new("FIC-V1", null, null, at, at, null)));
         Assert.Equal(["fromPort", "notes"], VoyageEndpoints.RefusedFields(new("FIC-V1", new string('x', 201), null, null, null, new string('y', 2001))));
         Assert.Empty(VoyageEndpoints.RefusedFields(null));
+    }
+
+    // QA-023 remainder (UAT 30.12.2026): a refused cargo readiness record names its fields, nested ones by their form name.
+    [Fact]
+    [Trait("Requirement", "QA-023")]
+    public void A_refused_cargo_record_names_its_fields()
+    {
+        var now = new DateTimeOffset(2026, 12, 30, 9, 0, 0, TimeSpan.Zero);
+        var details = new Poseidon.Domain.CargoDetails(null, null, null, [], "UNKNOWN", "UNKNOWN", null, null, null, null, null, null, [], [], [], []);
+        var ok = new Poseidon.Domain.CargoContent("FIC-C1", "FICTIONAL cargo", "UNKNOWN", "FICTIONAL shipper", now.AddHours(-1), details, new(null, null, []));
+        Assert.Empty(CargoCaseEndpoints.RefusedFields(ok, now));
+        Assert.Equal(["declaredAt", "unNumber", "packingGroup"], CargoCaseEndpoints.RefusedFields(ok with { DeclaredAt = now.AddDays(1),
+            Details = details with { UnNumber = "12", PackingGroup = "IV" } }, now));
+        Assert.Equal(["form", "logistics"], CargoCaseEndpoints.RefusedFields(ok with { Form = "CRATE", Logistics = null! }, now));
+        Assert.Empty(CargoCaseEndpoints.RefusedFields(null, now));
     }
 }

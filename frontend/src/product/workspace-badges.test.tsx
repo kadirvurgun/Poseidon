@@ -6,7 +6,7 @@ import { badgeText, combineBadges, decodeWorkspaceBadges, hideWhenEmpty, section
 
 // UAT4 (menu v2 PO sheet "Sayı rozetleri"; "Senkron çakışmaları – yalnız çakışma olduğunda rozetle görünür").
 afterEach(() => { cleanup(); window.localStorage.clear() })
-const items = ['today', 'offline-conflict-center', 'workflow-engine', 'notification-escalation', 'defects'].map(key => ({ key, href: '/app/' + key }))
+const items = ['today', 'mobile-task-center', 'offline-conflict-center', 'workflow-engine', 'notification-escalation', 'defects'].map(key => ({ key, href: '/app/' + key }))
 const known = (count: number) => ({ state: 'KNOWN' as const, count })
 const badges = (entries: [string, { state: 'KNOWN'; count: number } | { state: 'UNKNOWN' }][]): BadgeMap => new Map(entries)
 
@@ -36,7 +36,9 @@ describe('badge contract', () => {
     expect(pages(hideWhenEmpty(sections, null, null))).toContain('sync-conflicts')
     expect(pages(hideWhenEmpty(sections, badges([]), null))).toContain('sync-conflicts')
     const today = sections.find(section => section.section.key === 'today')!
-    expect(sectionBadge(today, badges([['offline-conflict-center', known(3)]]))).toEqual(known(3))
+    // QA-032: the inbox already lists the caller's own conflicts, so the Bugün total is the inbox count; the conflict page keeps its own badge.
+    expect(sectionBadge(today, badges([['offline-conflict-center', known(3)]]))).toBeNull()
+    expect(sectionBadge(today, badges([['offline-conflict-center', known(3)], ['mobile-task-center', known(2)]]))).toEqual(known(2))
   })
 })
 

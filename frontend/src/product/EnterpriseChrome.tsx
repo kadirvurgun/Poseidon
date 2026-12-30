@@ -22,9 +22,11 @@ import { takeRootEntry, useEnterpriseNavigation } from './enterprise-navigation'
 import { enterpriseFocusTargets } from './enterprise-focus';
 import { useNarrowScreen, EnterpriseSidebarNav, MenuPageBar, type LocalView } from './EnterpriseSidebarNav';
 import { menuGroup, menuPlace, menuViews, screenMenuKey, visibleMenu, type MenuPlacement, type VesselKind } from './menu-v2';
-import { menuOwner, readFavorites, readHomeChoice, rememberRecentPage, toggleFavorite } from './menu-prefs';
+import { menuOwner, readFavorites, rememberRecentPage, toggleFavorite } from './menu-prefs';
+import { dashboardKeys, dashboardRedirect, roleHome, withoutOtherDashboards } from './role-home';
+import { commandScopes } from './command-dashboard-api';
 import { PageViews } from './PageViews';
-import { useWorkspaceBadges } from './workspace-badges';
+import { menuBadges, useInboxBadge, useWorkspaceBadges } from './workspace-badges';
 import { menuSynonyms } from './route-aliases';
 import type { PaletteScreen } from './WorkspaceSearch';
 import { rememberRecentScreen } from './recent-screens';
@@ -406,16 +408,21 @@ const opensOnWorkingVessel = new Set(['today', 'my-vessel', 'vessel-dashboard', 
     'qr-asset-scan', 'reliability-analytics', 'crew-rotation-planner', 'competency-management', 'crew-competence', 'ocimf-crew-matrix', 'crew-eligibility', 'watchkeeping',
     'seafarer-welfare', 'psc-readiness-2026', 'evidence-quality', 'auditor-mode', 'cyber-readiness', 'document-compare', 'why-engine', 'verification-gates',
     'operational-control-library', 'audit-ready', 'data-trust-center', 'notification-escalation']);
+// QA-048: a role home page that needs a vessel (Kaptan panosu, Başmühendis panosu, ...) opens on the working vessel like Bugün did.
+const vesselHome = (screen: string) => dashboardKeys.has(screen) && Object.hasOwn(commandScopes, screen) && commandScopes[screen as keyof typeof commandScopes] === 'VESSEL_REQUIRED';
 export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut, record = null, localViews }: Props) {
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const owner = menuOwner(session?.authenticated ? session : null);
-    // DESIGN-04: /app is Bugün, or the dashboard this person last chose in its tab row while the server still projects it. The
-    // server's role default page (UAT5 landing) no longer redirects: that dashboard stands first in the row after Bugün.
-    const chosenHome = readHomeChoice(owner), chosenPlace = menuPlace(chosenHome);
-    const home = chosenHome !== 'today' && chosenPlace?.page.id === 'today' ? navigation.destinations.find(item => item.key === chosenHome)?.href ?? null : null;
+    // QA-048 (UAT 29.12.2026): one home page per person (role-home.ts): the server's role default page when it is a dashboard of
+    // Bugün, else Bugün. /app opens it once; the other dashboards are not in the menu and their old addresses move to it. Only the
+    // live menu answer moves anybody; a remembered menu only shapes the rail until it answers.
     const settled = !navigation.loading && !navigation.failed && navigation.destinations.length > 0;
+    const liveHome = settled ? roleHome(navigation.destinations, navigation.landing) : null, shownHome = roleHome(navigation.destinations, navigation.roleHome);
+    const home = liveHome && liveHome.key !== 'today' ? liveHome.href : null;
     useEffect(() => { if (settled && takeRootEntry() && home) onNavigate(home); }, [settled, home, onNavigate]);
+    const moveFrom = dashboardRedirect(window.location.pathname, window.location.search, liveHome);
+    useEffect(() => { if (moveFrom) replaceTo(moveFrom); }, [moveFrom]);
     // UAT2 menu v2: kind of the verified selected vehicle (reported by the context bar) and the user's favorite pages.
     // QA-006: without a vessel in the address the top bar keeps the working vessel of this tab (vessel-context-store.ts); the bar
     // checks it with the server like any other and forgets it when it is refused.
@@ -430,7 +437,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     useEffect(() => {
         if (vessel || !remembered || !vesselKind || vehicle.vessel !== remembered.vessel) return;
         const path = window.location.pathname, screen = /^\/app\/([a-z0-9-]+)\/?$/.exec(path)?.[1];
-        if (!screen || !opensOnWorkingVessel.has(screen)) return;
+        if (!screen || !opensOnWorkingVessel.has(screen) && !vesselHome(screen)) return;
         let href: string;
         try { href = vesselContextHref(path, remembered.vessel, vesselKind); } catch { return; }
         if (href.startsWith(`/app/${screen}`) && href !== path + window.location.search) replaceTo(href);
@@ -465,7 +472,9 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const openPath = window.location.pathname;
     const keepBeside = (item: { key: string; href: string }) => ['system-health', 'notification-escalation', 'offline-conflict-center', 'offline-policy-settings', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key)
         || menuPlace(item.key)?.section.key === 'settings' || openPath === item.href.split('?')[0] || openPath.startsWith(item.href.split('?')[0] + '/');
-    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => keepBeside(item) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    const allItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => keepBeside(item) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    // QA-048: the rail, the page views and the search show the home page as the only dashboard.
+    const menuItems = withoutOtherDashboards(allItems, shownHome);
     const menuButton = useRef<HTMLButtonElement>(null);
     // A phone has one 48-56 px bar: language, page guide and Copilot are then entries of the signed-in person's menu. Each exists
     // once per width; without a signed-in person they stay in the bar.
@@ -590,7 +599,9 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         ?? screenMenuKey(/^\/app\/([a-z0-9-]+)/.exec(path)?.[1] ?? '') ?? undefined;
     const authorizedKey = currentKey && menuItems.some(item => item.key === currentKey) ? currentKey : undefined;
     // UAT4: pending-work badges, read apart from the session and the menu; a failed read leaves the menu unchanged.
-    const badges = useWorkspaceBadges(session, currentKey);
+    // QA-032: a badge counts only what the list it opens shows (workspace-badges.ts menuBadges).
+    const serverBadges = useWorkspaceBadges(session, currentKey), inboxBadge = useInboxBadge(menuItems.some(item => item.key === 'mobile-task-center') ? session : null, currentKey);
+    const badges = menuBadges(serverBadges, inboxBadge);
     // Only an authorized page is remembered as recently opened.
     const currentPage = authorizedKey ? menuPlace(authorizedKey)?.page.id : undefined;
     // DESIGN-D4 (Arama "Son kullanılanlar"): remember only the menu screen key of an opened page, on this device.

@@ -266,10 +266,11 @@ it('offers the vessel step as a grid with the vessel kind, and a row opens that 
     : url.includes('/api/v1/vessels?') ? json({ items: [{ id: vessel, companyId: tenantId, code: 'DEMO-TUG', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
     : json({}, 404))
   open('crew-eligibility', '')
-  const grid = await screen.findByRole('table')
-  expect(within(grid).getByText('DEMO-TUG · FICTIONAL tug')).toBeTruthy()
-  expect(within(grid).getByText('Tug')).toBeTruthy()
-  await userEvent.setup().dblClick(within(grid).getByText('DEMO-TUG · FICTIONAL tug'))
+  // QA-009: the fleet summary, one row per readable vessel with its kind; the state of the page stays unknown until the vessel is opened.
+  const name = await screen.findByText('DEMO-TUG · FICTIONAL tug'), row = name.closest('tr')!
+  expect(within(row).getByText('Tug')).toBeTruthy()
+  expect(row.querySelector('[data-state="UNKNOWN"]')).not.toBeNull()
+  await userEvent.setup().dblClick(name)
   await waitFor(() => expect(location.pathname).toBe(`/app/crew-eligibility/${vessel}`))
 })
 

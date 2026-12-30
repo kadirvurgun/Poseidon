@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "Back to list",
-    "invalidRecord": "This record address is not valid or the record cannot be shown."
+    "invalidRecord": "This record address is not valid or the record cannot be shown.",
+    "back": "Back"
   },
   "followUp": {
     "close": "Close the report",

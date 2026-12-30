@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "Voltar à lista",
-    "invalidRecord": "O endereço deste registro não é válido ou o registro não pode ser exibido."
+    "invalidRecord": "O endereço deste registro não é válido ou o registro não pode ser exibido.",
+    "back": "Voltar"
   },
   "followUp": {
     "close": "Fechar o relato",

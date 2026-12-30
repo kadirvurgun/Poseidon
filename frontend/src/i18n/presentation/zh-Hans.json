@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "返回列表",
-    "invalidRecord": "此记录地址无效，或无法显示该记录。"
+    "invalidRecord": "此记录地址无效，或无法显示该记录。",
+    "back": "返回"
   },
   "followUp": {
     "close": "关闭报告",

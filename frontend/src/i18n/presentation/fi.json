@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "Takaisin luetteloon",
-    "invalidRecord": "Tämän tietueen osoite ei ole kelvollinen tai tietuetta ei voi näyttää."
+    "invalidRecord": "Tämän tietueen osoite ei ole kelvollinen tai tietuetta ei voi näyttää.",
+    "back": "Takaisin"
   },
   "followUp": {
     "close": "Sulje raportti",

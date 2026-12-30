@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { FleetSummary } from './FleetSummary'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedText } from '../i18n/messages'
 import { Button } from '../components/ui/button'
@@ -86,8 +87,8 @@ function Surface({ route, language, onLanguage, go }: { route: TechnicalScreenRo
         : !loaded ? <p role="status">{x.t.loading}</p>
         : !props && grid ? <AssetFleetGrid key={attempt} screen={screen} label={title} language={language} go={go}/>
         : !props && fleet ? <TechnicalFleet key={attempt} screen={screen as TechnicalFleetScreen} x={x} go={go}/>
-        : !props ? <section className="technical-panel"><p>{x.t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{x.t.noVessels}</p> :
-            <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(`/app/${screen}/${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+        // QA-009: no vessel in the top bar: the fleet summary, one row per readable vessel; a row opens the page for that vessel.
+        : !props ? <FleetSummary id={screen} language={language} open={v => go(`/app/${screen}/${v}`)}/>
         : <div key={attempt}>{screen === 'technical-workspace' ? <TechnicalReadinessScreen {...props}/> : screen === 'job-pool' ? <JobPoolScreen {...props} id={id} create={route.create} mode={route.mode} list={route.list}/>
           : screen === 'maintenance-history' ? <MaintenanceHistoryScreen {...props}/> : screen === 'equipment-component-profile' ? <EquipmentCardScreen {...props} id={id}/>
           : screen === 'running-hours-meter' ? <MeasurementsScreen {...props} id={id} create={route.create} list={route.list} counters/> : screen === 'condition-monitoring' ? <MeasurementsScreen {...props} id={id} create={route.create} list={route.list} counters={false}/>

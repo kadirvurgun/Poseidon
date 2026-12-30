@@ -5,7 +5,7 @@ import { pilotJourneyAttempt, pilotJourneyCompleted } from './pilot-telemetry';
 import { useAppLanguage } from "../i18n";
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { RecordForm, RecordFormActions, patternText, useFailureCount } from '../components/patterns';
+import { AboutNote, RecordForm, RecordFormActions, patternText, useFailureCount } from '../components/patterns';
 import { FormErrorSummary } from '../components/a11y/FormErrorSummary';
 import { isGuid } from './identifiers';
 import { TugRequestFields } from './TugRequestFields';
@@ -332,7 +332,7 @@ export function TugWorkspace() {
           <button type="button" aria-pressed={!route.board} onClick={() => move(href('tug-job-board'))}>{cardsCopy[lang].viewList}</button>
           <button type="button" aria-pressed={route.board} onClick={() => move(tugBoardHref(route.vessel, { q: '', priority: '', offset: 0 }))}>{t.board}</button></div>}
           {!loading && !error && ctx?.canWrite && (route.screen === 'tug-command' || route.board) && <Button onClick={() => move(href('tug-job-intake'))}><Plus />{localizedText(lang, "pairs.m_8e8286012600f519")}</Button>}</>}
-        context={!jobList && !route.board ? <span role="note">{t.boundary}</span> : route.vessel && jobList && <Button type="button" variant="link" onClick={() => guard(() => navigateTo('/app/tug-job-board'))}>{operationCopy(lang).backToAll}</Button>}/>
+        context={!jobList && !route.board ? <AboutNote language={lang}><p>{t.boundary}</p></AboutNote> : route.vessel && jobList && <Button type="button" variant="link" onClick={() => guard(() => navigateTo('/app/tug-job-board'))}>{operationCopy(lang).backToAll}</Button>}/>
       {offline && <p role="alert">{t.offline}</p>}
       {loading && <p role="status">{t.loading}</p>}{error > 0 && <div role="alert"><p>{[401, 403, 404].includes(error) ? t.denied : t.unavailable}</p><button onClick={() => guard(() => setReload(n => n + 1))}>{t.retry}</button></div>}
       {/* OP-05: without a tug the command page lists the tugs, the job pages the jobs of every tug in scope. */}
@@ -357,7 +357,7 @@ export function TugWorkspace() {
         {route.screen === 'tug-job-detail' && record && !editing && !finalJobState(record.state) && <TugPlanningPanel key={`planning/${user?.tenantId}/${user?.actorId}/${record.id}`} id={record.id} vessel={route.vessel} requestVersion={record.version} csrf={csrf} language={lang} onDirty={markPlanning}/>}
         {route.screen === 'tug-job-detail' && record && !editing && record.state !== 'Draft' && <TugRecordPanel unsaved={planningDirty} vessel={route.vessel} job={record.id} version={record.version} language={lang} user={user} offline={offline} onChanged={refreshRecord}/>}
         {route.screen === 'tug-job-intake' && !ctx.canWrite && <p role="alert">{t.denied}</p>}
-        {formOpen && <RecordForm columns label={t.intake} language={lang}><form className="form-sheet" noValidate aria-busy={busy} onSubmit={e => { e.preventDefault(); void save(); }} aria-label={t.intake}>
+        {formOpen && <RecordForm columns label={t.intake} language={lang} newRecord={route.screen === 'tug-job-intake'}><form className="form-sheet" noValidate aria-busy={busy} onSubmit={e => { e.preventDefault(); void save(); }} aria-label={t.intake}>
           <TugRequestFields inputs={inputs} context={ctx} language={lang} disabled={busy || !!attempt || conflict} errors={fieldErrors} onChange={change}/>
           <RecordFormActions sticky label={localizedText(lang, "pairs.m_0d2019ef29952a82")} language={lang} problems={fieldProblems} note={dirty && patternText('unsaved', undefined, lang)}
             start={<Button type="button" variant="outline" disabled={busy} onClick={() => guard(() => { markDirty(false); markAttempt(null); markUncertain(false); if (route.screen === 'tug-job-intake') { navigateTo(vesselListHref('/app/tug-job-board', route.vessel, route.list)); return; } if (route.mode) { history.pushState(null, '', jobHref(route.id)); setRoute(location()); } setReload(n => n + 1); })}>{patternText('entity.cancel', undefined, lang)}</Button>}

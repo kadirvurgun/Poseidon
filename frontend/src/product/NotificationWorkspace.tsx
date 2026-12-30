@@ -21,6 +21,8 @@ import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns';
 // UXF-10: tenant escalation rule definitions (grid + form) on the same Settings › Bildirim kuralları page; the engine does not read them.
 import { NotificationEscalationRules } from './NotificationEscalationRules';
+import { FleetSummary } from './FleetSummary';
+import { VesselPicker, type PickerVessel } from './VesselPicker';
 const notificationGridCopy = localizedCopy('NotificationGrid_copy');
 const noticeStates = ['Open', 'Escalated', 'Acknowledged', 'SourceChanged', 'SourceUnavailable'] as const;
 export function NotificationWorkspace() {
@@ -86,15 +88,24 @@ export function NotificationWorkspace() {
         return () => { active = false; clearTimeout(timer); c.abort(); };
     }, [epoch, online, visible, invalid]);
     const title = localizedText(en, "pairs.m_11fcfe7e5ea66ca5");
+    const page = vessels?.epoch === epoch ? vessels.page : undefined;
+    const choose = (value: string) => { if (saving || !authorized) return; guard(() => { setDirty(false); setSelected(value); history.replaceState(null, '', `/app/notification-escalation${value ? '?vessel=' + value : ''}`); }); };
+    // QA-008: the vessel of the page is the shared searchable picker of every list; a vessel of the address the list did not return stays named by its identifier.
+    const options: PickerVessel[] = (page?.items ?? []).filter(v => isGuid(v.id)).map(v => ({ id: v.id, code: v.code, name: v.name, kind: v.kind, status: v.status }));
+    if (selected && !options.some(v => v.id === selected)) options.unshift({ id: selected, code: selected, name: '' });
     useEffect(() => { document.title = `POSEIDON · ${title}`; }, [title, language]);
     return <div className="product-shell enterprise-shell"><EnterpriseChrome session={authorized ? lastUser : null} vessel={selected || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => guard(() => { committed?.(); navigateTo(href); })} title={title} mainId="notification-main"/>
     <main id="notification-main" tabIndex={-1}><EnterprisePageHeader title={title} description={localizedText(en, "pairs.m_954bcedce6ba204d")}/>
       {selected === null ? <p role="alert">{localizedText(en, "pairs.m_c29db29d947dd102")}</p> : <>
-        <EnterpriseToolbar><label>{localizedText(en, "pairs.m_96eabee93e35b626")}<select value={selected} disabled={saving || !authorized} onChange={event => { const value = event.target.value; guard(() => { setDirty(false); setSelected(value); history.replaceState(null, '', `/app/notification-escalation${value ? '?vessel=' + value : ''}`); }); }}><option value="">{localizedText(en, "pairs.m_6bf1a4e450734ac1")}</option>{selected && !vessels?.page?.items.some(v => v.id === selected) && <option value={selected}>{selected}</option>}{vessels?.epoch === epoch && vessels.page?.items.filter(v => isGuid(v.id)).map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></label></EnterpriseToolbar>
+        <EnterpriseToolbar><VesselPicker id="notification-vessel" language={language} label={localizedText(en, "pairs.m_96eabee93e35b626")} choose={localizedText(en, "pairs.m_6bf1a4e450734ac1")} vessels={options} value={selected || null} onChange={value => choose(value ?? '')}/></EnterpriseToolbar>
         {vessels?.epoch === epoch && vessels.failed && <p role="alert">{localizedText(en, "pairs.m_cee03bd7f5893ac6")}</p>}
         {!online && <p role="status">{localizedText(en, "pairs.m_033449c0a4d373e3")}</p>}
         {identity?.epoch === epoch && identity.failed && <p role="alert">{localizedText(en, "pairs.m_91c20124a7cba29e")}</p>}
-        {lastUser?.authenticated && lastUser.canRead && selected ? <NotificationInbox key={`${lastUser.tenantId}:${lastUser.actorId}:${selected}`} vessel={selected} session={lastUser} authorized={authorized} epoch={epoch} language={language} onDirty={setDirty} onSaving={setSaving} onNavigate={href => guard(() => navigateTo(href))}/> : <p role="status">{localizedText(en, "pairs.m_8d136d6f07e152ed")}</p>}
+        {lastUser?.authenticated && lastUser.canRead && selected ? <NotificationInbox key={`${lastUser.tenantId}:${lastUser.actorId}:${selected}`} vessel={selected} session={lastUser} authorized={authorized} epoch={epoch} language={language} onDirty={setDirty} onSaving={setSaving} onNavigate={href => guard(() => navigateTo(href))}/> : selected === '' && page
+          // QA-009 (UAT 30.12.2026): opened with no vessel (none in the address, none in the top bar) the page shows the fleet summary of the
+          // readable vessels, not a vessel choice. No notice is read without a vessel, so each state stays unknown; a row opens that vessel.
+          ? <FleetSummary id="notification-escalation" language={language} vessels={options} truncated={page.hasMore} open={choose}/>
+          : <p role="status">{localizedText(en, "pairs.m_8d136d6f07e152ed")}</p>}
       </>}
       {lastUser?.authenticated && lastUser.canRead && <NotificationEscalationRules key={`${lastUser.tenantId}:${lastUser.actorId}`} session={lastUser} language={language}/>}
       {pending && <DraftConfirmation language={language} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setDirty(false); setPending(null); action(); }}/>}

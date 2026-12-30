@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { type GridColumn, type GridCommand } from '../components/patterns'
+import { AboutNote, afterFirstSentence, firstSentence, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { DateTimeText } from '../components/DateTimeText'
 import type { Locale } from '../i18n'
@@ -12,6 +12,7 @@ import { ChoiceField } from './finance-choice'
 import { endCommand, SupplyGrid, useSupplyPage } from './purchasing-list'
 import { Amount, ashore, CommandNote, currencyOptions, dayText, decimalText, editText, Facts, forbiddenText, FormActions, HistoryPanel, Link, PageTop, ReadGate, routeVessel, Section, SelectField, StateBadge, StepPanel, Table, TextField, textOrNull, useSupplyCommand, useSupplyList, vesselOrShore, withShore, word } from './purchasing-view'
 import { CheckedForm } from './checked-form'
+import { FilesSection } from './FilesSection'
 
 // NP-13 invoices: purchase invoices from suppliers (with the three-way match against the order and its goods receipts) and sales invoices to customers.
 // The person who recorded an invoice never approves it for payment, also not under another account of the same person. Payments are records of what
@@ -75,7 +76,8 @@ function InvoiceOne({ id, edit, cancel, ...props }: FormProps & { id: string; ed
 }
 function EditInvoice({ row, reload, ...props }: FormProps & { row: Invoice; reload: () => void }) {
   const { language } = useFinanceLanguage(), list = useSupplyList(useMemo(() => around(kindOf(row.kind)), [row.kind]))
-  return <ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => <InvoiceForm key={row.version} data={data} row={row} kind={kindOf(row.kind)} vessel={row.vesselId} reload={reload} {...props}/>}</ReadGate>
+  return <ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => <><InvoiceForm key={row.version} data={data} row={row} kind={kindOf(row.kind)} vessel={row.vesselId} reload={reload} {...props}/>
+    <FilesSection owner={{ kind: 'invoice', id: row.id }} language={language}/></>}</ReadGate>
 }
 type Line = { description: string; quantity: string; unitPrice: string; taxAmount: string; orderLineNo: string }
 const emptyLine = (): Line => ({ description: '', quantity: '', unitPrice: '', taxAmount: '', orderLineNo: '' })
@@ -107,7 +109,8 @@ function InvoiceForm({ data, row, kind, vessel, session, go, reload, setDirty }:
           {purchase && order && <TextField id={`fi-orderline-${i}`} label={c.orderLine} value={l.orderLineNo} type="number" onChange={orderLineNo => line(i, { orderLineNo })}/>}</div>
         {lines.length > 1 && <div><Button type="button" size="sm" variant="outline" aria-label={`${c.remove}: ${c.line} ${i + 1}`} onClick={() => { setLines(all => all.filter((_, n) => n !== i)); setDirty(true) }}>{c.remove}</Button></div>}</fieldset>)}
       <div><Button type="button" size="sm" variant="outline" onClick={() => { setLines(all => [...all, emptyLine()]); setDirty(true) }}>{c.addLine}</Button></div>
-      <p className="vessel-registry__hint">{c.taxNote}</p>
+      {/* UAT-QA-031: how to enter tax stays next to the lines; that POSEIDON neither calculates nor files tax is in the About note. */}
+      <p className="vessel-registry__hint">{firstSentence(c.taxNote)}</p><AboutNote language={language}>{afterFirstSentence(c.taxNote)}</AboutNote>
       <TextField id="fi-notes" label={c.notes} value={notes} max={2000} multiline onChange={change(setNotes)}/>
       <FormActions c={c} language={language} busy={command.busy} onCancel={() => { setDirty(false); go(back) }}/></CheckedForm></>
 }
@@ -138,6 +141,8 @@ function InvoiceRecord({ row, cancel, session, go, reload }: { row: Invoice; can
       {m.state !== 'NOT_APPLICABLE' && <Table label={c.match} head={[c.line, c.orderLine, c.status, c.findings, c.orderedPrice, c.accepted, c.invoiced]}>{m.lines.map(l => <tr key={l.lineNo}><td>{l.lineNo}</td><td>{l.orderLineNo ?? '—'}</td>
         <td><FinanceBadge c={c} code={l.state} prefix="ma_"/></td><td>{l.findings.length ? l.findings.map(f => word(c, f, 'f_')).join('; ') : '—'}</td><td>{l.orderedPrice === null ? (m.pricesHidden ? <span data-state="WITHHELD">{c.withheld}</span> : '—') : <Amount value={l.orderedPrice} currency={row.currency} language={language}/>}</td>
         <td>{l.accepted === null ? '—' : decimalText(l.accepted, language)}</td><td>{l.invoiced === null ? '—' : decimalText(l.invoiced, language)}</td></tr>)}</Table>}</Section>}
+    {/* UAT QA-055: the scanned invoice and its papers, by the invoice's own read and write rights; the typed references above stay. */}
+    <FilesSection owner={{ kind: 'invoice', id: row.id }} language={language}/>
     <StepPanel c={c} language={language} steps={row.steps} busy={command.busy} focus={cancel} onStep={(action, reason) => void command.send('POST', at(`finance/invoices/${row.id}/steps`, row.vesselId), { expectedVersion: row.version, action, reason }, reload)}/>
     {row.steps.some(s => s.action === 'APPROVE' && s.refusal === 'separation_of_duties') && <p role="note" data-state="separation-of-duties">{c.recorderNote}</p>}
     <Payments row={row} session={session} reload={reload}/>

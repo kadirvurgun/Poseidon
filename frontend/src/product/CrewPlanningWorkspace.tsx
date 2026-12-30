@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { localizedCopy, localizedText } from '../i18n/messages'
+import { FleetSummary } from './FleetSummary'
+import { localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale } from '../i18n'
-import { EntityGrid, useGridQueryState, type GridColumn } from '../components/patterns'
-import { operationCopy } from './OperationGrid'
-import type { Vessel } from './directory-contract'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
-import { session as readSession, vessels as readVessels, type Session } from './api'
+import { session as readSession, type Session } from './api'
 import { calendar } from './date-validation'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
@@ -81,30 +79,10 @@ export function CrewPlanningWorkspace({ screen }: { screen: CrewPlanningKey }) {
   </div>
 }
 
-const registryCopy = localizedCopy('VesselRegistryWorkspace_tsx_copy')
-
-// OP-03: the vessel step is a grid of the reader's vessels (sort, filter, export, open) instead of a link list; the planning views
-// themselves stay per vessel because every result is evaluated for one vessel. At most eight pages are read.
+// OP-03 / QA-009 (UAT 30.12.2026): without a vessel the page shows the fleet summary (one row per readable vessel, at most eight pages read)
+// instead of a vessel step; the planning views themselves stay per vessel because every result is evaluated for one vessel.
 function VesselChoice({ ctx, base }: { ctx: Ctx; base: string }) {
-  const { t, go, reload, refresh, language } = ctx, o = operationCopy(language as Locale), r = registryCopy[language as Locale]
-  const kindName = (kind: string) => kind === 'Tug' ? r.kindTug : r.kindShip
-  const [query, setQuery] = useGridQueryState()
-  const { data, error, loading } = useHrData(`vessels:${reload}`, async signal => {
-    const items: Vessel[] = []; let page = await readVessels(0, '', signal), pages = 1; items.push(...page.items)
-    while (page.hasMore && pages < 8) { page = await readVessels(items.length, '', signal); items.push(...page.items); pages++ }
-    return { items, truncated: page.hasMore }
-  })
-  const columns = useMemo<GridColumn<Vessel>[]>(() => [
-    { key: 'vessel', header: o.vessel, value: v => `${v.code} · ${v.name}`, sortable: true },
-    { key: 'kind', header: r.colKind, value: v => v.kind, cell: v => kindName(v.kind), filter: { kind: 'select', options: [...new Set((data?.items ?? []).map(v => v.kind))].map(k => ({ value: k, label: kindName(k) })) } },
-  ], [o, r, data]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
-  return <section aria-label={t.pickVessel}><h2>{t.pickVessel}</h2>
-    {data.truncated && <p role="note" data-state="truncated">{o.truncated.replace('{{count}}', String(data.items.length))}</p>}
-    <EntityGrid id="crew-planning-vessels" label={t.pickVessel} mode="client" columns={columns} rows={data.items} rowKey={v => v.id} rowLabel={v => `${v.code} ${v.name}`}
-      query={query} onQueryChange={setQuery} selection="single" onOpen={v => go(`${base}/${v.id}`)} exportName="vessels" emptyText={t.empty}
-      commands={[{ key: 'view', kind: 'view', run: picked => go(`${base}/${picked[0].id}`) }]} language={language as Locale}/>
-  </section>
+  return <FleetSummary id="crew-planning" language={ctx.language as Locale} open={v => ctx.go(`${base}/${v}`)}/>
 }
 
 // Empty dates mean the server's own default; the result always shows the dates that were really used.

@@ -42,7 +42,8 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 describe('T-OPS2 daily source interactions (authored; execution deferred)', () => {
   it('opens the vessel list with its safety statement and reads it again on Refresh', async () => {
     const fetch = transport('Noon'); render(<DailyReportWorkspace />); await english()
-    expect((await screen.findByText(/never shows a report as approved or ready/)).getAttribute('role')).toBe('note')
+    // UAT-QA-031: the statement is in the closed About note of the list, not a visible note.
+    expect((await screen.findByText(/never shows a report as approved or ready/)).closest('[data-slot="about-note"]')).not.toBeNull()
     const lists = () => fetch.mock.calls.filter(([url]) => String(url).includes('/noon-reports/fleet')).length
     await waitFor(() => expect(lists()).toBeGreaterThan(0)); const before = lists()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Refresh' })); await waitFor(() => expect(lists()).toBeGreaterThan(before))

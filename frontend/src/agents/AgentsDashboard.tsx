@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { profileName, profiles, quotaFresh } from './contract';
 import { useOpsStatus } from './useOpsStatus';
 import './agents.css';
+import { AboutNote } from '../components/patterns/AboutNote'
 export function AgentsDashboard() {
     const [language, setLanguage] = useAppLanguage();
     const [now, setNow] = useState(Date.now);
@@ -80,7 +81,7 @@ export function AgentsDashboard() {
             {data.activities.map(a => <article className="ops-record" key={a.id}><h3>{profileName(a.profile)} · {a.taskId}</h3><p>{a.role} · {a.status}</p><p>{localizedText(language, "pairs.m_ce0bd11539d1a82e")}: {date(a.startedAt)} · {localizedText(language, "pairs.m_12522612164ee408")}: {date(a.finishedAt)}</p></article>)}
           </section></div>
       </>}
-      <footer className="ops-footer"><span>OPS-DASH-UI-01 · {localizedText(language, "pairs.m_4344e4dc87a00a39")}</span><span>{localizedText(language, "pairs.m_98cc16eae5b6b4fe")}</span><span>{localizedText(language, "pairs.m_81e225695619981f")}: {zone}</span></footer>
+      <footer className="ops-footer"><span>OPS-DASH-UI-01 · {localizedText(language, "pairs.m_4344e4dc87a00a39")}</span><AboutNote language={language}><p>{localizedText(language, "pairs.m_98cc16eae5b6b4fe")}</p></AboutNote><span>{localizedText(language, "pairs.m_81e225695619981f")}: {zone}</span></footer>
     </main>
   </div>;
 }

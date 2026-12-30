@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 790,
-  "criticalRouteTemplates": 743,
-  "criticalOperations": 778,
+  "mutationRouteTemplates": 798,
+  "criticalRouteTemplates": 749,
+  "criticalOperations": 784,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -4417,6 +4417,14 @@
     {"operationId": "AllotmentEnd", "method": "POST", "routePattern": "/api/v1/me/allotments/{id:guid}/end", "family": "Payroll", "scope": "TenantPerson", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "PayrollSelfCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "StageExpenseReceipt", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts", "family": "File", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "FileRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "IssueExpenseReceiptAccess", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts/{id:guid}/access", "family": "File", "scope": "Vessel", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "FileRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
-    {"operationId": "UploadExpenseReceipt", "method": "PUT", "routePattern": "/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts/{id:guid}/bytes", "family": "File", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "FileRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]}
+    {"operationId": "UploadExpenseReceipt", "method": "PUT", "routePattern": "/api/v1/vessels/{vessel:guid}/payroll-expenses/{claim:guid}/receipts/{id:guid}/bytes", "family": "File", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "FileRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CertificateFileStage", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/certificates/{id:guid}/files", "family": "File", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "RecordFileCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CertificateFileWithdraw", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/certificates/{id:guid}/files/{file:guid}/withdraw", "family": "File", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "RecordFileCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CertificateFileUpload", "method": "PUT", "routePattern": "/api/v1/vessels/{vessel:guid}/certificates/{id:guid}/files/{file:guid}/bytes", "family": "File", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "RecordFileCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "CertificateFileAccess", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/certificates/{id:guid}/files/{file:guid}/access", "family": "File", "scope": "Vessel", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "RecordFileCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "InvoiceFileStage", "method": "POST", "routePattern": "/api/v1/finance/invoices/{id:guid}/files", "family": "File", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "RecordFileCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "InvoiceFileWithdraw", "method": "POST", "routePattern": "/api/v1/finance/invoices/{id:guid}/files/{file:guid}/withdraw", "family": "File", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "RecordFileCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "InvoiceFileUpload", "method": "PUT", "routePattern": "/api/v1/finance/invoices/{id:guid}/files/{file:guid}/bytes", "family": "File", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "FILE_TRANSPORT", "denialAction": "RecordFileCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "InvoiceFileAccess", "method": "POST", "routePattern": "/api/v1/finance/invoices/{id:guid}/files/{file:guid}/access", "family": "File", "scope": "ResolvedVessel", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "RecordFileCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]}
   ]
 }

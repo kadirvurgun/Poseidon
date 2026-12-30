@@ -18,6 +18,9 @@ public sealed record TugAuditRevisionDto(Guid JobId, long Revision, string JobNu
     DateTimeOffset? RequestedStart, DateTimeOffset? RequestedEnd, string? RequiredBollardPull, int? RequiredTugCount, string? JobType, string? Priority, Guid? OwnerRoleReference);
 public sealed record AuditEvidenceDto(string Kind, RegulatoryRevisionDto? Profile, RegisterRevisionDto? Register, TugAuditRevisionDto? Tug = null);
 public sealed record AuditPageDto(AuditRecordDto[] Items, int Total, int Limit, string? NextCursor);
+// QA-062 remainder: a person to filter the history by. Only names this reader may see (personnel-link readers, the crew identity policy); Incomplete as in the user search.
+public sealed record AuditPersonDto(Guid AccountId, string DisplayName);
+public sealed record AuditPersonPageDto(AuditPersonDto[] Items, bool Incomplete);
 
 // AUDIT-TRACE-01 / T-S1-004. Security events and internal receipt rows are deliberately not a log viewer.
 public static class AuditHistoryEndpoints
@@ -59,6 +62,7 @@ public static class AuditHistoryEndpoints
     {
         var group = app.MapGroup("/api/v1/audit").RequireAuthorization("AuditRead");
         group.MapGet("", List).WithName("GetAuditHistory").Produces<AuditPageDto>().Produces(400).Produces(401).Produces(403).Produces(503);
+        group.MapGet("/people", People).WithName("GetAuditPeople").Produces<AuditPersonPageDto>().Produces(400).Produces(401).Produces(403);
         group.MapGet("/{id:guid}", Detail).WithName("GetAuditRecord").Produces<AuditRecordDto>().Produces(400).Produces(401).Produces(403).Produces(404).Produces(503);
         group.MapGet("/{id:guid}/revision", Revision).WithName("GetAuditRevision").Produces<AuditEvidenceDto>().Produces(400).Produces(401).Produces(403).Produces(404).Produces(503);
     }
@@ -203,15 +207,65 @@ public static class AuditHistoryEndpoints
             WithholdActor(e, requester.Id, anonymous) ? Withheld : ActorDisplay(e, requester.Id, accounts))).ToArray();
     }
 
+    internal static readonly string[] Sorts = ["time", "actor", "action", "entityType"];
+    // The deepest position a page chosen by number may start at; a deeper page is refused (audit_page_too_deep): the filter is narrowed instead.
+    internal const int MaxOffset = 10000;
+    // The rows whose actor the feed withholds for this reader (the SQL form of WithholdActor): a safety event's own rows and the rows of an anonymous idea,
+    // unless the reader is that actor or the row is a system write.
+    internal static System.Linq.Expressions.Expression<Func<AuditEvent, bool>> Withholding(PoseidonDbContext db, TrustedActor requester)
+    {
+        var me = requester.Id.ToString("D"); var safety = SafetyEventTypes;
+        var anonymous = db.Ideas.AsNoTracking().Where(i => i.Anonymous).Select(i => i.Id);
+        return x => x.ActorId != me && x.ActorType != "System" && (safety.Contains(x.EntityType) ||
+            (x.EntityType == nameof(IdeaRecord) || x.EntityType == nameof(IdeaEvent)) && x.ResourceId != null && anonymous.Contains(x.ResourceId.Value));
+    }
+    private static System.Linq.Expressions.Expression<Func<AuditEvent, bool>> Not(System.Linq.Expressions.Expression<Func<AuditEvent, bool>> e) =>
+        System.Linq.Expressions.Expression.Lambda<Func<AuditEvent, bool>>(System.Linq.Expressions.Expression.Not(e.Body), e.Parameters);
+    // "actor" GROUPS the rows of one account together (by the stored account id, not alphabetically by display name); the screen calls it
+    // "group by person". Ordering by the shown name was not chosen: a name order needs the reader's name rights per account and would still have
+    // to keep the withheld rows out of the order of their real author. A withheld row sorts by actor as one block with an empty key, so the
+    // order never places it next to its author's other rows.
+    internal static IQueryable<AuditEvent> Sorted(IQueryable<AuditEvent> rows, string sort, string dir, System.Linq.Expressions.Expression<Func<AuditEvent, bool>> withheld)
+    {
+        var desc = dir == "desc";
+        if (sort == "time") return desc ? rows.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id) : rows.OrderBy(x => x.OccurredAt).ThenBy(x => x.Id);
+        IOrderedQueryable<AuditEvent> first;
+        if (sort == "actor")
+        {
+            var p = withheld.Parameters[0];
+            var key = System.Linq.Expressions.Expression.Lambda<Func<AuditEvent, string>>(System.Linq.Expressions.Expression.Condition(withheld.Body,
+                System.Linq.Expressions.Expression.Constant(""), System.Linq.Expressions.Expression.Property(p, nameof(AuditEvent.ActorId))), p);
+            first = desc ? rows.OrderByDescending(key) : rows.OrderBy(key);
+        }
+        else if (sort == "action") first = desc ? rows.OrderByDescending(x => x.Action) : rows.OrderBy(x => x.Action);
+        else first = desc ? rows.OrderByDescending(x => x.EntityType) : rows.OrderBy(x => x.EntityType);
+        return first.ThenByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id);
+    }
+
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db, SecurityAudit audit)
     {
         var q = h.Request.Query;
-        var keys = new[] { "vesselId", "resourceId", "entityType", "action", "from", "to", "limit", "cursor" };
+        var keys = new[] { "vesselId", "resourceId", "entityType", "action", "from", "to", "limit", "cursor", "actorId", "sort", "dir" };
         async Task<IResult> Invalid() { await audit.WriteAsync(h, "AuditQuery", "Invalid"); return Results.BadRequest(new { code = "invalid_audit_query" }); }
         if (q.Any(x => !keys.Contains(x.Key) || x.Value.Count != 1 || x.Value[0]?.Length > 256)) return await Invalid();
         var take = 25;
         if (q.ContainsKey("limit") && (!int.TryParse(q["limit"], NumberStyles.None, CultureInfo.InvariantCulture, out take) || take is < 1 or > 100)) return await Invalid();
-        var rows = await Scoped(db, Actor(h), h.RequestAborted);
+        var requester = Actor(h);
+        var rows = await Scoped(db, requester, h.RequestAborted);
+        // QA-062 remainder (UAT 30.12.2026): the rows of one person. A row whose actor this feed withholds (the reporter of a safety event, the
+        // sender of an anonymous idea) is never found by that person, so the filter cannot tie such a report to its author; only the
+        // author themself finds their own rows. The same rows sort as one block with no actor (see Withheld below).
+        var withheld = Withholding(db, requester);
+        if (q.ContainsKey("actorId"))
+        {
+            if (q["actorId"].ToString().Length != 36 || !Guid.TryParseExact(q["actorId"], "D", out var person) || person == Guid.Empty) return await Invalid();
+            var actorId = person.ToString("D");
+            rows = rows.Where(x => x.ActorId == actorId);
+            if (person != requester.Id) rows = rows.Where(Not(withheld));
+        }
+        var sort = q.ContainsKey("sort") ? q["sort"].ToString() : "time"; var dir = q.ContainsKey("dir") ? q["dir"].ToString() : "desc";
+        if (!Sorts.Contains(sort) || dir is not ("asc" or "desc")) return await Invalid();
+        var keyset = sort == "time";
         foreach (var key in new[] { "vesselId", "resourceId" })
         {
             if (!q.ContainsKey(key)) continue;
@@ -239,8 +293,18 @@ public static class AuditHistoryEndpoints
         if (fromDay != null) { var lower = fromDay.Value; rows = rows.Where(x => x.OccurredAt >= lower); }
         if (toDay != null) { var upper = toDay.Value; rows = rows.Where(x => x.OccurredAt < upper); }
         // OccurredAt is stamped by the audit clock, so the page cutoff and cursor bound must use the same clock.
-        var cutoff = PoseidonDbContext.AuditRecordingClock.GetUtcNow(); DateTimeOffset? lastTime = null; Guid lastId = default;
-        if (q.ContainsKey("cursor")) {
+        var cutoff = PoseidonDbContext.AuditRecordingClock.GetUtcNow(); DateTimeOffset? lastTime = null; Guid lastId = default; var skip = 0;
+        if (q.ContainsKey("cursor") && (!keyset || q["cursor"].ToString().Split('~').Length == 2)) {
+            // A sort other than time, and a page chosen by number, page by position under the same cutoff: "{cutoff ticks}~p{offset}".
+            keyset = false;
+            var parts = q["cursor"].ToString().Split('~');
+            if (parts.Length != 2 || !long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var upper) || upper < DateTimeOffset.UnixEpoch.Ticks ||
+                upper > PoseidonDbContext.AuditRecordingClock.GetUtcNow().Ticks || !parts[1].StartsWith('p') ||
+                !int.TryParse(parts[1].AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out skip) || skip < 1) return await Invalid();
+            if (skip > MaxOffset) { await audit.WriteAsync(h, "AuditQuery", "Invalid"); return Results.BadRequest(new { code = "audit_page_too_deep" }); }
+            cutoff = new(upper, TimeSpan.Zero);
+        }
+        else if (q.ContainsKey("cursor")) {
             var parts = q["cursor"].ToString().Split('~');
             if (parts.Length != 3 || !long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var upper) ||
                 !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var last) ||
@@ -252,14 +316,35 @@ public static class AuditHistoryEndpoints
         var total = await rows.CountAsync(h.RequestAborted);
         if (lastTime != null) {
             var last = lastTime.Value;
-            rows = rows.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.OccurredAt, x.Id), ValueTuple.Create(last, lastId)));
+            rows = dir == "desc" ? rows.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.OccurredAt, x.Id), ValueTuple.Create(last, lastId)))
+                : rows.Where(x => EF.Functions.GreaterThan(ValueTuple.Create(x.OccurredAt, x.Id), ValueTuple.Create(last, lastId)));
         }
-        var result = await rows.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id).Take(take + 1).ToArrayAsync(h.RequestAborted);
+        // QA-062 remainder: the server sorts every matching record (not the shown page) by a whitelisted key, with time and id as the stable tie-breakers.
+        var result = await Sorted(rows, sort, dir, withheld).Skip(skip).Take(take + 1).ToArrayAsync(h.RequestAborted);
         var page = result.Take(take).ToArray();
-        var cursor = result.Length > take ? $"{cutoff.Ticks}~{page[^1].OccurredAt.Ticks}~{page[^1].Id:D}" : null;
-        var projection = await Project(db, Actor(h), page, h.RequestAborted);
+        var cursor = result.Length <= take ? null : keyset ? $"{cutoff.Ticks}~{page[^1].OccurredAt.Ticks}~{page[^1].Id:D}" : $"{cutoff.Ticks}~p{skip + take}";
+        var projection = await Project(db, requester, page, h.RequestAborted);
         await audit.WriteAsync(h, "AuditQuery", "Success");
         return Results.Ok(new AuditPageDto(projection, total, take, cursor));
+    }
+
+    // The person picker of the history: the QA-003 name search (MembershipEndpoints.NameMatches) under this reader's own name rights, at most 20.
+    // Finding a person says nothing about anonymous reports: the list filter never returns that person's withheld rows.
+    private static async Task<IResult> People(HttpContext h, PoseidonDbContext db, SecurityAudit audit)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        var q = h.Request.Query; var needle = q["q"].ToString().Trim();
+        if (q.Keys.Any(k => k != "q") || q["q"].Count != 1 || needle.Length < MembershipEndpoints.SearchMin || needle.Length > 100 || needle.Any(char.IsControl)) {
+            await audit.WriteAsync(h, "AuditQuery", "Invalid");
+            return Results.BadRequest(new { code = "invalid_audit_query" });
+        }
+        var actor = Actor(h);
+        var (accounts, incomplete) = await MembershipEndpoints.NameMatches(h, db, actor, needle, h.RequestAborted);
+        var labels = await AccountPersonLabels.ResolveAsync(h, db, actor, accounts.Take(20), h.RequestAborted);
+        var items = labels.Values.Where(l => l.NameState == AccountPersonLabels.Visible && l.DisplayName != null).Select(l => new AuditPersonDto(l.AccountId, l.DisplayName!))
+            .OrderBy(x => x.DisplayName, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.AccountId).ToArray();
+        await audit.WriteAsync(h, "AuditQuery", "Success");
+        return Results.Ok(new AuditPersonPageDto(items, incomplete || accounts.Length > 20));
     }
 
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db, SecurityAudit audit)

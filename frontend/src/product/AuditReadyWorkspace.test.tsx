@@ -121,3 +121,16 @@ it('shows loading then invalid route without requesting data', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent('This address is not a valid audit-ready trace.')
   expect(chains).not.toHaveBeenCalled(); expect(api.session).not.toHaveBeenCalled()
 })
+
+// QA-009 (UAT 30.12.2026): opened with no vessel the page shows the fleet summary of the readable vessels instead of a vessel choice;
+// no chain is read without a vessel, so the state stays unknown, and a row opens the chains of that vessel.
+it('QA-009 opens without a vessel on the fleet summary and a row opens the vessel', async () => {
+  history.replaceState(null, '', '/app/audit-ready')
+  render(<AuditReadyWorkspace />)
+  const summary = await screen.findByTestId('fleet-summary')
+  const row = await gridRow('SYN-AR · FICTIONAL vessel')
+  expect(row.querySelector('[data-state="UNKNOWN"]')).not.toBeNull(); expect(summary.querySelector('select option[value=""]')).toBeNull()
+  expect(chains).not.toHaveBeenCalled()
+  await userEvent.setup().dblClick(within(row).getAllByRole('cell')[0])
+  expect(window.location.pathname).toBe(`/app/audit-ready/${arVessel.toLowerCase()}`)
+})

@@ -22,6 +22,7 @@ import {
   emptyContent, reviewReasoned, reviewStates, smsResults, smsReviewApi, smsSections,
   type AnswerStep, type SmsAnswer, type SmsContent, type SmsDueRow, type SmsEvidence, type SmsOptions, type SmsReview, type SmsReviewRow,
 } from './sms-review-api'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // NP-11, ISM Code 5.1.5: the Master's review of the safety management system. The list of every vessel with its due state comes first; a row opens
 // the review. The Master writes and submits; the office acknowledges and answers each recommendation, and has no field that changes the Master's text.
@@ -45,7 +46,7 @@ export function MasterSmsReviewWorkspace() {
     <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={c.title} mainId="sms-review-main"/>
     <main id="sms-review-main" tabIndex={-1} className="record-page" data-testid="master-sms-review">
       <EnterprisePageHeader eyebrow={c.eyebrow} title={c.title} description={c.intro}/>
-      <p role="note" className="technical-note">{c.boundary}</p>{offline && <p role="status" data-state="OFFLINE">{t.offline}</p>}
+      <AboutNote><p>{c.boundary}</p></AboutNote>{offline && <p role="status" data-state="OFFLINE">{t.offline}</p>}
       {route.invalid ? <StateMessage kind="not-found" title={t.notFound}/>
         : route.record && route.vessel ? <ReviewPage key={route.record} language={language} w={w} user={user} offline={offline} vessel={route.vessel} record={route.record} mode={route.mode} go={go}/>
         : <ReviewList language={language} w={w} vessel={route.vessel} go={go}/>}

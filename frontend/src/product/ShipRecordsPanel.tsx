@@ -1,4 +1,5 @@
 import { DateTimeText } from '../components/DateTimeText'
+import { NewRecordVesselField } from './NewRecordVessel'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -364,6 +365,8 @@ function RecordForm({ ctx, fields, record, open, onCancel }: { ctx: Ctx; fields:
   return <details ref={box} className="hr-form" open={open || record !== null}><summary>{record ? v.editRecord : v.newRecord}</summary>
     <form className="form-sheet" aria-label={record ? v.editRecord : v.newRecord} noValidate onSubmit={submit}>{empty && <p role="alert" data-testid="record-identity-missing">{businessProblemMessage('record_identity_missing', ctx.language)}</p>}
       <FormErrorSummary title={fixFieldsText(pt, problems.length)} errors={problems} attempt={tries}/>
+      {/* QA-007: the vessel is the first field of a new record opened by New of the grid (never of a record that is edited). */}
+      <NewRecordVesselField language={ctx.language} newRecord={record ? false : undefined}/>
       <p className="form-section__description">{v.draftNote} {v.utcHint}</p>
       {groups.map(([title, list]) => list.length > 0 && <RecordFormSection key={title} columns title={title}>{list.map(field)}</RecordFormSection>)}
       {isBook(kind) && <RecordFormSection columns="rows" title={v.amounts} description={v.amountsNote}><div id={`${base}-amounts`} data-field="amounts" className="ship-amounts">

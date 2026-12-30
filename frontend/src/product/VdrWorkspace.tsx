@@ -14,6 +14,7 @@ import {
   type AiSummary, type Intake, type SettingContent, type SettingRevision, type Settings,
   type Case, type CaseRow, type Channel, type Dashboard, type DeviceView, type Fleet, type FleetRow, type Task, type Timeline,
 } from './vdr-api'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // PS-VDR-AN-01 Phase 1 (test-po/5, screens E01-E07): "Seyir kayıtları (VDR)". E01 fleet device list and the device profile with its annual
 // test, E02-E05 the preservation task, packages, timeline and review of one safety event, E07 the DPA dashboard. Boundaries shown on the
@@ -72,7 +73,7 @@ export function VdrWorkspace() {
 }
 
 function Boundary({ c }: { c: Copy }) {
-  return <aside className="ir-note" data-testid="vdr-boundary" role="note"><strong>{c.boundaryTitle}</strong> {c.boundary} <span data-testid="vdr-phases">{c.phasesOff}</span></aside>
+  return <AboutNote><p data-testid="vdr-boundary"><strong>{c.boundaryTitle}</strong> {c.boundary} <span data-testid="vdr-phases">{c.phasesOff}</span></p></AboutNote>
 }
 
 function Home({ c, language, tab, device, csrf, go }: { c: Copy; language: Locale; tab: Tab; device: string | null; csrf: string | null; go: (href: string) => void }) {

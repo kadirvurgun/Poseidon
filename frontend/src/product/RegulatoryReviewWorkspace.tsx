@@ -19,6 +19,7 @@ import { closeOutcomes, regulatoryReviewApi, reviewAuthorities, reviewOwnerRoles
 import { SystemValue } from '../components/CodeLabel'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // S11 WP-C DEV-073 (pilot regulatory SME review) and DEV-093 (tug source/applicability review). Ship/Tug tabs, the source
 // ownership matrix and the open-item count (red while any open item is untracked, amber while items stay open). A confirmed
@@ -118,7 +119,7 @@ export function RegulatoryReviewWorkspace() {
     <main id="regulatory-review-main" tabIndex={-1} aria-busy={loading || busy} data-testid="regulatory-review">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
         actions={route.vessel ? <RefreshButton disabled={offline || busy} onClick={() => { setNotice(''); setReload(n => n + 1) }} label={t.refresh}/> : undefined}/>
-      {route.scope === 'TUG' && <p data-state="tug-boundary">{t.tugBoundary}</p>}
+      {route.scope === 'TUG' && <AboutNote><p data-state="tug-boundary">{t.tugBoundary}</p></AboutNote>}
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {message && <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}><p>{message}{code && notice !== 'done' && !business ? <> <SystemValue value={code}/></> : null}</p>
         {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained)}>{t.retry}</Button>}
@@ -190,7 +191,8 @@ function VerdictForm({ campaign, item, detail, t, disabled, run, cancel, onDirty
     confirming && item.sourceId === null && !reference.trim() && openField('review-reference', t.fieldReference), confirming && item.sourceId === null && !edition.trim() && openField('review-edition', t.fieldEdition),
     !confirming && !issue.trim() && openField('review-issue', t.fieldIssue), note.trim().length < 10 && openField('review-note', t.fieldNote, note.trim() ? 10 : 'required')])
   const blank = (v: string) => v.trim() === '' ? null : v.trim()
-  return <RecordForm columns label={t.review} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" noValidate aria-label={t.review} onSubmit={e => { e.preventDefault(); if (!disabled && check.pass()) void run(regulatoryReviewApi.verdict(campaign, item, authority,
+  // QA-007: New of the grid opens the campaign of a vessel; its verdict and close forms are steps of an existing campaign.
+  return <RecordForm columns newRecord={false} label={t.review} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" noValidate aria-label={t.review} onSubmit={e => { e.preventDefault(); if (!disabled && check.pass()) void run(regulatoryReviewApi.verdict(campaign, item, authority,
     { verdict, sourceAuthority: blank(label), ownerRole: owner, sourceReference: blank(reference), sourceEdition: blank(edition), trackedIssueId: blank(issue), note: note.trim() })) }}>
     <RecordFormSection columns title={<>{t.review}: <SystemValue value={item.subjectKey}/></>}>
     {grant && !grant.qualificationVerified && <p role="note" className="form-section__note" data-state="unqualified">{t.unqualified}</p>}
@@ -222,7 +224,7 @@ function CloseForm({ detail, t, disabled, run, unsaved }: { unsaved: boolean; de
   const [outcome, setOutcome] = useState<typeof closeOutcomes[number]>(c.openItems > 0 ? 'CLOSED_WITH_OPEN_ITEMS' : 'CLOSED'), [reason, setReason] = useState('')
   const allowed = (o: string) => o === 'CLOSED' ? c.openItems === 0 : c.openItems > 0 && c.untrackedOpenItems === 0
   const steps = useSavedSteps(unsaved), check = useFormRules([reason.trim().length < 10 && openField('review-close-reason', t.closeReason, reason.trim() ? 10 : 'required')])
-  return <RecordForm columns label={t.close} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" noValidate aria-label={t.close} onSubmit={e => { e.preventDefault(); if (allowed(outcome) && !disabled && !unsaved && check.pass()) void run(regulatoryReviewApi.close(c, outcome, reason.trim())) }}>
+  return <RecordForm columns newRecord={false} label={t.close} errors={check.shown} errorAttempt={check.attempt}><form className="form-sheet" noValidate aria-label={t.close} onSubmit={e => { e.preventDefault(); if (allowed(outcome) && !disabled && !unsaved && check.pass()) void run(regulatoryReviewApi.close(c, outcome, reason.trim())) }}>
     <RecordFormSection columns title={t.close}>
     <fieldset className="form-choices enterprise-form-full"><legend>{t.outcome}</legend>
       {closeOutcomes.map(o => <label key={o}><input type="radio" name="review-outcome" value={o} checked={outcome === o} disabled={!allowed(o)} onChange={() => setOutcome(o)}/>{word(t, 'state_' + o)}</label>)}

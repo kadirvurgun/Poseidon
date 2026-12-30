@@ -5,6 +5,7 @@ import { businessProblemMessage } from './request-problem'
 import { RegulatoryReviewWorkspace, readReviewRoute } from './RegulatoryReviewWorkspace'
 import { decodeReviewDetail, decodeReviewItem, decodeReviewList } from './regulatory-review-api'
 import { changeAppLanguage } from '../i18n'
+import { clearNewRecord, openNewRecord } from './new-record-vessel'
 
 // S11 WP-C DEV-073/093 UI. Synthetic identities and FICTIONAL codes only; no confirmation is seeded or simulated by the system.
 const vessel = '11111111-1111-4111-8111-111111111111', actorId = '44444444-4444-4444-8444-444444444444', author = '99999999-9999-4999-8999-999999999999'
@@ -99,6 +100,17 @@ it('names what a verdict still needs, and holds the closing of the campaign whil
   await user.clear(screen.getByLabelText('Tracked issue ID')); await user.click(screen.getByRole('button', { name: 'Record' })); expect(screen.getByLabelText('Tracked issue ID')).toHaveAttribute('aria-invalid', 'true'); expect(screen.getByLabelText(/^Reviewer note/)).toHaveAttribute('aria-invalid', 'true'); expect(commands).toHaveLength(0)
   await user.type(screen.getByLabelText('Tracked issue ID'), 'REG-1'); const step = document.querySelector<HTMLTextAreaElement>('#review-close-reason')!.closest('form')!.querySelector<HTMLButtonElement>('button[type=submit]')!
   expect(step).toBeEnabled(); expect(step).toHaveAttribute('aria-disabled', 'true'); expect(step).toHaveAccessibleDescription('Save the draft first'); await user.type(document.querySelector('#review-close-reason')!, 'FICTIONAL closing reason'); await user.click(step); expect(commands).toHaveLength(0)
+})
+
+it('QA-007: New of the list opens the campaign of a vessel; its verdict and close forms are steps of that campaign and never show the vessel field of New', async () => {
+  const tracked = { trackedIssueId: 'REG-0', blockers: ['TRACKED'] }; body = detail({ canManage: true }, [item(tracked), item({ ...limit, ...tracked })])
+  history.replaceState(null, '', '/app/regulatory-review?scope=TUG')
+  openNewRecord([{ id: vessel, code: 'FIC-1', name: 'FICTIONAL tug', kind: 'Tug' }], vessel, v => history.pushState(null, '', `/app/regulatory-review/${v}?scope=TUG`))
+  try {
+    const user = userEvent.setup(); render(<RegulatoryReviewWorkspace/>); await screen.findByTitle(/WIND_SPEED/); await user.click(screen.getAllByRole('radio')[0])
+    expect(screen.getByLabelText('Tracked issue ID')).toBeInTheDocument(); expect(document.querySelector('#review-close-reason')).not.toBeNull()
+    expect(screen.queryByTestId('new-record-vessel')).toBeNull()
+  } finally { clearNewRecord() }
 })
 
 it('never offers confirmation to an unverified reviewer and keeps the author read-only', async () => {

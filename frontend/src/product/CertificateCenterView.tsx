@@ -1,7 +1,7 @@
 import { DateTimeText } from '../components/DateTimeText'
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
-import { EntityGrid, useGridQueryState, type GridColumn } from '../components/patterns';
+import { AboutNote, afterFirstSentence, EntityGrid, firstSentence, useGridQueryState, type GridColumn } from '../components/patterns';
 import { Badge } from '../components/ui/badge';
 import { EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns';
 import { temporalStates, type CertificateCapabilities, type CertificateDto, type CertificatePage, type CertificateScope } from './certificates-api';
@@ -30,7 +30,8 @@ export function CertificateCenterView({ page, ...at }: Props & { page: Certifica
     const label = scopeWord(page.scope, language), move = (offset: number) => onNavigate(certificateLocationPath({ ...route, offset }));
     return <section aria-label={localizedText(language, "pairs.m_2d72a8a7f46ccfae")}><CertificateScopeField {...at}/>
     {page.crewCoverage === 'UNAVAILABLE_POLICY_OR_AUTHORITY' && <p role="alert">{localizedText(language, "pairs.m_01fe990a8e66d5bc")}</p>}
-    <p>{localizedText(language, "pairs.m_07b0fdf3c163b443")}</p>
+    {/* UAT-QA-031: the scope ("this page only") stays; what the calendar states are not is in the About note. */}
+    <p>{firstSentence(localizedText(language, "pairs.m_07b0fdf3c163b443"))}</p><AboutNote language={language}>{afterFirstSentence(localizedText(language, "pairs.m_07b0fdf3c163b443"))}</AboutNote>
     <EntityGrid id="certificate-declarations" label={label} language={language} columns={columns} rows={page.items} rowKey={r => `${r.scope}/${r.id}`} rowLabel={name} query={query} onQueryChange={setQuery} selection="single"
       commands={[{ key: 'view', kind: 'view', run: ([r]) => onNavigate(r.href) }]} onOpen={r => onNavigate(r.href)} emptyText={localizedText(language, "pairs.m_b30989df215b19d3")}/>
     {(route.offset > 0 || page.hasMore) && <EnterprisePagination label={localizedText(language, "pairs.m_d948323cc7886ce8")} previous={localizedText(language, "pairs.m_d8668d7a51561389")} next={localizedText(language, "pairs.m_c6184d532434e325")} previousDisabled={!route.offset} nextDisabled={!page.hasMore || route.offset >= 100000} onPrevious={() => move(Math.max(0, route.offset - 25))} onNext={() => move(route.offset + 25)}/>}

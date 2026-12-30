@@ -22,6 +22,7 @@ import { Choice, DateInput, StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
 import { CheckedForm } from './checked-form'
 import { businessProblemMessage } from './request-problem'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // NP-05: energy and emissions of a vessel. The fuel reports of every vessel come first; with a vessel chosen, the year figures (CII, EEOI, EU ETS,
 // FuelEU) and the waste balance from the record books. Every figure shows its state: UNKNOWN has no number, a ship that is not rated has no rating.
@@ -52,7 +53,7 @@ export function EmissionsWorkspace() {
     <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={c.title} mainId="emissions-main"/>
     <main id="emissions-main" tabIndex={-1} className="record-page" data-testid="emissions">
       <EnterprisePageHeader eyebrow={c.eyebrow} title={c.title} description={c.intro}/>
-      <p role="note" className="technical-note">{c.boundary}</p>{offline && <p role="status" data-state="OFFLINE">{t.offline}</p>}
+      <AboutNote language={language}><p>{c.boundary}</p></AboutNote>{offline && <p role="status" data-state="OFFLINE">{t.offline}</p>}
       {route.invalid ? <StateMessage kind="not-found" title={t.notFound}/>
         : route.record && route.vessel ? <ReportPage key={route.record} language={language} w={w} user={user} offline={offline} vessel={route.vessel} record={route.record} mode={route.mode} go={go}/>
         : <Overview language={language} w={w} vessel={route.vessel} go={go}/>}

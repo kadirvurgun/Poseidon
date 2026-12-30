@@ -21,6 +21,7 @@ import { useNoticeFocus, useSavedSteps } from './FormField'
 import { leaveThen, releaseLeaveGuards } from './leave-guard'
 import { useLeaveGuard } from './use-leave-guard'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // FIELDS-SAFETY: muster lists, drills, shore support, DPA acknowledgement and the safety context of a departure. People declare, another person
 // reviews. Nothing here says that a ship is ready, issues a permit or releases a departure.
@@ -194,7 +195,7 @@ function Detail({ record, page, disabled, run, edit, copy }: { record: SafetyRec
   return <section className="technical-panel" aria-label={t['kind_' + kind]} data-testid="safety-record"><h3>{t['kind_' + kind]}{record.versionNo !== null && ` · ${t.versionNo} ${record.versionNo}`} <RecordBadge state={record.state} t={t}/></h3>
     <p>{t.createdBy}: {who(record.createdBy)} · {instant(record.createdAt)}{record.assigneeId && <> · {t.assignee}: {who(record.assigneeId)}</>}</p>
     <ReferenceNames vessel={record.vesselId} kind="SafetyRecord" records={linksOf(specs[kind], part)}><div className="record-plain"><RecordFacts groups={[{ items: specs[kind].map(s => ({ key: s.key, label: t[s.label], value: shown(s, part[s.key], x), size: sizeOf(s), rowStart: firstOfPair.has(s.key) })) }]}/></div></ReferenceNames>
-    {kind === 'DEPARTURE_CONTEXT' && <><p><small>{t.permitNote}</small></p>{isReferenceToken(part.riskAssessment) && <RiskOfDeparture vessel={record.vesselId} pin={part.riskAssessment}/>}</>}
+    {kind === 'DEPARTURE_CONTEXT' && <><AboutNote><p>{t.permitNote}</p></AboutNote>{isReferenceToken(part.riskAssessment) && <RiskOfDeparture vessel={record.vesselId} pin={part.riskAssessment}/>}</>}
     {record.missing.length > 0 && <><h4>{t.stillMissing}</h4><ul>{record.missing.map(m => <li key={m} data-missing={m}>{missingText(m, t)}</li>)}</ul></>}
     {(asks || record.steps.includes('ASSIGN')) && <div className="form-sheet"><div className="form-grid">{asks && <EnterpriseField size="full" label={r.reason} htmlFor="sr-reason"><textarea id="sr-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>}
       {record.steps.includes('ASSIGN') && <EnterpriseField label={t.assignee} htmlFor="sr-assignee"><select id="sr-assignee" value={assignee} onChange={e => setAssignee(e.target.value)}><option value="">{pick[language].choose}</option>{owners.map(p => <option key={p.id} value={p.id}>{who(p.id)}</option>)}</select></EnterpriseField>}</div></div>}
@@ -240,7 +241,7 @@ export function SafetyRecords({ vessel, area: part, window: days }: { vessel: st
     {cmd.notice && <div ref={notice} tabIndex={-1} role={cmd.notice === 'done' ? 'status' : 'alert'} className="technical-banner" data-notice={cmd.notice} data-code={cmd.failure?.code}><p>{refusal ?? h['notice_' + cmd.notice]}</p>
       {cmd.failure && Object.keys(cmd.failure.errors).length > 0 && <ul>{Object.keys(cmd.failure.errors).map(f => <li key={f} data-field={f}>{missingText(f, t)}</li>)}</ul>}
       {cmd.retained && <Button type="button" disabled={cmd.busy || offline} onClick={() => void cmd.run(cmd.retained!)}>{h.retry}</Button>}{cmd.notice === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{h.refresh}</Button>}</div>}
-    {part === 'emergency' && <><section className="technical-panel" aria-label={t.overview}><h2>{t.overview}</h2><p><small>{t.overviewNote}</small></p>
+    {part === 'emergency' && <><section className="technical-panel" aria-label={t.overview}><h2>{t.overview}</h2><AboutNote><p>{t.overviewNote}</p></AboutNote>
       <p data-state={page.intervalRule === null ? 'RULE_MISSING' : 'RULE'}>{page.intervalRule === null ? <>{t.noIntervalRule} <a href="/app/tenant-configuration/rules">{t.openRules}</a></> : `${say(ruleCopy[language], 'kind_DRILL_INTERVAL_RULE')} · ${t.versionNo} ${page.intervalRule}`}</p>
       <div className="technical-table"><table className="pms-table" aria-label={t.overview}><thead><tr>{[t.scenario, t.status, t.musterList, t.lastDrill, t.lastResult, t.nextDrill].map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{page.scenarios.map(s => <tr key={s.scenario} data-scenario={s.scenario}><th scope="row">{say(ruleCopy[language], 'ar_' + s.scenario)}</th><td><RecordBadge state={s.status} t={t}/></td>
@@ -248,7 +249,7 @@ export function SafetyRecords({ vessel, area: part, window: days }: { vessel: st
           <td>{s.drillDue && <DateTimeText value={s.drillDue}/>} <RecordBadge state={s.dueState} t={t}/></td></tr>)}</tbody></table></div></section>
       <DecisionSeen decision={page.decision} page={page} disabled={disabled} unsaved={unsaved} acknowledge={id => void cmd.run(safetyRecordsApi.create(vessel, 'DPA_ACK', {}, id))}/></>}
     {kinds.map(kind => { const rows = page.items.filter(i => i.kind === kind)
-      return <section key={kind} className="technical-panel" aria-label={t['kind_' + kind]}><h2>{t['kind_' + kind]}</h2><p><small>{t['note_' + kind]}</small></p>{rows.length === 0 ? <p role="status" data-state="empty">{t.none}</p> :
+      return <section key={kind} className="technical-panel" aria-label={t['kind_' + kind]}><h2>{t['kind_' + kind]}</h2><AboutNote><p>{t['note_' + kind]}</p></AboutNote>{rows.length === 0 ? <p role="status" data-state="empty">{t.none}</p> :
         <ul className="technical-list">{rows.map(i => <li key={i.id} aria-current={i.id === open ? 'true' : undefined}><Button type="button" variant="link" onClick={() => leaveThen(() => { cmd.clear(); setForm(null); setOpen(i.id) })}>{summary(i, language)}</Button> <RecordBadge state={i.state} t={t}/>{i.kind === 'DEPARTURE_CONTEXT' && i.state === 'CONFIRMED' && typeof partOf(i.kind, i.content)?.riskAssessment === 'string' && <RiskWarning vessel={vessel} pin={partOf(i.kind, i.content)!.riskAssessment as string}/>}</li>)}</ul>}
         {page.canCreate.includes(kind) && <Button type="button" variant="outline" disabled={disabled} onClick={() => start(kind, days ? { windowFrom: days.from, windowTo: days.to } : {})}>{t.add}: {t['kind_' + kind]}</Button>}</section> })}
     {(offset > 0 || page.hasMore) && <EnterpriseActions><Button type="button" variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>{t.newer}</Button><Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => setOffset(offset + 50)}>{t.older}</Button></EnterpriseActions>}

@@ -8,6 +8,7 @@ import type { Session } from './directory-contract'
 import { noticeApi, type InboxNotice, type InboxNoticePage } from './notice-api'
 import { day, dueNoticeCopy, fill, word } from './due-notice-shared'
 import './notice-bell.css'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // UAT4-NOTIFY (58.01 Rev3 PL-S08, PL-037, PL-045): top-bar bell with the unread count and the caller's own notices. Opening a
 // notice marks it read and follows its in-app link; the target page re-checks access. Reading approves or completes nothing.
@@ -92,7 +93,7 @@ export function NoticeBell({ session, language, onNavigate }: { session: Session
           </button>
         </li>)}
       </ul>}
-      <p className="notice-bell-note">{t.inAppOnly}</p>
+      <AboutNote><p>{t.inAppOnly}</p></AboutNote>
       <p className="notice-bell-note"><a href="/app/account?tab=notices" onClick={e => { e.preventDefault(); setOpen(false); onNavigate('/app/account?tab=notices') }}>{dueNoticeCopy(language).choosePreferences}</a></p>
     </div>}
   </div>

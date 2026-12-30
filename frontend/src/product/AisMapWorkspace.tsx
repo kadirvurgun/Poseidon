@@ -11,6 +11,7 @@ import { EnterprisePageHeader } from './EnterprisePatterns'
 import { aisApi, aisItemStates, type AisPosition, type AisPositions, type AisStatus } from './ais-api'
 import { failureText, useSupplyList } from './purchasing-view'
 import { isGuid } from './identifiers'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // NP-15 (Nozzle parity): "AIS konumu ve harita". The positions are AIS observations of the operator's provider, each with its time and age; they never
 // replace a human record. NOT_CONFIGURED shows no map and no position; external tiles are requested only when the operator switched them on.
@@ -47,7 +48,7 @@ function AisPage({ c, language }: { c: Copy; language: Locale }) {
   return <>
     <EnterprisePageHeader title={c.title} description={<span>{c.intro}</span>}
       actions={<Button variant="outline" disabled={data.loading} onClick={data.retry}>{c.refresh}</Button>}/>
-    <p role="note" className="vessel-registry__hint" data-testid="ais-human-record-note">{c.humanRecordNote}</p>
+    <AboutNote><p data-testid="ais-human-record-note">{c.humanRecordNote}</p></AboutNote>
     {data.data ? <AisBody c={c} language={language} loaded={data.data}/>
       : data.error ? <div role="alert"><p>{failureText(data.error, language)}</p><Button variant="outline" size="sm" onClick={data.retry}>{pt('entity.retry')}</Button></div>
       : <p role="status">{pt('entity.loading')}</p>}

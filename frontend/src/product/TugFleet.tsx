@@ -5,6 +5,7 @@ import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { ApiError } from './api'
 import { OperationGrid } from './OperationGrid'
+import { FleetSummary } from './FleetSummary'
 import { tugJobStateLabel } from './TugJobLifecycle'
 import { tugFleetApi, tugJobStates, type TugFleetJob, type TugFleetPage, type TugJobState } from './tug-api'
 import { tugLabel } from './tug-labels'
@@ -67,13 +68,16 @@ export function TugJobGrid({ id, language, state, vessel, show, onOpen, onNew, o
 
 // A page whose record is the tug itself (equipment readiness, daily log, drydock, history) opens on the tugs of the reader's scope.
 type TugRow = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string }>
-const noColumns: GridColumn<TugRow>[] = []
+const noColumns: GridColumn<TugRow>[] = [], noRows: TugRow[] = []
 export function TugVesselGrid({ id, language, onOpen }: { id: string; language: Locale; onOpen: (vesselId: string) => void }) {
   const t = copy[language], { page, error, loading, retry } = useTugFleet(undefined)
-  const rows = useMemo<TugRow[]>(() => (page?.fleet ?? []).map(v => ({ id: v.id, vesselId: v.id, vesselCode: v.code, vesselName: v.name })), [page])
+  // QA-009 (UAT 30.12.2026): once the tugs are read, the fleet summary (one row per tug; a row opens the page for that tug). Until then the
+  // empty grid says that the list is loading or could not be read.
+  if (page) return <section data-tug-fleet="tugs"><FleetSummary id={id} language={language} vessels={page.fleet} open={onOpen}
+    truncated={page.coverage.includes('VesselScopeLimitExceeded')}/></section>
   return <section aria-label={t.tugs} data-tug-fleet="tugs">
-    <OperationGrid id={id} label={t.tugs} language={language} rows={rows} vessels={page?.fleet ?? []} columns={noColumns}
-      rowLabel={r => `${r.vesselCode} · ${r.vesselName}`} truncated={page?.coverage.includes('VesselScopeLimitExceeded') ?? false}
+    <OperationGrid id={id} label={t.tugs} language={language} rows={noRows} vessels={[]} columns={noColumns}
+      rowLabel={r => `${r.vesselCode} · ${r.vesselName}`} truncated={false}
       onOpen={r => onOpen(r.vesselId)} onNew={null} emptyText={t.noTugs} loading={loading} error={error} onRetry={retry}/>
   </section>
 }

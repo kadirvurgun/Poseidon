@@ -88,4 +88,17 @@ public sealed class DailyOperationsPolicyTests
         Assert.False(DailyOperationsPolicy.TryNormalize("Deck",new Dictionary<string,DailyValue>{["handover_note"]=new("Known","hidden\0data")},out _,out _));
         Assert.False(DailyOperationsPolicy.TryNormalize("Noon",new Dictionary<string,DailyValue>{["activity"]=new("Known","Ready")},out _,out _));
     }
+
+    // UAT QA-023 (30.12.2026): a refused noon/deck/engine report names the fields that failed, so the form marks them; an unknown or
+    // read-only key names nothing (the whole request is invalid), and an absent or null value is not a refused field.
+    [Fact]
+    public void A_refused_daily_report_names_its_fields()
+    {
+        Assert.Equal(["fuel_consumption"], DailyOperationsPolicy.RefusedFields("Engine", new Dictionary<string,DailyValue>{["fuel_consumption"]=new("Known","12,5")}));
+        Assert.Equal(["activity"], DailyOperationsPolicy.RefusedFields("Noon", new Dictionary<string,DailyValue>{["activity"]=new("Known","Ready"), ["position_lon"]=new("Unknown",null)}));
+        Assert.Empty(DailyOperationsPolicy.RefusedFields("Noon", new Dictionary<string,DailyValue>{["position_lon"]=new("Unknown",null)}));
+        Assert.Empty(DailyOperationsPolicy.RefusedFields("Noon", new Dictionary<string,DailyValue>{["master_review"]=new("Known","SUBMITTED")}));
+        Assert.Empty(DailyOperationsPolicy.RefusedFields("Unknown", new Dictionary<string,DailyValue>{["activity"]=new("Known","x")}));
+        Assert.Empty(DailyOperationsPolicy.RefusedFields("Noon", null));
+    }
 }

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { BackButton } from '../components/BackLink'
 import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
 import { localizedCopy } from '../i18n/messages'
 import { Button } from '../components/ui/button'
@@ -16,6 +17,7 @@ import { ruleCopy } from './HrRuleScreens'
 import { showDay } from './hr-format'
 import type { Ctx } from './PeopleWorkspace'
 import { localizedText } from './bilingual-display'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // SCREENS-HR-CONTRACT: contracts, leaving and company transfer inside people-workspace (52.01 HR06-HR08). 13.05 gives them no own screen.
 // Ending an employment closes nothing else: the records that still depend on it are listed for a person to follow up.
@@ -60,7 +62,7 @@ export function ContractScreens({ ctx: shared, route }: { ctx: Ctx; route: Contr
   return <>
     <nav aria-label={t.contracts}><EnterpriseActions align="start">{tabs.filter(x => x[3]).map(([key, href, label]) =>
       <Button key={key} variant="outline" aria-current={tab === key ? 'page' : undefined} onClick={() => go(href)}>{label}</Button>)}</EnterpriseActions></nav>
-    <p>{t.contractBoundary}</p>
+    <AboutNote><p>{t.contractBoundary}</p></AboutNote>
     {!allowed ? <p role="alert" data-state="forbidden">{t.forbidden}</p>
       : route.page === 'contracts' ? <><DueContracts ctx={ctx}/><ContractList ctx={ctx}/></> : route.page === 'new-contract' ? <NewContract key={id} ctx={ctx} id={id}/> : route.page === 'contract' ? <ContractCard key={id} ctx={ctx} id={id}/>
       : route.page === 'leaving' ? <ExitList ctx={ctx}/> : route.page === 'new-exit' ? <NewExit key={id} ctx={ctx} id={id}/> : route.page === 'exit' ? <ExitCard key={id} ctx={ctx} id={id}/>
@@ -180,7 +182,8 @@ function ContractCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
   const successor = (kind: 'Renewal' | 'Correction', action: 'Renew' | 'Correct', hint: string) => can(action) && <HrForm t={t} id={`contract-${action}`} label={word(t, 'a_' + action)} submit={t.saveDraft} disabled={disabled}
     fields={contractFields(t, types, c, kind)} onSubmit={v => void run(hrCommand('POST', 'contracts', { employmentId: c.employmentId, previousContractId: id, kind, ...contractBody(v) }), x => `${base}/${x}`)}><p>{hint}</p></HrForm>
   return <article aria-label={t.contract}>
-    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(base)}>{t.back}</Button>
+    <BackButton onClick={() => go(base)}/>
+    <EnterpriseActions align="start">
       {ws.capabilities.employmentRead && <Button variant="outline" onClick={() => go(`${people}/employment/${c.employmentId}`)}>{t.employment}</Button>}
       {c.previousContractId && <Button variant="outline" onClick={() => go(`${base}/${c.previousContractId}`)}>{t.previousVersion}</Button>}
       {c.replacedById && <Button variant="outline" onClick={() => go(`${base}/${c.replacedById}`)}>{t.nextVersion}</Button>}</EnterpriseActions>
@@ -249,14 +252,14 @@ function ImpactList({ ctx: { t, go, language }, impact, employment, zone, open }
       <Button type="button" variant="link" onClick={() => go(dependantHref(x, employment))}>{word(t, 'k_' + x.kind)}</Button> <LeaveBadge t={t} state={x.state}/>
       {x.from && <p>{showTime(language, x.from, zone, t)} – {x.to ? showTime(language, x.to, zone, t) : t.notRecorded}</p>}{x.blocks && <p>{t.blocks}</p>}</li>)}</ul>}
     {impact.hidden > 0 && <p data-state="hidden">{t.impactHidden}: {new Intl.NumberFormat(language).format(impact.hidden)}</p>}
-    <p data-state="unrecorded">{t.notInList}</p></section>
+    <AboutNote><p data-state="unrecorded">{t.notInList}</p></AboutNote></section>
 }
 
 // Shown for follow-up only: no balance is paid, closed or moved by leaving or by a transfer.
 function RemainingLeave({ ctx, employmentId }: { ctx: ContractCtx; employmentId: string }) {
   const { t, ws, reload, refresh, go } = ctx
   const { data, error, loading } = useHrData(`remaining:${employmentId}:${reload}`, async signal => ws.leave.read ? await leaveApi.balances(employmentId, signal) : null)
-  return <section aria-label={t.remaining}><h3>{t.remaining}</h3><p>{t.remainingHint}</p>
+  return <section aria-label={t.remaining}><h3>{t.remaining}</h3><AboutNote><p>{t.remainingHint}</p></AboutNote>
     {!ws.leave.read ? <p data-state="hidden">{t.hidden}</p> : !data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : data.items.length === 0 ? <p data-state="empty">{t.noLedgerTypes}</p>
       : <>{data.items.map(b => <section key={b.leaveTypeId} aria-label={b.leaveTypeName} data-balance-type={b.leaveTypeId}><h4><bdi>{b.leaveTypeCode} · {b.leaveTypeName}</bdi></h4><BalanceFacts ctx={ctx} row={b}/></section>)}
         <Button type="button" variant="link" onClick={() => go(`${people}/leave/balance/${employmentId}`)}>{t.balances}</Button></>}</section>
@@ -284,7 +287,8 @@ function ExitCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
   const zone = companyZone(ws, x.legalEntityId), at = (iso: string | null) => showTime(language, iso, zone, t)
   const step = (a: ExitPlan['allowedActions'][number], route: string, withReason: boolean, hint?: string): Step | false => x.allowedActions.includes(a) && [a, route, withReason, hint]
   return <article aria-label={t.exitPlan}>
-    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(`${base}/leaving`)}>{t.back}</Button>
+    <BackButton onClick={() => go(`${base}/leaving`)}/>
+    <EnterpriseActions align="start">
       <Button variant="outline" onClick={() => go(`${people}/employment/${x.employmentId}`)}>{t.employment}</Button></EnterpriseActions>
     <h2>{t.exitPlan} · <PersonName t={t} person={x.person}/> <LeaveBadge t={t} state={x.state}/></h2><p>{t.exitHint}</p>
     <Facts items={[[t.f_legalEntityId, companyName(ws, x.legalEntityId)], [t.f_endAt, at(x.endAt)], [t.f_reasonCode, word(t, 'r_' + x.reasonCode)], [t.f_handoverRef, x.handoverRef ? <bdi key="h">{x.handoverRef}</bdi> : t.notRecorded],
@@ -326,7 +330,8 @@ function TransferCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
   const zone = companyZone(ws, x.targetLegalEntityId), at = (iso: string | null) => showTime(language, iso, zone, t), deciding = x.state === 'InReview' || x.state === 'PartlyApproved'
   const step = (a: Transfer['allowedActions'][number], route: string, withReason: boolean, hint?: string): Step | false => x.allowedActions.includes(a) && [a, route, withReason, hint]
   return <article aria-label={t.transfer}>
-    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(`${base}/transfers`)}>{t.back}</Button>
+    <BackButton onClick={() => go(`${base}/transfers`)}/>
+    <EnterpriseActions align="start">
       {ws.capabilities.employmentRead && <><Button variant="outline" onClick={() => go(`${people}/employment/${x.sourceEmploymentId}`)}>{t.f_sourceEmploymentId}</Button>
         <Button variant="outline" onClick={() => go(`${people}/employment/${x.targetEmploymentId}`)}>{t.f_targetEmploymentId}</Button></>}</EnterpriseActions>
     <h2>{t.transfer} · <PersonName t={t} person={x.person}/> <LeaveBadge t={t} state={x.state}/></h2><p>{t.twoPeople}</p>

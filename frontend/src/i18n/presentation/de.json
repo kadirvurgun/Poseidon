@@ -1369,7 +1369,8 @@
   },
   "address": {
     "backToList": "Zurück zur Liste",
-    "invalidRecord": "Diese Datensatzadresse ist ungültig oder der Datensatz kann nicht angezeigt werden."
+    "invalidRecord": "Diese Datensatzadresse ist ungültig oder der Datensatz kann nicht angezeigt werden.",
+    "back": "Zurück"
   },
   "followUp": {
     "close": "Bericht schließen",

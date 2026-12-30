@@ -62,6 +62,7 @@ public static class FileTransferGuards
         open += await db.PersonCredentialFiles.CountAsync(x => x.ActorId == actor && (x.State == "Pending" || x.State == "Receiving"), ct);
         open += await db.CrewCredentialDraftFiles.CountAsync(x => x.ActorId == actor && (x.State == "Pending" || x.State == "Receiving"), ct);
         open += await db.SafetyEventFiles.CountAsync(x => x.UploadedBy == actor && (x.State == "Pending" || x.State == "Receiving"), ct);
+        open += await db.RecordFiles.CountAsync(x => x.UploadedBy == actor && (x.State == "Pending" || x.State == "Receiving"), ct);
         return open >= max;
     }
 }

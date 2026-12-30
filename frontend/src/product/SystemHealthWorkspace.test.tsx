@@ -86,7 +86,7 @@ it('DEV-037 shows real notification job, last-sync and liveness observations wit
   expect(within(jobs).getByText('Escalations past due').nextElementSibling).toHaveTextContent('1')
   expect(within(jobs).getByText('Evaluation job').nextElementSibling).toHaveTextContent('Run abandoned (lease expired)')
   expect(within(jobs).getByText('Next scheduled run').nextElementSibling).toHaveTextContent('Not observed')
-  expect(within(jobs).getByText(/not proof of delivery or of any safety decision/)).toBeVisible()
+  expect(within(jobs).getByText(/not proof of delivery or of any safety decision/)).toBeInTheDocument() // UAT-QA-031: About note
   expect(screen.getByText('Last committed sync').nextElementSibling).toHaveTextContent(formatInstant('2026-11-04T11:58:00Z'))
   const liveness = screen.getByRole('heading', { name: 'Service liveness' }).parentElement!
   expect(within(liveness).getByText('Uptime (seconds)').nextElementSibling).toHaveTextContent('3,600')

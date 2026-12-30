@@ -18,6 +18,7 @@ import { OnboardingSteps, onboardingSteps, OnboardingAssessmentView } from './Ve
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
 import { businessProblemMessage } from './request-problem';
+import { AboutNote } from '../components/patterns/AboutNote'
 const copy = localizedCopy("RegulatoryProfile_tsx_copy");
 export type ProfileDiscardHandle = { context: string; discard: (canRelease: () => boolean) => Promise<boolean>; canLeave: () => boolean };
 type Props = {
@@ -68,7 +69,7 @@ export function RegulatoryProfile(props: Props) {
     const observedAt = savedObservation?.state === 'Known' && typeof savedObservation.value === 'string' ? savedObservation.value : null;
     const title = onboarding ? (localizedText(language, "pairs.m_372d69a18a20b71d")) : t.title;
     return <section className="regulatory-profile" aria-label={title}>
-    <h2>{title}</h2><p className="profile-draft-note">{t.note}</p>
+    <h2>{title}</h2><AboutNote><p>{t.note}</p></AboutNote>
     {failure && <div role="alert"><p>{errorText}</p>{status === 401 && <a href={loginHref()}>{localizedText(language, "pairs.m_16505c0ee5e527ad")}</a>}
       {!profile && <button onClick={recovery.recheck}>{t.reloadRead}</button>}
       {failure.code === 'version_conflict' && !uncertain && <button disabled={!recovery.canDiscard} onClick={() => void recovery.discard()}>{t.reload}</button>}</div>}

@@ -276,7 +276,8 @@ test('existing vessel form actions align and remain keyboard accessible without 
     // inspection at the bundle gate without capturing IdP or real-person data.
     await page.screenshot({ path: testInfo.outputPath('vessel-form-actions.png'), fullPage: true });
 });
-test('DESIGN-04 the sidebar is an accordion and the dashboards of Today are one authorized row with an overflow list', async ({ page }) => {
+// QA-048 (UAT 29.12.2026): one home page per person; the other dashboards of Today are neither a tab row nor menu entries.
+test('DESIGN-04 the sidebar is an accordion and Today is the one home page without a dashboard row', async ({ page }) => {
     const control = await mockShell(page);
     const dashboards = ['command-center', 'command-bridge', 'decision-center', 'executive-dashboard', 'master-dashboard', 'dpa-dashboard', 'crew-dashboard'];
     const items = ['today', ...dashboards, 'fleet', 'defects', 'user-admin', 'companies', 'ports'].map(key => ({ key, href: '/app/' + key }));
@@ -284,20 +285,12 @@ test('DESIGN-04 the sidebar is an accordion and the dashboards of Today are one 
     await page.route('**/api/v1/workspace/lenses', route => route.fulfill({ json: { tenantId, actorId, vesselId: null, mode: 'Fleet', state: 'Missing', version: null, canSearch: false, lenses: [] } }));
     await page.goto('/app/today');
     await chooseLanguage(page, "en");
-    const row = page.getByRole('navigation', { name: 'Dashboards', exact: true });
-    const more = row.getByRole('button', { name: 'Other dashboards', exact: true });
-    await expect(row.getByRole('link').first()).toHaveAttribute('aria-current', 'page');
-    await more.click();
-    // Exactly the projected dashboards: the row and the list together, nothing that the server did not project.
-    expect((await row.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))).sort()).toEqual(['today', ...dashboards].map(key => '/app/' + key).sort());
-    const list = row.getByRole('list', { name: 'Other dashboards', exact: true });
-    const box = (await list.boundingBox())!, width = page.viewportSize()!.width;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    await expect(page.getByRole('navigation', { name: 'Dashboards', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.keyboard.press('Escape');
-    await expect(list).toBeHidden();
-    await expect(more).toBeFocused();
+    for (const key of dashboards) await expect(page.locator(`[data-navigation-key="${key}"]`)).toHaveCount(0);
+    // An old dashboard address moves to the home page (no role default page here: Today).
+    await page.goto('/app/command-center');
+    await expect(page).toHaveURL(/\/app\/today$/);
     const trigger = page.getByRole('button', { name: 'Menu', exact: true });
     if (await trigger.isVisible()) await trigger.click();
     const nav = page.locator('#workspace-navigation'), open = nav.locator('.app-nav__trigger[aria-expanded="true"]');
@@ -323,7 +316,9 @@ for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }
             await page.route('**/api/v1/workspace/context', route => route.fulfill({ json: { tenantId, actorId, roleContext: { state: 'Missing', catalogVersion: null, roles: [] },
                 company: { id: tenantId, code: 'SYN-CO', name: 'FICTIONAL Deniz Tasimaciligi ve Romorkor Isletmeciligi' }, vessel: null } }));
             await page.setViewportSize(viewport);
+            // QA-048: an old dashboard address opens the home page (Today without a role default page).
             await page.goto('/app/masters-command');
+            await expect(page).toHaveURL(/\/app\/today$/);
             const phone = viewport.width <= 640, userMenu = page.locator('.user-menu__trigger');
             await chooseLanguage(page, locale);
             await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
@@ -383,13 +378,8 @@ for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }
                 for (const control of [language, guide, copilot]) await expect(control).toBeVisible();
                 await expect(tools).toBeHidden();
             }
-            // The dashboards stay on one line with the open one among them; the rest is in the overflow list, inside the window.
-            await expect(page.locator('.today-tabs__row a[aria-current="page"]')).toHaveAttribute('data-navigation-key', 'masters-command');
-            await page.locator('.today-tabs__trigger').click();
-            expect(new Set(await page.locator('.today-tabs__row a, .today-tabs__trigger').evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)))).size).toBe(1);
-            await reachable('.today-tabs :is(a, button)');
-            await fits('overflow list');
-            await page.keyboard.press('Escape');
+            // QA-048: no dashboard tab row any more.
+            await expect(page.locator('.today-tabs')).toHaveCount(0);
             const menu = page.locator('.workspace-menu'), nav = page.locator('#workspace-navigation'), drawer = viewport.width <= 900;
             await expect(menu).toBeVisible({ visible: drawer });
             if (drawer) await menu.click();

@@ -5,6 +5,7 @@ import { Button } from '../ui/button'
 import { RequestProblemNotice } from '../../product/RequestProblemNotice'
 import { UncertainOutcomePanel } from '../../product/UncertainOutcomePanel'
 import { fieldCodeMessage } from '../../product/request-problem'
+import { RecordFormLead, RecordFormLeadScope } from './record-form-lead'
 import { usePatternText } from './text'
 import './patterns.css'
 import './form-layout.css'
@@ -96,12 +97,14 @@ export type RecordFormProblem =
  * Right column: summary / evidence panels. The frame is presentation only: it renders no <form> and sends nothing; the
  * screen keeps its form element, validation, commands and permissions.
  */
-export function RecordForm({ label, title, status, steps, problem, errors, errorAttempt = 0, aside, policyNote, children, language, className, columns }: {
+export function RecordForm({ label, title, status, steps, problem, errors, errorAttempt = 0, aside, policyNote, children, language, className, columns, newRecord }: {
   label: string; title?: ReactNode; status?: Readonly<{ text: ReactNode; tone: StatusTone }>
   steps?: ReactNode; problem?: RecordFormProblem | null; errors?: readonly FormErrorItem[]; errorAttempt?: number
   aside?: ReactNode; policyNote?: boolean; children: ReactNode; language?: Locale; className?: string
   /** DESIGN-06: the one form layout. The screen puts its fields in a `form-sheet` with RecordFormSection columns / EnterpriseFormGrid columns. */
   columns?: boolean
+  /** QA-007: true for a new record form a screen opens in place, false for an existing record; unset, the address New opened decides. */
+  newRecord?: boolean
 }) {
   const t = usePatternText(language), headingId = useId(), box = useRef<HTMLDivElement>(null), partial = usePartialDates(box, language)
   const named = [...partial.items, ...(errors ?? []).filter(e => !partial.items.some(p => p.fieldId === e.fieldId))]
@@ -118,7 +121,9 @@ export function RecordForm({ label, title, status, steps, problem, errors, error
       {/* Stays mounted without errors, so that it remembers which attempt already took the focus. */}
       {(errors || partial.count > 0) && <FormErrorSummary title={fixFieldsText(t, named.length)} errors={named} attempt={errorAttempt + partial.count}/>}
       {policyNote && <p className="record-form__policy">{t('draftPolicy')}</p>}
-      {children}
+      {/* QA-007: a new record opened by New of a grid has its vessel as the first field (nothing for any other form). */}
+      <RecordFormLead language={language} newRecord={newRecord}/>
+      <RecordFormLeadScope.Provider value={{ language, newRecord }}>{children}</RecordFormLeadScope.Provider>
     </section>
     {aside && <aside className="record-form__aside" aria-label={t('summaryPanel')}>{aside}</aside>}
   </div>

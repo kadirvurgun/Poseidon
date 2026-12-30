@@ -1368,8 +1368,9 @@
     "failed": "Impossibile copiare. Seleziona il codice e copialo manualmente."
   },
   "address": {
-    "backToList": "Torna all'elenco",
-    "invalidRecord": "L'indirizzo di questo record non è valido o il record non può essere mostrato."
+    "backToList": "Indietro all'elenco",
+    "invalidRecord": "L'indirizzo di questo record non è valido o il record non può essere mostrato.",
+    "back": "Indietro"
   },
   "followUp": {
     "close": "Chiudi la segnalazione",

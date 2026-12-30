@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { NewRecordVesselField } from './NewRecordVessel'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
@@ -21,6 +22,7 @@ import type { RecordNav } from './operation-record-route'
 import { releaseLeaveGuards } from './leave-guard'
 import { patternText } from '../components/patterns'
 import { browserTimeZone } from '../lib/datetime'
+import { AboutNote } from '../components/patterns/AboutNote'
 
 // UAT QA-022 (29.12.2026): the voyage form asked for UTC while its record showed TSİ, and the downtime form took local time. One rule now:
 // a time is entered in the reader's own zone (named next to the field), stored as the UTC instant and shown again with the same zone name.
@@ -166,7 +168,7 @@ function VoyageDetail({ ctx, detail, rule }: { ctx: View; detail: VoyageView; ru
   if (nav.mode === 'remove' && canCancel) return <>{head}<Facts items={times(ctx, x)}/><HrForm open t={v} id={'step-CANCEL-' + x.id} label={v.a_CANCEL} submit={v.a_CANCEL} disabled={ctx.disabled} fields={[{ ...reasonField(v), max: 1000 }]}
     onSubmit={y => void ctx.run(planningCommand(step, { expectedVersion: x.version, action: 'CANCEL', reason: y.reason }))}/></>
   return <div data-record={x.id}>{head}
-    <p className="technical-note">{v.voyageNote}</p><RuleLine rule={rule} kind="VOYAGE_CLOSURE_RULE" language={language} go={ctx.go}/>
+    <AboutNote><p>{v.voyageNote}</p></AboutNote><RuleLine rule={rule} kind="VOYAGE_CLOSURE_RULE" language={language} go={ctx.go}/>
     <Facts page items={[[v.f_code, <bdi key="code">{x.content.code}</bdi>], [v.f_fromPort, note(x.content.fromPort, v)], [v.f_toPort, note(x.content.toPort, v)], ...pairs(times(ctx, x)), [v.f_notes, note(x.content.notes, v), 'full']]}/>
     {x.state === 'DRAFT' && <Missing t={v} fields={x.missingFields} label={v.missing}/>}
     {canWrite && <>
@@ -185,7 +187,7 @@ function VoyageDetail({ ctx, detail, rule }: { ctx: View; detail: VoyageView; ru
 function PortCalls({ ctx, voyage, calls, list, canWrite }: { ctx: View; voyage: Voyage; calls: PortCall[]; list: RuleRef | null; canWrite: boolean }) {
   const { v, language } = ctx, at = (iso: string | null) => showInstant(language, iso, v), path = `voyages/${voyage.id}/port-calls`
   const form = (call?: PortCall) => <PortCallForm key={call ? call.id + call.revision : `new${ctx.reload}`} ctx={ctx} path={path} call={call} list={list} next={Math.max(0, ...calls.map(c => c.content.sequence)) + 1}/>
-  return <section aria-label={v.portCalls}><h3>{v.portCalls}</h3><p className="technical-note">{v.portCallNote}</p>
+  return <section aria-label={v.portCalls}><h3>{v.portCalls}</h3><AboutNote><p>{v.portCallNote}</p></AboutNote>
     {!list && <RuleLine rule={null} kind="PORT_LIST" language={language} go={ctx.go}/>}
     {calls.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <ol className="hr-list">{calls.map(c => <li key={c.id} data-port-call={c.id}><strong>{c.content.sequence} · <bdi>{c.portName}</bdi></strong> <small>({c.content.portCode})</small>{c.withdrawn && <> <Badge tone="neutral">{v.st_WITHDRAWN}</Badge></>}{!c.withdrawn && !c.portInList && <> <Badge tone="warning">{v.portNotInList}</Badge></>}
       <Facts items={[[v.f_terminal, note(c.content.terminal, v)], [v.f_plannedArrivalAt, at(c.content.plannedArrivalAt)], [v.f_plannedDepartureAt, at(c.content.plannedDepartureAt)], [v.f_notes, note(c.content.notes, v)]]}/>
@@ -225,7 +227,8 @@ function ArrivalRecord({ ctx }: { ctx: View }) {
   // A new assessment belongs to one voyage of the ship, so the voyage is chosen first. PO6-A: every voyage of the list is shown; one that
   // cannot be assessed (a draft, an arrived voyage) says why instead of the page claiming that the ship has no voyage.
   const route = (x: ArrivalRow) => <><bdi>{x.voyage.content.code}</bdi> · <bdi>{x.voyage.content.fromPort ?? v.notRecorded} – {x.voyage.content.toPort ?? v.notRecorded}</bdi></>
-  if (fresh) return <>{back}<p className="technical-note">{v.arrivalNote}</p>{data.truncated && <p className="technical-note">{v.truncated}</p>}
+  // QA-007: the vessel is the first field of a new assessment opened by New of the grid; another vessel lists its own voyages.
+  if (fresh) return <>{back}<NewRecordVesselField language={ctx.language}/><p className="technical-note">{v.arrivalNote}</p>{data.truncated && <p className="technical-note">{v.truncated}</p>}
     {data.voyages.length === 0 ? <p role="status" data-state="empty">{v.noVoyage}</p> : <>
       {!data.canAssess ? <p role="status" data-state="denied">{v.noAssessRight}</p> : open.length === 0 && <p role="status" data-state="none-open">{v.noPlannedVoyage}</p>}
       <ul className="hr-list">{data.voyages.map(x => <li key={x.voyage.id} data-voyage={x.voyage.id} data-open={open.includes(x) || undefined}>

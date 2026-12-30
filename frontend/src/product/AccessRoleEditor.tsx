@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, fieldProps, patternText, type GridCommand } from '../components/patterns'
+import { AboutNote, afterFirstSentence, ConfirmAction, DefinitionGrid, firstSentence, DefinitionPanel, FormField, fieldProps, patternText, type GridCommand } from '../components/patterns'
 import { ApiError } from './api'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { localizedCopy } from '../i18n/messages'
@@ -37,6 +37,20 @@ type Selection = { kind: 'system'; code: string } | { kind: 'role'; id: string; 
 type Row = { key: string; name: string; system: string | null; role: RoleCatalog['roles'][number] | null; levels: Levels }
 export type RoleEditorData = { roles: RoleCatalog; members: MemberSummary[] | null }
 
+/** The hidden modules of the matrix: how many, and which of them hold a level other than None in at least one listed role. */
+export function hiddenModuleSummary(rows: readonly { levels: Levels }[], hidden: readonly string[]) {
+  const modules = roleModules.filter(m => hidden.includes(m))
+  return { count: modules.length, high: modules.filter(m => rows.some(r => r.levels[m] !== 'None')) }
+}
+function HiddenModules({ t, rows, hidden, openChooser }: { t: ConfigCopy; rows: readonly Row[]; hidden: readonly string[]; openChooser: () => void }) {
+  const { count, high } = hiddenModuleSummary(rows, hidden)
+  if (count === 0) return null
+  return <p className="config-note" role="note" data-testid="role-hidden-modules" data-high={high.length || undefined}>
+    {high.length ? fill(t.arHiddenModulesHigh, { count, high: high.length, names: high.map(m => moduleName(t, m)).join(', ') }) : fill(t.arHiddenModulesNone, { count })}
+    {' '}<Button type="button" variant="link" size="sm" onClick={openChooser}>{t.arShowModules}</Button>
+  </p>
+}
+
 export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: ConfigView }) {
   const { t, language } = view
   // The grid refreshes in place after a command, so the open panel and its confirmation stay visible (no full page reload).
@@ -62,7 +76,8 @@ export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: C
   const open = (key: string) => setSelected(key.startsWith('system:') ? { kind: 'system', code: key.slice(7) } : { kind: 'role', id: key }), close = () => setSelected(null)
   return <section className="config-panel access-roles" aria-labelledby="roles-title">
     <h2 id="roles-title">{t.arTitle}</h2>
-    <p className="config-hint">{t.arHint}</p>
+    {/* UAT-QA-031: how to read the grid stays in sight; what a level maps to and that this page grants nothing is in the About note. */}
+    <p className="config-hint">{firstSentence(t.arHint)}</p><AboutNote language={language}>{afterFirstSentence(t.arHint)}</AboutNote>
     {!editable && <p className="config-note" role="note">{t.arReadOnly}</p>}
     {retired && <p className="config-note" role="status" data-testid="role-retired-notice">{retired}</p>}
     <ul className="config-legend" aria-label={t.legend}>{accessLevels.map(l => <li key={l}><Badge tone={levelTone[l]}>{levelName(t, l)}</Badge> {word(t, 'arLevelHint_', l)}</li>)}</ul>
@@ -71,8 +86,12 @@ export function AccessRoleEditor({ data, view }: { data: RoleEditorData; view: C
       rowMeta={r => r.role ? <>{[r.role.code, r.role.synthetic && t.arSynthetic, r.role.draftRevision !== null && fill(t.arDraftBadge, { revision: r.role.draftRevision }),
         r.role.publishedRevision === null && t.arNotPublished].filter(Boolean).join(' · ')}{r.role.retiredAt && <> <RetiredBadge language={language}/></>}</> : t.arSystemRole}
       selected={selected?.kind === 'role' || selected?.kind === 'retire' ? selected.id : selected?.kind === 'system' ? 'system:' + selected.code : null} onSelect={open} commands={commands}
-      // A matrix is read across all its modules: none waits in the column chooser (the frame scrolls sideways instead).
-      columns={roleModules.map(m => ({ key: m, defaultHidden: false, header: moduleName(t, m), value: (r: Row) => levelName(t, r.levels[m]), cell: (r: Row) => <LevelCell t={t} level={r.levels[m]}/> }))}
+      // QA-027 (UAT 29.12.2026: "Yetki matrisi 1323 px'te 572 px taşıyor"): the standard grid rule, the first modules in sight and the rest
+      // in the column chooser, so the matrix needs no sideways scroll at 1323 or 1024 px. Every module stays one choice away and in the export.
+      columns={roleModules.map(m => ({ key: m, header: moduleName(t, m), value: (r: Row) => levelName(t, r.levels[m]), cell: (r: Row) => <LevelCell t={t} level={r.levels[m]}/> }))}
+      // m5 (QA-027 follow-up): the modules waiting in the column chooser are counted in sight, with how many of them hold a level above None
+      // in any role, so a high level is never missed; the button opens the column chooser.
+      columnsNote={(hidden, openChooser) => <HiddenModules t={t} rows={rows} hidden={hidden} openChooser={openChooser}/>}
       panel={selected?.kind === 'new' ? <NewRole catalog={roles} view={view} onDone={id => { setSelected({ kind: 'role', id }); refresh() }} onCancel={close}/>
         : retiring ? <RetireRolePanel key={retiring.id} role={retiring} view={view} fallbackProblem={error => roleProblem(t, error)} onCancel={close}
             onDone={(_, notice) => { setSelected({ kind: 'role', id: retiring.id }); setRetired(notice); refresh() }}/>

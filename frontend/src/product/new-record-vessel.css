@@ -1,0 +1,5 @@
+/* QA-007 (UAT 30.12.2026): the vessel field at the top of a new record form, and the start form when no vessel can be taken. */
+.new-record-vessel { margin-block-end: 12px; }
+.new-record-vessel > small { display: block; margin-block-start: 4px; font-size: var(--text-help); color: var(--muted-foreground); }
+.new-record-start .form-field > small { display: block; margin-block-start: 4px; font-size: var(--text-help); color: var(--muted-foreground); }
+.new-record-start__actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 16px; }

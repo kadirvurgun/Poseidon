@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { FleetSummary } from './FleetSummary'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedText } from '../i18n/messages'
 import { Button } from '../components/ui/button'
@@ -77,8 +78,8 @@ function Surface({ route, language, onLanguage, go }: { route: SafetyScreenRoute
     if (screen === 'safety-barrier-health') return <BarrierScreen vessel={vessel} x={x} go={go}/>
     if (screen === 'control-effectiveness') return <EffectivenessScreen vessel={vessel} x={x} go={go}/>
     if (!vessel && (screen === 'safety-command' || screen === 'dpa-bridge' || screen === 'masters-command')) return <SafetyWorkFleetScreen screen={screen} x={x} go={go}/>
-    if (!vessel) return <section className="technical-panel"><p>{x.t.chooseVessel}</p>{!loaded?.vessels?.length ? <p role="status">{x.t.noVessels}</p> :
-      <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(`/app/${screen}/${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+    // QA-009: no vessel in the top bar: the fleet summary, one row per readable vessel; a row opens the page for that vessel.
+    if (!vessel) return <FleetSummary id={screen} language={language} open={v => go(`/app/${screen}/${v}`)}/>
     if (screen === 'emergency-readiness') return <EmergencyReadinessScreen vessel={vessel} x={x} go={go}/>
     if (screen === 'safety-intelligence') return <ControlStatusScreen vessel={vessel} x={x} go={go}/>
     return <SafetyWorkScreen vessel={vessel} screen={screen} x={x} go={go}/>

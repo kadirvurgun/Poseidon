@@ -7,7 +7,7 @@ import { loginHref } from './workspace-location';
 import { dueReason, dueState } from './maintenance-copy';
 import { todayTugCopy } from './today-tug-copy';
 import { TodayTugExplanation } from './TodayTugExplanation';
-import { Anchor, ArrowLeft, ArrowUpRight, CircleHelp, Info, Ship, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CircleHelp, Info, TriangleAlert } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { TodayOverview } from './TodayOverview';
@@ -15,10 +15,10 @@ import { EnterpriseActions, EnterprisePagination, RefreshButton } from './Enterp
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
 import { cardsCopy } from '../components/cards/cards-copy';
-import type { GridColumn } from '../components/patterns';
-import { ListGrid, occurring } from './ListGrid';
+import { FleetSummary } from './FleetSummary';
+import { AboutNote, afterFirstSentence, firstSentence } from '../components/patterns';
+import { todayAvailabilityNote } from './TodayOverview';
 const copy = localizedCopy("TodayWorkspace_tsx_copy");
-const analyticsCopy = localizedCopy("Analytics_tsx_copy"), commandCopy = localizedCopy("CommandDashboard_tsx_copy");
 type Load<T> = {
     state: 'loading';
 } | {
@@ -112,14 +112,16 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
         return () => { active = false; c.abort(); clearTimeout(timer); };
     }, [id, expanded, whyAttempt, offline]);
     const refresh = () => { setCardOffset(0); setExpanded(null); setWhy({ state: 'loading' }); setData({ state: 'loading' }); setVessels({ state: 'loading' }); setAttempt(v => v + 1); };
+    // QA-009 (UAT 30.12.2026): Bugün opens on the top-bar vessel (the chrome moves /app/today to /app/today/{vessel}); with no vessel it
+    // shows the fleet summary of the vessels of this server page, not a "choose a vessel" list. Without a vessel nothing of Bugün is
+    // read, so every vessel's state stays unknown; a row opens Bugün of that vessel. The server page stays the paging below.
     if (!id)
-        return <section aria-label={t.select}><h2>{t.select}</h2>{vessels.state === 'loading' ? <p role="status">{offline ? t.offlineEmpty : t.loading}</p> : vessels.state === 'error' ? <TodayError code={vessels.status} contract={vessels.contract} retry={refresh} offline={offline} t={t}/> : <>{offline && <p role="status">{t.offline}</p>}
-    {/* PO 23.12.2026: the vessel choice is the standard grid (search, sort, type filter); the page of the server stays the paging below. */}
-    <TodayVesselGrid vessels={vessels.data.items} language={language} empty={t.empty} label={t.select} onOpen={v => onNavigate(`/app/today/${v.id}`)}/>
+        return <div className="today-fleet">{vessels.state === 'loading' ? <p role="status">{offline ? t.offlineEmpty : t.loading}</p> : vessels.state === 'error' ? <TodayError code={vessels.status} contract={vessels.contract} retry={refresh} offline={offline} t={t}/> : <>{offline && <p role="status">{t.offline}</p>}
+    <FleetSummary id="today" language={language} vessels={vessels.data.items} open={v => onNavigate(`/app/today/${v}`)}/>
     <EnterpriseActions align="between" className="enterprise-vessel-pagination">
       <RefreshButton variant="ghost" disabled={offline} onClick={refresh} label={t.refresh}/>
       <EnterprisePagination label={t.select} previous={t.previous} next={t.next} previousDisabled={!offset || offline} nextDisabled={!vessels.data.hasMore || offline || offset >= 100000} onPrevious={() => { setVessels({ state: 'loading' }); setOffset(v => Math.max(0, v - 25)); }} onNext={() => { setVessels({ state: 'loading' }); setOffset(v => v + 25); }}/>
-    </EnterpriseActions></>}</section>;
+    </EnterpriseActions></>}</div>;
     // DESIGN-02 (Main.dc.html): one muted context line under the title (vehicle · code · name · server read time, the compact
     // composition notice) with the page actions (Refresh, Switch vehicle) as small buttons at its end. The staleness hint stays
     // for assistive technology and on the Refresh button; offline speaks visibly.
@@ -133,12 +135,15 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
         {toolbar}
       </div>
       <p role="status" className={offline ? 'today-offline-note' : 'sr-only'}>{offline ? t.offline : t.stale}</p>
+      {/* UAT-QA-031: the composition state stays in the line above; what it is not (readiness, verification, all clear) is in the page's About note. */}
+      <AboutNote language={language}>{!visibleWarning(data.data.viewState) && <p>{afterFirstSentence(viewStateText(data.data.viewState, t))}</p>}
+        {data.data.cards.items.length === 0 && <p>{afterFirstSentence(t.empty)}</p>}<p>{todayAvailabilityNote(language)}</p></AboutNote>
       <TodayOverview data={data.data} language={language}/>
       <div className="today-layout">
         <TodayBoard data={data.data} language={language} t={t} onNavigate={onNavigate}/>
         <aside className="today-panel today-coverage-panel"><div className="today-panel__head"><h3>{t.coverage}</h3></div><ul className="today-source-coverage">{data.data.coverage.map(c => <li key={c.source} data-status={c.status}>{t[c.source as keyof typeof t]}: {t[c.status as keyof typeof t]}</li>)}</ul></aside>
       </div>
-      {data.data.cards.items.length === 0 ? <p>{t.empty}</p> : <h3 className="today-all-items">{cardsCopy[language].allItems}</h3>}
+      {data.data.cards.items.length === 0 ? <p data-state="empty">{firstSentence(t.empty)}</p> : <h3 className="today-all-items">{cardsCopy[language].allItems}</h3>}
       {data.data.cards.items.map(card => {
                 const open = expanded === card.key;
                 const disclosureId = card.key === 'regulatory-draft' ? 'today-why' : `today-why-${card.key.replace(/[^a-z0-9-]/g, '-')}`;
@@ -208,11 +213,14 @@ function TodayViewStateNotice({ state, t }: {
     t: Record<keyof typeof copy.en, string>;
 }) {
     const Icon = state === 'Ready' ? Info : TriangleAlert;
-    const text = state === 'Ready' ? t.viewReady : state === 'Empty' ? t.viewEmpty : state === 'Partial' ? t.viewPartial : t.viewUnavailable;
-    // DESIGN-02: one compact line (icon + text, truncated); focusing or tapping it shows the whole explanation, and the full
-    // text is always in the DOM (title + accessible text), so the honesty caveat is never hidden.
+    // UAT-QA-031: for Ready/Empty the line names the state (its first sentence) and the caveat is in the page's About note.
+    // A partial or unavailable view is a real warning: its full text ("absent items do not mean all clear") stays visible.
+    const text = visibleWarning(state) ? viewStateText(state, t) : firstSentence(viewStateText(state, t));
     return <p className="today-view-state" data-view-state={state} tabIndex={0} title={text}><Icon aria-hidden="true"/>{text}</p>;
 }
+const visibleWarning = (state: service.TodayViewState) => state === 'Partial' || state === 'Unavailable';
+const viewStateText = (state: service.TodayViewState, t: Record<keyof typeof copy.en, string>) =>
+    state === 'Ready' ? t.viewReady : state === 'Empty' ? t.viewEmpty : state === 'Partial' ? t.viewPartial : t.viewUnavailable;
 function TodayCardSource({ source, language, t }: {
     source: service.TodaySourceRef;
     language: AppLocale;
@@ -242,18 +250,4 @@ function TodayExplanation({ why, language, t }: {
       <p>{t.boundary}: <DateTimeText value={why.maintenance.calculation.nextDueDate} language={language} empty={t.unknown}/> / {why.maintenance.calculation.nextDueMeter ?? t.unknown}</p></>}
     <p>{t.provenance}: {why.provenance}</p><p>{t.saved}: {why.savedAt ?? t.unknown}</p><p>{t.observed}: {why.sourceObservedAt ?? t.unknown}</p><p>{t.freshness}</p>
     <p>{t.blockers}</p><ul>{why.blockers.map(b => <li key={b}>{t[b as keyof typeof t]}</li>)}</ul></>;
-}
-
-// The vessels of one server page as the standard grid. The open action keeps its visible label with the vessel identity as hidden text
-// (WCAG 2.5.3), and a double-click or Enter on the row opens the same Today context.
-function TodayVesselGrid({ vessels, language, empty, label, onOpen }: { vessels: readonly api.Vessel[]; language: AppLocale; empty: string; label: string; onOpen: (vessel: api.Vessel) => void }) {
-    const a = analyticsCopy[language], identity = (v: api.Vessel) => `${v.code} · ${v.name}`, kind = (k: string) => k === 'Tug' ? a.val_TUG : a.val_SHIP;
-    const columns: GridColumn<api.Vessel>[] = [
-        { key: 'vessel', header: a.vessel, value: identity, sortable: true, filter: { kind: 'text' }, keep: true, cell: v => { const Icon = v.kind === 'Tug' ? Anchor : Ship;
-            return <span className="enterprise-vessel-card-identity" title={identity(v)}><Icon aria-hidden="true"/> <strong dir="auto">{v.code}</strong> · <span dir="auto">{v.name}</span></span>; } },
-        { key: 'kind', header: commandCopy[language].vesselKind, value: v => v.kind, text: v => kind(v.kind), cell: v => kind(v.kind), sortable: true, filter: occurring(vessels, v => v.kind, kind) },
-        { key: 'open', header: localizedText(language, "pairs.m_dc42cf81fa770206"), searchable: false, exported: false,
-            cell: v => <Button variant="outline" size="sm" onClick={() => onOpen(v)}><span>{localizedText(language, "pairs.m_dc42cf81fa770206")}{' '}<span className="sr-only">{identity(v)}</span></span><ArrowUpRight aria-hidden="true"/></Button> },
-    ];
-    return <ListGrid id="today-vessels" label={label} language={language} rows={vessels} columns={columns} rowKey={v => v.id} rowLabel={identity} onOpen={onOpen} emptyText={empty}/>;
 }

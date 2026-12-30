@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { BackButton } from '../components/BackLink'
 import { formatInstant } from '../lib/datetime'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -231,7 +232,7 @@ function RuleRecord({ id, edit, session, language, onMode, onDone }: { id: strin
       .catch(error => { if (!controller.signal.aborted) setRecord({ state: 'error', error: error instanceof api.ApiError ? error : null }) })
     return () => controller.abort()
   }, [id, attempt])
-  const back = <Button variant="link" onClick={() => onDone()}>{c.backToList}</Button>
+  const back = <BackButton onClick={() => onDone()}/>
   if (record.state === 'loading') return <>{back}<p role="status">…</p></>
   if (record.state === 'error') return <>{back}<div role="alert"><p>{escalationFailureText(c, record.error)}</p>
     <Button variant="outline" size="sm" onClick={() => { setRecord({ state: 'loading' }); setAttempt(n => n + 1) }}>{pt('entity.retry')}</Button></div></>

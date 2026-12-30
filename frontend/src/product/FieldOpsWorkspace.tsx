@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { NewRecordVesselField } from './NewRecordVessel'
 import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
@@ -37,6 +38,7 @@ import { RecordHead } from './OperationRecordView';
 import { safetyTugFleetApi, type DrydockRow, type LogRow } from './safety-tug-fleet-api';
 import type { Fleet } from './operation-records-api';
 import { listStateNow, pathRecordKey, readPathRecord, vesselListHref, withRecordState, type RecordMode } from './operation-record-route';
+import { AboutNote } from '../components/patterns/AboutNote';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
@@ -293,7 +295,7 @@ function ExecutionPanel({ data, vessel, t, disabled, offline, run, typed, onType
     <p><strong>{names.tug(x.tugId)}</strong> · {t.recordNo} <SystemValue value={x.id.slice(0, 8)}/></p>
     <p>{t.job}: {data.jobNumber ?? t.unknownValue} · {t.assistedVessel}: {data.assistedVessel ?? t.unknownValue}</p>
     <p>{t.state}: <StateBadge state={x.state} t={t}/> · {t.verification}: <StateBadge state={x.verificationState} t={t}/> · r{x.revision}</p>
-    <p className="tug-planning-boundary">{t.authorityBoundary}</p>
+    <AboutNote><p>{t.authorityBoundary}</p></AboutNote>
     <dl className="field-ops-ledger">
       <dt>{t.startedAt}</dt><dd><DateTimeText value={x.startedAt}/></dd>
       <dt>{t.towlineConnected}</dt><dd>{l.towlineConnectedAt ? <DateTimeText value={l.towlineConnectedAt}/> : t.notRecorded}</dd>
@@ -455,6 +457,8 @@ function NewPackage({ vessel, t, disabled, offline, run, language, nav, canWrite
   return <section aria-label={t.createPackage}><RecordHead language={language} nav={nav} title={t.createPackage}/>
     {!canWrite ? <p role="alert">{t.denied}</p> : <><form className="form-sheet" noValidate aria-label={t.createPackage} onSubmit={e => { e.preventDefault(); save(); }}>
       {empty && <p role="alert" data-testid="record-identity-missing">{businessProblemMessage('record_identity_missing', language)}</p>}
+      {/* QA-007: the vessel is the first field of a new drydock package opened by New of the grid. */}
+      <NewRecordVesselField language={language}/>
       <Field id="dd-new-project" text={t.projectReference} value={project} onChange={v => setProject(v ?? '')} disabled={disabled || offline}/>
       <Field id="dd-new-yard" text={t.yard} value={yard} onChange={v => setYard(v ?? '')} disabled={disabled || offline}/>
       <Pair size="short" rowStart><label htmlFor="dd-new-start">{t.plannedStart}</label><input id="dd-new-start" type="date" disabled={disabled || offline} value={start} onChange={e => setStart(e.target.value)}/></Pair></form>
@@ -519,7 +523,7 @@ function DrydockPanel({ data: read, vessel, t, disabled, offline, run, language,
       remove={read.allowedActions.includes('CANCEL') && mode !== 'remove' ? { label: label(t, 'ddaction_CANCEL'), run: () => open('remove') } : null}/>
     {mode === 'remove' && stepForm}
     <p>{t.state}: <StateBadge state={p.state} t={t}/> · r{p.revision} · {t.readiness}: <StateBadge state={r.state} t={t}/></p>
-    <p className="tug-planning-boundary">{t.readinessMeaning}</p>
+    <AboutNote><p>{t.readinessMeaning}</p></AboutNote>
     <p>{t.unlinked}: {r.unlinked} · {t.overdue}: {r.overdue} · {t.stale}: {r.stale} · {t.unavailableLinks}: {r.unavailable}</p>
     {r.stale > 0 && <p role="alert">{t.staleNotice}</p>}
     {data.unreadableLinkKinds.length > 0 && <p role="alert">{t.unreadableLinks}: {data.unreadableLinkKinds.map(k => label(t, 'link_' + k)).join(', ')}</p>}

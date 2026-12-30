@@ -778,7 +778,13 @@
     "HrCreateCredentialType": "PREPARATION_COMMAND",
     "HrLoadCredentialTypeCandidates": "PREPARATION_COMMAND",
     "HrUpdateCredentialType": "PREPARATION_COMMAND",
-    "HrChangeCredentialTypeStatus": "HUMAN_REVIEW_WORKFLOW"
+    "HrChangeCredentialTypeStatus": "HUMAN_REVIEW_WORKFLOW",
+    "CertificateFileStage": "FILE_TRANSPORT",
+    "CertificateFileWithdraw": "FILE_TRANSPORT",
+    "CertificateFileUpload": "FILE_TRANSPORT",
+    "InvoiceFileStage": "FILE_TRANSPORT",
+    "InvoiceFileWithdraw": "FILE_TRANSPORT",
+    "InvoiceFileUpload": "FILE_TRANSPORT"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

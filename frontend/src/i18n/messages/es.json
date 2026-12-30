@@ -5585,7 +5585,10 @@
       "colNotes": "Observaciones",
       "reason_SOURCE_WITHHELD": "No tiene permiso para ver los registros de esta lista.",
       "reason_SOURCE_UNREADABLE": "No se pudieron leer los registros de origen.",
-      "reason_QUERY_LIMIT_EXCEEDED": "La lista superó el límite de lectura; acótela seleccionando un buque."
+      "reason_QUERY_LIMIT_EXCEEDED": "La lista superó el límite de lectura; acótela seleccionando un buque.",
+      "colOwner": "Responsable",
+      "ownerYou": "Usted",
+      "inboxIncomplete": "No se pudieron leer algunas listas, por lo que esta lista puede estar incompleta. Por eso la insignia del menú muestra ? en lugar de un número."
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "No puede ver todos los remolcadores de este trabajo, por lo que no puede solicitar el cierre ni decidir. Lo hace una persona que los ve todos.",
@@ -9023,7 +9026,15 @@
       "entity_hr_shift_roster": "Cuadrante de turnos",
       "actor_Withheld": "Retenido (no se muestra el notificante)",
       "openRecord": "Abrir registro",
-      "applyFilters": "Aplicar filtros"
+      "applyFilters": "Aplicar filtros",
+      "personFilter": "Persona",
+      "personSearch": "Buscar por nombre (al menos 2 caracteres)",
+      "personAll": "Todas las personas",
+      "personChosen": "Persona seleccionada",
+      "personNone": "No se encontró ninguna persona cuyo nombre pueda ver.",
+      "personMore": "Hay más coincidencias; escriba más del nombre.",
+      "actorGrouped": "Agrupado por persona: los registros de una misma persona aparecen juntos; los grupos no están ordenados por nombre. Los registros cuya persona se oculta forman un solo grupo.",
+      "pageTooDeep": "Esta página está demasiado adelante en la lista (se pueden omitir como máximo 10.000 registros). Acote la lista por intervalo de fechas, persona o tipo de registro."
     },
     "RouteStates_copy": {
       "notFoundTitle": "Página no encontrada",
@@ -10339,7 +10350,10 @@
       "pause_owner_unavailable": "El propietario no tiene una cuenta activa",
       "pause_owner_permission_lost": "El propietario perdió el permiso sobre la fuente",
       "pause_owner_email_unverified": "El propietario no tiene un correo verificado",
-      "pause_repeated_failures": "Fallos repetidos"
+      "pause_repeated_failures": "Fallos repetidos",
+      "arHiddenModulesHigh": "{{count}} módulos están ocultos; {{high}} de ellos tienen un nivel distinto de Ninguno: {{names}}.",
+      "arHiddenModulesNone": "{{count}} módulos están ocultos; ninguno tiene un nivel distinto de Ninguno.",
+      "arShowModules": "Elegir columnas"
     },
     "DesignCards_tsx_copy": {
       "myWork": "Mis tareas",
@@ -17157,6 +17171,54 @@
       "st_OBSERVED": "Observado",
       "st_NO_MMSI": "Sin MMSI registrado",
       "st_NO_OBSERVATION": "Sin observación"
+    },
+    "NewRecordVessel_tsx_copy": {
+      "startTitle": "Nuevo registro",
+      "choose": "Elija un buque",
+      "startHint": "Los demás campos del formulario se abren con los permisos y listas del buque elegido.",
+      "required": "Elija el buque del registro.",
+      "continue": "Continuar",
+      "changeHint": "Al cambiar el buque, el formulario se vuelve a abrir con los permisos y listas del buque elegido.",
+      "discard": "El formulario se reabrirá para el otro buque. Los valores introducidos no están guardados y se descartarán."
+    },
+    "FleetSummary_tsx_copy": {
+      "title": "Resumen de la flota",
+      "intro": "No hay ningún buque seleccionado en la barra superior. Cada buque que puede leer es una fila; abrir una fila abre esta página para ese buque y lo fija en la barra superior.",
+      "state": "Estado en esta página",
+      "unknown": "Desconocido · se lee al abrir el buque",
+      "noVessels": "No hay ningún buque que pueda leer.",
+      "loadError": "No se pudo leer la lista de buques.",
+      "kind": "Tipo"
+    },
+    "FilesSection_tsx_copy": {
+      "title": "Archivos",
+      "loading": "Cargando archivos…",
+      "denied": "No tiene permiso para los archivos de este registro.",
+      "readFailed": "No se pudieron cargar los archivos.",
+      "retry": "Reintentar",
+      "empty": "Todavía no hay archivos adjuntos a este registro.",
+      "abandoned": "carga no completada",
+      "unfinished": "subiendo o en revisión",
+      "open": "Abrir",
+      "withdraw": "Quitar",
+      "withdrawQuestion": "¿Quitar este archivo del registro? Permanece en el registro de auditoría.",
+      "withdrawConfirm": "Sí, quitar",
+      "cancel": "Cancelar",
+      "unavailable": "El almacenamiento de archivos no está disponible ahora; solo se pueden mostrar los archivos existentes.",
+      "working": "Subiendo…",
+      "add": "Añadir archivo",
+      "rules": "Tipos aceptados: {{types}}, hasta {{size}}.",
+      "note": "Un archivo adjunto no es una verificación del documento; los campos de referencia de evidencia se mantienen.",
+      "typeOrSize": "Este archivo no se acepta. Suba solo {{types}} de hasta {{size}}.",
+      "pdfEncrypted": "El PDF está protegido y no se puede revisar; suba una copia sin protección.",
+      "limit": "El registro alcanzó su límite de archivos o hay demasiadas cargas abiertas.",
+      "uploadFailed": "No se pudo subir el archivo; inténtelo de nuevo.",
+      "uploaded": "El archivo se subió y se revisó.",
+      "openFailed": "No se pudo abrir el archivo.",
+      "withdrawn": "El archivo se quitó del registro.",
+      "changed": "El archivo cambió mientras tanto; la lista se actualizó.",
+      "withdrawFailed": "No se pudo quitar el archivo.",
+      "truncated": "Este registro tiene más archivos o cargas sin terminar de los que se muestran aquí; se muestran los primeros 50 archivos y sus últimos 10 intentos de carga."
     }
   },
   "pairs": {
