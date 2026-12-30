@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "أُعيد إليك",
         "RECORD_APPROVED": "معتمد",
         "RECORD_REJECTED": "مرفوض",
-        "TASK_ASSIGNED": "مُعيّن لك"
+        "TASK_ASSIGNED": "مُعيّن لك",
+        "INTERVENTION_OVERDUE": "تأخر التدخل",
+        "INTERVENTION_ESCALATED": "أُحيل التدخل إليك"
       },
       "kinds": {
         "TENANT_DEFINITION": "قائمة رموز أو حقول مضافة",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "خطة المغادرة",
         "HR_TRANSFER": "النقل",
         "HR_SHIFT_ROSTER": "جدول المناوبات",
-        "WORKFLOW_TASK": "مهمة الموافقة"
+        "WORKFLOW_TASK": "مهمة الموافقة",
+        "REMOTE_INTERVENTION": "تدخل التشغيل عن بُعد"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "دور",
       "tk_PERSON": "شخص",
       "noPeople": "لا يوجد أشخاص للاختيار.",
-      "backToList": "العودة إلى القائمة"
+      "backToList": "العودة إلى القائمة",
+      "src_REMOTE_INTERVENTION": "تدخل التشغيل عن بُعد (غير متولى)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "مجموعات المعلمات",
@@ -17561,7 +17565,26 @@
       "retirementNote": "الموافقة على هذه المسودة توقف تسجيل التشغيل عن بُعد لهذه السفينة. يبقى الملف الساري حتى ذلك الحين.",
       "approveRetirement": "الموافقة على الإيقاف",
       "retired": "تم سحب الملف؛ تسجيل التشغيل عن بُعد متوقف الآن لهذه السفينة.",
-      "retirementPending": "إيقاف هذا الملف بانتظار موافقة شخص ثانٍ."
+      "retirementPending": "إيقاف هذا الملف بانتظار موافقة شخص ثانٍ.",
+      "pendingCount": "حالات فقد الاتصال المنتظرة",
+      "openDelay": "مدة الانتظار قبل أن يفتح فقد الاتصال تدخلاً (دقيقة)",
+      "openDelayHint": "0 = فوراً. لا يفتح LINK_LOST تدخلاً إلا إذا لم يرسل المصدر نفسه LINK_RESTORED خلال هذه المدة (حسب ساعته). إعداد للعميل؛ يُعتمد مثل باقي الملف.",
+      "openDelayNone": "فوراً",
+      "v_openDelay": "يجب أن تكون مدة الانتظار عدداً صحيحاً من 0 إلى 1440.",
+      "v_openDelayRule": "مدة الانتظار تتطلب قاعدة LINK_LOST.",
+      "opensAt": "يُفتح في",
+      "openFromEvent": "فتح تدخل",
+      "fromEvent": "من الحدث",
+      "noticesTitle": "من تم إبلاغه",
+      "noticesHint": "إشعارات داخل التطبيق فقط. الإبلاغ لا يتولى شيئاً ولا يحله ولا يتحقق منه، والإشعار ليس دليلاً على قراءته.",
+      "noticesNone": "لم يُبلَّغ أحد بعد (لم يتأخر ولا توجد قاعدة تصعيد مستحقة).",
+      "notice_OVERDUE": "إشعار تأخر للأشخاص المخولين بالتصرف",
+      "notice_ESCALATION": "أُحيل بقاعدة تصعيد للشركة",
+      "noticeState_RAISED": "تم الإبلاغ",
+      "noticeState_NO_RECIPIENT": "تعذر إبلاغ أي شخص",
+      "noticeRecipients": "{{n}} أشخاص",
+      "target_ROLE": "الهدف: دور",
+      "target_PERSON": "الهدف: شخص"
     }
   },
   "pairs": {

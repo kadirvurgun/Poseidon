@@ -18,7 +18,7 @@ public static class NotificationEscalationRulePolicy
     // sources (DueNoticePolicy kinds). ANY applies to every family.
     public const string MaintenanceDue = "MAINTENANCE_DUE", MaintenanceReview = "MAINTENANCE_REVIEW_REQUIRED", AnyKind = "ANY";
     public static readonly string[] SourceKinds = [MaintenanceDue, MaintenanceReview, DueNoticePolicy.VesselCertificate, DueNoticePolicy.CrewCertificate,
-        DueNoticePolicy.Drill, DueNoticePolicy.TrainingItem, DueNoticePolicy.TemporaryMoc, AnyKind];
+        DueNoticePolicy.Drill, DueNoticePolicy.TrainingItem, DueNoticePolicy.TemporaryMoc, RemoteOperationPolicy.InterventionKind, AnyKind];
     public const string Info = "INFO", Warning = "WARNING", Critical = "CRITICAL";
     public static readonly string[] Severities = [Info, Warning, Critical];
     public const string RoleTarget = "ROLE", PersonTarget = "PERSON";
@@ -39,6 +39,8 @@ public static class NotificationEscalationRulePolicy
     // DueNoticeEvaluator for reminders whose company reminder rule has no escalation role of its own (that route takes precedence).
     public static readonly string[] DueSourceKinds = [DueNoticePolicy.VesselCertificate, DueNoticePolicy.CrewCertificate, DueNoticePolicy.Drill,
         DueNoticePolicy.TrainingItem, DueNoticePolicy.TemporaryMoc, AnyKind];
+    // RAD-008-S2: an unclaimed intervention of the remote operation queue (RemoteOperationMonitor).
+    public static readonly string[] InterventionSourceKinds = [RemoteOperationPolicy.InterventionKind, AnyKind];
     // Every family is read by an engine now: no rule kind is a definition only.
     public static readonly string[] EngineSourceKinds = SourceKinds;
     public const string TargetUnavailableIssue = "TargetUnavailable";
@@ -132,6 +134,13 @@ public static class NotificationEscalationRulePolicy
         if (anyRead && step is not (DueNoticePolicy.OverdueStep or DueNoticePolicy.ReviewStep)) return new(OutcomeNone, null);
         return Pick(rules, DueSourceKinds, source, DueSeverity(step, mandatory), clockStart, now);
     }
+
+    /// <summary>RAD-008-S2: which in-force rule passes an intervention of the remote operation queue on now. Only an OPEN intervention is
+    /// considered: a claim is the acknowledgement, and a closed one needs nobody. The wait runs from the opening. An intervention carries no
+    /// severity of its own; it is a situation that needs a person, so it is treated as CRITICAL and every rule of its family covers it (a lower
+    /// rank could silently skip a rule). This routes a notice only; it never claims, closes or classifies the situation.</summary>
+    public static EscalationDecision DecideIntervention(IEnumerable<EscalationRuleSnapshot> rules, string state, DateTimeOffset openedAt, DateTimeOffset now) =>
+        state != RemoteOperationPolicy.Open ? new(OutcomeNone, null) : Pick(rules, InterventionSourceKinds, RemoteOperationPolicy.InterventionKind, Critical, openedAt, now);
 }
 
 /// <summary>What the engine knows about one tenant rule at evaluation time. TargetAvailable: the ROLE target is a fixed system bundle or a

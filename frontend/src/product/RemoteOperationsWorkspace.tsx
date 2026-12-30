@@ -21,6 +21,8 @@ import './pms-panels.css'
 // operation event log and the intervention queue. POSEIDON records and queues; it never steers, commands or decides for the vessel or the remote
 // operation centre. Without an approved profile the feature is off and is never shown as normal (NOT_CONFIGURED / PENDING_APPROVAL are warnings,
 // never green). Only a person claims, resolves or hands over an intervention; a source's "link restored" or "alarm cleared" is a note on it.
+// RAD-008-S2: a delayed LINK_LOST shows when it opens; an intervention shows who was told (overdue, passed on by a company rule) as codes and a count,
+// and "nobody could be told" is a warning, never a success. A person may open an intervention from a recorded event.
 export const remoteCopy = localizedCopy('RemoteOperations_tsx_copy')
 type Copy = (typeof remoteCopy)[Locale]
 const base = '/app/remote-operations'
@@ -33,6 +35,8 @@ const interventionHref = (vessel: string, id: string, action?: string) => `${bas
 const interventionTones: Readonly<Record<string, BadgeTone>> = { OPEN: 'warning', CLAIMED: 'info', RESOLVED: 'neutral', HANDED_OVER: 'neutral' }
 // The overview state is never success-green: an approved profile is the customer's declaration, not a verified class.
 const overviewTones: Readonly<Record<string, BadgeTone>> = { NOT_CONFIGURED: 'unknown', PENDING_APPROVAL: 'warning', ACTIVE: 'info' }
+// Telling a person is information, not a resolution: RAISED is neutral-info, NO_RECIPIENT a warning.
+const noticeTones: Readonly<Record<string, BadgeTone>> = { RAISED: 'info', NO_RECIPIENT: 'warning' }
 
 /** A refusal in this screen's words, then the shared presentation sentence, then the generic one. Never the raw code. */
 export function remoteRefusal(c: Copy, code: string | null | undefined) {
@@ -104,6 +108,7 @@ function OverviewView({ t, language, vessel, actor, go }: { t: Copy; language: L
   const online = useOnline()
   const loader = useLoad(useCallback((signal: AbortSignal) => remote.readOverview(vessel, signal), [vessel]), `remote/${vessel}`)
   const [form, setForm] = useState<'profile' | 'event' | 'intervention' | null>(null), [done, setDone] = useState<string | null>(null)
+  const [fromEvent, setFromEvent] = useState<remote.RemoteEvent | null>(null)
   const command = useAttempt(() => loader.reload())
   const o = loader.value
   const header = <EnterprisePageHeader title={t.title} description={t.intro}
@@ -123,7 +128,8 @@ function OverviewView({ t, language, vessel, actor, go }: { t: Copy; language: L
       <p role={active ? undefined : 'alert'}>{o.state === 'NOT_CONFIGURED' ? t.notConfigured : o.state === 'PENDING_APPROVAL' ? t.pendingApproval : t.activeNote}</p>
       {active && o.draft?.kind === 'RETIREMENT' && <p role="alert" data-testid="retirement-pending">{t.retirementPending}</p>}
       {active && <p data-testid="remote-counts">{t.openCount}: <strong>{o.openInterventions}</strong> · {t.overdueCount}: {o.overdueInterventions > 0
-        ? <Badge tone="danger" data-overdue="true">{o.overdueInterventions}</Badge> : <strong>{o.overdueInterventions}</strong>}</p>}
+        ? <Badge tone="danger" data-overdue="true">{o.overdueInterventions}</Badge> : <strong>{o.overdueInterventions}</strong>}
+        {o.pendingOpenings > 0 && <> · {t.pendingCount}: <Badge tone="warning" data-pending="true">{o.pendingOpenings}</Badge></>}</p>}
     </section>
     <CommandIssue t={t} command={command} reload={loader.reload}/>
     {done && !command.issue && <p role="status">{done}</p>}
@@ -133,11 +139,13 @@ function OverviewView({ t, language, vessel, actor, go }: { t: Copy; language: L
       onApprove={p => send(remote.approveProfileAttempt(vessel, p.id, p.version, crypto.randomUUID()), p.kind === 'RETIREMENT' ? t.retired : t.approved)}
       onRetire={() => send(remote.retireProfileAttempt(vessel, { id: crypto.randomUUID(), draftVersion: o.draft?.version ?? null }, crypto.randomUUID()), t.retireSaved)}/>
     <InterventionGrid t={t} language={language} o={o} vessel={vessel} go={go} online={online}
-      onNew={o.canWrite ? () => { command.clear(); setForm(form === 'intervention' ? null : 'intervention') } : null}/>
-    {form === 'intervention' && <OpenInterventionForm t={t} busy={busy} unknown={command.issue === 'unknown'} onCancel={() => setForm(null)}
-      onSubmit={summary => send(remote.openInterventionAttempt(vessel, { id: crypto.randomUUID(), summary }, crypto.randomUUID()), t.interventionOpened)}/>}
+      onNew={o.canWrite ? () => { command.clear(); setFromEvent(null); setForm(form === 'intervention' ? null : 'intervention') } : null}/>
+    {form === 'intervention' && <OpenInterventionForm key={fromEvent?.id ?? 'manual'} t={t} from={fromEvent} busy={busy} unknown={command.issue === 'unknown'} onCancel={() => { setForm(null); setFromEvent(null) }}
+      onSubmit={summary => send(remote.openInterventionAttempt(vessel, { id: crypto.randomUUID(), summary, eventId: fromEvent?.id ?? null }, crypto.randomUUID()), t.interventionOpened,
+        () => setFromEvent(null))}/>}
     <EventGrid t={t} language={language} events={o.events} vessel={vessel} go={go} online={online} active={active}
-      onNew={o.canWrite ? () => { command.clear(); setForm(form === 'event' ? null : 'event') } : null}/>
+      onNew={o.canWrite ? () => { command.clear(); setForm(form === 'event' ? null : 'event') } : null}
+      onOpenFrom={o.canWrite && active && online ? e => { command.clear(); setFromEvent(e); setForm('intervention') } : null}/>
     {form === 'event' && <EventForm t={t} types={o.personEventTypes} maxNote={o.maxNote} busy={busy} unknown={command.issue === 'unknown'} onCancel={() => setForm(null)}
       onSubmit={body => send(remote.recordEventAttempt(vessel, { id: crypto.randomUUID(), ...body }, crypto.randomUUID()), t.eventRecorded)}/>}
   </>
@@ -152,6 +160,7 @@ function ProfileFacts({ t, p }: { t: Copy; p: remote.RemoteProfile }) {
     <Fact label={t.openOn}>{p.openOn.length ? p.openOn.map(x => typeText(t, x)).join(', ') : t.openOnNone}</Fact>
     <Fact label={t.alarmClasses}>{p.alarmClasses.length ? p.alarmClasses.join(', ') : p.openOn.includes('ALARM_RAISED') ? t.alarmClassesAll : '—'}</Fact>
     <Fact label={t.responseMinutes}>{t.minutes.replace('{{n}}', String(p.responseMinutes))}</Fact>
+    <Fact label={t.openDelay}>{p.openDelayMinutes > 0 ? t.minutes.replace('{{n}}', String(p.openDelayMinutes)) : p.openOn.includes('LINK_LOST') ? t.openDelayNone : '—'}</Fact>
     <Fact label={t.revision}>{p.revision}</Fact>
     <Fact label={t.draftedBy}><PersonRef id={p.draftedBy}/> · <DateTimeText value={p.draftedAt}/></Fact>
     {p.approvedBy && <Fact label={t.approvedBy}><PersonRef id={p.approvedBy}/> · <DateTimeText value={p.approvedAt}/></Fact>}
@@ -191,22 +200,25 @@ function ProfileForm({ t, from, draft, busy, unknown, onSave }: {
   t: Copy; language: Locale; from: remote.RemoteProfile | null; draft: remote.RemoteProfile | null; busy: boolean; unknown: boolean; onSave: (body: remote.ProfileDraft) => void
 }) {
   const [f, setF] = useState(() => ({ autonomyClass: from?.autonomyClass ?? '', rocName: from?.rocName ?? '', rocIdentifier: from?.rocIdentifier ?? '', rocContact: from?.rocContact ?? '',
-    openOn: [...(from?.openOn ?? [])] as string[], alarmClasses: (from?.alarmClasses ?? []).join(', '), responseMinutes: String(from?.responseMinutes ?? 15) }))
+    openOn: [...(from?.openOn ?? [])] as string[], alarmClasses: (from?.alarmClasses ?? []).join(', '), responseMinutes: String(from?.responseMinutes ?? 15),
+    openDelayMinutes: String(from?.openDelayMinutes ?? 0) }))
   const [tried, setTried] = useState(false)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => { const v = e.target.value; setF(x => ({ ...x, [k]: v })) }
-  const classes = f.alarmClasses.split(',').map(x => x.trim()).filter(Boolean), minutes = Number(f.responseMinutes)
+  const classes = f.alarmClasses.split(',').map(x => x.trim()).filter(Boolean), minutes = Number(f.responseMinutes), delay = f.openDelayMinutes.trim() === '' ? 0 : Number(f.openDelayMinutes)
   const errors: string[] = []
   if (!f.autonomyClass.trim() || f.autonomyClass.trim().length > remote.limits.code) errors.push(t.v_autonomyClass)
   if (!Number.isInteger(minutes) || minutes < remote.limits.minMinutes || minutes > remote.limits.maxMinutes) errors.push(t.v_responseMinutes)
   if (classes.length > remote.limits.alarmClasses || classes.some(x => !remote.isRemoteCode(x)) || new Set(classes).size !== classes.length) errors.push(t.v_alarmClasses)
   else if (classes.length && !f.openOn.includes('ALARM_RAISED')) errors.push(t.v_alarmRule)
+  if (!Number.isInteger(delay) || delay < 0 || delay > remote.limits.maxDelay) errors.push(t.v_openDelay)
+  else if (delay > 0 && !f.openOn.includes('LINK_LOST')) errors.push(t.v_openDelayRule)
   if (f.rocName.trim().length > remote.limits.text || f.rocIdentifier.trim().length > remote.limits.text || f.rocContact.trim().length > remote.limits.contact) errors.push(t.v_text)
   const submit = (e: FormEvent) => {
     e.preventDefault(); setTried(true)
     if (errors.length) return
     const opt = (v: string) => v.trim() || null
     onSave({ id: crypto.randomUUID(), autonomyClass: f.autonomyClass.trim(), openOn: remote.openingTypes.filter(x => f.openOn.includes(x)), responseMinutes: minutes, alarmClasses: classes,
-      rocName: opt(f.rocName), rocIdentifier: opt(f.rocIdentifier), rocContact: opt(f.rocContact), draftVersion: draft?.version ?? null })
+      rocName: opt(f.rocName), rocIdentifier: opt(f.rocIdentifier), rocContact: opt(f.rocContact), draftVersion: draft?.version ?? null, openDelayMinutes: delay })
   }
   return <form className="pms-form" onSubmit={submit} aria-label={t.profileForm} data-testid="profile-form">
     <fieldset disabled={busy}><legend>{t.profileForm}</legend>
@@ -218,6 +230,7 @@ function ProfileForm({ t, from, draft, busy, unknown, onSave }: {
         {remote.openingTypes.map(x => <label key={x} className="pms-check"><input type="checkbox" checked={f.openOn.includes(x)}
           onChange={e => { const on = e.target.checked; setF(v => ({ ...v, openOn: on ? [...v.openOn, x] : v.openOn.filter(y => y !== x) })) }}/> {typeText(t, x)}</label>)}
       </fieldset>
+      <Field label={t.openDelay} hint={t.openDelayHint}><input type="number" min={0} max={remote.limits.maxDelay} value={f.openDelayMinutes} onChange={set('openDelayMinutes')}/></Field>
       <Field label={t.alarmClasses} hint={t.alarmClassesHint}><input value={f.alarmClasses} onChange={set('alarmClasses')}/></Field>
       <Field label={t.responseMinutes} hint={t.responseMinutesHint}><input type="number" required min={remote.limits.minMinutes} max={remote.limits.maxMinutes} value={f.responseMinutes} onChange={set('responseMinutes')}/></Field>
     </fieldset>
@@ -252,8 +265,9 @@ function InterventionGrid({ t, language, o, vessel, go, online, onNew }: {
   </section>
 }
 
-function EventGrid({ t, language, events, vessel, go, online, active, onNew }: {
+function EventGrid({ t, language, events, vessel, go, online, active, onNew, onOpenFrom }: {
   t: Copy; language: Locale; events: readonly remote.RemoteEvent[]; vessel: string; go: (href: string) => void; online: boolean; active: boolean; onNew: (() => void) | null
+  onOpenFrom: ((e: remote.RemoteEvent) => void) | null
 }) {
   const columns = useMemo<GridColumn<remote.RemoteEvent>[]>(() => [
     { key: 'receivedAt', header: t.colReceived, value: e => e.receivedAt, sortable: true, cell: e => <DateTimeText value={e.receivedAt}/> },
@@ -267,8 +281,12 @@ function EventGrid({ t, language, events, vessel, go, online, active, onNew }: {
     { key: 'sourceTime', header: t.colSourceTime, value: e => e.sourceTime, sortable: true, cell: e => <DateTimeText value={e.sourceTime}/> },
     { key: 'intervention', header: t.colIntervention, value: e => e.openedInterventionId ?? e.interventionId ?? '', searchable: false, exported: false,
       cell: e => { const id = e.openedInterventionId ?? e.interventionId; return id ? <a href={interventionHref(vessel, id)} onClick={x => { x.preventDefault(); go(interventionHref(vessel, id)) }}>
-        {e.openedInterventionId ? t.openedIntervention : t.linkedIntervention}</a> : '—' } },
-  ], [t, events, vessel, go])
+        {e.openedInterventionId ? t.openedIntervention : t.linkedIntervention}</a>
+        : <>{e.opensAt && <Badge tone="warning" data-opens-at={e.opensAt}>{t.opensAt} <DateTimeText value={e.opensAt}/></Badge>}
+          {onOpenFrom && !remote.sourceNoteTypes.includes(e.type) && <> <Button type="button" variant="outline" size="sm" data-open-from={e.id}
+            onClick={x => { x.stopPropagation(); onOpenFrom(e) }}>{t.openFromEvent}</Button></>}
+          {!e.opensAt && !onOpenFrom && '—'}</> } },
+  ], [t, events, vessel, go, onOpenFrom])
   return <section aria-labelledby="remote-events-title" data-testid="remote-events">
     <h2 id="remote-events-title">{t.eventsTitle}</h2>
     <p className="pms-boundary">{t.eventsHint}</p>
@@ -316,10 +334,13 @@ function EventForm({ t, types, maxNote, busy, unknown, onCancel, onSubmit, fixed
     </EnterpriseActions>
   </form>
 }
-function OpenInterventionForm({ t, busy, unknown, onCancel, onSubmit }: { t: Copy; busy: boolean; unknown: boolean; onCancel: () => void; onSubmit: (summary: string) => void }) {
+function OpenInterventionForm({ t, from, busy, unknown, onCancel, onSubmit }: {
+  t: Copy; from: remote.RemoteEvent | null; busy: boolean; unknown: boolean; onCancel: () => void; onSubmit: (summary: string) => void
+}) {
   const [summary, setSummary] = useState(''), [tried, setTried] = useState(false), bad = !summary.trim() || summary.trim().length > remote.limits.summary
-  return <form className="pms-form" aria-label={t.newIntervention} data-testid="intervention-form" onSubmit={e => { e.preventDefault(); setTried(true); if (!bad) onSubmit(summary.trim()) }}>
+  return <form className="pms-form" aria-label={t.newIntervention} data-testid="intervention-form" data-from-event={from?.id} onSubmit={e => { e.preventDefault(); setTried(true); if (!bad) onSubmit(summary.trim()) }}>
     <fieldset disabled={busy}><legend>{t.newIntervention}</legend>
+      {from && <p role="note" data-testid="from-event">{t.fromEvent}: {typeText(t, from.type)}{from.source && <> · {from.source}</>}{from.subjectCode && <> · {from.subjectCode}</>} · <DateTimeText value={from.receivedAt}/></p>}
       <Field label={t.colSubject} hint={t.summaryHint}><input maxLength={remote.limits.summary} value={summary} onChange={e => setSummary(e.target.value)}/></Field></fieldset>
     {tried && bad && <p role="alert">{t.v_summary}</p>}
     <EnterpriseActions layout="form" aria-label={t.newIntervention}>
@@ -382,6 +403,7 @@ function InterventionView({ t, language, vessel, id, action, actor, go }: {
           : remote.handOverAttempt(vessel, i.id, { expectedVersion: i.version, reason, recipient: other }, crypto.randomUUID()), closing === 'resolve' ? t.resolved : t.handedOver)}/>}
       {closing && !i.canClose && <p role="note">{t.cannotClose}</p>}
     </section>
+    <NoticeList t={t} notices={i.notices}/>
     <section aria-labelledby="intervention-events-title" data-testid="intervention-events">
       <h2 id="intervention-events-title">{t.linkedEvents}</h2>
       <p className="pms-boundary">{t.sourceNoteHint}</p>
@@ -397,6 +419,19 @@ function InterventionView({ t, language, vessel, id, action, actor, go }: {
     </section>
     <p className="pms-boundary" lang={language}>{t.humanOnly}</p>
   </>
+}
+
+function NoticeList({ t, notices }: { t: Copy; notices: readonly remote.InterventionNotice[] }) {
+  return <section aria-labelledby="intervention-notices-title" data-testid="intervention-notices">
+    <h2 id="intervention-notices-title">{t.noticesTitle}</h2>
+    <p className="pms-boundary">{t.noticesHint}</p>
+    {notices.length === 0 ? <p>{t.noticesNone}</p> : <ul className="pms-list">{notices.map(n => <li key={n.kind} data-kind={n.kind} data-state={n.state}>
+      <strong>{word(t, 'notice_' + n.kind) ?? n.kind}</strong> <Badge tone={noticeTones[n.state] ?? 'unknown'} data-state={n.state}>{word(t, 'noticeState_' + n.state) ?? n.state}</Badge>
+      {n.state === 'RAISED' && <> · {t.noticeRecipients.replace('{{n}}', String(n.recipientCount))}</>}
+      {n.targetKind && <> · {word(t, 'target_' + n.targetKind) ?? n.targetKind}</>}
+      {' · '}<DateTimeText value={n.updatedAt}/>
+    </li>)}</ul>}
+  </section>
 }
 
 function CloseForm({ t, kind, busy, unknown, onCancel, onSubmit }: {

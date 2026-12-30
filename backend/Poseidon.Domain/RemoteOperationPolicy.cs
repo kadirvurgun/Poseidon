@@ -44,7 +44,7 @@ public static class RemoteOperationPolicy
     public const string Provenance = "UserDeclaredUnverified";
 
     public const int MaxCode = 64, MaxText = 120, MaxContact = 200, MaxExternalId = 128, MaxAlarmClasses = 20, MinResponseMinutes = 1, MaxResponseMinutes = 1440,
-        MaxNote = 1000, MaxSummary = 200, MaxReason = 1000, MaxActionTaken = 2000, MaxRecipient = 200, MaxTake = 50, MaxInterventionEvents = 200;
+        MaxNote = 1000, MaxSummary = 200, MaxReason = 1000, MaxActionTaken = 2000, MaxRecipient = 200, MaxTake = 50, MaxInterventionEvents = 200, MaxOpenDelayMinutes = 1440, MaxPending = 200;
     // A source clock may run ahead of the server a little; an event further in the future is refused.
     public static readonly TimeSpan FutureSkew = TimeSpan.FromMinutes(5);
 
@@ -86,7 +86,7 @@ public static class RemoteOperationPolicy
 
     // Field errors of a profile draft (empty = valid). The class and the ROC texts are the customer's words, stored as declared and never verified.
     public static Dictionary<string, string[]> ValidateProfile(string? autonomyClass, string? rocName, string? rocIdentifier, string? rocContact,
-        IReadOnlyCollection<string>? openOn, IReadOnlyCollection<string>? alarmClasses, int responseMinutes)
+        IReadOnlyCollection<string>? openOn, IReadOnlyCollection<string>? alarmClasses, int responseMinutes, int openDelayMinutes = 0)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         if (Text(autonomyClass, MaxCode) == null) errors["autonomyClass"] = [string.IsNullOrWhiteSpace(autonomyClass) ? "required" : "invalid"];
@@ -96,6 +96,9 @@ public static class RemoteOperationPolicy
         if (AlarmClasses(alarmClasses) == null) errors["alarmClasses"] = ["invalid"];
         else if (alarmClasses is { Count: > 0 } && openOn != null && !openOn.Contains(AlarmRaised, StringComparer.Ordinal)) errors["alarmClasses"] = ["requires_alarm_rule"];
         if (responseMinutes is < MinResponseMinutes or > MaxResponseMinutes) errors["responseMinutes"] = ["out_of_range"];
+        // RAD-008-S2: the delay belongs to the LINK_LOST rule only; without that rule it would wait for nothing.
+        if (openDelayMinutes is < 0 or > MaxOpenDelayMinutes) errors["openDelayMinutes"] = ["out_of_range"];
+        else if (openDelayMinutes > 0 && openOn != null && !openOn.Contains(LinkLost, StringComparer.Ordinal)) errors["openDelayMinutes"] = ["requires_link_rule"];
         return errors;
     }
 
@@ -145,4 +148,32 @@ public static class RemoteOperationPolicy
     public static string? CanClose(string state, Guid? claimedBy, Guid actor) => state != Claimed ? InterventionNotClaimed : claimedBy != actor ? ClaimantRequired : null;
 
     public static string OverviewState(bool active, bool draft) => active ? Configured : draft ? PendingApproval : NotConfigured;
+
+    // RAD-008-S2 delayed opening ("LINK_LOST longer than N minutes", design note §3). With a delay the ingest only records the loss; the monitor opens the
+    // intervention once the link has been lost for the delay by the source's clock and the same source sent no LINK_RESTORED since. The delay never
+    // drops a loss: an unopened loss stays pending until it is restored or covered by an intervention of the same source.
+    public static bool OpensLater(int openDelayMinutes, string type) => type == LinkLost && openDelayMinutes > 0;
+    public static DateTimeOffset OpensAt(DateTimeOffset lostAt, int openDelayMinutes) => lostAt.AddMinutes(openDelayMinutes);
+    // A restore of the same source at or after the loss (by the source's clock) ends the wait; an older restore does not.
+    public static bool Restored(DateTimeOffset lostAt, IEnumerable<DateTimeOffset> restoredAt) => restoredAt.Any(r => r >= lostAt);
+    // An intervention of the same source covers a pending loss when it was live, or was opened or closed, at or after the moment the loss was received.
+    public static bool Covered(DateTimeOffset receivedAt, string state, DateTimeOffset openedAt, DateTimeOffset? closedAt) =>
+        Live.Contains(state, StringComparer.Ordinal) || openedAt >= receivedAt || closedAt >= receivedAt;
+
+    // RAD-008-S2 reminders (UXF-10 bridge). OVERDUE: the people who may act on the vessel are told once that the response time passed. ESCALATION: an
+    // in-force company escalation rule (NotificationEscalationRulePolicy.DecideIntervention) passes an unclaimed intervention on to its target once.
+    // Nobody to tell is recorded as NO_RECIPIENT and shown on the intervention; it is told as soon as somebody can be. Telling changes nothing of the intervention.
+    public const string InterventionKind = "REMOTE_INTERVENTION";
+    public const string OverdueNotice = "OVERDUE", EscalationNotice = "ESCALATION";
+    public static readonly string[] NoticeKinds = [OverdueNotice, EscalationNotice];
+    public const string NoticeRaised = "RAISED", NoticeNoRecipient = "NO_RECIPIENT";
+    public static readonly string[] NoticeStates = [NoticeRaised, NoticeNoRecipient];
+    public const string OverdueTopic = "INTERVENTION_OVERDUE", EscalatedTopic = "INTERVENTION_ESCALATED";
+    public static readonly string[] Topics = [OverdueTopic, EscalatedTopic];
+    public static string TopicOf(string noticeKind) => noticeKind == EscalationNotice ? EscalatedTopic : OverdueTopic;
+    public static bool NeedsOverdueNotice(string state, DateTimeOffset dueAt, DateTimeOffset now) => Overdue(state, dueAt, now);
+    // A notice row moves only from NO_RECIPIENT to RAISED (somebody can be told now) or names another rule while still nobody can be told.
+    public static bool NoticeStep(string from, string to) => from == NoticeNoRecipient && to is NoticeRaised or NoticeNoRecipient;
+    // The web route of the intervention page (RemoteOperationsWorkspace).
+    public static string InterventionRoute(Guid vessel, Guid intervention) => $"/app/remote-operations/{intervention:D}?vessel={vessel:D}";
 }

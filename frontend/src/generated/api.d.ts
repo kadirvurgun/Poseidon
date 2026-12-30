@@ -17624,7 +17624,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A person gets 403 integration_actor_required. A lost concurrent race is 503 service_unavailable with Retry-After (retry). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel. */
+        /** @description A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A person gets 403 integration_actor_required. A lost concurrent race is 503 service_unavailable with Retry-After (retry). A match of the ACTIVE rule opens an intervention in the same transaction (a LINK_LOST under a rule with OpenDelayMinutes only waits: the monitor opens it once it lasted that long and was not restored); LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel. */
         post: operations["RemoteOperationEventIngest"];
         delete?: never;
         options?: never;
@@ -40042,6 +40042,17 @@ export interface components {
             badActorRank: null | number;
             missingReasons: string[];
         };
+        RemoteInterventionNoticeDto: {
+            kind: string;
+            state: string;
+            targetKind: null | string;
+            /** Format: int32 */
+            recipientCount: number;
+            /** Format: date-time */
+            raisedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         RemoteOperationEventCommand: {
             /** Format: uuid */
             id: string;
@@ -40074,6 +40085,8 @@ export interface components {
             interventionId: null | string;
             /** Format: uuid */
             openedInterventionId: null | string;
+            /** Format: date-time */
+            opensAt?: null | string;
         };
         RemoteOperationEventOutcome: {
             event: components["schemas"]["RemoteOperationEventDto"];
@@ -40133,6 +40146,7 @@ export interface components {
             version: number;
             canClaim: boolean;
             canClose: boolean;
+            notices: components["schemas"]["RemoteInterventionNoticeDto"][];
         };
         RemoteOperationInterventionHandOverCommand: {
             /** Format: uint32 */
@@ -40169,6 +40183,8 @@ export interface components {
             openInterventions: number;
             /** Format: int32 */
             overdueInterventions: number;
+            /** Format: int32 */
+            pendingOpenings: number;
             canWrite: boolean;
             canConfigure: boolean;
             canApprove: boolean;
@@ -40197,6 +40213,11 @@ export interface components {
             rocContact?: null | string;
             /** Format: uint32 */
             draftVersion?: null | number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            openDelayMinutes: number;
         };
         RemoteOperationProfileDto: {
             /** Format: uuid */
@@ -40226,6 +40247,8 @@ export interface components {
             /** Format: uint32 */
             version: number;
             provenance: string;
+            /** Format: int32 */
+            openDelayMinutes: number;
         };
         RemoteOperationProfileOutcome: {
             profile: components["schemas"]["RemoteOperationProfileDto"];

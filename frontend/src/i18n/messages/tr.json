@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Size iade edildi",
         "RECORD_APPROVED": "Onaylandı",
         "RECORD_REJECTED": "Reddedildi",
-        "TASK_ASSIGNED": "Size atandı"
+        "TASK_ASSIGNED": "Size atandı",
+        "INTERVENTION_OVERDUE": "Müdahalenin süresi aşıldı",
+        "INTERVENTION_ESCALATED": "Müdahale size iletildi"
       },
       "kinds": {
         "TENANT_DEFINITION": "Kod listesi veya ek alanlar",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Ayrılış planı",
         "HR_TRANSFER": "Nakil",
         "HR_SHIFT_ROSTER": "Vardiya çizelgesi",
-        "WORKFLOW_TASK": "Onay görevi"
+        "WORKFLOW_TASK": "Onay görevi",
+        "REMOTE_INTERVENTION": "Uzaktan operasyon müdahalesi"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Rol",
       "tk_PERSON": "Kişi",
       "noPeople": "Seçilebilecek kişi yok.",
-      "backToList": "Listeye dön"
+      "backToList": "Listeye dön",
+      "src_REMOTE_INTERVENTION": "Uzaktan operasyon müdahalesi (üstlenilmemiş)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Parametre grupları",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Bu taslağı onaylamak bu gemi için uzaktan operasyon kaydını kapatır. Yürürlükteki profil o zamana kadar geçerli kalır.",
       "approveRetirement": "Kapatmayı onayla",
       "retired": "Profil emekliye ayrıldı; bu gemi için uzaktan operasyon kaydı artık kapalı.",
-      "retirementPending": "Bu profilin kapatılması ikinci bir kişinin onayını bekliyor."
+      "retirementPending": "Bu profilin kapatılması ikinci bir kişinin onayını bekliyor.",
+      "pendingCount": "Bekleyen bağlantı kayıpları",
+      "openDelay": "Bağlantı kaybı açılmadan önce bekleme (dk)",
+      "openDelayHint": "0 = hemen. LINK_LOST, aynı kaynak bu süre içinde (kaynağın saatine göre) LINK_RESTORED göndermezse müdahale açar. Müşteri ayarıdır; profilin geri kalanı gibi onaylanır.",
+      "openDelayNone": "Hemen",
+      "v_openDelay": "Bekleme 0 ile 1440 arasında tam sayı olmalı.",
+      "v_openDelayRule": "Bekleme için LINK_LOST kuralı gerekir.",
+      "opensAt": "Açılış zamanı",
+      "openFromEvent": "Müdahale aç",
+      "fromEvent": "Olaydan",
+      "noticesTitle": "Kimlere bildirildi",
+      "noticesHint": "Yalnız uygulama içi bildirim. Bildirmek hiçbir şeyi üstlenmez, çözmez veya doğrulamaz; bildirim okunduğunun kanıtı değildir.",
+      "noticesNone": "Henüz kimseye bildirilmedi (süre aşılmadı ve vadesi gelen yükseltme kuralı yok).",
+      "notice_OVERDUE": "İşlem yapabilecek kişilere süre aşımı bildirimi",
+      "notice_ESCALATION": "Şirket yükseltme kuralıyla iletildi",
+      "noticeState_RAISED": "Bildirildi",
+      "noticeState_NO_RECIPIENT": "Kimseye bildirilemedi",
+      "noticeRecipients": "{{n}} kişi",
+      "target_ROLE": "Hedef: rol",
+      "target_PERSON": "Hedef: kişi"
     }
   },
   "pairs": {

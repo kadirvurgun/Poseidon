@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Vráceno vám",
         "RECORD_APPROVED": "Schváleno",
         "RECORD_REJECTED": "Zamítnuto",
-        "TASK_ASSIGNED": "Přiděleno vám"
+        "TASK_ASSIGNED": "Přiděleno vám",
+        "INTERVENTION_OVERDUE": "Zásah po termínu",
+        "INTERVENTION_ESCALATED": "Zásah vám byl předán"
       },
       "kinds": {
         "TENANT_DEFINITION": "Číselník nebo přidaná pole",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Plán odchodu",
         "HR_TRANSFER": "Převod",
         "HR_SHIFT_ROSTER": "Rozpis směn",
-        "WORKFLOW_TASK": "Schvalovací úkol"
+        "WORKFLOW_TASK": "Schvalovací úkol",
+        "REMOTE_INTERVENTION": "Zásah dálkového provozu"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Role",
       "tk_PERSON": "Osoba",
       "noPeople": "Žádné osoby k výběru.",
-      "backToList": "Zpět na seznam"
+      "backToList": "Zpět na seznam",
+      "src_REMOTE_INTERVENTION": "Zásah dálkového provozu (nepřevzatý)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Skupiny parametrů",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Schválením tohoto konceptu se záznam vzdáleného provozu pro toto plavidlo vypne. Do té doby platí současný profil.",
       "approveRetirement": "Schválit vypnutí",
       "retired": "Profil byl vyřazen; záznam vzdáleného provozu je nyní pro toto plavidlo vypnutý.",
-      "retirementPending": "Vypnutí tohoto profilu čeká na schválení druhou osobou."
+      "retirementPending": "Vypnutí tohoto profilu čeká na schválení druhou osobou.",
+      "pendingCount": "Čekající ztráty spojení",
+      "openDelay": "Čekání, než ztráta spojení otevře zásah (min)",
+      "openDelayHint": "0 = ihned. LINK_LOST otevře zásah, jen pokud tentýž zdroj během této doby (podle svých hodin) nepošle LINK_RESTORED. Nastavení zákazníka; schvaluje se jako zbytek profilu.",
+      "openDelayNone": "Ihned",
+      "v_openDelay": "Čekání musí být celé číslo od 0 do 1440.",
+      "v_openDelayRule": "Čekání vyžaduje pravidlo LINK_LOST.",
+      "opensAt": "Otevře se v",
+      "openFromEvent": "Otevřít zásah",
+      "fromEvent": "Z události",
+      "noticesTitle": "Kdo byl upozorněn",
+      "noticesHint": "Jen upozornění v aplikaci. Upozornění nic nepřebírá, neřeší ani neověřuje a není důkazem přečtení.",
+      "noticesNone": "Zatím nikdo nebyl upozorněn (není po termínu a žádné pravidlo eskalace nenastalo).",
+      "notice_OVERDUE": "Upozornění na překročení lhůty osobám, které mohou jednat",
+      "notice_ESCALATION": "Předáno pravidlem eskalace společnosti",
+      "noticeState_RAISED": "Upozorněno",
+      "noticeState_NO_RECIPIENT": "Nikoho nelze upozornit",
+      "noticeRecipients": "{{n}} osob",
+      "target_ROLE": "Cíl: role",
+      "target_PERSON": "Cíl: osoba"
     }
   },
   "pairs": {

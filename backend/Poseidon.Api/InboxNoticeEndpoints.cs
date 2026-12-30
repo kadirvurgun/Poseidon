@@ -38,7 +38,9 @@ public static class InboxNoticeEndpoints
         HashSet<Guid> vessels = ids.Length == 0 ? [] : [.. await a.Scope(db.Vessels.AsNoTracking()).Where(v => ids.Contains(v.Id)).Select(v => v.Id).ToArrayAsync(ct)];
         var reader = new DueNoticeReader(db, notices.Where(n => DueNoticePolicy.Topics.Contains(n.Topic)).Select(n => n.RecordId)); var shown = new HashSet<Guid>();
         foreach (var n in notices)
-            if ((n.VesselId is not { } v || vessels.Contains(v)) && (!DueNoticePolicy.Topics.Contains(n.Topic) || DueNoticePolicy.SourceOf(n.RecordKind) is { } source && await reader.MayRead(a, source, n.RecordId, n.VesselId, ct))) shown.Add(n.Id);
+            if ((n.VesselId is not { } v || vessels.Contains(v)) && (!DueNoticePolicy.Topics.Contains(n.Topic) || DueNoticePolicy.SourceOf(n.RecordKind) is { } source && await reader.MayRead(a, source, n.RecordId, n.VesselId, ct)) &&
+                // RAD-008-S2: an intervention notice needs the remote operation reading right as well as the vessel.
+                (n.RecordKind != RemoteOperationPolicy.InterventionKind || RemoteOperationEndpoints.CanRead(a))) shown.Add(n.Id);
         return shown;
     }
     private static InboxNoticeDto Dto(InboxNotice n, HashSet<Guid> shown)

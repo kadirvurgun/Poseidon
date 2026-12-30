@@ -8,10 +8,12 @@ type S = components['schemas']
 export type InboxNotice = S['InboxNoticeDto']
 export type InboxNoticePage = S['InboxNoticePageDto']
 
-export const noticeTopics = ['RECORD_RETURNED', 'RECORD_APPROVED', 'RECORD_REJECTED', 'TASK_ASSIGNED', 'DUE_SOON', 'DUE_OVERDUE', 'DUE_REVIEW', 'DUE_ESCALATED'] as const
+export const noticeTopics = ['RECORD_RETURNED', 'RECORD_APPROVED', 'RECORD_REJECTED', 'TASK_ASSIGNED', 'DUE_SOON', 'DUE_OVERDUE', 'DUE_REVIEW', 'DUE_ESCALATED',
+  // RAD-008-S2: an intervention of the remote operation queue that is overdue or passed on to the person.
+  'INTERVENTION_OVERDUE', 'INTERVENTION_ESCALATED'] as const
 export const noticeKinds = ['TENANT_DEFINITION', 'WORKFLOW_DEFINITION', 'WORKFLOW_SETTING', 'RISK_METHOD', 'RISK_TEMPLATE', 'RISK_ASSESSMENT', 'REWARD_DEFINITION',
   'REWARD_REVIEW', 'REWARD_APPEAL', 'WORK_PERMIT', 'SAFETY_EVENT', 'SAFETY_INVESTIGATION', 'MOC', 'INTEGRATION_DEFINITION', 'HR_LEAVE_REQUEST', 'HR_CONTRACT',
-  'HR_PLACEMENT', 'HR_EXIT_PLAN', 'HR_TRANSFER', 'HR_SHIFT_ROSTER', 'WORKFLOW_TASK', 'VESSEL_CERTIFICATE', 'CREW_CERTIFICATE', 'DRILL', 'TRAINING_PLAN_ITEM'] as const
+  'HR_PLACEMENT', 'HR_EXIT_PLAN', 'HR_TRANSFER', 'HR_SHIFT_ROSTER', 'WORKFLOW_TASK', 'VESSEL_CERTIFICATE', 'CREW_CERTIFICATE', 'DRILL', 'TRAINING_PLAN_ITEM', 'REMOTE_INTERVENTION'] as const
 export type NoticeTopic = typeof noticeTopics[number]
 export type NoticeKind = typeof noticeKinds[number]
 

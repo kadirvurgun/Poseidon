@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "已退回给您",
         "RECORD_APPROVED": "已批准",
         "RECORD_REJECTED": "已驳回",
-        "TASK_ASSIGNED": "已分配给您"
+        "TASK_ASSIGNED": "已分配给您",
+        "INTERVENTION_OVERDUE": "干预已逾期",
+        "INTERVENTION_ESCALATED": "干预已转交给您"
       },
       "kinds": {
         "TENANT_DEFINITION": "代码列表或新增字段",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "离职计划",
         "HR_TRANSFER": "调动",
         "HR_SHIFT_ROSTER": "排班表",
-        "WORKFLOW_TASK": "审批任务"
+        "WORKFLOW_TASK": "审批任务",
+        "REMOTE_INTERVENTION": "远程操作干预"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "角色",
       "tk_PERSON": "人员",
       "noPeople": "没有可选人员。",
-      "backToList": "返回列表"
+      "backToList": "返回列表",
+      "src_REMOTE_INTERVENTION": "远程操作干预（未认领）"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "参数组",
@@ -17561,7 +17565,26 @@
       "retirementNote": "批准此草稿将关闭此船舶的远程操作记录。在此之前，生效的档案保持不变。",
       "approveRetirement": "批准关闭",
       "retired": "档案已停用；此船舶的远程操作记录现已关闭。",
-      "retirementPending": "此档案的关闭正在等待第二人批准。"
+      "retirementPending": "此档案的关闭正在等待第二人批准。",
+      "pendingCount": "等待中的链路中断",
+      "openDelay": "链路中断开启干预前的等待时间（分钟）",
+      "openDelayHint": "0 = 立即。仅当同一来源在此时间内（按其时钟）未发送 LINK_RESTORED 时，LINK_LOST 才会开启干预。客户设置；与配置文件其余部分一样需审批。",
+      "openDelayNone": "立即",
+      "v_openDelay": "等待时间必须是 0 到 1440 之间的整数。",
+      "v_openDelayRule": "设置等待时间需要 LINK_LOST 规则。",
+      "opensAt": "开启时间",
+      "openFromEvent": "开启干预",
+      "fromEvent": "来自事件",
+      "noticesTitle": "已通知谁",
+      "noticesHint": "仅应用内通知。通知不会认领、解决或核实任何事项，也不能证明已被阅读。",
+      "noticesNone": "尚未通知任何人（未逾期，且没有到期的升级规则）。",
+      "notice_OVERDUE": "向可采取行动人员发出的逾期通知",
+      "notice_ESCALATION": "由公司升级规则转交",
+      "noticeState_RAISED": "已通知",
+      "noticeState_NO_RECIPIENT": "无法通知任何人",
+      "noticeRecipients": "{{n}} 人",
+      "target_ROLE": "目标：角色",
+      "target_PERSON": "目标：人员"
     }
   },
   "pairs": {

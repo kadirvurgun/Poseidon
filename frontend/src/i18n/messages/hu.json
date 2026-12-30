@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Visszaküldve Önnek",
         "RECORD_APPROVED": "Jóváhagyva",
         "RECORD_REJECTED": "Elutasítva",
-        "TASK_ASSIGNED": "Önhöz rendelve"
+        "TASK_ASSIGNED": "Önhöz rendelve",
+        "INTERVENTION_OVERDUE": "A beavatkozás késik",
+        "INTERVENTION_ESCALATED": "A beavatkozást továbbították Önnek"
       },
       "kinds": {
         "TENANT_DEFINITION": "Kódlista vagy hozzáadott mezők",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Kilépési terv",
         "HR_TRANSFER": "Áthelyezés",
         "HR_SHIFT_ROSTER": "Műszakbeosztás",
-        "WORKFLOW_TASK": "Jóváhagyási feladat"
+        "WORKFLOW_TASK": "Jóváhagyási feladat",
+        "REMOTE_INTERVENTION": "Távoli üzemeltetési beavatkozás"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Szerepkör",
       "tk_PERSON": "Személy",
       "noPeople": "Nincs választható személy.",
-      "backToList": "Vissza a listához"
+      "backToList": "Vissza a listához",
+      "src_REMOTE_INTERVENTION": "Távoli üzemeltetési beavatkozás (át nem vett)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Paramétercsoportok",
@@ -17561,7 +17565,26 @@
       "retirementNote": "A tervezet jóváhagyása kikapcsolja a távoli üzemeltetés rögzítését ennél a hajónál. Addig az érvényes profil marad.",
       "approveRetirement": "Kikapcsolás jóváhagyása",
       "retired": "A profil visszavonva; a távoli üzemeltetés rögzítése ennél a hajónál most ki van kapcsolva.",
-      "retirementPending": "A profil kikapcsolása egy második személy jóváhagyására vár."
+      "retirementPending": "A profil kikapcsolása egy második személy jóváhagyására vár.",
+      "pendingCount": "Várakozó kapcsolatvesztések",
+      "openDelay": "Várakozás, mielőtt a kapcsolatvesztés beavatkozást nyit (perc)",
+      "openDelayHint": "0 = azonnal. A LINK_LOST csak akkor nyit beavatkozást, ha ugyanaz a forrás ennyi időn belül (a saját órája szerint) nem küld LINK_RESTORED eseményt. Ügyfélbeállítás; a profil többi részéhez hasonlóan jóváhagyandó.",
+      "openDelayNone": "Azonnal",
+      "v_openDelay": "A várakozás 0 és 1440 közötti egész szám legyen.",
+      "v_openDelayRule": "A várakozáshoz LINK_LOST szabály kell.",
+      "opensAt": "Megnyílik:",
+      "openFromEvent": "Beavatkozás megnyitása",
+      "fromEvent": "Eseményből",
+      "noticesTitle": "Kik kaptak értesítést",
+      "noticesHint": "Csak alkalmazáson belüli értesítés. Az értesítés semmit sem vállal át, old meg vagy igazol, és nem bizonyítja, hogy elolvasták.",
+      "noticesNone": "Még senki sem kapott értesítést (nem késik, és nincs esedékes eszkalációs szabály).",
+      "notice_OVERDUE": "Késési értesítés a cselekvésre jogosultaknak",
+      "notice_ESCALATION": "Céges eszkalációs szabály továbbította",
+      "noticeState_RAISED": "Értesítve",
+      "noticeState_NO_RECIPIENT": "Senkit sem lehetett értesíteni",
+      "noticeRecipients": "{{n}} fő",
+      "target_ROLE": "Cél: szerepkör",
+      "target_PERSON": "Cél: személy"
     }
   },
   "pairs": {

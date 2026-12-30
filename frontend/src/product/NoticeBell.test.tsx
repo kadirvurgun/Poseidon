@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
-import { NoticeBell } from './NoticeBell'
+import { NoticeBell, kindName, topicName } from './NoticeBell'
 import { decodeNotice, decodeNoticePage, safeHref } from './notice-api'
 import type { Session } from './directory-contract'
 
@@ -25,6 +25,15 @@ describe('notice wire contract', () => {
     expect(() => decodeNoticePage({ ...page([]), delivery: 'Email' })).toThrow()
     expect(safeHref('//evil.example/app')).toBe(false)
     expect(safeHref('/app/x\\y')).toBe(false)
+  })
+
+  it('RAD-008-S2: names an overdue or passed-on remote operation intervention in its own words', () => {
+    const href = `/app/remote-operations/${record}?vessel=${vessel}`
+    for (const topic of ['INTERVENTION_OVERDUE', 'INTERVENTION_ESCALATED'])
+      expect(decodeNotice(notice({ topic, recordKind: 'REMOTE_INTERVENTION', recordState: 'OPEN', href, mandatory: true })).href).toBe(href)
+    expect(topicName('en', 'INTERVENTION_OVERDUE')).toBe('Intervention overdue')
+    expect(topicName('tr', 'INTERVENTION_ESCALATED')).toBe('Müdahale size iletildi')
+    expect(kindName('en', 'REMOTE_INTERVENTION')).toBe('Remote operation intervention')
   })
 })
 

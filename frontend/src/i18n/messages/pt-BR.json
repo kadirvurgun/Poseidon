@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Devolvido a você",
         "RECORD_APPROVED": "Aprovada",
         "RECORD_REJECTED": "Rejeitada",
-        "TASK_ASSIGNED": "Atribuído a você"
+        "TASK_ASSIGNED": "Atribuído a você",
+        "INTERVENTION_OVERDUE": "Intervenção atrasada",
+        "INTERVENTION_ESCALATED": "Intervenção repassada a você"
       },
       "kinds": {
         "TENANT_DEFINITION": "Lista de códigos ou campos adicionados",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Plano de desligamento",
         "HR_TRANSFER": "Transferência",
         "HR_SHIFT_ROSTER": "Escala de turnos",
-        "WORKFLOW_TASK": "Tarefa de aprovação"
+        "WORKFLOW_TASK": "Tarefa de aprovação",
+        "REMOTE_INTERVENTION": "Intervenção de operação remota"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Função",
       "tk_PERSON": "Pessoa",
       "noPeople": "Nenhuma pessoa para escolher.",
-      "backToList": "Voltar à lista"
+      "backToList": "Voltar à lista",
+      "src_REMOTE_INTERVENTION": "Intervenção de operação remota (não assumida)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Grupos de parâmetros",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Aprovar este rascunho desliga o registro de operações remotas para esta embarcação. O perfil em vigor permanece até lá.",
       "approveRetirement": "Aprovar desligamento",
       "retired": "O perfil foi retirado; o registro de operações remotas agora está desligado para esta embarcação.",
-      "retirementPending": "Um desligamento deste perfil aguarda a aprovação de uma segunda pessoa."
+      "retirementPending": "Um desligamento deste perfil aguarda a aprovação de uma segunda pessoa.",
+      "pendingCount": "Perdas de link aguardando",
+      "openDelay": "Espera antes que uma perda de link abra uma intervenção (min)",
+      "openDelayHint": "0 = imediatamente. LINK_LOST abre uma intervenção só se a mesma fonte não enviar LINK_RESTORED nesse tempo (pelo relógio dela). Configuração do cliente; aprovada como o restante do perfil.",
+      "openDelayNone": "Imediatamente",
+      "v_openDelay": "A espera deve ser um número inteiro de 0 a 1440.",
+      "v_openDelayRule": "Uma espera exige a regra LINK_LOST.",
+      "opensAt": "Abre às",
+      "openFromEvent": "Abrir intervenção",
+      "fromEvent": "Do evento",
+      "noticesTitle": "Quem foi avisado",
+      "noticesHint": "Somente avisos no aplicativo. Avisar não assume, resolve nem verifica nada, e um aviso não prova que foi lido.",
+      "noticesNone": "Ninguém foi avisado ainda (não vencida e nenhuma regra de escalonamento vencida).",
+      "notice_OVERDUE": "Aviso de atraso às pessoas que podem agir",
+      "notice_ESCALATION": "Repassada por uma regra de escalonamento da empresa",
+      "noticeState_RAISED": "Avisado",
+      "noticeState_NO_RECIPIENT": "Ninguém pôde ser avisado",
+      "noticeRecipients": "{{n}} pessoas",
+      "target_ROLE": "Destino: função",
+      "target_PERSON": "Destino: pessoa"
     }
   },
   "pairs": {

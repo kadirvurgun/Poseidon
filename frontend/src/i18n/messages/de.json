@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "An Sie zurückgegeben",
         "RECORD_APPROVED": "Genehmigt",
         "RECORD_REJECTED": "Abgelehnt",
-        "TASK_ASSIGNED": "Ihnen zugewiesen"
+        "TASK_ASSIGNED": "Ihnen zugewiesen",
+        "INTERVENTION_OVERDUE": "Eingriff überfällig",
+        "INTERVENTION_ESCALATED": "Eingriff an Sie weitergeleitet"
       },
       "kinds": {
         "TENANT_DEFINITION": "Codeliste oder Zusatzfelder",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Austrittsplan",
         "HR_TRANSFER": "Versetzung",
         "HR_SHIFT_ROSTER": "Schichtplan",
-        "WORKFLOW_TASK": "Genehmigungsaufgabe"
+        "WORKFLOW_TASK": "Genehmigungsaufgabe",
+        "REMOTE_INTERVENTION": "Eingriff im Fernbetrieb"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Rolle",
       "tk_PERSON": "Person",
       "noPeople": "Keine Personen zur Auswahl.",
-      "backToList": "Zurück zur Liste"
+      "backToList": "Zurück zur Liste",
+      "src_REMOTE_INTERVENTION": "Eingriff im Fernbetrieb (nicht übernommen)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Parametergruppen",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Die Freigabe dieses Entwurfs schaltet die Fernbetriebsaufzeichnung für dieses Schiff aus. Das geltende Profil bleibt bis dahin bestehen.",
       "approveRetirement": "Abschaltung freigeben",
       "retired": "Das Profil wurde stillgelegt; die Fernbetriebsaufzeichnung ist für dieses Schiff jetzt aus.",
-      "retirementPending": "Eine Abschaltung dieses Profils wartet auf die Freigabe durch eine zweite Person."
+      "retirementPending": "Eine Abschaltung dieses Profils wartet auf die Freigabe durch eine zweite Person.",
+      "pendingCount": "Wartende Verbindungsverluste",
+      "openDelay": "Wartezeit, bevor ein Verbindungsverlust einen Eingriff eröffnet (Min.)",
+      "openDelayHint": "0 = sofort. LINK_LOST eröffnet einen Eingriff nur, wenn dieselbe Quelle in dieser Zeit (nach ihrer Uhr) kein LINK_RESTORED sendet. Kundeneinstellung; wird wie das übrige Profil freigegeben.",
+      "openDelayNone": "Sofort",
+      "v_openDelay": "Die Wartezeit muss eine ganze Zahl von 0 bis 1440 sein.",
+      "v_openDelayRule": "Eine Wartezeit erfordert die LINK_LOST-Regel.",
+      "opensAt": "Eröffnet um",
+      "openFromEvent": "Eingriff eröffnen",
+      "fromEvent": "Aus Ereignis",
+      "noticesTitle": "Wer benachrichtigt wurde",
+      "noticesHint": "Nur In-App-Hinweise. Eine Benachrichtigung übernimmt, löst oder bestätigt nichts und beweist nicht, dass sie gelesen wurde.",
+      "noticesNone": "Noch niemand benachrichtigt (nicht überfällig, keine Eskalationsregel fällig).",
+      "notice_OVERDUE": "Überfälligkeitshinweis an die handlungsberechtigten Personen",
+      "notice_ESCALATION": "Durch eine Eskalationsregel des Unternehmens weitergeleitet",
+      "noticeState_RAISED": "Benachrichtigt",
+      "noticeState_NO_RECIPIENT": "Niemand erreichbar",
+      "noticeRecipients": "{{n}} Personen",
+      "target_ROLE": "Ziel: Rolle",
+      "target_PERSON": "Ziel: Person"
     }
   },
   "pairs": {

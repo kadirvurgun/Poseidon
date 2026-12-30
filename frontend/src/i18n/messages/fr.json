@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Renvoyé vers vous",
         "RECORD_APPROVED": "Approuvée",
         "RECORD_REJECTED": "Rejetée",
-        "TASK_ASSIGNED": "Affecté à vous"
+        "TASK_ASSIGNED": "Affecté à vous",
+        "INTERVENTION_OVERDUE": "Intervention en retard",
+        "INTERVENTION_ESCALATED": "Intervention qui vous est transmise"
       },
       "kinds": {
         "TENANT_DEFINITION": "Liste de codes ou champs ajoutés",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Plan de départ",
         "HR_TRANSFER": "Mutation",
         "HR_SHIFT_ROSTER": "Planning des quarts",
-        "WORKFLOW_TASK": "Tâche d'approbation"
+        "WORKFLOW_TASK": "Tâche d'approbation",
+        "REMOTE_INTERVENTION": "Intervention d'exploitation à distance"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Rôle",
       "tk_PERSON": "Personne",
       "noPeople": "Aucune personne à choisir.",
-      "backToList": "Retour à la liste"
+      "backToList": "Retour à la liste",
+      "src_REMOTE_INTERVENTION": "Intervention d'exploitation à distance (non prise en charge)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Groupes de paramètres",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Approuver ce brouillon désactive l’enregistrement des opérations à distance pour ce navire. Le profil en vigueur reste valable jusque-là.",
       "approveRetirement": "Approuver la désactivation",
       "retired": "Le profil a été retiré ; l’enregistrement des opérations à distance est désormais désactivé pour ce navire.",
-      "retirementPending": "Une désactivation de ce profil attend l’approbation d’une deuxième personne."
+      "retirementPending": "Une désactivation de ce profil attend l’approbation d’une deuxième personne.",
+      "pendingCount": "Pertes de liaison en attente",
+      "openDelay": "Délai avant qu'une perte de liaison ouvre une intervention (min)",
+      "openDelayHint": "0 = immédiatement. LINK_LOST n'ouvre une intervention que si la même source n'envoie pas LINK_RESTORED dans ce délai (selon son horloge). Réglage client ; approuvé comme le reste du profil.",
+      "openDelayNone": "Immédiatement",
+      "v_openDelay": "Le délai doit être un nombre entier de 0 à 1440.",
+      "v_openDelayRule": "Un délai nécessite la règle LINK_LOST.",
+      "opensAt": "S'ouvre à",
+      "openFromEvent": "Ouvrir une intervention",
+      "fromEvent": "Depuis l'événement",
+      "noticesTitle": "Personnes informées",
+      "noticesHint": "Notifications dans l'application uniquement. Informer ne prend en charge, ne résout ni ne vérifie rien, et une notification ne prouve pas qu'elle a été lue.",
+      "noticesNone": "Personne n'a encore été informé (pas en retard, aucune règle d'escalade échue).",
+      "notice_OVERDUE": "Avis de retard aux personnes habilitées à agir",
+      "notice_ESCALATION": "Transmise par une règle d'escalade de l'entreprise",
+      "noticeState_RAISED": "Informé",
+      "noticeState_NO_RECIPIENT": "Personne n'a pu être informé",
+      "noticeRecipients": "{{n}} personnes",
+      "target_ROLE": "Cible : rôle",
+      "target_PERSON": "Cible : personne"
     }
   },
   "pairs": {

@@ -51737,7 +51737,7 @@
         "tags": [
           "RemoteOperationEndpoints"
         ],
-        "description": "A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A person gets 403 integration_actor_required. A lost concurrent race is 503 service_unavailable with Retry-After (retry). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel.",
+        "description": "A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A person gets 403 integration_actor_required. A lost concurrent race is 503 service_unavailable with Retry-After (retry). A match of the ACTIVE rule opens an intervention in the same transaction (a LINK_LOST under a rule with OpenDelayMinutes only waits: the monitor opens it once it lasted that long and was not restored); LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel.",
         "operationId": "RemoteOperationEventIngest",
         "parameters": [
           {
@@ -145871,6 +145871,43 @@
           }
         }
       },
+      "RemoteInterventionNoticeDto": {
+        "required": [
+          "kind",
+          "state",
+          "targetKind",
+          "recipientCount",
+          "raisedAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "targetKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipientCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RemoteOperationEventCommand": {
         "required": [
           "id",
@@ -145995,6 +146032,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "opensAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -146097,7 +146141,8 @@
           "revision",
           "version",
           "canClaim",
-          "canClose"
+          "canClose",
+          "notices"
         ],
         "type": "object",
         "properties": {
@@ -146228,6 +146273,12 @@
           },
           "canClose": {
             "type": "boolean"
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemoteInterventionNoticeDto"
+            }
           }
         }
       },
@@ -146325,6 +146376,7 @@
           "interventions",
           "openInterventions",
           "overdueInterventions",
+          "pendingOpenings",
           "canWrite",
           "canConfigure",
           "canApprove",
@@ -146380,6 +146432,10 @@
             "format": "int32"
           },
           "overdueInterventions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingOpenings": {
             "type": "integer",
             "format": "int32"
           },
@@ -146492,6 +146548,11 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "openDelayMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         },
         "additionalProperties": false
@@ -146515,7 +146576,8 @@
           "approvedBy",
           "approvedAt",
           "version",
-          "provenance"
+          "provenance",
+          "openDelayMinutes"
         ],
         "type": "object",
         "properties": {
@@ -146602,6 +146664,10 @@
           },
           "provenance": {
             "type": "string"
+          },
+          "openDelayMinutes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

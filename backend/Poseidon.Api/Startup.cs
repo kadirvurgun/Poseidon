@@ -114,6 +114,10 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<INoticeChannel, EmailNoticeChannel>();
         services.AddSingleton<DueNoticeEvaluator>();
         services.AddHostedService(sp => sp.GetRequiredService<DueNoticeEvaluator>());
+        // RAD-008-S2: delayed openings, overdue notices and company-rule escalation of the remote operation intervention queue.
+        services.AddSingleton((configuration.GetSection("RemoteOperations:Monitor").Get<RemoteOperationMonitorSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new()).Validated());
+        services.AddSingleton<RemoteOperationMonitor>();
+        services.AddHostedService(sp => sp.GetRequiredService<RemoteOperationMonitor>());
         services.AddSingleton<NoticeDeliveryDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<NoticeDeliveryDispatcher>());
         // NP-10: scheduled reports produced on the server's clock with the owner's current rights, and their e-mail over the same SMTP settings.

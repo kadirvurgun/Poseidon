@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Devuelto a usted",
         "RECORD_APPROVED": "Aprobada",
         "RECORD_REJECTED": "Rechazada",
-        "TASK_ASSIGNED": "Asignado a usted"
+        "TASK_ASSIGNED": "Asignado a usted",
+        "INTERVENTION_OVERDUE": "Intervención vencida",
+        "INTERVENTION_ESCALATED": "Intervención transferida a usted"
       },
       "kinds": {
         "TENANT_DEFINITION": "Lista de códigos o campos añadidos",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Plan de salida",
         "HR_TRANSFER": "Traslado",
         "HR_SHIFT_ROSTER": "Cuadrante de turnos",
-        "WORKFLOW_TASK": "Tarea de aprobación"
+        "WORKFLOW_TASK": "Tarea de aprobación",
+        "REMOTE_INTERVENTION": "Intervención de operación remota"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Rol",
       "tk_PERSON": "Persona",
       "noPeople": "No hay personas para elegir.",
-      "backToList": "Volver a la lista"
+      "backToList": "Volver a la lista",
+      "src_REMOTE_INTERVENTION": "Intervención de operación remota (sin asumir)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Grupos de parámetros",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Aprobar este borrador desactiva el registro de operaciones remotas para este buque. El perfil en vigor se mantiene hasta entonces.",
       "approveRetirement": "Aprobar desactivación",
       "retired": "Se retiró el perfil; el registro de operaciones remotas ya está desactivado para este buque.",
-      "retirementPending": "Una desactivación de este perfil espera la aprobación de una segunda persona."
+      "retirementPending": "Una desactivación de este perfil espera la aprobación de una segunda persona.",
+      "pendingCount": "Pérdidas de enlace en espera",
+      "openDelay": "Espera antes de que una pérdida de enlace abra una intervención (min)",
+      "openDelayHint": "0 = de inmediato. LINK_LOST abre una intervención solo si la misma fuente no envía LINK_RESTORED en ese tiempo (según su reloj). Ajuste del cliente; se aprueba como el resto del perfil.",
+      "openDelayNone": "De inmediato",
+      "v_openDelay": "La espera debe ser un número entero de 0 a 1440.",
+      "v_openDelayRule": "Una espera requiere la regla LINK_LOST.",
+      "opensAt": "Se abre a las",
+      "openFromEvent": "Abrir intervención",
+      "fromEvent": "Desde el evento",
+      "noticesTitle": "A quién se avisó",
+      "noticesHint": "Solo avisos en la aplicación. Avisar no asume, resuelve ni verifica nada, y un aviso no prueba que se haya leído.",
+      "noticesNone": "Aún no se ha avisado a nadie (no está vencida y ninguna regla de escalado ha vencido).",
+      "notice_OVERDUE": "Aviso de vencimiento a las personas que pueden actuar",
+      "notice_ESCALATION": "Transferida por una regla de escalado de la empresa",
+      "noticeState_RAISED": "Avisado",
+      "noticeState_NO_RECIPIENT": "No se pudo avisar a nadie",
+      "noticeRecipients": "{{n}} personas",
+      "target_ROLE": "Destino: rol",
+      "target_PERSON": "Destino: persona"
     }
   },
   "pairs": {

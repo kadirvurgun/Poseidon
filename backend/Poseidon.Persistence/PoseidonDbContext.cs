@@ -370,6 +370,7 @@ public sealed class PoseidonDbContext(
     public DbSet<RemoteOperationProfile> RemoteOperationProfiles => Set<RemoteOperationProfile>();
     public DbSet<RemoteOperationEvent> RemoteOperationEvents => Set<RemoteOperationEvent>();
     public DbSet<InterventionRequest> InterventionRequests => Set<InterventionRequest>();
+    public DbSet<RemoteInterventionNotice> RemoteInterventionNotices => Set<RemoteInterventionNotice>();
     public DbSet<ReadinessChange> ReadinessChanges => Set<ReadinessChange>();
     public DbSet<ReadinessConfirmation> ReadinessConfirmations => Set<ReadinessConfirmation>();
     public DbSet<MaintenancePostponement> MaintenancePostponements => Set<MaintenancePostponement>();
@@ -1038,6 +1039,7 @@ public sealed class PoseidonDbContext(
         model.Entity<RemoteOperationProfile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<RemoteOperationEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<InterventionRequest>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<RemoteInterventionNotice>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessChange>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessConfirmation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePostponement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);

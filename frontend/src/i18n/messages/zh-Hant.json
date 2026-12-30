@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "退回給您",
         "RECORD_APPROVED": "已核准",
         "RECORD_REJECTED": "已駁回",
-        "TASK_ASSIGNED": "指派給您"
+        "TASK_ASSIGNED": "指派給您",
+        "INTERVENTION_OVERDUE": "介入已逾期",
+        "INTERVENTION_ESCALATED": "介入已轉交給您"
       },
       "kinds": {
         "TENANT_DEFINITION": "代碼清單或新增欄位",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "離職計畫",
         "HR_TRANSFER": "調動",
         "HR_SHIFT_ROSTER": "排班表",
-        "WORKFLOW_TASK": "核准任務"
+        "WORKFLOW_TASK": "核准任務",
+        "REMOTE_INTERVENTION": "遠端操作介入"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "角色",
       "tk_PERSON": "人員",
       "noPeople": "沒有可選人員。",
-      "backToList": "返回清單"
+      "backToList": "返回清單",
+      "src_REMOTE_INTERVENTION": "遠端操作介入（未認領）"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "參數組",
@@ -17561,7 +17565,26 @@
       "retirementNote": "核准此草稿將關閉此船舶的遠端操作記錄。在此之前，生效的檔案維持不變。",
       "approveRetirement": "核准關閉",
       "retired": "檔案已停用；此船舶的遠端操作記錄現已關閉。",
-      "retirementPending": "此檔案的關閉正在等待第二人核准。"
+      "retirementPending": "此檔案的關閉正在等待第二人核准。",
+      "pendingCount": "等待中的鏈路中斷",
+      "openDelay": "鏈路中斷開啟介入前的等待時間（分鐘）",
+      "openDelayHint": "0 = 立即。僅當同一來源在此時間內（依其時鐘）未傳送 LINK_RESTORED 時，LINK_LOST 才會開啟介入。客戶設定；與設定檔其餘部分一樣需核准。",
+      "openDelayNone": "立即",
+      "v_openDelay": "等待時間必須是 0 到 1440 之間的整數。",
+      "v_openDelayRule": "設定等待時間需要 LINK_LOST 規則。",
+      "opensAt": "開啟時間",
+      "openFromEvent": "開啟介入",
+      "fromEvent": "來自事件",
+      "noticesTitle": "已通知誰",
+      "noticesHint": "僅應用程式內通知。通知不會認領、解決或核實任何事項，也不能證明已被閱讀。",
+      "noticesNone": "尚未通知任何人（未逾期，且沒有到期的升級規則）。",
+      "notice_OVERDUE": "向可採取行動人員發出的逾期通知",
+      "notice_ESCALATION": "由公司升級規則轉交",
+      "noticeState_RAISED": "已通知",
+      "noticeState_NO_RECIPIENT": "無法通知任何人",
+      "noticeRecipients": "{{n}} 人",
+      "target_ROLE": "目標：角色",
+      "target_PERSON": "目標：人員"
     }
   },
   "pairs": {

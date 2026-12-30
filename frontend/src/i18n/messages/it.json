@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Restituito a te",
         "RECORD_APPROVED": "Approvata",
         "RECORD_REJECTED": "Respinta",
-        "TASK_ASSIGNED": "Assegnato a te"
+        "TASK_ASSIGNED": "Assegnato a te",
+        "INTERVENTION_OVERDUE": "Intervento scaduto",
+        "INTERVENTION_ESCALATED": "Intervento inoltrato a te"
       },
       "kinds": {
         "TENANT_DEFINITION": "Lista codici o campi aggiunti",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Piano di uscita",
         "HR_TRANSFER": "Trasferimento",
         "HR_SHIFT_ROSTER": "Turnazione",
-        "WORKFLOW_TASK": "Attività di approvazione"
+        "WORKFLOW_TASK": "Attività di approvazione",
+        "REMOTE_INTERVENTION": "Intervento di operazione remota"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Ruolo",
       "tk_PERSON": "Persona",
       "noPeople": "Nessuna persona selezionabile.",
-      "backToList": "Torna all'elenco"
+      "backToList": "Torna all'elenco",
+      "src_REMOTE_INTERVENTION": "Intervento di operazione remota (non preso in carico)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Gruppi di parametri",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Approvare questa bozza disattiva la registrazione delle operazioni da remoto per questa nave. Fino ad allora resta in vigore il profilo attuale.",
       "approveRetirement": "Approva disattivazione",
       "retired": "Il profilo è stato ritirato; la registrazione delle operazioni da remoto è ora disattivata per questa nave.",
-      "retirementPending": "Una disattivazione di questo profilo attende l’approvazione di una seconda persona."
+      "retirementPending": "Una disattivazione di questo profilo attende l’approvazione di una seconda persona.",
+      "pendingCount": "Perdite di collegamento in attesa",
+      "openDelay": "Attesa prima che una perdita di collegamento apra un intervento (min)",
+      "openDelayHint": "0 = subito. LINK_LOST apre un intervento solo se la stessa fonte non invia LINK_RESTORED entro questo tempo (secondo il suo orologio). Impostazione del cliente; approvata come il resto del profilo.",
+      "openDelayNone": "Subito",
+      "v_openDelay": "L'attesa deve essere un numero intero da 0 a 1440.",
+      "v_openDelayRule": "Un'attesa richiede la regola LINK_LOST.",
+      "opensAt": "Si apre alle",
+      "openFromEvent": "Apri intervento",
+      "fromEvent": "Dall'evento",
+      "noticesTitle": "Chi è stato avvisato",
+      "noticesHint": "Solo avvisi nell'app. Avvisare non prende in carico, risolve o verifica nulla e un avviso non prova che sia stato letto.",
+      "noticesNone": "Nessuno è stato ancora avvisato (non scaduto e nessuna regola di escalation scaduta).",
+      "notice_OVERDUE": "Avviso di scadenza alle persone che possono agire",
+      "notice_ESCALATION": "Inoltrato da una regola di escalation aziendale",
+      "noticeState_RAISED": "Avvisato",
+      "noticeState_NO_RECIPIENT": "Nessuno raggiungibile",
+      "noticeRecipients": "{{n}} persone",
+      "target_ROLE": "Destinatario: ruolo",
+      "target_PERSON": "Destinatario: persona"
     }
   },
   "pairs": {

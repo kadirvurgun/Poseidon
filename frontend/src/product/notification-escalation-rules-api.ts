@@ -7,7 +7,7 @@ import { isGuid } from './identifiers'
 // escalation runs from the operator's approved server configuration (Notifications:Rules), never from these rows. Closed shapes: an unknown code or an
 // extra member is a contract failure (502).
 export const escalationSourceKinds = ['MAINTENANCE_DUE', 'MAINTENANCE_REVIEW_REQUIRED', 'VESSEL_CERTIFICATE', 'CREW_CERTIFICATE', 'DRILL', 'TRAINING_PLAN_ITEM',
-  'TEMPORARY_MOC', 'ANY'] as const
+  'TEMPORARY_MOC', 'REMOTE_INTERVENTION', 'ANY'] as const
 export const escalationSeverities = ['INFO', 'WARNING', 'CRITICAL'] as const
 export const escalationTargetKinds = ['ROLE', 'PERSON'] as const
 export const escalationSortKeys: readonly string[] = ['name', 'sourceKind', 'minSeverity', 'waitMinutes', 'active', 'updatedAt']

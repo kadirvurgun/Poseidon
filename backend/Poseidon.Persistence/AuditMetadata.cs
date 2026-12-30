@@ -1830,6 +1830,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Kind", null, Closed(x.Kind, Poseidon.Domain.RemoteOperationPolicy.ProfileKinds)),
                 Field("OpenOn", null, Poseidon.Domain.RemoteOperationPolicy.ValidOpenOn(x.OpenOn) ? (x.OpenOn.Length == 0 ? "None" : x.OpenOn) : "Unrecognized"),
                 Field("AlarmClasses", null, x.AlarmClasses.Length == 0 ? "None" : "Listed"), Field("ResponseMinutes", null, Number(x.ResponseMinutes)),
+                Field("OpenDelayMinutes", null, Number(x.OpenDelayMinutes)),
                 Field("Declaration", null, null, "ValuesWithheld"), Field("Approval", null, x.ApprovedBy == null ? "None" : "Recorded"), Field("Binding", null, "OwnerReference"))),
             RemoteOperationEvent x => new(x.VesselId, x.Id, "RemoteOperationEvent", null, null, Fields(
                 Field("Type", null, Closed(x.Type, Poseidon.Domain.RemoteOperationPolicy.EventTypes)),
@@ -1841,6 +1842,12 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Trigger", null, Closed(x.Trigger, Poseidon.Domain.RemoteOperationPolicy.Triggers)),
                 Field("OpeningType", null, x.OpeningType == null ? "None" : Closed(x.OpeningType, Poseidon.Domain.RemoteOperationPolicy.EventTypes)),
                 Field("Decision", null, null, "ValuesWithheld"), Field("Profile", null, "Referenced"), Field("Binding", null, "OwnerReference"))),
+            // RAD-008-S2: closed kind, state and target kind and a count; never a person, a rule name or a role.
+            RemoteInterventionNotice x => new(x.VesselId, x.Id, "RemoteInterventionNotice", null, null, Fields(
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.RemoteOperationPolicy.NoticeKinds)),
+                Field("State", BeforeState("State", Poseidon.Domain.RemoteOperationPolicy.NoticeStates), Closed(x.State, Poseidon.Domain.RemoteOperationPolicy.NoticeStates)),
+                Field("TargetKind", null, x.TargetKind == null ? "None" : Closed(x.TargetKind, Poseidon.Domain.NotificationEscalationRulePolicy.TargetKinds)),
+                Field("RecipientCount", null, Number(x.RecipientCount)), Field("Intervention", null, "Referenced"), Field("Binding", null, "OwnerReference"))),
             PmsCommandReceipt c => new(c.VesselId, c.ResourceId, "PmsCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, PmsStorage.Operations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null

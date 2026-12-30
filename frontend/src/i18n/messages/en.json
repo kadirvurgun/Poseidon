@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Returned to you",
         "RECORD_APPROVED": "Approved",
         "RECORD_REJECTED": "Rejected",
-        "TASK_ASSIGNED": "Assigned to you"
+        "TASK_ASSIGNED": "Assigned to you",
+        "INTERVENTION_OVERDUE": "Intervention overdue",
+        "INTERVENTION_ESCALATED": "Intervention passed on to you"
       },
       "kinds": {
         "TENANT_DEFINITION": "Code list or added fields",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Exit plan",
         "HR_TRANSFER": "Transfer",
         "HR_SHIFT_ROSTER": "Shift roster",
-        "WORKFLOW_TASK": "Approval task"
+        "WORKFLOW_TASK": "Approval task",
+        "REMOTE_INTERVENTION": "Remote operation intervention"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Role",
       "tk_PERSON": "Person",
       "noPeople": "No people to choose.",
-      "backToList": "Back to list"
+      "backToList": "Back to list",
+      "src_REMOTE_INTERVENTION": "Remote operation intervention (unclaimed)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Parameter groups",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Approving this draft switches remote operation recording off for this vessel. The profile in effect stays until then.",
       "approveRetirement": "Approve switch-off",
       "retired": "The profile was retired; remote operation recording is now off for this vessel.",
-      "retirementPending": "A switch-off of this profile is awaiting approval by a second person."
+      "retirementPending": "A switch-off of this profile is awaiting approval by a second person.",
+      "pendingCount": "Waiting link losses",
+      "openDelay": "Delay before a link loss opens (minutes)",
+      "openDelayHint": "0 = at once. A LINK_LOST opens an intervention only if the same source sends no LINK_RESTORED within this time (by the source's clock). Customer setting; approved like the rest of the profile.",
+      "openDelayNone": "At once",
+      "v_openDelay": "The delay must be a whole number from 0 to 1440.",
+      "v_openDelayRule": "A delay needs the LINK_LOST rule.",
+      "opensAt": "Opens at",
+      "openFromEvent": "Open intervention",
+      "fromEvent": "From event",
+      "noticesTitle": "Who was told",
+      "noticesHint": "In-app notices only. Telling someone claims, resolves or verifies nothing, and a notice is no proof that it was read.",
+      "noticesNone": "Nobody has been told yet (not overdue, and no escalation rule is due).",
+      "notice_OVERDUE": "Overdue notice to the people who may act",
+      "notice_ESCALATION": "Passed on by a company escalation rule",
+      "noticeState_RAISED": "Told",
+      "noticeState_NO_RECIPIENT": "Nobody could be told",
+      "noticeRecipients": "{{n}} people",
+      "target_ROLE": "Target: role",
+      "target_PERSON": "Target: person"
     }
   },
   "pairs": {

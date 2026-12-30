@@ -109,3 +109,44 @@ public sealed class RemoteOperationStorageGuardTests
         Deleted(Intervention("RESOLVED"), InterventionGuard);
     }
 }
+
+// RAD-008-S2: an intervention notice is kept; only one nobody could receive is raised again (or names another rule), and nothing else of it changes.
+[Trait("Category", "Unit")]
+[Trait("Requirement", "RAD-008")]
+public sealed class RemoteInterventionNoticeGuardTests
+{
+    private static readonly Guid Tenant = Guid.NewGuid();
+    private static readonly DateTimeOffset At = new(2026, 12, 30, 8, 0, 0, TimeSpan.Zero);
+    private const string Guard = "intervention notice is kept";
+    private static PoseidonDbContext Context() => new(SeedImporter.Options("Host=127.0.0.1;Port=1;Database=unreachable_guard_test;Username=unused"), Tenant, new ActorContext("system:remote-operations", "System", "request"));
+    private static RemoteInterventionNotice Notice(string state, string kind = "OVERDUE") => new()
+    {
+        TenantId = Tenant, VesselId = Guid.NewGuid(), Id = Guid.NewGuid(), InterventionId = Guid.NewGuid(), Kind = kind, State = state, RecipientCount = state == "RAISED" ? 2 : 0,
+        EscalationRuleId = kind == "ESCALATION" ? Guid.NewGuid() : null, TargetKind = kind == "ESCALATION" ? "ROLE" : null, RaisedAt = At, UpdatedAt = At,
+    };
+    private static Exception? Save(RemoteInterventionNotice row, Action<RemoteInterventionNotice> change, bool delete = false)
+    {
+        using var db = Context(); db.Attach(row); if (delete) db.Entry(row).State = EntityState.Deleted; else change(row);
+        return Record.Exception(() => db.SaveChanges());
+    }
+    private static void Refused(Exception? e) => Assert.Contains(Guard, Assert.IsType<InvalidOperationException>(e).Message, StringComparison.Ordinal);
+    private static void Allowed(Exception? e) => Assert.False(e is InvalidOperationException && e.Message.Contains(Guard, StringComparison.Ordinal), e?.Message);
+
+    [Fact]
+    public void A_notice_nobody_received_is_raised_later_and_may_name_another_rule()
+    {
+        Allowed(Save(Notice("NO_RECIPIENT"), n => { n.State = "RAISED"; n.RecipientCount = 3; n.UpdatedAt = At.AddMinutes(1); }));
+        Allowed(Save(Notice("NO_RECIPIENT", "ESCALATION"), n => { n.EscalationRuleId = Guid.NewGuid(); n.TargetKind = "PERSON"; n.UpdatedAt = At.AddMinutes(1); }));
+    }
+
+    [Fact]
+    public void A_raised_notice_never_changes_and_no_notice_is_deleted_or_moved()
+    {
+        Refused(Save(Notice("RAISED"), n => { n.RecipientCount = 1; n.UpdatedAt = At.AddMinutes(1); }));
+        Refused(Save(Notice("RAISED"), n => { n.State = "NO_RECIPIENT"; n.RecipientCount = 0; }));
+        Refused(Save(Notice("NO_RECIPIENT"), n => { n.State = "RAISED"; n.RecipientCount = 1; n.InterventionId = Guid.NewGuid(); }));
+        Refused(Save(Notice("NO_RECIPIENT"), n => { n.State = "RAISED"; n.RecipientCount = 1; n.Kind = "ESCALATION"; }));
+        Refused(Save(Notice("NO_RECIPIENT"), n => { n.State = "RAISED"; n.RecipientCount = 1; n.RaisedAt = At.AddDays(-1); }));
+        Refused(Save(Notice("RAISED"), _ => { }, delete: true));
+    }
+}

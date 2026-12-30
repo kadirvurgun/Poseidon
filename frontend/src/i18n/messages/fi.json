@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Palautettu sinulle",
         "RECORD_APPROVED": "Hyväksytty",
         "RECORD_REJECTED": "Hylätty",
-        "TASK_ASSIGNED": "Määritetty sinulle"
+        "TASK_ASSIGNED": "Määritetty sinulle",
+        "INTERVENTION_OVERDUE": "Toimenpide myöhässä",
+        "INTERVENTION_ESCALATED": "Toimenpide välitetty sinulle"
       },
       "kinds": {
         "TENANT_DEFINITION": "Koodiluettelo tai lisätyt kentät",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Poistumissuunnitelma",
         "HR_TRANSFER": "Siirto",
         "HR_SHIFT_ROSTER": "Vuorolista",
-        "WORKFLOW_TASK": "Hyväksyntätehtävä"
+        "WORKFLOW_TASK": "Hyväksyntätehtävä",
+        "REMOTE_INTERVENTION": "Etäoperoinnin toimenpide"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Rooli",
       "tk_PERSON": "Henkilö",
       "noPeople": "Ei valittavia henkilöitä.",
-      "backToList": "Takaisin luetteloon"
+      "backToList": "Takaisin luetteloon",
+      "src_REMOTE_INTERVENTION": "Etäoperoinnin toimenpide (ei otettu vastuulle)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Parametriryhmät",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Tämän luonnoksen hyväksyminen kytkee etäoperoinnin kirjauksen pois päältä tällä aluksella. Voimassa oleva profiili pysyy siihen asti.",
       "approveRetirement": "Hyväksy poiskytkentä",
       "retired": "Profiili poistettiin käytöstä; etäoperoinnin kirjaus on nyt pois päältä tällä aluksella.",
-      "retirementPending": "Tämän profiilin poiskytkentä odottaa toisen henkilön hyväksyntää."
+      "retirementPending": "Tämän profiilin poiskytkentä odottaa toisen henkilön hyväksyntää.",
+      "pendingCount": "Odottavat yhteyskatkot",
+      "openDelay": "Odotus ennen kuin yhteyskatko avaa toimenpiteen (min)",
+      "openDelayHint": "0 = heti. LINK_LOST avaa toimenpiteen vain, jos sama lähde ei lähetä LINK_RESTORED-tapahtumaa tässä ajassa (oman kellonsa mukaan). Asiakkaan asetus; hyväksytään kuten muu profiili.",
+      "openDelayNone": "Heti",
+      "v_openDelay": "Odotuksen on oltava kokonaisluku 0–1440.",
+      "v_openDelayRule": "Odotus vaatii LINK_LOST-säännön.",
+      "opensAt": "Avautuu",
+      "openFromEvent": "Avaa toimenpide",
+      "fromEvent": "Tapahtumasta",
+      "noticesTitle": "Kenelle ilmoitettiin",
+      "noticesHint": "Vain sovelluksen sisäiset ilmoitukset. Ilmoitus ei ota vastuulle, ratkaise eikä vahvista mitään, eikä se todista, että se on luettu.",
+      "noticesNone": "Kenellekään ei ole vielä ilmoitettu (ei myöhässä, eikä eskalointisääntö ole erääntynyt).",
+      "notice_OVERDUE": "Myöhästymisilmoitus toimivaltaisille henkilöille",
+      "notice_ESCALATION": "Välitetty yrityksen eskalointisäännöllä",
+      "noticeState_RAISED": "Ilmoitettu",
+      "noticeState_NO_RECIPIENT": "Kenellekään ei voitu ilmoittaa",
+      "noticeRecipients": "{{n}} henkilöä",
+      "target_ROLE": "Kohde: rooli",
+      "target_PERSON": "Kohde: henkilö"
     }
   },
   "pairs": {

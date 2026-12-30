@@ -15,14 +15,14 @@ const at = '2026-12-30T08:00:00Z'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const profile = (patch: Record<string, unknown> = {}) => ({ id: profileId, vesselId: ship, revision: 1, state: 'DRAFT', kind: 'CONFIGURATION', autonomyClass: 'FICTIONAL_DEGREE_2', rocName: 'FICTIONAL ROC',
   rocIdentifier: null, rocContact: null, openOn: ['LINK_LOST'], alarmClasses: [], responseMinutes: 15, draftedBy: other, draftedAt: at, approvedBy: null, approvedAt: null, version: 7,
-  provenance: 'UserDeclaredUnverified', ...patch })
+  provenance: 'UserDeclaredUnverified', openDelayMinutes: 0, ...patch })
 const lost = { id: lostId, vesselId: ship, type: 'LINK_LOST', origin: 'INTEGRATION', source: 'FICTIONAL-ROC', externalId: 'x-1', subjectCode: null, note: null, sourceTime: at, receivedAt: at,
   recordedBy: other, interventionId: null, openedInterventionId: interventionId }
 const restored = { ...lost, id: restoredId, type: 'LINK_RESTORED', externalId: 'x-2', receivedAt: '2026-12-30T08:05:00Z', interventionId, openedInterventionId: null }
 const intervention = (patch: Record<string, unknown> = {}) => ({ id: interventionId, vesselId: ship, state: 'OPEN', trigger: 'RULE', summary: null, openingEventId: lostId, openingType: 'LINK_LOST',
   openingSource: 'FICTIONAL-ROC', openingSubject: null, profileId, profileRevision: 1, openedBy: other, openedAt: at, dueAt: '2026-12-30T08:15:00Z', overdue: true, claimedBy: null, claimedAt: null,
-  closedBy: null, closedAt: null, reason: null, actionTaken: null, recipient: null, revision: 1, version: 11, canClaim: true, canClose: false, ...patch })
-const overview = (patch: Record<string, unknown> = {}) => ({ vesselId: ship, state: 'NOT_CONFIGURED', active: null, draft: null, events: [], interventions: [], openInterventions: 0, overdueInterventions: 0,
+  closedBy: null, closedAt: null, reason: null, actionTaken: null, recipient: null, revision: 1, version: 11, canClaim: true, canClose: false, notices: [], ...patch })
+const overview = (patch: Record<string, unknown> = {}) => ({ vesselId: ship, state: 'NOT_CONFIGURED', active: null, draft: null, events: [], interventions: [], openInterventions: 0, overdueInterventions: 0, pendingOpenings: 0,
   canWrite: true, canConfigure: true, canApprove: false, eventTypes: ['MODE_CHANGE', 'CONTROL_HANDOVER', 'LINK_LOST', 'LINK_RESTORED', 'ALARM_RAISED', 'ALARM_CLEARED_BY_SOURCE', 'OPERATOR_NOTE'],
   personEventTypes: ['OPERATOR_NOTE', 'MODE_CHANGE', 'CONTROL_HANDOVER'], openingTypes: ['LINK_LOST', 'ALARM_RAISED'], maxNote: 1000, now: at, ...patch })
 const activeOverview = () => overview({ state: 'ACTIVE', active: profile({ state: 'ACTIVE', approvedBy: me, approvedAt: at }), events: [restored, lost], interventions: [intervention()],
@@ -66,6 +66,23 @@ describe('remote operations contract', () => {
     // A switch-off draft needs a profile in effect, and an ACTIVE profile is never a retirement.
     expect(() => decodeOverview(overview({ state: 'PENDING_APPROVAL', draft: profile({ kind: 'RETIREMENT' }) }), ship)).toThrow()
     expect(() => decodeOverview(overview({ state: 'ACTIVE', active: profile({ state: 'ACTIVE', kind: 'RETIREMENT', approvedBy: me, approvedAt: at }) }), ship)).toThrow()
+  })
+
+  it('RAD-008-S2: refuses a delay without the link rule, a waiting loss that is already on an intervention and a notice whose state and count disagree', () => {
+    expect(() => decodeOverview(overview({ state: 'PENDING_APPROVAL', draft: profile({ openOn: ['ALARM_RAISED'], openDelayMinutes: 5 }) }), ship)).toThrow()
+    expect(() => decodeOverview(overview({ state: 'PENDING_APPROVAL', draft: profile({ openDelayMinutes: 1441 }) }), ship)).toThrow()
+    expect(decodeOverview(overview({ state: 'PENDING_APPROVAL', draft: profile({ openDelayMinutes: 10 }) }), ship).draft?.openDelayMinutes).toBe(10)
+    expect(() => decodeEvent({ ...lost, opensAt: at })).toThrow()
+    expect(decodeEvent({ ...lost, openedInterventionId: null, opensAt: at }).opensAt).toBe(at)
+    expect(() => decodeEvent({ ...restored, interventionId: null, opensAt: at })).toThrow()
+    const told = { kind: 'OVERDUE', state: 'RAISED', targetKind: null, recipientCount: 2, raisedAt: at, updatedAt: at }
+    expect(decodeIntervention(intervention({ notices: [told] })).notices).toHaveLength(1)
+    expect(() => decodeIntervention(intervention({ notices: [{ ...told, state: 'NO_RECIPIENT' }] }))).toThrow()
+    expect(() => decodeIntervention(intervention({ notices: [{ ...told, kind: 'ESCALATION' }] }))).toThrow()
+    expect(() => decodeIntervention(intervention({ notices: [told, told] }))).toThrow()
+    expect(() => decodeIntervention(intervention({ notices: [{ ...told, state: 'SEEN' }] }))).toThrow()
+    // Without an approved profile nothing waits to open.
+    expect(() => decodeOverview(overview({ pendingOpenings: 1 }), ship)).toThrow()
   })
 
   it('has its own page in Operasyon › Kayıtlar and owns its address', () => {
@@ -159,6 +176,63 @@ describe('RemoteOperationsWorkspace', () => {
     expect(within(queue).getAllByText('Overdue').length).toBeGreaterThan(0)
     expect(screen.getByTestId('remote-state')).toHaveAttribute('data-state', 'ACTIVE')
     expect(within(screen.getByTestId('remote-state')).getByText('Profile approved')).not.toHaveAttribute('data-tone', 'success')
+  })
+
+  it('RAD-008-S2: shows when a waiting link loss opens and lets a person open an intervention from an event', async () => {
+    const waiting = { ...lost, id: '66666666-6666-4666-8666-666666666663', externalId: 'x-3', openedInterventionId: null, opensAt: '2026-12-30T08:10:00Z' }
+    overviewReply = () => json({ ...activeOverview(), events: [waiting, restored, lost], pendingOpenings: 1 })
+    postReply = () => json({ intervention: intervention({ id: interventionId, trigger: 'PERSON', summary: 'FICTIONAL camera view', openingEventId: waiting.id }), events: [] })
+    const { container } = open(`/app/remote-operations?vessel=${ship}`)
+    const state = await screen.findByTestId('remote-state')
+    expect(state.querySelector('[data-pending="true"]')).toHaveTextContent('1')
+    expect(state).toHaveTextContent('Waiting link losses')
+    const badge = container.querySelector(`[data-opens-at="${waiting.opensAt}"]`)
+    expect(badge).toHaveTextContent('Opens at'); expect(badge).toHaveAttribute('data-tone', 'warning')
+    // A source note (link restored) offers no opening; the waiting loss does.
+    expect(container.querySelector(`[data-open-from="${restoredId}"]`)).toBeNull()
+    await userEvent.click(container.querySelector(`[data-open-from="${waiting.id}"]`) as HTMLElement)
+    const form = await screen.findByTestId('intervention-form')
+    expect(form).toHaveAttribute('data-from-event', waiting.id)
+    expect(within(form).getByTestId('from-event')).toHaveTextContent('Link lost')
+    await userEvent.type(within(form).getByRole('textbox'), 'FICTIONAL camera view')
+    await userEvent.click(within(form).getByRole('button', { name: 'Open intervention' }))
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].url).toBe(`/api/v1/remote-operations/${ship}/interventions`)
+    expect(posts[0].body).toMatchObject({ summary: 'FICTIONAL camera view', eventId: waiting.id })
+  })
+
+  it('RAD-008-S2: the delay needs the link rule and is sent with the draft', async () => {
+    overviewReply = () => json(overview())
+    postReply = () => json({ profile: profile({ openDelayMinutes: 10 }) })
+    open(`/app/remote-operations?vessel=${ship}`)
+    await userEvent.click(await screen.findByRole('button', { name: 'New profile draft' }))
+    const form = await screen.findByTestId('profile-form')
+    await userEvent.type(within(form).getByLabelText(/Operation class/), 'FICTIONAL_DEGREE_2')
+    const delay = within(form).getByLabelText(/Delay before a link loss opens/)
+    await userEvent.clear(delay); await userEvent.type(delay, '10')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save draft' }))
+    expect(within(form).getByTestId('profile-errors')).toHaveTextContent('A delay needs the LINK_LOST rule.')
+    expect(posts).toHaveLength(0)
+    await userEvent.click(within(form).getByRole('checkbox', { name: /Link lost/ }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].body).toMatchObject({ openOn: ['LINK_LOST'], openDelayMinutes: 10 })
+  })
+
+  it('RAD-008-S2: shows who was told as codes and a count, and "nobody could be told" as a warning, never success', async () => {
+    interventionReply = () => json({ intervention: intervention({ notices: [
+      { kind: 'OVERDUE', state: 'RAISED', targetKind: null, recipientCount: 2, raisedAt: at, updatedAt: at },
+      { kind: 'ESCALATION', state: 'NO_RECIPIENT', targetKind: 'ROLE', recipientCount: 0, raisedAt: at, updatedAt: at }] }), events: [lost] })
+    const { container } = open(`/app/remote-operations/${interventionId}?vessel=${ship}`)
+    const notices = await screen.findByTestId('intervention-notices')
+    const overdue = within(notices).getByText('Overdue notice to the people who may act').closest('li')!
+    expect(overdue).toHaveTextContent('2 people'); expect(within(overdue).getByText('Told')).toHaveAttribute('data-tone', 'info')
+    const passed = within(notices).getByText('Passed on by a company escalation rule').closest('li')!
+    expect(within(passed).getByText('Nobody could be told')).toHaveAttribute('data-tone', 'warning')
+    expect(passed).toHaveTextContent('Target: role')
+    expect(container.querySelector('[data-tone="success"]')).toBeNull()
+    // Telling changed nothing: the intervention is still open and claimable.
+    expect(screen.getByTestId('intervention')).toHaveAttribute('data-state', 'OPEN')
   })
 
   it('checks the note length from maxNote before sending a person event', async () => {

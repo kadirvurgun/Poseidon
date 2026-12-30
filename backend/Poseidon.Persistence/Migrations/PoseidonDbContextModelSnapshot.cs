@@ -13589,7 +13589,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("InboxNotices", "engagement", t =>
                         {
-                            t.HasCheckConstraint("CK_InboxNotice_Shape", "\"Topic\" IN ('RECORD_RETURNED','RECORD_APPROVED','RECORD_REJECTED','TASK_ASSIGNED','DUE_SOON','DUE_OVERDUE','DUE_REVIEW','DUE_ESCALATED') AND \"RecordKind\" IN ('TENANT_DEFINITION','WORKFLOW_DEFINITION','WORKFLOW_SETTING','RISK_METHOD','RISK_TEMPLATE','RISK_ASSESSMENT','REWARD_DEFINITION','REWARD_REVIEW','REWARD_APPEAL','WORK_PERMIT','SAFETY_EVENT','SAFETY_INVESTIGATION','MOC','INTEGRATION_DEFINITION','HR_LEAVE_REQUEST','HR_CONTRACT','HR_PLACEMENT','HR_EXIT_PLAN','HR_TRANSFER','HR_SHIFT_ROSTER','WORKFLOW_TASK','VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM') AND \"Route\" LIKE '/app/%' AND \"RecipientId\" <> '00000000-0000-0000-0000-000000000000' AND (\"ReadAt\" IS NULL OR \"ReadAt\" >= \"CreatedAt\")");
+                            t.HasCheckConstraint("CK_InboxNotice_Shape", "\"Topic\" IN ('RECORD_RETURNED','RECORD_APPROVED','RECORD_REJECTED','TASK_ASSIGNED','DUE_SOON','DUE_OVERDUE','DUE_REVIEW','DUE_ESCALATED','INTERVENTION_OVERDUE','INTERVENTION_ESCALATED') AND \"RecordKind\" IN ('TENANT_DEFINITION','WORKFLOW_DEFINITION','WORKFLOW_SETTING','RISK_METHOD','RISK_TEMPLATE','RISK_ASSESSMENT','REWARD_DEFINITION','REWARD_REVIEW','REWARD_APPEAL','WORK_PERMIT','SAFETY_EVENT','SAFETY_INVESTIGATION','MOC','INTEGRATION_DEFINITION','HR_LEAVE_REQUEST','HR_CONTRACT','HR_PLACEMENT','HR_EXIT_PLAN','HR_TRANSFER','HR_SHIFT_ROSTER','WORKFLOW_TASK','VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','REMOTE_INTERVENTION') AND \"Route\" LIKE '/app/%' AND \"RecipientId\" <> '00000000-0000-0000-0000-000000000000' AND (\"ReadAt\" IS NULL OR \"ReadAt\" >= \"CreatedAt\")");
                         });
                 });
 
@@ -17052,7 +17052,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("NotificationEscalationRules", "engagement", t =>
                         {
-                            t.HasCheckConstraint("CK_NotificationEscalationRule_Codes", "\"SourceKind\" IN ('MAINTENANCE_DUE','MAINTENANCE_REVIEW_REQUIRED','VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC','ANY') AND \"MinSeverity\" IN ('INFO','WARNING','CRITICAL') AND \"TargetKind\" IN ('ROLE','PERSON') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified')");
+                            t.HasCheckConstraint("CK_NotificationEscalationRule_Codes", "\"SourceKind\" IN ('MAINTENANCE_DUE','MAINTENANCE_REVIEW_REQUIRED','VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC','REMOTE_INTERVENTION','ANY') AND \"MinSeverity\" IN ('INFO','WARNING','CRITICAL') AND \"TargetKind\" IN ('ROLE','PERSON') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified')");
 
                             t.HasCheckConstraint("CK_NotificationEscalationRule_Synthetic", "\"Provenance\" <> 'SyntheticUnverified' OR NOT \"Active\"");
 
@@ -22782,6 +22782,65 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.RemoteInterventionNotice", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("EscalationRuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InterventionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("RaisedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RecipientCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("TargetKind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "InterventionId", "Kind")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "VesselId", "InterventionId");
+
+                    b.ToTable("RemoteInterventionNotices", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_RemoteInterventionNotice_Shape", "\"Kind\" IN ('OVERDUE','ESCALATION') AND \"State\" IN ('RAISED','NO_RECIPIENT') AND \"RecipientCount\" >= 0 AND ((\"State\" = 'RAISED') = (\"RecipientCount\" > 0)) AND \"UpdatedAt\" >= \"RaisedAt\" AND ((\"Kind\" = 'ESCALATION') = (\"EscalationRuleId\" IS NOT NULL AND \"TargetKind\" IN ('ROLE','PERSON'))) AND (\"Kind\" = 'ESCALATION' OR \"TargetKind\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.RemoteOperationEvent", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -22886,6 +22945,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<int>("OpenDelayMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("OpenOn")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -22944,6 +23006,8 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("RemoteOperationProfiles", "operations", t =>
                         {
                             t.HasCheckConstraint("CK_RemoteOperationProfile_Approval", "((\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL)) AND ((\"State\" IN ('ACTIVE','SUPERSEDED','RETIRED')) = (\"ApprovedBy\" IS NOT NULL)) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"DraftedBy\")");
+
+                            t.HasCheckConstraint("CK_RemoteOperationProfile_Delay", "\"OpenDelayMinutes\" BETWEEN 0 AND 1440 AND (\"OpenDelayMinutes\" = 0 OR \"OpenOn\" LIKE '%LINK_LOST%')");
 
                             t.HasCheckConstraint("CK_RemoteOperationProfile_Kind", "\"Kind\" IN ('CONFIGURATION','RETIREMENT') AND (\"Kind\" = 'RETIREMENT' OR \"State\" <> 'RETIRED') AND (\"Kind\" = 'CONFIGURATION' OR \"State\" NOT IN ('ACTIVE','SUPERSEDED'))");
 
@@ -40479,6 +40543,17 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "ItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RemoteInterventionNotice", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.InterventionRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "InterventionId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RemoteInterventionNotice_Intervention");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.RemoteOperationEvent", b =>

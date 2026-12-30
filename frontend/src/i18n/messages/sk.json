@@ -11109,7 +11109,9 @@
         "RECORD_RETURNED": "Vrátené vám",
         "RECORD_APPROVED": "Schválené",
         "RECORD_REJECTED": "Zamietnuté",
-        "TASK_ASSIGNED": "Pridelené vám"
+        "TASK_ASSIGNED": "Pridelené vám",
+        "INTERVENTION_OVERDUE": "Zásah po termíne",
+        "INTERVENTION_ESCALATED": "Zásah vám bol odovzdaný"
       },
       "kinds": {
         "TENANT_DEFINITION": "Číselník alebo pridané polia",
@@ -11132,7 +11134,8 @@
         "HR_EXIT_PLAN": "Plán odchodu",
         "HR_TRANSFER": "Presun",
         "HR_SHIFT_ROSTER": "Rozpis zmien",
-        "WORKFLOW_TASK": "Úloha schválenia"
+        "WORKFLOW_TASK": "Úloha schválenia",
+        "REMOTE_INTERVENTION": "Zásah diaľkovej prevádzky"
       }
     },
     "DailyReportFields_tsx_copy": {
@@ -16012,7 +16015,8 @@
       "tk_ROLE": "Rola",
       "tk_PERSON": "Osoba",
       "noPeople": "Žiadne osoby na výber.",
-      "backToList": "Späť na zoznam"
+      "backToList": "Späť na zoznam",
+      "src_REMOTE_INTERVENTION": "Zásah diaľkovej prevádzky (neprevzatý)"
     },
     "ParameterSettings_tsx_copy": {
       "groups": "Skupiny parametrov",
@@ -17561,7 +17565,26 @@
       "retirementNote": "Schválením tohto konceptu sa záznam vzdialenej prevádzky pre toto plavidlo vypne. Dovtedy platí súčasný profil.",
       "approveRetirement": "Schváliť vypnutie",
       "retired": "Profil bol vyradený; záznam vzdialenej prevádzky je teraz pre toto plavidlo vypnutý.",
-      "retirementPending": "Vypnutie tohto profilu čaká na schválenie druhou osobou."
+      "retirementPending": "Vypnutie tohto profilu čaká na schválenie druhou osobou.",
+      "pendingCount": "Čakajúce straty spojenia",
+      "openDelay": "Čakanie, kým strata spojenia otvorí zásah (min)",
+      "openDelayHint": "0 = ihneď. LINK_LOST otvorí zásah, len ak ten istý zdroj počas tejto doby (podľa svojich hodín) nepošle LINK_RESTORED. Nastavenie zákazníka; schvaľuje sa ako zvyšok profilu.",
+      "openDelayNone": "Ihneď",
+      "v_openDelay": "Čakanie musí byť celé číslo od 0 do 1440.",
+      "v_openDelayRule": "Čakanie vyžaduje pravidlo LINK_LOST.",
+      "opensAt": "Otvorí sa o",
+      "openFromEvent": "Otvoriť zásah",
+      "fromEvent": "Z udalosti",
+      "noticesTitle": "Kto bol upozornený",
+      "noticesHint": "Len upozornenia v aplikácii. Upozornenie nič nepreberá, nerieši ani neoveruje a nie je dôkazom prečítania.",
+      "noticesNone": "Zatiaľ nikto nebol upozornený (nie je po termíne a žiadne pravidlo eskalácie nenastalo).",
+      "notice_OVERDUE": "Upozornenie na prekročenie lehoty osobám, ktoré môžu konať",
+      "notice_ESCALATION": "Odovzdané pravidlom eskalácie spoločnosti",
+      "noticeState_RAISED": "Upozornené",
+      "noticeState_NO_RECIPIENT": "Nikoho nemožno upozorniť",
+      "noticeRecipients": "{{n}} osôb",
+      "target_ROLE": "Cieľ: rola",
+      "target_PERSON": "Cieľ: osoba"
     }
   },
   "pairs": {
