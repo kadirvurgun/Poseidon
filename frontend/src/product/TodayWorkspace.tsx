@@ -136,7 +136,7 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
       </div>
       <p role="status" className={offline ? 'today-offline-note' : 'sr-only'}>{offline ? t.offline : t.stale}</p>
       {/* UAT-QA-031: the composition state stays in the line above; what it is not (readiness, verification, all clear) is in the page's About note. */}
-      <AboutNote language={language}><p>{afterFirstSentence(viewStateText(data.data.viewState, t))}</p>
+      <AboutNote language={language}>{!visibleWarning(data.data.viewState) && <p>{afterFirstSentence(viewStateText(data.data.viewState, t))}</p>}
         {data.data.cards.items.length === 0 && <p>{afterFirstSentence(t.empty)}</p>}<p>{todayAvailabilityNote(language)}</p></AboutNote>
       <TodayOverview data={data.data} language={language}/>
       <div className="today-layout">
@@ -213,11 +213,12 @@ function TodayViewStateNotice({ state, t }: {
     t: Record<keyof typeof copy.en, string>;
 }) {
     const Icon = state === 'Ready' ? Info : TriangleAlert;
-    // UAT-QA-031: the line names the state (its first sentence); the caveat that follows is in the page's About note, so it is
-    // still in the DOM and one press away. A partial or unavailable view is a real state and stays visible with its warning icon.
-    const text = firstSentence(viewStateText(state, t));
+    // UAT-QA-031: for Ready/Empty the line names the state (its first sentence) and the caveat is in the page's About note.
+    // A partial or unavailable view is a real warning: its full text ("absent items do not mean all clear") stays visible.
+    const text = visibleWarning(state) ? viewStateText(state, t) : firstSentence(viewStateText(state, t));
     return <p className="today-view-state" data-view-state={state} tabIndex={0} title={text}><Icon aria-hidden="true"/>{text}</p>;
 }
+const visibleWarning = (state: service.TodayViewState) => state === 'Partial' || state === 'Unavailable';
 const viewStateText = (state: service.TodayViewState, t: Record<keyof typeof copy.en, string>) =>
     state === 'Ready' ? t.viewReady : state === 'Empty' ? t.viewEmpty : state === 'Partial' ? t.viewPartial : t.viewUnavailable;
 function TodayCardSource({ source, language, t }: {

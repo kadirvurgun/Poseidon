@@ -49,7 +49,7 @@ export function FleetSummary({ id, language, vessels, open, columns = [], trunca
   const name = (v: FleetSummaryVessel) => `${v.code} · ${v.name}${v.status === 'Retired' ? ` (${o.retired})` : ''}`
   const unknown = <span className="fleet-summary__unknown" data-state="UNKNOWN">{t.unknown}</span>
   const all = useMemo<GridColumn<FleetSummaryVessel>[]>(() => [
-    { key: 'vessel', header: o.vessel, value: name, sortable: true, keep: true },
+    { key: 'vessel', header: o.vessel, value: name, cell: v => <span className="fleet-summary__vessel">{name(v)}</span>, sortable: true, keep: true },
     { key: 'kind', header: t.kind, value: v => v.kind ?? '', text: v => kindWord(v.kind), cell: v => kindWord(v.kind), sortable: true },
     ...(columns.length ? columns.map(c => ({ key: c.key, header: c.header, value: (v: FleetSummaryVessel) => c.text?.(v) ?? '', text: (v: FleetSummaryVessel) => c.text?.(v) ?? t.unknown,
       cell: (v: FleetSummaryVessel) => c.cell(v) ?? unknown })) : [{ key: 'state', header: t.state, value: () => '', text: () => t.unknown, cell: () => unknown }]),

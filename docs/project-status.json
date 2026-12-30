@@ -1,4 +1,26 @@
 {
+  "uat_qa_open_20261230": {
+    "state": "LOCAL_VALIDATED_PR_PENDING_CI",
+    "branch": "fix/uat-qa-open-20261230",
+    "base": "origin/main@5f163580",
+    "report": "docs/phases/UAT-QA-OPEN-20261230.md",
+    "scope": [
+      "10 open items of the 28.12.2026 UAT audit: QA-007, QA-009, QA-023, QA-031, QA-032, QA-039, QA-048, QA-055, QA-062, permission matrix overflow"
+    ],
+    "verification": {
+      "backend_build": "PASS_0_WARNINGS",
+      "domain": "PASS_3529_OF_3529",
+      "persistence_unit": "PASS_415_OF_415",
+      "api_unit_gate": "PASS_1028_OF_1028",
+      "python_scripts": "PASS_861",
+      "ef_pending_model_changes": "NONE",
+      "tsc": "PASS_EXIT_0",
+      "eslint_all": "PASS_0_WARNINGS",
+      "vitest_full": "PASS_6167_OF_6167",
+      "pg_integration": "DEFERRED_CI",
+      "independent_qa": "ACCEPT_WITH_FIXES_FIXED"
+    }
+  },
   "uat_qa_20261229": {
     "state": "MERGED_DEPLOYED_UAT_NOT_ACCEPTED",
     "branch": "fix/uat-qa-20261229",
