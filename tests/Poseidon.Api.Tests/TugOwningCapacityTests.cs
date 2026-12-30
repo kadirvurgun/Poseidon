@@ -49,11 +49,13 @@ public sealed partial class DirectoryWorkspaceTests
         var s = services.GetRequiredService<FederationSettings>();
         s.Memberships = [s.Memberships[0], ..s.Memberships.Skip(1).Where(m => m.ActorId != s.Memberships[0].ActorId), s.Memberships[0] with { Subject = "fictional-retained-" + Guid.NewGuid().ToString("N") }];
     }
+    // The verification of a document lasts only as long as this appointment. The crew evaluator asks the minimum manning document to last to the end of the
+    // last calendar day of the job (CrewEligibilityEvaluator, DOES_NOT_COVER_WINDOW): one day failed every job that ends after midnight UTC (CI 52630431296).
     private void CapacityHuman(IServiceProvider services, ControlEvidenceDto evidence, ControlEvidenceDto control, bool independent = false, Guid? owningOperation = null, Guid? vessel = null) {
         var s = services.GetRequiredService<FederationSettings>(); var now = DateTimeOffset.UtcNow;
         if (independent) RetainCapacityHuman(services);
         s.Memberships[0] = s.Memberships[0] with { ActorKind = "Human", ActorId = independent ? Guid.NewGuid() : s.Memberships[0].ActorId,
-            HumanAuthorities = (independent ? Array.Empty<HumanAuthority>() : s.Memberships[0].HumanAuthorities.Where(g => g.EvidenceId != evidence.Id)).Concat(new[] { "human.review.submit", "human.verify" }.Select(cap => new HumanAuthority(Guid.NewGuid(), (vessel ?? Tug.Id), evidence.Id, control.Id, owningOperation ?? ReviewOperation, ReviewRole, cap, now.AddDays(-1), now.AddDays(1)))).ToArray() };
+            HumanAuthorities = (independent ? Array.Empty<HumanAuthority>() : s.Memberships[0].HumanAuthorities.Where(g => g.EvidenceId != evidence.Id)).Concat(new[] { "human.review.submit", "human.verify" }.Select(cap => new HumanAuthority(Guid.NewGuid(), (vessel ?? Tug.Id), evidence.Id, control.Id, owningOperation ?? ReviewOperation, ReviewRole, cap, now.AddDays(-1), now.AddDays(3)))).ToArray() };
         CapacityRights(services);
     }
     private async Task<ControlEvidenceDto> CapacitySave(HttpClient c, string route, ControlEvidenceCommand cmd, bool update = false, string? key = null, Guid? vessel = null) {
