@@ -1824,8 +1824,8 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("Evidence", null, "Referenced"), Field("Equipment", null, x.AssetId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
             // RAD-008-S1: closed states, types, origins, rule and revisions only. The class, ROC texts, alarm classes, source, subject, note,
             // reason, action taken and recipient are never copied.
-            RemoteOperationProfile x => new(x.VesselId, x.Id, "RemoteOperationProfile", null, x.Revision, Fields(
-                Field("Revision", null, Number(x.Revision)),
+            RemoteOperationProfile x => new(x.VesselId, x.Id, "RemoteOperationProfile", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)),
                 Field("State", BeforeState("State", Poseidon.Domain.RemoteOperationPolicy.ProfileStates), Closed(x.State, Poseidon.Domain.RemoteOperationPolicy.ProfileStates)),
                 Field("Kind", null, Closed(x.Kind, Poseidon.Domain.RemoteOperationPolicy.ProfileKinds)),
                 Field("OpenOn", null, Poseidon.Domain.RemoteOperationPolicy.ValidOpenOn(x.OpenOn) ? (x.OpenOn.Length == 0 ? "None" : x.OpenOn) : "Unrecognized"),
