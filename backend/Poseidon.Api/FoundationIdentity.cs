@@ -251,6 +251,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "finance.read", "finance.budget.write", "finance.budget.approve", "finance.invoice.write", "finance.invoice.approve", "finance.payment.write", "supplier.portal.manage",
         // NP-14 payroll. Never bundled: wage data has its own rights; the three approvals are decision authorities.
         "payroll.read", "payroll.scale.write", "payroll.scale.approve", "payroll.statement.write", "payroll.statement.approve", "payroll.expense.write", "payroll.expense.approve", "payroll.allotment.manage",
+        // RAD-008-S1 remote / semi-autonomous operations: read, person events and interventions, the four-eyes profile and integration ingestion.
+        "remoteops.read", "remoteops.write", "remoteops.configure", "remoteops.ingest",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();

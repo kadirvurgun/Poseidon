@@ -51367,6 +51367,670 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/remote-operations/{vessel}": {
+      "get": {
+        "tags": [
+          "RemoteOperationEndpoints"
+        ],
+        "description": "Profile state (NOT_CONFIGURED / PENDING_APPROVAL / ACTIVE, never shown as normal without an approved profile), the latest 50 events and up to 50 interventions (live first). Overdue is derived.",
+        "operationId": "RemoteOperationOverview",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationOverview"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/interventions/{id}": {
+      "get": {
+        "tags": [
+          "RemoteOperationEndpoints"
+        ],
+        "operationId": "RemoteOperationInterventionRead",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationInterventionOutcome"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/profiles": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Saves a new DRAFT revision of the vessel's remote operation profile (remoteops.configure). A newer draft discards the open one (DraftVersion required). Idempotency-Key.",
+        "operationId": "RemoteOperationProfileDraftSave",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationProfileDraftCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationProfileOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/profiles/{id}/approve": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "A second person (remoteops.configure, not the author: 403 separation_of_duties) makes the draft ACTIVE; the previous ACTIVE revision becomes SUPERSEDED.",
+        "operationId": "RemoteOperationProfileApprove",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationProfileApproveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationProfileOutcome"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/events": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "A person records an OPERATOR_NOTE or declares a MODE_CHANGE / CONTROL_HANDOVER (remoteops.write). 422 remote_operations_not_configured without an ACTIVE profile. Events are append-only. Idempotency-Key.",
+        "operationId": "RemoteOperationEventRecord",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationEventCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationEventOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/events/ingest": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel.",
+        "operationId": "RemoteOperationEventIngest",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationIngestCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationEventOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/interventions": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "A person opens an intervention (remoteops.write), optionally from a recorded event. DueAt = now + the ACTIVE profile's response minutes.",
+        "operationId": "RemoteOperationInterventionOpen",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationInterventionOpenCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationInterventionOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/interventions/{id}/claim": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "A person takes an OPEN intervention. Of two concurrent claims exactly one wins; the other gets 409 version_conflict.",
+        "operationId": "RemoteOperationInterventionClaim",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationInterventionClaimCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationInterventionOutcome"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/interventions/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "The claimant resolves the intervention with a reason and the action taken (both required, 400 invalid_request when blank; another person 403 intervention_claimant_required).",
+        "operationId": "RemoteOperationInterventionResolve",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationInterventionResolveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationInterventionOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/remote-operations/{vessel}/interventions/{id}/handover": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "The claimant hands the intervention over with a reason and a free-text recipient (both required).",
+        "operationId": "RemoteOperationInterventionHandOver",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationInterventionHandOverCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationInterventionOutcome"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/maintenance-plan/{vessel}/{id}/postponements": {
       "get": {
         "tags": [
@@ -145144,6 +145808,747 @@
           }
         }
       },
+      "RemoteOperationEventCommand": {
+        "required": [
+          "id",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "subjectCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceTime": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "interventionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoteOperationEventDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "type",
+          "origin",
+          "source",
+          "externalId",
+          "subjectCode",
+          "note",
+          "sourceTime",
+          "receivedAt",
+          "recordedBy",
+          "interventionId",
+          "openedInterventionId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "externalId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subjectCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recordedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interventionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "openedInterventionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "RemoteOperationEventOutcome": {
+        "required": [
+          "event",
+          "intervention"
+        ],
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/RemoteOperationEventDto"
+          },
+          "intervention": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RemoteOperationInterventionDto"
+              }
+            ]
+          }
+        }
+      },
+      "RemoteOperationIngestCommand": {
+        "required": [
+          "source",
+          "externalId",
+          "type",
+          "sourceTime"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "sourceTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subjectCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoteOperationInterventionClaimCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoteOperationInterventionDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "state",
+          "trigger",
+          "summary",
+          "openingEventId",
+          "openingType",
+          "openingSource",
+          "openingSubject",
+          "profileId",
+          "profileRevision",
+          "openedBy",
+          "openedAt",
+          "dueAt",
+          "overdue",
+          "claimedBy",
+          "claimedAt",
+          "closedBy",
+          "closedAt",
+          "reason",
+          "actionTaken",
+          "recipient",
+          "revision",
+          "version",
+          "canClaim",
+          "canClose"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openingEventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "openingType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openingSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openingSubject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "profileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profileRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "claimedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "claimedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actionTaken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipient": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canClaim": {
+            "type": "boolean"
+          },
+          "canClose": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RemoteOperationInterventionHandOverCommand": {
+        "required": [
+          "expectedVersion",
+          "reason",
+          "recipient"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoteOperationInterventionOpenCommand": {
+        "required": [
+          "id",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoteOperationInterventionOutcome": {
+        "required": [
+          "intervention",
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "intervention": {
+            "$ref": "#/components/schemas/RemoteOperationInterventionDto"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemoteOperationEventDto"
+            }
+          }
+        }
+      },
+      "RemoteOperationInterventionResolveCommand": {
+        "required": [
+          "expectedVersion",
+          "reason",
+          "actionTaken"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actionTaken": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoteOperationOverview": {
+        "required": [
+          "vesselId",
+          "state",
+          "active",
+          "draft",
+          "events",
+          "interventions",
+          "openInterventions",
+          "overdueInterventions",
+          "canWrite",
+          "canConfigure",
+          "canApprove",
+          "eventTypes",
+          "personEventTypes",
+          "openingTypes",
+          "maxNote",
+          "now"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "active": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RemoteOperationProfileDto"
+              }
+            ]
+          },
+          "draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RemoteOperationProfileDto"
+              }
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemoteOperationEventDto"
+            }
+          },
+          "interventions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemoteOperationInterventionDto"
+            }
+          },
+          "openInterventions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdueInterventions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canConfigure": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "eventTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "personEventTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "openingTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxNote": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RemoteOperationProfileApproveCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoteOperationProfileDraftCommand": {
+        "required": [
+          "id",
+          "autonomyClass",
+          "openOn",
+          "responseMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "autonomyClass": {
+            "type": "string"
+          },
+          "openOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "responseMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alarmClasses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "rocName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rocIdentifier": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rocContact": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "draftVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RemoteOperationProfileDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "revision",
+          "state",
+          "autonomyClass",
+          "rocName",
+          "rocIdentifier",
+          "rocContact",
+          "openOn",
+          "alarmClasses",
+          "responseMinutes",
+          "draftedBy",
+          "draftedAt",
+          "approvedBy",
+          "approvedAt",
+          "version",
+          "provenance"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "autonomyClass": {
+            "type": "string"
+          },
+          "rocName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rocIdentifier": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rocContact": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alarmClasses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "responseMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "draftedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "provenance": {
+            "type": "string"
+          }
+        }
+      },
+      "RemoteOperationProfileOutcome": {
+        "required": [
+          "profile"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/RemoteOperationProfileDto"
+          }
+        }
+      },
       "RenewalCapabilitiesDto": {
         "required": [
           "vesselId",
@@ -185764,6 +187169,9 @@
     },
     {
       "name": "PhotoNameplateEndpoints"
+    },
+    {
+      "name": "RemoteOperationEndpoints"
     },
     {
       "name": "MaintenancePostponementEndpoints"

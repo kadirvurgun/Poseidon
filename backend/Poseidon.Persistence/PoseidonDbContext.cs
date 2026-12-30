@@ -366,6 +366,10 @@ public sealed class PoseidonDbContext(
     public DbSet<PhotoReadingDraft> PhotoReadingDrafts => Set<PhotoReadingDraft>();
     public DbSet<PhotoDefectDraft> PhotoDefectDrafts => Set<PhotoDefectDraft>();
     public DbSet<PhotoNameplateDraft> PhotoNameplateDrafts => Set<PhotoNameplateDraft>();
+    // RAD-008-S1 remote / semi-autonomous operations.
+    public DbSet<RemoteOperationProfile> RemoteOperationProfiles => Set<RemoteOperationProfile>();
+    public DbSet<RemoteOperationEvent> RemoteOperationEvents => Set<RemoteOperationEvent>();
+    public DbSet<InterventionRequest> InterventionRequests => Set<InterventionRequest>();
     public DbSet<ReadinessChange> ReadinessChanges => Set<ReadinessChange>();
     public DbSet<ReadinessConfirmation> ReadinessConfirmations => Set<ReadinessConfirmation>();
     public DbSet<MaintenancePostponement> MaintenancePostponements => Set<MaintenancePostponement>();
@@ -1023,6 +1027,7 @@ public sealed class PoseidonDbContext(
         PmsStorage.Configure(model);
         PhotoDefectStorage.Configure(model); // RAD-007-S2
         PhotoNameplateStorage.Configure(model); // RAD-007-S3
+        RemoteOperationStorage.Configure(model); // RAD-008-S1
         ReadinessChangeStorage.Configure(model);
         model.Entity<MeasurementPoint>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementPointRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1030,6 +1035,9 @@ public sealed class PoseidonDbContext(
         model.Entity<PhotoReadingDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PhotoDefectDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PhotoNameplateDraft>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<RemoteOperationProfile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<RemoteOperationEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<InterventionRequest>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessChange>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ReadinessConfirmation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePostponement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1743,6 +1751,7 @@ public sealed class PoseidonDbContext(
         PmsStorage.Guard(changes);
         PhotoDefectStorage.Guard(changes);
         PhotoNameplateStorage.Guard(changes);
+        RemoteOperationStorage.Guard(changes);
         ReadinessChangeStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);

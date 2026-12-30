@@ -153,9 +153,11 @@ public sealed partial class DirectoryWorkspaceTests
         // VDR phases 2-3 add 5: setting propose and decision, automatic intake and its decision (4 critical) and the AI draft summary (observation).
         // REST-BACKEND-20261224 adds 2 critical: the master's authorization to sign rest records on behalf of the master and its revocation (MLC A2.3.12).
         // RAD-007-S1, S2 and S3 each add 4 critical (photo reading, defect and nameplate draft create, ask, confirm, reject).
-        Assert.Equal(802, observed.Count);
-        Assert.Equal(755, observed.Count(x => x.IsCritical));
-        Assert.Equal(790, S1SecurityContract.CriticalOperationIds.Count);
+        // RAD-008-S1 adds 8 critical: remote operation profile draft and four-eyes approval, a person's event, integration ingestion,
+        // intervention open, claim, resolve and hand-over.
+        Assert.Equal(810, observed.Count);
+        Assert.Equal(763, observed.Count(x => x.IsCritical));
+        Assert.Equal(798, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(47, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

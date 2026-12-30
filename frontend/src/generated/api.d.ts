@@ -17514,6 +17514,175 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/remote-operations/{vessel}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Profile state (NOT_CONFIGURED / PENDING_APPROVAL / ACTIVE, never shown as normal without an approved profile), the latest 50 events and up to 50 interventions (live first). Overdue is derived. */
+        get: operations["RemoteOperationOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/interventions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RemoteOperationInterventionRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Saves a new DRAFT revision of the vessel's remote operation profile (remoteops.configure). A newer draft discards the open one (DraftVersion required). Idempotency-Key. */
+        post: operations["RemoteOperationProfileDraftSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/profiles/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A second person (remoteops.configure, not the author: 403 separation_of_duties) makes the draft ACTIVE; the previous ACTIVE revision becomes SUPERSEDED. */
+        post: operations["RemoteOperationProfileApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A person records an OPERATOR_NOTE or declares a MODE_CHANGE / CONTROL_HANDOVER (remoteops.write). 422 remote_operations_not_configured without an ACTIVE profile. Events are append-only. Idempotency-Key. */
+        post: operations["RemoteOperationEventRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/events/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel. */
+        post: operations["RemoteOperationEventIngest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/interventions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A person opens an intervention (remoteops.write), optionally from a recorded event. DueAt = now + the ACTIVE profile's response minutes. */
+        post: operations["RemoteOperationInterventionOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/interventions/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A person takes an OPEN intervention. Of two concurrent claims exactly one wins; the other gets 409 version_conflict. */
+        post: operations["RemoteOperationInterventionClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/interventions/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The claimant resolves the intervention with a reason and the action taken (both required, 400 invalid_request when blank; another person 403 intervention_claimant_required). */
+        post: operations["RemoteOperationInterventionResolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-operations/{vessel}/interventions/{id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The claimant hands the intervention over with a reason and a free-text recipient (both required). */
+        post: operations["RemoteOperationInterventionHandOver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maintenance-plan/{vessel}/{id}/postponements": {
         parameters: {
             query?: never;
@@ -39855,6 +40024,193 @@ export interface components {
             /** Format: int32 */
             badActorRank: null | number;
             missingReasons: string[];
+        };
+        RemoteOperationEventCommand: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            subjectCode?: null | string;
+            note?: null | string;
+            /** Format: date-time */
+            sourceTime?: null | string;
+            /** Format: uuid */
+            interventionId?: null | string;
+        };
+        RemoteOperationEventDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            type: string;
+            origin: string;
+            source: null | string;
+            externalId: null | string;
+            subjectCode: null | string;
+            note: null | string;
+            /** Format: date-time */
+            sourceTime: string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: uuid */
+            recordedBy: string;
+            /** Format: uuid */
+            interventionId: null | string;
+            /** Format: uuid */
+            openedInterventionId: null | string;
+        };
+        RemoteOperationEventOutcome: {
+            event: components["schemas"]["RemoteOperationEventDto"];
+            intervention: null | components["schemas"]["RemoteOperationInterventionDto"];
+        };
+        RemoteOperationIngestCommand: {
+            source: string;
+            externalId: string;
+            type: string;
+            /** Format: date-time */
+            sourceTime: string;
+            subjectCode?: null | string;
+            note?: null | string;
+        };
+        RemoteOperationInterventionClaimCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        RemoteOperationInterventionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            state: string;
+            trigger: string;
+            summary: null | string;
+            /** Format: uuid */
+            openingEventId: null | string;
+            openingType: null | string;
+            openingSource: null | string;
+            openingSubject: null | string;
+            /** Format: uuid */
+            profileId: string;
+            /** Format: int64 */
+            profileRevision: number;
+            /** Format: uuid */
+            openedBy: string;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: date-time */
+            dueAt: string;
+            overdue: boolean;
+            /** Format: uuid */
+            claimedBy: null | string;
+            /** Format: date-time */
+            claimedAt: null | string;
+            /** Format: uuid */
+            closedBy: null | string;
+            /** Format: date-time */
+            closedAt: null | string;
+            reason: null | string;
+            actionTaken: null | string;
+            recipient: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            canClaim: boolean;
+            canClose: boolean;
+        };
+        RemoteOperationInterventionHandOverCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+            recipient: string;
+        };
+        RemoteOperationInterventionOpenCommand: {
+            /** Format: uuid */
+            id: string;
+            summary: string;
+            /** Format: uuid */
+            eventId?: null | string;
+        };
+        RemoteOperationInterventionOutcome: {
+            intervention: components["schemas"]["RemoteOperationInterventionDto"];
+            events: components["schemas"]["RemoteOperationEventDto"][];
+        };
+        RemoteOperationInterventionResolveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+            actionTaken: string;
+        };
+        RemoteOperationOverview: {
+            /** Format: uuid */
+            vesselId: string;
+            state: string;
+            active: null | components["schemas"]["RemoteOperationProfileDto"];
+            draft: null | components["schemas"]["RemoteOperationProfileDto"];
+            events: components["schemas"]["RemoteOperationEventDto"][];
+            interventions: components["schemas"]["RemoteOperationInterventionDto"][];
+            /** Format: int32 */
+            openInterventions: number;
+            /** Format: int32 */
+            overdueInterventions: number;
+            canWrite: boolean;
+            canConfigure: boolean;
+            canApprove: boolean;
+            eventTypes: string[];
+            personEventTypes: string[];
+            openingTypes: string[];
+            /** Format: int32 */
+            maxNote: number;
+            /** Format: date-time */
+            now: string;
+        };
+        RemoteOperationProfileApproveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        RemoteOperationProfileDraftCommand: {
+            /** Format: uuid */
+            id: string;
+            autonomyClass: string;
+            openOn: string[];
+            /** Format: int32 */
+            responseMinutes: number;
+            alarmClasses?: null | string[];
+            rocName?: null | string;
+            rocIdentifier?: null | string;
+            rocContact?: null | string;
+            /** Format: uint32 */
+            draftVersion?: null | number;
+        };
+        RemoteOperationProfileDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            autonomyClass: string;
+            rocName: null | string;
+            rocIdentifier: null | string;
+            rocContact: null | string;
+            openOn: string[];
+            alarmClasses: string[];
+            /** Format: int32 */
+            responseMinutes: number;
+            /** Format: uuid */
+            draftedBy: string;
+            /** Format: date-time */
+            draftedAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: uint32 */
+            version: number;
+            provenance: string;
+        };
+        RemoteOperationProfileOutcome: {
+            profile: components["schemas"]["RemoteOperationProfileDto"];
         };
         RenewalCapabilitiesDto: {
             /** Format: uuid */
@@ -87478,6 +87834,452 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationOverview"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationInterventionRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationInterventionOutcome"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationProfileDraftSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationProfileDraftCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationProfileOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationProfileApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationProfileApproveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationProfileOutcome"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationEventRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationEventCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationEventOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationEventIngest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationIngestCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationEventOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationInterventionOpen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationInterventionOpenCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationInterventionOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationInterventionClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationInterventionClaimCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationInterventionOutcome"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationInterventionResolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationInterventionResolveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationInterventionOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationInterventionHandOver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationInterventionHandOverCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationInterventionOutcome"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

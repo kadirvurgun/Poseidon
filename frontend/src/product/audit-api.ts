@@ -166,6 +166,8 @@ const auditCapabilities = new Set([
   'vdr.profile.read', 'vdr.profile.edit', 'vdr.applicability.assess', 'vdr.task.open', 'vdr.task.report', 'vdr.task.verify', 'vdr.package.import', 'vdr.timeline.read', 'vdr.finding.draft', 'vdr.dashboard.read', 'vdr.exception.review',
   // PS-VDR-AN-01 G22 phases 2-3: automation setting proposal and second-person approval.
   'vdr.settings.draft', 'vdr.settings.approve',
+  // RAD-008-S1: remote operation events, interventions, profile and integration ingestion.
+  'remoteops.read', 'remoteops.write', 'remoteops.configure', 'remoteops.ingest',
 ])
 /** Closed server permission vocabulary (read-only view for tests and diagnostics). */
 export const knownAuditCapabilities: ReadonlySet<string> = auditCapabilities

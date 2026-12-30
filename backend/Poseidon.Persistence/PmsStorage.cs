@@ -143,7 +143,10 @@ internal static class PmsStorage
     internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide", "ReadinessChangeConfirm",
         "PhotoReadingDraftCreate", "PhotoReadingDraftConfirm", "PhotoReadingDraftReject",
         "PhotoDefectDraftCreate", "PhotoDefectDraftConfirm", "PhotoDefectDraftReject",
-        "PhotoNameplateDraftCreate", "PhotoNameplateDraftConfirm", "PhotoNameplateDraftReject"];
+        "PhotoNameplateDraftCreate", "PhotoNameplateDraftConfirm", "PhotoNameplateDraftReject",
+        // RAD-008-S1 remote operations.
+        "RemoteOperationProfileDraftSave", "RemoteOperationProfileApprove", "RemoteOperationEventRecord", "RemoteOperationEventIngest",
+        "RemoteOperationInterventionOpen", "RemoteOperationInterventionClaim", "RemoteOperationInterventionResolve", "RemoteOperationInterventionHandOver"];
 
     internal static void Configure(ModelBuilder model)
     {

@@ -1822,6 +1822,24 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
                 Field("AppliedFields", null, x.AppliedFields == null ? null : Poseidon.Domain.PhotoNameplatePolicy.ValidApplied(x.AppliedFields) ? (x.AppliedFields.Length == 0 ? "None" : x.AppliedFields) : "Unrecognized"),
                 Field("Task", null, Closed(x.Task, Poseidon.Domain.PhotoNameplatePolicy.Tasks)), Field("Suggestion", null, null, "ValuesWithheld"),
                 Field("Evidence", null, "Referenced"), Field("Equipment", null, x.AssetId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
+            // RAD-008-S1: closed states, types, origins, rule and revisions only. The class, ROC texts, alarm classes, source, subject, note,
+            // reason, action taken and recipient are never copied.
+            RemoteOperationProfile x => new(x.VesselId, x.Id, "RemoteOperationProfile", null, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.RemoteOperationPolicy.ProfileStates), Closed(x.State, Poseidon.Domain.RemoteOperationPolicy.ProfileStates)),
+                Field("OpenOn", null, Poseidon.Domain.RemoteOperationPolicy.ValidOpenOn(x.OpenOn) ? (x.OpenOn.Length == 0 ? "None" : x.OpenOn) : "Unrecognized"),
+                Field("AlarmClasses", null, x.AlarmClasses.Length == 0 ? "None" : "Listed"), Field("ResponseMinutes", null, Number(x.ResponseMinutes)),
+                Field("Declaration", null, null, "ValuesWithheld"), Field("Approval", null, x.ApprovedBy == null ? "None" : "Recorded"), Field("Binding", null, "OwnerReference"))),
+            RemoteOperationEvent x => new(x.VesselId, x.Id, "RemoteOperationEvent", null, null, Fields(
+                Field("Type", null, Closed(x.Type, Poseidon.Domain.RemoteOperationPolicy.EventTypes)),
+                Field("Origin", null, Closed(x.Origin, Poseidon.Domain.RemoteOperationPolicy.Origins)),
+                Field("Content", null, null, "ValuesWithheld"), Field("Intervention", null, x.InterventionId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
+            InterventionRequest x => new(x.VesselId, x.Id, "InterventionRequest", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.RemoteOperationPolicy.InterventionStates), Closed(x.State, Poseidon.Domain.RemoteOperationPolicy.InterventionStates)),
+                Field("Trigger", null, Closed(x.Trigger, Poseidon.Domain.RemoteOperationPolicy.Triggers)),
+                Field("OpeningType", null, x.OpeningType == null ? "None" : Closed(x.OpeningType, Poseidon.Domain.RemoteOperationPolicy.EventTypes)),
+                Field("Decision", null, null, "ValuesWithheld"), Field("Profile", null, "Referenced"), Field("Binding", null, "OwnerReference"))),
             PmsCommandReceipt c => new(c.VesselId, c.ResourceId, "PmsCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, PmsStorage.Operations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null

@@ -53,6 +53,8 @@ public static class SecurityEventCodes
         "PhotoDefectRead", "PhotoDefectCommand", "PhotoDefectVision", "PhotoDefectSend",
         // RAD-007-S3 photo nameplate drafts: the same four steps.
         "PhotoNameplateRead", "PhotoNameplateCommand", "PhotoNameplateVision", "PhotoNameplateSend",
+        // RAD-008-S1 remote operations: overview/intervention read, person commands, profile configuration and integration ingestion.
+        "RemoteOperationRead", "RemoteOperationCommand", "RemoteOperationConfigure", "RemoteOperationIngest",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "VdrRead", "VdrCommand", "VdrAiSummary", "VdrAiSend", "DueNoticeRead", "DueNoticeCommand", "WebPushRead", "WebPushCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
         "TugAssignmentRead", "TugAssignmentCommand", "TugReadinessRead", "TugReadinessDecision", "TugEquipmentRead", "TugEquipmentCommand", "TugCrewReadinessRead",
         "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead", "PermitRead", "PermitCommand",
@@ -315,6 +317,8 @@ public static class SecurityEventCodes
         .. Poseidon.Domain.PhotoDefectPolicy.Codes, .. Poseidon.Domain.PhotoDefectPolicy.SentCodes,
         // RAD-007-S3: photo nameplate refusals and draft results (never a plate value).
         .. Poseidon.Domain.PhotoNameplatePolicy.Codes, .. Poseidon.Domain.PhotoNameplatePolicy.SentCodes,
+        // RAD-008-S1: remote operation refusals (never a note, a name or a source text).
+        .. Poseidon.Domain.RemoteOperationPolicy.Codes,
         // UXF-05 integration profile refusals and connection test results (closed codes, never a message of the other side).
         .. Poseidon.Domain.IntegrationProfilePolicy.AuditCodes, .. Poseidon.Domain.IntegrationProfilePolicy.ResultCodes,
         // UXF-10 notification escalation rule refusals.

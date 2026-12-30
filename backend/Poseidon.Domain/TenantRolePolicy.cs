@@ -50,7 +50,7 @@ public static partial class TenantRolePolicy
         ("notification.", "today"), ("workspace.", "today"), ("ai.", "today"), ("improvement.", "today"), ("reward.", "today"), ("document.acknowledge", "today"),
         ("directory.", "fleet"), ("tug.", "fleet"), ("file.", "fleet"),
         ("operations.", "operations"), ("daily.", "operations"), ("departure.", "operations"), ("cargo.", "operations"), ("emergency.", "operations"),
-        ("env.", "operations"), ("voice.", "operations"),
+        ("env.", "operations"), ("voice.", "operations"), ("remoteops.", "operations"),
         ("hse.ptw.", "safety-permit"), ("hse.simops.", "safety-permit"), ("hse.high_risk_work.", "safety-permit"),
         ("hse.", "safety-risk"), ("incident.", "safety-risk"), ("vdr.", "safety-risk"),
         ("equipment.", "technical"), ("maintenance.", "technical"), ("workorder.", "technical"), ("defect.", "technical"), ("service.", "technical"),
@@ -77,7 +77,7 @@ public static partial class TenantRolePolicy
     private static readonly HashSet<string> SensitiveReads = new(["document.restricted.download", "hse.safety_event.identity.read", "crew.profile.medical.read",
         "crew.identity.read", "hr.legal_entity.identifier.read", "hr.contract.document.read"], StringComparer.Ordinal);
     private static readonly HashSet<string> ManageSuffixes = new(["manage", "govern", "eligible", "owner", "edit", "evaluate", "convert", "hold", "resolve",
-        "draft", "assign"], StringComparer.Ordinal);
+        "draft", "assign", "configure", "ingest"], StringComparer.Ordinal);
     private static readonly HashSet<string> ManageSegments = new(["template", "method", "type", "catalog", "rule", "mapping", "connector", "retention",
         "legal_entity", "organization", "position", "program", "balance"], StringComparer.Ordinal);
 
