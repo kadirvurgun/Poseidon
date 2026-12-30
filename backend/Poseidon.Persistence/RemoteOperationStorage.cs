@@ -12,6 +12,8 @@ public sealed class RemoteOperationProfile : ITenantEntity
     public Guid Id { get; set; }
     public long Revision { get; set; }
     public string State { get; set; } = "DRAFT";
+    // CONFIGURATION (becomes ACTIVE) or RETIREMENT (switches the feature off; keeps the retired content for the record).
+    public string Kind { get; set; } = "CONFIGURATION";
     public string AutonomyClass { get; set; } = "";
     public string? RocName { get; set; }
     public string? RocIdentifier { get; set; }
@@ -84,19 +86,23 @@ internal static class RemoteOperationStorage
     {
         model.Entity<RemoteOperationProfile>(b => {
             b.ToTable("RemoteOperationProfiles", "operations", t => {
-                t.HasCheckConstraint("CK_RemoteOperationProfile_State", "\"State\" IN ('DRAFT','ACTIVE','SUPERSEDED','DISCARDED') AND \"Revision\" > 0 AND " +
+                t.HasCheckConstraint("CK_RemoteOperationProfile_State", "\"State\" IN ('DRAFT','ACTIVE','SUPERSEDED','DISCARDED','RETIRED') AND \"Revision\" > 0 AND " +
                     "\"Provenance\" = 'UserDeclaredUnverified' AND \"ResponseMinutes\" BETWEEN 1 AND 1440 AND length(btrim(\"AutonomyClass\")) > 0");
                 t.HasCheckConstraint("CK_RemoteOperationProfile_Rule", "\"OpenOn\" IN ('','LINK_LOST','ALARM_RAISED','LINK_LOST,ALARM_RAISED') AND " +
                     "(\"AlarmClasses\" = '' OR \"OpenOn\" LIKE '%ALARM_RAISED%')");
                 // Approval is recorded once, by another person than the author, and stays on a superseded revision.
                 t.HasCheckConstraint("CK_RemoteOperationProfile_Approval", "((\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL)) AND " +
-                    "((\"State\" IN ('ACTIVE','SUPERSEDED')) = (\"ApprovedBy\" IS NOT NULL)) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"DraftedBy\")");
+                    "((\"State\" IN ('ACTIVE','SUPERSEDED','RETIRED')) = (\"ApprovedBy\" IS NOT NULL)) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"DraftedBy\")");
+                // A retirement is never ACTIVE; a configuration is never RETIRED.
+                t.HasCheckConstraint("CK_RemoteOperationProfile_Kind", "\"Kind\" IN ('CONFIGURATION','RETIREMENT') AND " +
+                    "(\"Kind\" = 'RETIREMENT' OR \"State\" <> 'RETIRED') AND (\"Kind\" = 'CONFIGURATION' OR \"State\" NOT IN ('ACTIVE','SUPERSEDED'))");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.Revision }).IsUnique();
-            b.HasIndex(x => new { x.TenantId, x.VesselId }).IsUnique().HasFilter("\"State\" = 'DRAFT'").HasDatabaseName("IX_RemoteOperationProfiles_OneDraft");
-            b.HasIndex(x => new { x.TenantId, x.VesselId }).IsUnique().HasFilter("\"State\" = 'ACTIVE'").HasDatabaseName("IX_RemoteOperationProfiles_OneActive");
-            b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.AutonomyClass).HasMaxLength(64); b.Property(x => x.RocName).HasMaxLength(120);
+            // QA S1 M3: two indexes on the same columns need named index definitions (an unnamed second HasIndex replaces the first).
+            b.HasIndex(x => new { x.TenantId, x.VesselId }, "IX_RemoteOperationProfiles_OneDraft").IsUnique().HasFilter("\"State\" = 'DRAFT'");
+            b.HasIndex(x => new { x.TenantId, x.VesselId }, "IX_RemoteOperationProfiles_OneActive").IsUnique().HasFilter("\"State\" = 'ACTIVE'");
+            b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Kind).HasMaxLength(16); b.Property(x => x.AutonomyClass).HasMaxLength(64); b.Property(x => x.RocName).HasMaxLength(120);
             b.Property(x => x.RocIdentifier).HasMaxLength(120); b.Property(x => x.RocContact).HasMaxLength(200); b.Property(x => x.OpenOn).HasMaxLength(32);
             b.Property(x => x.AlarmClasses).HasMaxLength(1300); b.Property(x => x.Provenance).HasMaxLength(40); b.Property(x => x.Version).IsRowVersion();
             b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).HasConstraintName("FK_RemoteOperationProfile_Vessel").OnDelete(DeleteBehavior.Restrict);
@@ -150,10 +156,11 @@ internal static class RemoteOperationStorage
     private static bool Changed(EntityEntry e, params string[] allowed) => e.Properties.Any(p => p.IsModified && !allowed.Contains(p.Metadata.Name));
     private static (string From, string To) Step(EntityEntry e) => ((string)e.Property("State").OriginalValue!, (string)e.Property("State").CurrentValue!);
 
-    // A profile revision is never deleted and its content never changes: DRAFT -> ACTIVE (with its approval), DRAFT -> DISCARDED, ACTIVE -> SUPERSEDED.
+    // A profile revision is never deleted and its content never changes: DRAFT -> ACTIVE or RETIRED (with its approval), DRAFT -> DISCARDED,
+    // ACTIVE -> SUPERSEDED.
     internal static bool ProfileStep(EntityEntry e) => Step(e) switch
     {
-        ("DRAFT", "ACTIVE") => !Changed(e, "State", "ApprovedBy", "ApprovedAt"),
+        ("DRAFT", "ACTIVE") or ("DRAFT", "RETIRED") => !Changed(e, "State", "ApprovedBy", "ApprovedAt"),
         ("DRAFT", "DISCARDED") or ("ACTIVE", "SUPERSEDED") => !Changed(e, "State"),
         _ => false,
     };
@@ -176,7 +183,7 @@ internal static class RemoteOperationStorage
         if (changes.Any(e => e.Entity is RemoteOperationEvent && e.State != EntityState.Added))
             throw new InvalidOperationException("A remote operation event is append-only; a correction is a new event.");
         if (changes.Any(e => e.Entity is RemoteOperationProfile && (e.State == EntityState.Deleted || e.State == EntityState.Modified && !ProfileStep(e))))
-            throw new InvalidOperationException("A remote operation profile revision is immutable; it is approved, discarded or superseded once.");
+            throw new InvalidOperationException("A remote operation profile revision is immutable; it is approved, retired, discarded or superseded once.");
         if (changes.Any(e => e.Entity is InterventionRequest && (e.State == EntityState.Deleted || e.State == EntityState.Modified && !InterventionStep(e))))
             throw new InvalidOperationException("An intervention request is claimed once and closed once by its claimant; its opening is immutable.");
     }

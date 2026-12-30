@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-
 namespace Poseidon.Domain;
 
 // RAD-008-S1 (po-rad-20261210.md:16; design note docs/analysis/rad-008-remote-operations-20261230.md §2, §3, §6): records the operation events of a
@@ -12,8 +9,13 @@ public static class RemoteOperationPolicy
     public const string ReadPermission = "remoteops.read", WritePermission = "remoteops.write", ConfigurePermission = "remoteops.configure", IngestPermission = "remoteops.ingest";
 
     // Profile revisions: one DRAFT and one ACTIVE per vessel at most. A new approved revision supersedes the active one; a newer draft discards the open one.
-    public const string Draft = "DRAFT", Active = "ACTIVE", Superseded = "SUPERSEDED", Discarded = "DISCARDED";
-    public static readonly string[] ProfileStates = [Draft, Active, Superseded, Discarded];
+    // QA S1 m6: a RETIREMENT draft, approved by a second person, supersedes the active revision and is kept as RETIRED: the feature is off again.
+    public const string Draft = "DRAFT", Active = "ACTIVE", Superseded = "SUPERSEDED", Discarded = "DISCARDED", Retired = "RETIRED";
+    public static readonly string[] ProfileStates = [Draft, Active, Superseded, Discarded, Retired];
+    public const string ConfigurationKind = "CONFIGURATION", RetirementKind = "RETIREMENT";
+    public static readonly string[] ProfileKinds = [ConfigurationKind, RetirementKind];
+    // The state an approved draft of this kind takes.
+    public static string Approved(string kind) => kind == RetirementKind ? Retired : Active;
 
     // What the vessel screen shows: without an ACTIVE profile the feature is off (also while a draft waits for approval).
     public const string NotConfigured = "NOT_CONFIGURED", PendingApproval = "PENDING_APPROVAL", Configured = "ACTIVE";
@@ -49,8 +51,8 @@ public static class RemoteOperationPolicy
     // Closed refusal codes (SecurityEventCodes lists them; never a note, a name or a source text).
     public const string NotConfiguredCode = "remote_operations_not_configured", ProfileNotDraft = "remote_profile_not_draft", EventConflict = "remote_event_conflict",
         InterventionNotOpen = "intervention_not_open", InterventionNotClaimed = "intervention_not_claimed", ClaimantRequired = "intervention_claimant_required",
-        SeparationOfDuties = "separation_of_duties";
-    public static readonly string[] Codes = [NotConfiguredCode, ProfileNotDraft, EventConflict, InterventionNotOpen, InterventionNotClaimed, ClaimantRequired];
+        SeparationOfDuties = "separation_of_duties", IntegrationActorRequired = "integration_actor_required";
+    public static readonly string[] Codes = [NotConfiguredCode, ProfileNotDraft, EventConflict, InterventionNotOpen, InterventionNotClaimed, ClaimantRequired, IntegrationActorRequired];
 
     // A code chosen by the customer or the source: letters, digits and _ . : - only, 1..64 characters, never starting with a separator.
     public static bool Code(string? value) => value is { Length: > 0 and <= MaxCode } && char.IsAsciiLetterOrDigit(value[0]) &&
@@ -122,13 +124,10 @@ public static class RemoteOperationPolicy
         return errors;
     }
 
-    // An integration event has one stable id per vessel, source and external id: the same external event twice is the same row.
-    public static Guid IngestId(Guid vessel, string? source, string? externalId)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"remoteops|{vessel:D}|{source}|{externalId}"));
-        var bytes = hash[..16]; bytes[7] = (byte)((bytes[7] & 0x0F) | 0x50); bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80);
-        return new Guid(bytes);
-    }
+    // QA S1 M2: source clocks send any offset; the stored time is the same instant in UTC (PostgreSQL timestamptz takes UTC only).
+    public static DateTimeOffset Utc(DateTimeOffset value) => value.ToUniversalTime();
+    // The same external event: equal content, times compared at the stored (microsecond) precision.
+    public static bool SameTime(DateTimeOffset a, DateTimeOffset b) => Math.Abs((a.UtcDateTime - b.UtcDateTime).Ticks) < 10;
 
     // Whether an event of the active rule opens an intervention automatically: its type is chosen, and for an alarm the class is listed (or no class is listed).
     public static bool Opens(string openOn, string alarmClasses, string type, string? subjectCode) =>

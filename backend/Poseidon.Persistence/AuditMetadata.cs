@@ -1827,6 +1827,7 @@ internal sealed partial record AuditMetadata(Guid? VesselId, Guid? ResourceId, s
             RemoteOperationProfile x => new(x.VesselId, x.Id, "RemoteOperationProfile", null, x.Revision, Fields(
                 Field("Revision", null, Number(x.Revision)),
                 Field("State", BeforeState("State", Poseidon.Domain.RemoteOperationPolicy.ProfileStates), Closed(x.State, Poseidon.Domain.RemoteOperationPolicy.ProfileStates)),
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.RemoteOperationPolicy.ProfileKinds)),
                 Field("OpenOn", null, Poseidon.Domain.RemoteOperationPolicy.ValidOpenOn(x.OpenOn) ? (x.OpenOn.Length == 0 ? "None" : x.OpenOn) : "Unrecognized"),
                 Field("AlarmClasses", null, x.AlarmClasses.Length == 0 ? "None" : "Listed"), Field("ResponseMinutes", null, Number(x.ResponseMinutes)),
                 Field("Declaration", null, null, "ValuesWithheld"), Field("Approval", null, x.ApprovedBy == null ? "None" : "Recorded"), Field("Binding", null, "OwnerReference"))),

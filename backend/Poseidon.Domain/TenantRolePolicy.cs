@@ -67,7 +67,9 @@ public static partial class TenantRolePolicy
     // Never grantable by a tenant role (identity administration, session mode, audit trail, release gates, expert verdicts, irreversible purge).
     private static readonly string[] ExcludedPrefixes = ["membership.", "role.", "identity.", "platform.", "mode.", "audit.", "uat.", "pilot."];
     private static readonly HashSet<string> ExcludedExact = new(["regulatory.review.verdict", "regulatory.qualify", "regulatory.facts.attest",
-        "import.reconciliation.sign", "record.purge.approve"], StringComparer.Ordinal);
+        "import.reconciliation.sign", "record.purge.approve",
+        // RAD-008-S1 QA M1: integration ingestion belongs to a connected system's own membership, never to a person's role.
+        "remoteops.ingest"], StringComparer.Ordinal);
 
     // Last segments that record a human decision, review, verification or closure (same vocabulary as the UAT AUTHORITY rule, infra/uat/manage.py).
     private static readonly HashSet<string> ApprovalSuffixes = new(["verify", "approve", "decide", "attest", "sign", "verdict", "assess", "effectiveness",
@@ -77,7 +79,7 @@ public static partial class TenantRolePolicy
     private static readonly HashSet<string> SensitiveReads = new(["document.restricted.download", "hse.safety_event.identity.read", "crew.profile.medical.read",
         "crew.identity.read", "hr.legal_entity.identifier.read", "hr.contract.document.read"], StringComparer.Ordinal);
     private static readonly HashSet<string> ManageSuffixes = new(["manage", "govern", "eligible", "owner", "edit", "evaluate", "convert", "hold", "resolve",
-        "draft", "assign", "configure", "ingest"], StringComparer.Ordinal);
+        "draft", "assign", "configure"], StringComparer.Ordinal);
     private static readonly HashSet<string> ManageSegments = new(["template", "method", "type", "catalog", "rule", "mapping", "connector", "retention",
         "legal_entity", "organization", "position", "program", "balance"], StringComparer.Ordinal);
 

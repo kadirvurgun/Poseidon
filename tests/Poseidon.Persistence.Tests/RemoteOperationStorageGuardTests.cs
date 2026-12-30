@@ -20,10 +20,10 @@ public sealed class RemoteOperationStorageGuardTests
         TenantId = Tenant, VesselId = Guid.NewGuid(), Id = Guid.NewGuid(), Type = "LINK_LOST", Origin = "INTEGRATION", Source = "ROC-A", ExternalId = "evt-1",
         SourceTime = At, ReceivedAt = At, RecordedBy = Guid.NewGuid(),
     };
-    private static RemoteOperationProfile Profile(string state) => new()
+    private static RemoteOperationProfile Profile(string state, string kind = "CONFIGURATION") => new()
     {
-        TenantId = Tenant, VesselId = Guid.NewGuid(), Id = Guid.NewGuid(), Revision = 1, State = state, AutonomyClass = "FICTIONAL-RC", OpenOn = "LINK_LOST", ResponseMinutes = 15,
-        DraftedBy = Guid.NewGuid(), DraftedAt = At, ApprovedBy = state is "ACTIVE" or "SUPERSEDED" ? Guid.NewGuid() : null, ApprovedAt = state is "ACTIVE" or "SUPERSEDED" ? At : null,
+        TenantId = Tenant, VesselId = Guid.NewGuid(), Id = Guid.NewGuid(), Revision = 1, State = state, Kind = kind, AutonomyClass = "FICTIONAL-RC", OpenOn = "LINK_LOST", ResponseMinutes = 15,
+        DraftedBy = Guid.NewGuid(), DraftedAt = At, ApprovedBy = state is "ACTIVE" or "SUPERSEDED" or "RETIRED" ? Guid.NewGuid() : null, ApprovedAt = state is "ACTIVE" or "SUPERSEDED" or "RETIRED" ? At : null,
     };
     private static InterventionRequest Intervention(string state)
     {
@@ -74,6 +74,10 @@ public sealed class RemoteOperationStorageGuardTests
     {
         Allowed(Profile("DRAFT"), p => { p.State = "ACTIVE"; p.ApprovedBy = Guid.NewGuid(); p.ApprovedAt = At; }, ProfileGuard);
         Allowed(Profile("DRAFT"), p => p.State = "DISCARDED", ProfileGuard);
+        // QA S1 m6: an approved retirement draft is RETIRED and stays so.
+        Allowed(Profile("DRAFT", "RETIREMENT"), p => { p.State = "RETIRED"; p.ApprovedBy = Guid.NewGuid(); p.ApprovedAt = At; }, ProfileGuard);
+        Refused(Profile("RETIRED", "RETIREMENT"), p => p.State = "ACTIVE", ProfileGuard);
+        Refused(Profile("DRAFT", "RETIREMENT"), p => { p.Kind = "CONFIGURATION"; p.State = "ACTIVE"; p.ApprovedBy = Guid.NewGuid(); p.ApprovedAt = At; }, ProfileGuard);
         Allowed(Profile("ACTIVE"), p => p.State = "SUPERSEDED", ProfileGuard);
         Refused(Profile("DRAFT"), p => { p.State = "ACTIVE"; p.ApprovedBy = Guid.NewGuid(); p.ApprovedAt = At; p.ResponseMinutes = 60; }, ProfileGuard);
         Refused(Profile("DRAFT"), p => p.OpenOn = "LINK_LOST,ALARM_RAISED", ProfileGuard);

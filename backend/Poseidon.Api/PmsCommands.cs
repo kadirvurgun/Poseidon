@@ -43,7 +43,8 @@ internal static class PmsCommands
 
     internal static async Task<IResult> Run<T>(HttpContext h, PoseidonDbContext db, Guid vessel, string operation, string auditAction,
         Guid? routeId, Guid? subId, Func<TrustedActor, Guid, bool> allowed, Func<T, Guid?> resourceOf,
-        Func<PmsContext<T>, Task<PmsOutcome>> apply, Func<PoseidonDbContext, TrustedActor, Guid, Guid, HttpContext, CancellationToken, Task<object?>> read, bool humanOnly = false) where T : class
+        Func<PmsContext<T>, Task<PmsOutcome>> apply, Func<PoseidonDbContext, TrustedActor, Guid, Guid, HttpContext, CancellationToken, Task<object?>> read, bool humanOnly = false,
+        bool retryableConflict = false) where T : class
     {
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
         if (h.Request.Query.Count != 0) return await Fail(h, auditAction, 400, "invalid_query");
@@ -120,6 +121,13 @@ internal static class PmsCommands
                 await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
                 failure = PostgresFailure.IsConflict(ex) ? PmsOutcome.Fail(409, "version_conflict") : PmsOutcome.Fail(503, "service_unavailable");
             }
+        }
+        // RAD-008-S1 QA m1: for a machine sender a lost race (serialization or the unique key of the same event) is retryable, not a conflict of
+        // its own data: 503 with Retry-After; the retry returns the stored outcome.
+        if (failure is { Status: 409, Code: "version_conflict" } && retryableConflict)
+        {
+            h.Response.Headers.RetryAfter = "1";
+            return await Fail(h, auditAction, 503, "service_unavailable", resource);
         }
         if (failure != null) return await Fail(h, auditAction, failure.Status, failure.Code!, resource, failure.Errors);
         try { return await Fresh(committed!.Value); }

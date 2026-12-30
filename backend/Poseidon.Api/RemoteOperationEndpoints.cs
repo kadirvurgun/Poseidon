@@ -7,7 +7,8 @@ namespace Poseidon.Api;
 
 // OpenOn: the event types that open an intervention automatically; AlarmClasses: the alarm classes for ALARM_RAISED (empty = every class).
 // AutonomyClass and the ROC texts are the customer's declaration (Provenance UserDeclaredUnverified), never a verified class or certificate.
-public sealed record RemoteOperationProfileDto(Guid Id, Guid VesselId, long Revision, string State, string AutonomyClass, string? RocName, string? RocIdentifier,
+// Kind: CONFIGURATION (approved -> ACTIVE) or RETIREMENT (approved -> RETIRED, the feature is off again).
+public sealed record RemoteOperationProfileDto(Guid Id, Guid VesselId, long Revision, string State, string Kind, string AutonomyClass, string? RocName, string? RocIdentifier,
     string? RocContact, string[] OpenOn, string[] AlarmClasses, int ResponseMinutes, Guid DraftedBy, DateTimeOffset DraftedAt, Guid? ApprovedBy, DateTimeOffset? ApprovedAt,
     uint Version, string Provenance);
 // InterventionId: the live intervention this event became visible on; OpenedInterventionId: the intervention this event opened.
@@ -30,6 +31,9 @@ public sealed record RemoteOperationInterventionOutcome(RemoteOperationIntervent
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RemoteOperationProfileDraftCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string AutonomyClass, [property: JsonRequired] string[] OpenOn,
     [property: JsonRequired] int ResponseMinutes, string[]? AlarmClasses = null, string? RocName = null, string? RocIdentifier = null, string? RocContact = null, uint? DraftVersion = null);
+// QA S1 m6: a retirement of the ACTIVE profile, approved by a second person like any draft. DraftVersion as for a draft.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RemoteOperationProfileRetireCommand([property: JsonRequired] Guid Id, uint? DraftVersion = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RemoteOperationProfileApproveCommand([property: JsonRequired] uint ExpectedVersion);
 // A person's event: OPERATOR_NOTE, or a declared MODE_CHANGE / CONTROL_HANDOVER. SourceTime null = now. InterventionId: the intervention the note is about.
@@ -61,7 +65,8 @@ public static class RemoteOperationEndpoints
     // Writing and configuring are a person's on this vessel; never while impersonating.
     internal static bool CanWrite(TrustedActor? a, Guid vessel) => CanRead(a) && a!.Permissions.Contains(RemoteOperationPolicy.WritePermission) && VesselEdit(a, vessel) && a.ImpersonatorId == null;
     internal static bool CanConfigure(TrustedActor? a, Guid vessel) => CanRead(a) && a!.Permissions.Contains(RemoteOperationPolicy.ConfigurePermission) && VesselEdit(a, vessel) && a.ImpersonatorId == null;
-    // A connected system (service or integration principal) sends events of the vessels it is granted; it needs no person's rights.
+    // A connected system (service or integration principal) sends events of the vessels it is granted; it needs no person's rights. A person never
+    // sends integration events (QA S1 M1: 403 integration_actor_required before the transport), so a person cannot forge a source event.
     internal static bool CanIngest(TrustedActor? a, Guid vessel) => a != null && a.CanRead && a.Permissions.Contains(RemoteOperationPolicy.IngestPermission) && VesselEdit(a, vessel) && a.ImpersonatorId == null;
 
     public static void MapRemoteOperations(this IEndpointRouteBuilder app)
@@ -74,6 +79,10 @@ public static class RemoteOperationEndpoints
                 ConfigureAction, null, null, (a, v) => CanConfigure(a, v), c => c.Id, SaveDraft, ProfileOutcome, humanOnly: true))
             .WithName("RemoteOperationProfileDraftSave").Accepts<RemoteOperationProfileDraftCommand>("application/json").Produces<RemoteOperationProfileOutcome>().Produces<PmsFailure>(400).Produces<PmsFailure>(409)
             .WithDescription("Saves a new DRAFT revision of the vessel's remote operation profile (remoteops.configure). A newer draft discards the open one (DraftVersion required). Idempotency-Key.");
+        g.MapPost("/profiles/retire", (Guid vessel, HttpContext h, PoseidonDbContext db) => PmsCommands.Run<RemoteOperationProfileRetireCommand>(h, db, vessel, "RemoteOperationProfileRetire",
+                ConfigureAction, null, null, (a, v) => CanConfigure(a, v), c => c.Id, Retire, ProfileOutcome, humanOnly: true))
+            .WithName("RemoteOperationProfileRetire").Accepts<RemoteOperationProfileRetireCommand>("application/json").Produces<RemoteOperationProfileOutcome>().Produces<PmsFailure>(409).Produces<PmsFailure>(422)
+            .WithDescription("Saves a RETIREMENT draft of the ACTIVE profile (remoteops.configure; 422 remote_operations_not_configured without one). When a second person approves it the active revision is SUPERSEDED, the retirement is RETIRED and the feature is NOT_CONFIGURED again.");
         g.MapPost("/profiles/{id:guid}/approve", (Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) => PmsCommands.Run<RemoteOperationProfileApproveCommand>(h, db, vessel,
                 "RemoteOperationProfileApprove", ConfigureAction, id, null, (a, v) => CanConfigure(a, v), _ => id, Approve, ProfileOutcome, humanOnly: true))
             .WithName("RemoteOperationProfileApprove").Accepts<RemoteOperationProfileApproveCommand>("application/json").Produces<RemoteOperationProfileOutcome>().Produces<PmsFailure>(403).Produces<PmsFailure>(409)
@@ -82,10 +91,9 @@ public static class RemoteOperationEndpoints
                 CommandAction, null, null, (a, v) => CanWrite(a, v), c => c.Id, Record, EventOutcome, humanOnly: true))
             .WithName("RemoteOperationEventRecord").Accepts<RemoteOperationEventCommand>("application/json").Produces<RemoteOperationEventOutcome>().Produces<PmsFailure>(400).Produces<PmsFailure>(422)
             .WithDescription("A person records an OPERATOR_NOTE or declares a MODE_CHANGE / CONTROL_HANDOVER (remoteops.write). 422 remote_operations_not_configured without an ACTIVE profile. Events are append-only. Idempotency-Key.");
-        g.MapPost("/events/ingest", (Guid vessel, HttpContext h, PoseidonDbContext db) => PmsCommands.Run<RemoteOperationIngestCommand>(h, db, vessel, "RemoteOperationEventIngest",
-                IngestAction, null, null, (a, v) => CanIngest(a, v), c => RemoteOperationPolicy.IngestId(vessel, c.Source, c.ExternalId), Ingest, EventOutcome))
+        g.MapPost("/events/ingest", IngestEntry)
             .WithName("RemoteOperationEventIngest").Accepts<RemoteOperationIngestCommand>("application/json").Produces<RemoteOperationEventOutcome>().Produces<PmsFailure>(400).Produces<PmsFailure>(409).Produces<PmsFailure>(422)
-            .WithDescription("A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel.");
+            .WithDescription("A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A person gets 403 integration_actor_required. A lost concurrent race is 503 service_unavailable with Retry-After (retry). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel.");
         g.MapPost("/interventions", (Guid vessel, HttpContext h, PoseidonDbContext db) => PmsCommands.Run<RemoteOperationInterventionOpenCommand>(h, db, vessel,
                 "RemoteOperationInterventionOpen", CommandAction, null, null, (a, v) => CanWrite(a, v), c => c.Id, OpenIntervention, InterventionOutcome, humanOnly: true))
             .WithName("RemoteOperationInterventionOpen").Accepts<RemoteOperationInterventionOpenCommand>("application/json").Produces<RemoteOperationInterventionOutcome>().Produces<PmsFailure>(400).Produces<PmsFailure>(422)
@@ -104,7 +112,16 @@ public static class RemoteOperationEndpoints
             .WithDescription("The claimant hands the intervention over with a reason and a free-text recipient (both required).");
     }
 
-    internal static RemoteOperationProfileDto Dto(RemoteOperationProfile p) => new(p.Id, p.VesselId, p.Revision, p.State, p.AutonomyClass, p.RocName, p.RocIdentifier, p.RocContact,
+    // QA S1 M1: the integration transport, never for a person (checked from the trusted membership before anything else of the command).
+    private static async Task<IResult> IngestEntry(Guid vessel, HttpContext h, PoseidonDbContext db)
+    {
+        if (PmsCommands.Actor(h) is { } a && CertificateRenewalEndpoints.Human(h, a))
+            return await PmsCommands.Fail(h, IngestAction, 403, RemoteOperationPolicy.IntegrationActorRequired);
+        return await PmsCommands.Run<RemoteOperationIngestCommand>(h, db, vessel, "RemoteOperationEventIngest", IngestAction, null, null, (x, v) => CanIngest(x, v),
+            _ => vessel, Ingest, EventOutcome, retryableConflict: true);
+    }
+
+    internal static RemoteOperationProfileDto Dto(RemoteOperationProfile p) => new(p.Id, p.VesselId, p.Revision, p.State, p.Kind, p.AutonomyClass, p.RocName, p.RocIdentifier, p.RocContact,
         RemoteOperationPolicy.Split(p.OpenOn), RemoteOperationPolicy.Split(p.AlarmClasses), p.ResponseMinutes, p.DraftedBy, p.DraftedAt, p.ApprovedBy, p.ApprovedAt, p.Version, p.Provenance);
     internal static RemoteOperationEventDto Dto(RemoteOperationEvent e, Guid? opened) => new(e.Id, e.VesselId, e.Type, e.Origin, e.Source, e.ExternalId, e.SubjectCode, e.Note,
         e.SourceTime, e.ReceivedAt, e.RecordedBy, e.InterventionId, opened);
@@ -196,6 +213,8 @@ public static class RemoteOperationEndpoints
                 return PmsOutcome.Fail(403, "permission_denied");
             return null;
         }
+        // QA S1 m2: a serialization failure or deadlock of the recheck is a conflict of this transaction, never an outage.
+        catch (Exception ex) when (PostgresFailure.IsConflict(ex)) { return PmsOutcome.Fail(409, "version_conflict"); }
         catch (Exception ex) when (ex is not AuditUnavailableException && !c.Ct.IsCancellationRequested && MembershipSessionGate.StateUnavailable(ex))
         { return PmsOutcome.Fail(503, "service_unavailable"); }
     }
@@ -206,24 +225,47 @@ public static class RemoteOperationEndpoints
         if (cmd.Id == Guid.Empty) return PmsOutcome.Fail(400, "invalid_request");
         var errors = RemoteOperationPolicy.ValidateProfile(cmd.AutonomyClass, cmd.RocName, cmd.RocIdentifier, cmd.RocContact, cmd.OpenOn, cmd.AlarmClasses, cmd.ResponseMinutes);
         if (errors.Count > 0) return PmsOutcome.Invalid(errors);
-        if (await db.RemoteOperationProfiles.AnyAsync(p => p.Id == cmd.Id, c.Ct)) return PmsOutcome.Fail(409, "version_conflict");
-        var open = await db.RemoteOperationProfiles.SingleOrDefaultAsync(p => p.VesselId == c.Vessel && p.State == RemoteOperationPolicy.Draft, c.Ct);
-        if (open != null)
-        {
-            // A newer draft replaces the open one the person saw; it is kept as DISCARDED (revisions are never deleted).
-            if (cmd.DraftVersion != open.Version) return PmsOutcome.Fail(409, "version_conflict");
-            open.State = RemoteOperationPolicy.Discarded;
-            await db.SaveChangesAsync(c.Ct);
-        }
-        else if (cmd.DraftVersion != null) return PmsOutcome.Fail(409, "version_conflict");
-        var revision = (await db.RemoteOperationProfiles.Where(p => p.VesselId == c.Vessel).MaxAsync(p => (long?)p.Revision, c.Ct) ?? 0) + 1;
+        if (await NextRevision(c, cmd.Id, cmd.DraftVersion) is not { } revision) return PmsOutcome.Fail(409, "version_conflict");
         db.RemoteOperationProfiles.Add(new RemoteOperationProfile
         {
-            TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = cmd.Id, Revision = revision, State = RemoteOperationPolicy.Draft,
+            TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = cmd.Id, Revision = revision, State = RemoteOperationPolicy.Draft, Kind = RemoteOperationPolicy.ConfigurationKind,
             AutonomyClass = RemoteOperationPolicy.Text(cmd.AutonomyClass, RemoteOperationPolicy.MaxCode)!, RocName = RemoteOperationPolicy.Text(cmd.RocName, RemoteOperationPolicy.MaxText),
             RocIdentifier = RemoteOperationPolicy.Text(cmd.RocIdentifier, RemoteOperationPolicy.MaxText), RocContact = RemoteOperationPolicy.Text(cmd.RocContact, RemoteOperationPolicy.MaxContact),
             OpenOn = RemoteOperationPolicy.OpenOn(cmd.OpenOn)!, AlarmClasses = RemoteOperationPolicy.AlarmClasses(cmd.AlarmClasses)!, ResponseMinutes = cmd.ResponseMinutes,
             DraftedBy = c.Actor.Id, DraftedAt = c.Now, Provenance = RemoteOperationPolicy.Provenance,
+        });
+        await db.SaveChangesAsync(c.Ct);
+        return PmsOutcome.Ok(cmd.Id, revision);
+    }
+
+    // A newer draft replaces the open one the person saw (DraftVersion); it is kept as DISCARDED (revisions are never deleted). Null = conflict.
+    private static async Task<long?> NextRevision<T>(PmsContext<T> c, Guid id, uint? draftVersion)
+    {
+        var db = c.Db;
+        if (id == Guid.Empty || await db.RemoteOperationProfiles.AnyAsync(p => p.Id == id, c.Ct)) return null;
+        var open = await db.RemoteOperationProfiles.SingleOrDefaultAsync(p => p.VesselId == c.Vessel && p.State == RemoteOperationPolicy.Draft, c.Ct);
+        if (open != null)
+        {
+            if (draftVersion != open.Version) return null;
+            open.State = RemoteOperationPolicy.Discarded;
+            await db.SaveChangesAsync(c.Ct);
+        }
+        else if (draftVersion != null) return null;
+        return (await db.RemoteOperationProfiles.Where(p => p.VesselId == c.Vessel).MaxAsync(p => (long?)p.Revision, c.Ct) ?? 0) + 1;
+    }
+
+    // The retirement keeps the content of the active revision it retires (for the record); only its kind differs.
+    private static async Task<PmsOutcome> Retire(PmsContext<RemoteOperationProfileRetireCommand> c)
+    {
+        var cmd = c.Command; var db = c.Db;
+        if (cmd.Id == Guid.Empty) return PmsOutcome.Fail(400, "invalid_request");
+        if (await ActiveProfile(db, c.Vessel, c.Ct) is not { } active) return PmsOutcome.Fail(422, RemoteOperationPolicy.NotConfiguredCode);
+        if (await NextRevision(c, cmd.Id, cmd.DraftVersion) is not { } revision) return PmsOutcome.Fail(409, "version_conflict");
+        db.RemoteOperationProfiles.Add(new RemoteOperationProfile
+        {
+            TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = cmd.Id, Revision = revision, State = RemoteOperationPolicy.Draft, Kind = RemoteOperationPolicy.RetirementKind,
+            AutonomyClass = active.AutonomyClass, RocName = active.RocName, RocIdentifier = active.RocIdentifier, RocContact = active.RocContact, OpenOn = active.OpenOn,
+            AlarmClasses = active.AlarmClasses, ResponseMinutes = active.ResponseMinutes, DraftedBy = c.Actor.Id, DraftedAt = c.Now, Provenance = RemoteOperationPolicy.Provenance,
         });
         await db.SaveChangesAsync(c.Ct);
         return PmsOutcome.Ok(cmd.Id, revision);
@@ -240,15 +282,18 @@ public static class RemoteOperationEndpoints
             case RemoteOperationPolicy.SeparationOfDuties: return PmsOutcome.Fail(403, RemoteOperationPolicy.SeparationOfDuties);
             case { } refused: return PmsOutcome.Fail(409, refused);
         }
+        var previous = await ActiveProfile(db, c.Vessel, c.Ct);
+        // A retirement retires the active revision; without one there is nothing to switch off.
+        if (draft.Kind == RemoteOperationPolicy.RetirementKind && previous == null) return PmsOutcome.Fail(422, RemoteOperationPolicy.NotConfiguredCode);
         if (await Recheck(c, CanConfigure) is { } denied) return denied;
-        // The previous approved revision is superseded first (one ACTIVE per vessel), then the draft becomes ACTIVE, in one transaction.
-        if (await ActiveProfile(db, c.Vessel, c.Ct) is { } previous)
+        // The previous approved revision is superseded first (one ACTIVE per vessel), then the draft becomes ACTIVE (or RETIRED), in one transaction.
+        if (previous != null)
         {
             previous.State = RemoteOperationPolicy.Superseded;
             await db.SaveChangesAsync(c.Ct);
         }
         db.Entry(draft).Property(p => p.Version).OriginalValue = c.Command.ExpectedVersion;
-        draft.State = RemoteOperationPolicy.Active; draft.ApprovedBy = c.Actor.Id; draft.ApprovedAt = c.Now;
+        draft.State = RemoteOperationPolicy.Approved(draft.Kind); draft.ApprovedBy = c.Actor.Id; draft.ApprovedAt = c.Now;
         await db.SaveChangesAsync(c.Ct);
         return PmsOutcome.Ok(draft.Id, draft.Revision);
     }
@@ -270,7 +315,7 @@ public static class RemoteOperationEndpoints
         if (cmd.InterventionId is { } about && !await db.InterventionRequests.AnyAsync(i => i.VesselId == c.Vessel && i.Id == about, c.Ct))
             return PmsOutcome.Fail(404, "resource_not_found");
         if (await db.RemoteOperationEvents.AnyAsync(e => e.Id == cmd.Id, c.Ct)) return PmsOutcome.Fail(409, "version_conflict");
-        var e = NewEvent(c, cmd.Id, RemoteOperationPolicy.Person, cmd.Type, null, null, cmd.SubjectCode, cmd.Note, cmd.SourceTime ?? c.Now);
+        var e = NewEvent(c, cmd.Id, RemoteOperationPolicy.Person, cmd.Type, null, null, cmd.SubjectCode, cmd.Note, RemoteOperationPolicy.Utc(cmd.SourceTime ?? c.Now));
         e.InterventionId = cmd.InterventionId;
         db.RemoteOperationEvents.Add(e);
         await db.SaveChangesAsync(c.Ct);
@@ -284,14 +329,14 @@ public static class RemoteOperationEndpoints
         if (profile == null) return PmsOutcome.Fail(422, RemoteOperationPolicy.NotConfiguredCode);
         var errors = RemoteOperationPolicy.ValidateEvent(RemoteOperationPolicy.Integration, cmd.Type, cmd.SubjectCode, cmd.Note, cmd.Source, cmd.ExternalId, cmd.SourceTime, c.Now);
         if (errors.Count > 0) return PmsOutcome.Invalid(errors);
-        var id = RemoteOperationPolicy.IngestId(c.Vessel, cmd.Source, cmd.ExternalId); var note = RemoteOperationPolicy.Text(cmd.Note, RemoteOperationPolicy.MaxNote);
-        // The same external event again is the stored row (no second event, no second intervention); other content under the same id is refused.
+        var note = RemoteOperationPolicy.Text(cmd.Note, RemoteOperationPolicy.MaxNote); var sourceTime = RemoteOperationPolicy.Utc(cmd.SourceTime);
+        // The same external event again (same source and external id of this vessel) is the stored row: no second event and no second intervention.
+        // Other content under the same external id is refused. QA S1 M4: the row id is random, so nobody can take an event's id in advance.
         var existing = await db.RemoteOperationEvents.AsNoTracking().SingleOrDefaultAsync(e => e.VesselId == c.Vessel && e.Source == cmd.Source && e.ExternalId == cmd.ExternalId, c.Ct);
         if (existing != null)
-            return existing.Id == id && existing.Type == cmd.Type && existing.SubjectCode == cmd.SubjectCode && existing.Note == note &&
-                Math.Abs((existing.SourceTime - cmd.SourceTime).Ticks) < 10
+            return existing.Type == cmd.Type && existing.SubjectCode == cmd.SubjectCode && existing.Note == note && RemoteOperationPolicy.SameTime(existing.SourceTime, sourceTime)
                 ? PmsOutcome.Ok(existing.Id, 1) : PmsOutcome.Fail(409, RemoteOperationPolicy.EventConflict);
-        var e = NewEvent(c, id, RemoteOperationPolicy.Integration, cmd.Type, cmd.Source, cmd.ExternalId, cmd.SubjectCode, cmd.Note, cmd.SourceTime);
+        var e = NewEvent(c, Guid.NewGuid(), RemoteOperationPolicy.Integration, cmd.Type, cmd.Source, cmd.ExternalId, cmd.SubjectCode, cmd.Note, sourceTime);
         var live = RemoteOperationPolicy.Live;
         if (RemoteOperationPolicy.Counterpart(cmd.Type) is { } counterpart)
         {

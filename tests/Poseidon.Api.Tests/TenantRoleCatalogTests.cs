@@ -16,7 +16,7 @@ public sealed class TenantRoleCatalogTests
         "membership.read", "membership.security.suspend", "mode.cross", "mode.tug", "pilot.gate.decide", "pilot.gate.read",
         "pilot.gate.support.record", "pilot.metrics.contribute", "pilot.metrics.read", "pilot.program.decide", "pilot.program.manage",
         "pilot.program.read", "pilot.program.record", "pilot.program.triage", "platform.tenant.manage", "platform.tenant.read",
-        "record.purge.approve", "regulatory.facts.attest", "regulatory.qualify", "regulatory.review.verdict", "role.draft", "role.publish",
+        "record.purge.approve", "regulatory.facts.attest", "regulatory.qualify", "regulatory.review.verdict", "remoteops.ingest", "role.draft", "role.publish",
         "uat.attest", "uat.read", "uat.record", "uat.threshold.record"];
 
     [Fact]

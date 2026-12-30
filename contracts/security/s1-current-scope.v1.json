@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 810,
-  "criticalRouteTemplates": 763,
-  "criticalOperations": 798,
+  "mutationRouteTemplates": 811,
+  "criticalRouteTemplates": 764,
+  "criticalOperations": 799,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "AppraisalTemplateCreate", "method": "POST", "routePattern": "/api/v1/appraisal-templates", "family": "CrewAppraisal", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AppraisalTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -67,6 +67,7 @@
     {"operationId": "PhotoNameplateDraftConfirm", "method": "POST", "routePattern": "/api/v1/equipment-photo-drafts/{vessel:guid}/{id:guid}/confirm", "family": "Equipment", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "PhotoNameplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "PhotoNameplateDraftReject", "method": "POST", "routePattern": "/api/v1/equipment-photo-drafts/{vessel:guid}/{id:guid}/reject", "family": "Equipment", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "PhotoNameplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "RemoteOperationProfileDraftSave", "method": "POST", "routePattern": "/api/v1/remote-operations/{vessel:guid}/profiles", "family": "RemoteOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RemoteOperationConfigure", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "RemoteOperationProfileRetire", "method": "POST", "routePattern": "/api/v1/remote-operations/{vessel:guid}/profiles/retire", "family": "RemoteOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RemoteOperationConfigure", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "RemoteOperationProfileApprove", "method": "POST", "routePattern": "/api/v1/remote-operations/{vessel:guid}/profiles/{id:guid}/approve", "family": "RemoteOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RemoteOperationConfigure", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "RemoteOperationEventRecord", "method": "POST", "routePattern": "/api/v1/remote-operations/{vessel:guid}/events", "family": "RemoteOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RemoteOperationCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "RemoteOperationEventIngest", "method": "POST", "routePattern": "/api/v1/remote-operations/{vessel:guid}/events/ingest", "family": "RemoteOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RemoteOperationIngest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},

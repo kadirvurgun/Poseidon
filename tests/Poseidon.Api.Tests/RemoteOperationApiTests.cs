@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
@@ -16,14 +17,21 @@ public sealed partial class DirectoryWorkspaceTests
 
     private async Task<RemoteOperationProfileDto> RemoteOpsProfile(HttpClient client, IServiceProvider services, Guid author, Guid approver, string[] openOn, string[]? alarms = null, int minutes = 15)
     {
-        PmsActor(services, author, RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(services, author, "Human", RemoteOpsPeople); await Token(client);
         var page = await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct));
         var draft = (await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles",
             new RemoteOperationProfileDraftCommand(Guid.NewGuid(), "FICTIONAL-REMOTE-CLASS", openOn, minutes, alarms, "FICTIONAL ROC", "FIC-ROC-1", "FICTIONAL contact", page.Draft?.Version)))).Profile;
-        PmsActor(services, approver, RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(services, approver, "Human", RemoteOpsPeople); await Token(client);
         return (await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles/{draft.Id}/approve", new RemoteOperationProfileApproveCommand(draft.Version)))).Profile;
     }
-    private void RemoteOpsIngestor(IServiceProvider services, Guid actor) => PmsActorOfKind(services, actor, "Service", RemoteOperationPolicy.IngestPermission);
+    // QA S1 B1: PmsActorOfKind keeps the rights earlier calls added; this actor holds exactly the given remote operation rights.
+    private void RemoteOpsActor(IServiceProvider services, Guid actor, string kind, params string[] rights)
+    {
+        PmsActorOfKind(services, actor, kind);
+        var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
+        settings.Memberships[0] = m with { Permissions = [.. m.Permissions.Where(p => !p.StartsWith("remoteops.", StringComparison.Ordinal)), .. rights] };
+    }
+    private void RemoteOpsIngestor(IServiceProvider services, Guid actor) => RemoteOpsActor(services, actor, "Service", RemoteOperationPolicy.IngestPermission);
 
     [Fact]
     [Trait("Category", "Integration")]
@@ -32,7 +40,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = Host(); using var client = Client(host);
         Guid author = Guid.NewGuid(), approver = Guid.NewGuid();
-        PmsActor(host.Services, author, RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(host.Services, author, "Human", RemoteOpsPeople); await Token(client);
 
         // No profile: explicitly NOT_CONFIGURED, nothing normal; every event and intervention write is refused.
         var off = await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct));
@@ -56,9 +64,9 @@ public sealed partial class DirectoryWorkspaceTests
             HttpStatusCode.UnprocessableEntity, RemoteOperationPolicy.NotConfiguredCode);
 
         // An AI principal never approves; the second person does.
-        PmsActorOfKind(host.Services, Guid.NewGuid(), "AI", RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(host.Services, Guid.NewGuid(), "AI", RemoteOpsPeople); await Token(client);
         await PmsCode(await Send(client, $"{RemoteOps}/profiles/{draft.Id}/approve", new RemoteOperationProfileApproveCommand(draft.Version)), HttpStatusCode.Forbidden, "human_actor_required");
-        PmsActor(host.Services, approver, RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(host.Services, approver, "Human", RemoteOpsPeople); await Token(client);
         Assert.True((await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct))).CanApprove);
         var active = (await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles/{draft.Id}/approve", new RemoteOperationProfileApproveCommand(draft.Version)))).Profile;
         Assert.Equal((RemoteOperationPolicy.Active, (Guid?)approver), (active.State, active.ApprovedBy));
@@ -76,12 +84,28 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.NotEmpty(audit); Assert.DoesNotContain(audit, s => s != null && s.Contains("FICTIONAL"));
         }
 
+        // QA S1 m6: the feature is switched off again by a retirement that a second person approves; afterwards nothing is accepted.
+        RemoteOpsActor(host.Services, author, "Human", RemoteOpsPeople); await Token(client);
+        var retirement = (await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles/retire", new RemoteOperationProfileRetireCommand(Guid.NewGuid())))).Profile;
+        Assert.Equal((RemoteOperationPolicy.Draft, RemoteOperationPolicy.RetirementKind, 3L), (retirement.State, retirement.Kind, retirement.Revision));
+        Assert.Equal(RemoteOperationPolicy.Configured, (await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct))).State);
+        await PmsCode(await Send(client, $"{RemoteOps}/profiles/{retirement.Id}/approve", new RemoteOperationProfileApproveCommand(retirement.Version)),
+            HttpStatusCode.Forbidden, RemoteOperationPolicy.SeparationOfDuties);
+        RemoteOpsActor(host.Services, approver, "Human", RemoteOpsPeople); await Token(client);
+        var retired = (await PmsOk<RemoteOperationProfileOutcome>(await Send(client, $"{RemoteOps}/profiles/{retirement.Id}/approve", new RemoteOperationProfileApproveCommand(retirement.Version)))).Profile;
+        Assert.Equal(RemoteOperationPolicy.Retired, retired.State);
+        var offAgain = await PmsOk<RemoteOperationOverview>(await client.GetAsync("/api/v1/" + RemoteOps, Ct));
+        Assert.Equal((RemoteOperationPolicy.NotConfigured, (RemoteOperationProfileDto?)null), (offAgain.State, offAgain.Active));
+        await PmsCode(await Send(client, $"{RemoteOps}/events", new RemoteOperationEventCommand(Guid.NewGuid(), RemoteOperationPolicy.OperatorNote, Note: "FICTIONAL note")),
+            HttpStatusCode.UnprocessableEntity, RemoteOperationPolicy.NotConfiguredCode);
+        await PmsCode(await Send(client, $"{RemoteOps}/profiles/retire", new RemoteOperationProfileRetireCommand(Guid.NewGuid())), HttpStatusCode.UnprocessableEntity, RemoteOperationPolicy.NotConfiguredCode);
+
         // Another tenant's vessel does not exist for this person.
         await PmsCode(await client.GetAsync($"/api/v1/remote-operations/{ForeignVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
         await PmsCode(await Send(client, $"remote-operations/{ForeignVessel.Id}/profiles", new RemoteOperationProfileDraftCommand(Guid.NewGuid(), "X", [], 10)),
             HttpStatusCode.NotFound, "resource_not_found");
         // Without the read right nothing is shown.
-        PmsActorWithout(host.Services, Guid.NewGuid(), RemoteOperationPolicy.ReadPermission); await Token(client);
+        RemoteOpsActor(host.Services, Guid.NewGuid(), "Human", RemoteOperationPolicy.WritePermission, RemoteOperationPolicy.ConfigurePermission); await Token(client);
         await PmsCode(await client.GetAsync("/api/v1/" + RemoteOps, Ct), HttpStatusCode.Forbidden, "permission_denied");
     }
 
@@ -123,11 +147,11 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(RemoteOperationPolicy.Open, restored.Intervention!.State);
         // The service principal cannot claim or close anything.
         await PmsCode(await Send(client, $"{RemoteOps}/interventions/{opened.Id}/claim", new RemoteOperationInterventionClaimCommand(opened.Version)), HttpStatusCode.Forbidden, "permission_denied");
-        PmsActorOfKind(host.Services, Guid.NewGuid(), "AI", RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(host.Services, Guid.NewGuid(), "AI", RemoteOpsPeople); await Token(client);
         await PmsCode(await Send(client, $"{RemoteOps}/interventions/{opened.Id}/claim", new RemoteOperationInterventionClaimCommand(opened.Version)), HttpStatusCode.Forbidden, "human_actor_required");
 
         // Two concurrent claims: exactly one wins, the other gets 409 version_conflict.
-        PmsActor(host.Services, first, RemoteOpsPeople); await Token(client); await Token(other);
+        RemoteOpsActor(host.Services, first, "Human", RemoteOpsPeople); await Token(client); await Token(other);
         var view = await PmsOk<RemoteOperationInterventionOutcome>(await client.GetAsync($"/api/v1/{RemoteOps}/interventions/{opened.Id}", Ct));
         Assert.Equal(RemoteOperationPolicy.Open, view.Intervention.State); Assert.True(view.Intervention.CanClaim);
         Assert.Equal([ingested.Event.Id, restored.Event.Id], view.Events.Select(e => e.Id).ToArray());
@@ -144,10 +168,10 @@ public sealed partial class DirectoryWorkspaceTests
             HttpStatusCode.Conflict, RemoteOperationPolicy.InterventionNotOpen);
 
         // Only the claimant closes it; a blank reason or action taken is 400.
-        PmsActor(host.Services, second, RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(host.Services, second, "Human", RemoteOpsPeople); await Token(client);
         await PmsCode(await Send(client, $"{RemoteOps}/interventions/{opened.Id}/resolve", new RemoteOperationInterventionResolveCommand(claimed.Version, "FICTIONAL", "FICTIONAL")),
             HttpStatusCode.Forbidden, RemoteOperationPolicy.ClaimantRequired);
-        PmsActor(host.Services, first, RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(host.Services, first, "Human", RemoteOpsPeople); await Token(client);
         await PmsCode(await Send(client, $"{RemoteOps}/interventions/{opened.Id}/resolve", new RemoteOperationInterventionResolveCommand(claimed.Version, " ", "FICTIONAL restarted link")),
             HttpStatusCode.BadRequest, "invalid_request");
         await PmsCode(await Send(client, $"{RemoteOps}/interventions/{opened.Id}/resolve", new RemoteOperationInterventionResolveCommand(claimed.Version, "FICTIONAL link back", "")),
@@ -173,7 +197,7 @@ public sealed partial class DirectoryWorkspaceTests
         var again = (await PmsOk<RemoteOperationEventOutcome>(await Send(client, $"{RemoteOps}/events/ingest",
             new RemoteOperationIngestCommand(source, "evt-lost-2", RemoteOperationPolicy.LinkLost, at.AddMinutes(1))))).Intervention!;
         Assert.NotEqual(opened.Id, again.Id);
-        PmsActor(host.Services, second, RemoteOpsPeople); await Token(client);
+        RemoteOpsActor(host.Services, second, "Human", RemoteOpsPeople); await Token(client);
         var mine = (await PmsOk<RemoteOperationInterventionOutcome>(await Send(client, $"{RemoteOps}/interventions/{again.Id}/claim", new RemoteOperationInterventionClaimCommand(again.Version)))).Intervention;
         await PmsCode(await Send(client, $"{RemoteOps}/interventions/{again.Id}/handover", new RemoteOperationInterventionHandOverCommand(mine.Version, "FICTIONAL shift end", " ")),
             HttpStatusCode.BadRequest, "invalid_request");
@@ -201,6 +225,12 @@ public sealed partial class DirectoryWorkspaceTests
         await RemoteOpsProfile(client, host.Services, Guid.NewGuid(), Guid.NewGuid(), ["ALARM_RAISED"], ["FIRE"]);
         RemoteOpsIngestor(host.Services, Guid.NewGuid()); await Token(client);
         var source = "FIC-AMS-" + Guid.NewGuid().ToString("N")[..6]; var at = DateTimeOffset.UtcNow.AddMinutes(-2);
+        // QA S1 M2: a source clock with a +03:00 offset is the same instant; the replay with the UTC form is the same row.
+        var east = new DateTimeOffset(at.UtcDateTime.AddHours(3).Ticks / 10 * 10, TimeSpan.FromHours(3));
+        var offset = await PmsOk<RemoteOperationEventOutcome>(await Send(client, $"{RemoteOps}/events/ingest", new RemoteOperationIngestCommand(source, "t-1", RemoteOperationPolicy.ModeChange, east, "REMOTE")));
+        Assert.Equal(east.UtcDateTime, offset.Event.SourceTime.UtcDateTime);
+        Assert.Equal(offset.Event.Id, (await PmsOk<RemoteOperationEventOutcome>(await Send(client, $"{RemoteOps}/events/ingest",
+            new RemoteOperationIngestCommand(source, "t-1", RemoteOperationPolicy.ModeChange, east.ToUniversalTime(), "REMOTE")))).Event.Id);
         var other = await PmsOk<RemoteOperationEventOutcome>(await Send(client, $"{RemoteOps}/events/ingest", new RemoteOperationIngestCommand(source, "a-1", RemoteOperationPolicy.AlarmRaised, at, "BILGE")));
         Assert.Null(other.Intervention);
         // A lost link is recorded but opens nothing when the rule lists only alarms.
@@ -216,11 +246,15 @@ public sealed partial class DirectoryWorkspaceTests
         await PmsCode(await Send(client, $"{RemoteOps}/events/ingest", new RemoteOperationIngestCommand(source, "f-1", RemoteOperationPolicy.LinkLost, DateTimeOffset.UtcNow.AddHours(1))),
             HttpStatusCode.BadRequest, "validation_failed");
         await PmsCode(await Send(client, $"{RemoteOps}/events/ingest", new RemoteOperationIngestCommand(source, "u-1", "ENGINE_STOP", at)), HttpStatusCode.BadRequest, "validation_failed");
+        // QA S1 M1: a person never sends integration events, even with the ingest right.
+        RemoteOpsActor(host.Services, Guid.NewGuid(), "Human", RemoteOperationPolicy.ReadPermission, RemoteOperationPolicy.IngestPermission); await Token(client);
+        await PmsCode(await Send(client, $"{RemoteOps}/events/ingest", new RemoteOperationIngestCommand(source, "h-1", RemoteOperationPolicy.LinkLost, at)),
+            HttpStatusCode.Forbidden, RemoteOperationPolicy.IntegrationActorRequired);
         // Without the ingest right a principal cannot send events.
-        PmsActorOfKind(host.Services, Guid.NewGuid(), "Service", RemoteOperationPolicy.ReadPermission); await Token(client);
+        RemoteOpsActor(host.Services, Guid.NewGuid(), "Service", RemoteOperationPolicy.ReadPermission); await Token(client);
         await PmsCode(await Send(client, $"{RemoteOps}/events/ingest", new RemoteOperationIngestCommand(source, "x-1", RemoteOperationPolicy.LinkLost, at)), HttpStatusCode.Forbidden, "permission_denied");
         await using var db = Db();
         Assert.Equal(1, await db.InterventionRequests.CountAsync(i => i.OpeningSource == source, Ct));
-        Assert.Equal(5, await db.RemoteOperationEvents.CountAsync(e => e.Source == source, Ct));
+        Assert.Equal(6, await db.RemoteOperationEvents.CountAsync(e => e.Source == source, Ct));
     }
 }

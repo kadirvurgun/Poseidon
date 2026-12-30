@@ -50,7 +50,7 @@ public sealed class RemoteOperationPolicyTests
         var author = Guid.NewGuid();
         Assert.Null(RemoteOperationPolicy.CanApprove("DRAFT", author, Guid.NewGuid()));
         Assert.Equal(RemoteOperationPolicy.SeparationOfDuties, RemoteOperationPolicy.CanApprove("DRAFT", author, author));
-        foreach (var state in new[] { "ACTIVE", "SUPERSEDED", "DISCARDED" })
+        foreach (var state in new[] { "ACTIVE", "SUPERSEDED", "DISCARDED", "RETIRED" })
             Assert.Equal(RemoteOperationPolicy.ProfileNotDraft, RemoteOperationPolicy.CanApprove(state, author, Guid.NewGuid()));
     }
 
@@ -92,13 +92,28 @@ public sealed class RemoteOperationPolicyTests
     }
 
     [Fact]
-    public void The_same_external_event_of_a_vessel_always_has_the_same_id()
+    public void A_source_time_with_any_offset_is_stored_as_the_same_instant_in_utc()
     {
-        var vessel = Guid.NewGuid();
-        Assert.Equal(RemoteOperationPolicy.IngestId(vessel, "ROC-A", "evt-1"), RemoteOperationPolicy.IngestId(vessel, "ROC-A", "evt-1"));
-        Assert.NotEqual(RemoteOperationPolicy.IngestId(vessel, "ROC-A", "evt-1"), RemoteOperationPolicy.IngestId(vessel, "ROC-B", "evt-1"));
-        Assert.NotEqual(RemoteOperationPolicy.IngestId(vessel, "ROC-A", "evt-1"), RemoteOperationPolicy.IngestId(Guid.NewGuid(), "ROC-A", "evt-1"));
-        Assert.NotEqual(Guid.Empty, RemoteOperationPolicy.IngestId(vessel, null, null));
+        var local = new DateTimeOffset(2026, 12, 30, 11, 0, 0, TimeSpan.FromHours(3));
+        var utc = RemoteOperationPolicy.Utc(local);
+        Assert.Equal(TimeSpan.Zero, utc.Offset); Assert.Equal(At, utc);
+        Assert.True(RemoteOperationPolicy.SameTime(local, At));
+        Assert.True(RemoteOperationPolicy.SameTime(At, At.AddTicks(9)));
+        Assert.False(RemoteOperationPolicy.SameTime(At, At.AddTicks(10)));
+    }
+
+    [Fact]
+    public void An_approved_retirement_switches_the_feature_off_and_needs_a_second_person_too()
+    {
+        Assert.Equal("ACTIVE", RemoteOperationPolicy.Approved("CONFIGURATION"));
+        Assert.Equal("RETIRED", RemoteOperationPolicy.Approved("RETIREMENT"));
+        var author = Guid.NewGuid();
+        Assert.Equal(RemoteOperationPolicy.SeparationOfDuties, RemoteOperationPolicy.CanApprove("DRAFT", author, author));
+        Assert.Equal(RemoteOperationPolicy.ProfileNotDraft, RemoteOperationPolicy.CanApprove("RETIRED", author, Guid.NewGuid()));
+        // After the retirement there is no ACTIVE revision: NOT_CONFIGURED, never normal.
+        Assert.Equal("NOT_CONFIGURED", RemoteOperationPolicy.OverviewState(false, false));
+        Assert.Contains("RETIRED", RemoteOperationPolicy.ProfileStates);
+        Assert.Contains(RemoteOperationPolicy.IntegrationActorRequired, RemoteOperationPolicy.Codes);
     }
 
     [Fact]

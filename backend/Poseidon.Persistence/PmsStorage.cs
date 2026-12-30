@@ -145,7 +145,7 @@ internal static class PmsStorage
         "PhotoDefectDraftCreate", "PhotoDefectDraftConfirm", "PhotoDefectDraftReject",
         "PhotoNameplateDraftCreate", "PhotoNameplateDraftConfirm", "PhotoNameplateDraftReject",
         // RAD-008-S1 remote operations.
-        "RemoteOperationProfileDraftSave", "RemoteOperationProfileApprove", "RemoteOperationEventRecord", "RemoteOperationEventIngest",
+        "RemoteOperationProfileDraftSave", "RemoteOperationProfileRetire", "RemoteOperationProfileApprove", "RemoteOperationEventRecord", "RemoteOperationEventIngest",
         "RemoteOperationInterventionOpen", "RemoteOperationInterventionClaim", "RemoteOperationInterventionResolve", "RemoteOperationInterventionHandOver"];
 
     internal static void Configure(ModelBuilder model)

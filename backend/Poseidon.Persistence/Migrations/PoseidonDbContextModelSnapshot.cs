@@ -22881,6 +22881,11 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("DraftedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("OpenOn")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -22925,21 +22930,26 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
-                    b.HasIndex("TenantId", "VesselId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_RemoteOperationProfiles_OneActive")
-                        .HasFilter("\"State\" = 'ACTIVE'");
-
                     b.HasIndex("TenantId", "VesselId", "Revision")
                         .IsUnique();
 
+                    b.HasIndex(new[] { "TenantId", "VesselId" }, "IX_RemoteOperationProfiles_OneActive")
+                        .IsUnique()
+                        .HasFilter("\"State\" = 'ACTIVE'");
+
+                    b.HasIndex(new[] { "TenantId", "VesselId" }, "IX_RemoteOperationProfiles_OneDraft")
+                        .IsUnique()
+                        .HasFilter("\"State\" = 'DRAFT'");
+
                     b.ToTable("RemoteOperationProfiles", "operations", t =>
                         {
-                            t.HasCheckConstraint("CK_RemoteOperationProfile_Approval", "((\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL)) AND ((\"State\" IN ('ACTIVE','SUPERSEDED')) = (\"ApprovedBy\" IS NOT NULL)) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"DraftedBy\")");
+                            t.HasCheckConstraint("CK_RemoteOperationProfile_Approval", "((\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL)) AND ((\"State\" IN ('ACTIVE','SUPERSEDED','RETIRED')) = (\"ApprovedBy\" IS NOT NULL)) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"DraftedBy\")");
+
+                            t.HasCheckConstraint("CK_RemoteOperationProfile_Kind", "\"Kind\" IN ('CONFIGURATION','RETIREMENT') AND (\"Kind\" = 'RETIREMENT' OR \"State\" <> 'RETIRED') AND (\"Kind\" = 'CONFIGURATION' OR \"State\" NOT IN ('ACTIVE','SUPERSEDED'))");
 
                             t.HasCheckConstraint("CK_RemoteOperationProfile_Rule", "\"OpenOn\" IN ('','LINK_LOST','ALARM_RAISED','LINK_LOST,ALARM_RAISED') AND (\"AlarmClasses\" = '' OR \"OpenOn\" LIKE '%ALARM_RAISED%')");
 
-                            t.HasCheckConstraint("CK_RemoteOperationProfile_State", "\"State\" IN ('DRAFT','ACTIVE','SUPERSEDED','DISCARDED') AND \"Revision\" > 0 AND \"Provenance\" = 'UserDeclaredUnverified' AND \"ResponseMinutes\" BETWEEN 1 AND 1440 AND length(btrim(\"AutonomyClass\")) > 0");
+                            t.HasCheckConstraint("CK_RemoteOperationProfile_State", "\"State\" IN ('DRAFT','ACTIVE','SUPERSEDED','DISCARDED','RETIRED') AND \"Revision\" > 0 AND \"Provenance\" = 'UserDeclaredUnverified' AND \"ResponseMinutes\" BETWEEN 1 AND 1440 AND length(btrim(\"AutonomyClass\")) > 0");
                         });
                 });
 

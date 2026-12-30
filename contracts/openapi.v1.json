@@ -51534,6 +51534,69 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/remote-operations/{vessel}/profiles/retire": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Saves a RETIREMENT draft of the ACTIVE profile (remoteops.configure; 422 remote_operations_not_configured without one). When a second person approves it the active revision is SUPERSEDED, the retirement is RETIRED and the feature is NOT_CONFIGURED again.",
+        "operationId": "RemoteOperationProfileRetire",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoteOperationProfileRetireCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteOperationProfileOutcome"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/remote-operations/{vessel}/profiles/{id}/approve": {
       "post": {
         "tags": [
@@ -51672,9 +51735,9 @@
     "/api/v1/remote-operations/{vessel}/events/ingest": {
       "post": {
         "tags": [
-          "Poseidon.Api"
+          "RemoteOperationEndpoints"
         ],
-        "description": "A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel.",
+        "description": "A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A person gets 403 integration_actor_required. A lost concurrent race is 503 service_unavailable with Retry-After (retry). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel.",
         "operationId": "RemoteOperationEventIngest",
         "parameters": [
           {
@@ -146439,6 +146502,7 @@
           "vesselId",
           "revision",
           "state",
+          "kind",
           "autonomyClass",
           "rocName",
           "rocIdentifier",
@@ -146468,6 +146532,9 @@
             "format": "int64"
           },
           "state": {
+            "type": "string"
+          },
+          "kind": {
             "type": "string"
           },
           "autonomyClass": {
@@ -146548,6 +146615,26 @@
             "$ref": "#/components/schemas/RemoteOperationProfileDto"
           }
         }
+      },
+      "RemoteOperationProfileRetireCommand": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
       },
       "RenewalCapabilitiesDto": {
         "required": [

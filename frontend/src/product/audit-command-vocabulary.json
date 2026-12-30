@@ -643,6 +643,7 @@
     "PhotoNameplateDraftConfirm": "HUMAN_REVIEW_WORKFLOW",
     "PhotoNameplateDraftReject": "HUMAN_REVIEW_WORKFLOW",
     "RemoteOperationProfileDraftSave": "PREPARATION_COMMAND",
+    "RemoteOperationProfileRetire": "PREPARATION_COMMAND",
     "RemoteOperationProfileApprove": "HUMAN_REVIEW_WORKFLOW",
     "RemoteOperationEventRecord": "PREPARATION_COMMAND",
     "RemoteOperationEventIngest": "PREPARATION_COMMAND",

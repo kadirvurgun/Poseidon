@@ -17564,6 +17564,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/remote-operations/{vessel}/profiles/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Saves a RETIREMENT draft of the ACTIVE profile (remoteops.configure; 422 remote_operations_not_configured without one). When a second person approves it the active revision is SUPERSEDED, the retirement is RETIRED and the feature is NOT_CONFIGURED again. */
+        post: operations["RemoteOperationProfileRetire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/remote-operations/{vessel}/profiles/{id}/approve": {
         parameters: {
             query?: never;
@@ -17607,7 +17624,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel. */
+        /** @description A connected system sends one event (remoteops.ingest). Source + ExternalId make it idempotent (the same event again returns the stored row; different content 409 remote_event_conflict). A person gets 403 integration_actor_required. A lost concurrent race is 503 service_unavailable with Retry-After (retry). A match of the ACTIVE rule opens an intervention in the same transaction; LINK_RESTORED / ALARM_CLEARED_BY_SOURCE only become visible on it. Nothing is sent back to the vessel. */
         post: operations["RemoteOperationEventIngest"];
         delete?: never;
         options?: never;
@@ -40189,6 +40206,7 @@ export interface components {
             /** Format: int64 */
             revision: number;
             state: string;
+            kind: string;
             autonomyClass: string;
             rocName: null | string;
             rocIdentifier: null | string;
@@ -40211,6 +40229,12 @@ export interface components {
         };
         RemoteOperationProfileOutcome: {
             profile: components["schemas"]["RemoteOperationProfileDto"];
+        };
+        RemoteOperationProfileRetireCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            draftVersion?: null | number;
         };
         RenewalCapabilitiesDto: {
             /** Format: uuid */
@@ -87950,6 +87974,50 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+        };
+    };
+    RemoteOperationProfileRetire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoteOperationProfileRetireCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteOperationProfileOutcome"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

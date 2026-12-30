@@ -21,6 +21,7 @@ namespace Poseidon.Persistence.Migrations
                     VesselId = table.Column<Guid>(type: "uuid", nullable: false),
                     Revision = table.Column<long>(type: "bigint", nullable: false),
                     State = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    Kind = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                     AutonomyClass = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     RocName = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
                     RocIdentifier = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
@@ -39,9 +40,10 @@ namespace Poseidon.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_RemoteOperationProfiles", x => new { x.TenantId, x.Id });
                     table.UniqueConstraint("AK_RemoteOperationProfiles_TenantId_VesselId_Id", x => new { x.TenantId, x.VesselId, x.Id });
-                    table.CheckConstraint("CK_RemoteOperationProfile_Approval", "((\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL)) AND ((\"State\" IN ('ACTIVE','SUPERSEDED')) = (\"ApprovedBy\" IS NOT NULL)) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"DraftedBy\")");
+                    table.CheckConstraint("CK_RemoteOperationProfile_Approval", "((\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL)) AND ((\"State\" IN ('ACTIVE','SUPERSEDED','RETIRED')) = (\"ApprovedBy\" IS NOT NULL)) AND (\"ApprovedBy\" IS NULL OR \"ApprovedBy\" <> \"DraftedBy\")");
+                    table.CheckConstraint("CK_RemoteOperationProfile_Kind", "\"Kind\" IN ('CONFIGURATION','RETIREMENT') AND (\"Kind\" = 'RETIREMENT' OR \"State\" <> 'RETIRED') AND (\"Kind\" = 'CONFIGURATION' OR \"State\" NOT IN ('ACTIVE','SUPERSEDED'))");
                     table.CheckConstraint("CK_RemoteOperationProfile_Rule", "\"OpenOn\" IN ('','LINK_LOST','ALARM_RAISED','LINK_LOST,ALARM_RAISED') AND (\"AlarmClasses\" = '' OR \"OpenOn\" LIKE '%ALARM_RAISED%')");
-                    table.CheckConstraint("CK_RemoteOperationProfile_State", "\"State\" IN ('DRAFT','ACTIVE','SUPERSEDED','DISCARDED') AND \"Revision\" > 0 AND \"Provenance\" = 'UserDeclaredUnverified' AND \"ResponseMinutes\" BETWEEN 1 AND 1440 AND length(btrim(\"AutonomyClass\")) > 0");
+                    table.CheckConstraint("CK_RemoteOperationProfile_State", "\"State\" IN ('DRAFT','ACTIVE','SUPERSEDED','DISCARDED','RETIRED') AND \"Revision\" > 0 AND \"Provenance\" = 'UserDeclaredUnverified' AND \"ResponseMinutes\" BETWEEN 1 AND 1440 AND length(btrim(\"AutonomyClass\")) > 0");
                     table.ForeignKey(
                         name: "FK_RemoteOperationProfile_Vessel",
                         columns: x => new { x.TenantId, x.VesselId },
@@ -191,6 +193,14 @@ namespace Poseidon.Persistence.Migrations
                 columns: new[] { "TenantId", "VesselId" },
                 unique: true,
                 filter: "\"State\" = 'ACTIVE'");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RemoteOperationProfiles_OneDraft",
+                schema: "operations",
+                table: "RemoteOperationProfiles",
+                columns: new[] { "TenantId", "VesselId" },
+                unique: true,
+                filter: "\"State\" = 'DRAFT'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_RemoteOperationProfiles_TenantId_VesselId_Revision",
